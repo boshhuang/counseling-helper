@@ -1,0 +1,246 @@
+<!-- 📢 通知 工作表精簡側邊欄（完整設定、操作方式與三種通知單已整合進工作台） -->
+<style>
+  #page-notice {
+    position: relative;
+    background-color: var(--md-sys-color-surface);
+  }
+  #ntRoot {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 12px 18px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    box-sizing: border-box;
+  }
+  .nt-card {
+    background: var(--md-sys-color-surface-container-lowest);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 16px;
+    padding: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-sizing: border-box;
+  }
+  .nt-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .nt-card-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--md-sys-color-on-surface);
+    margin: 0;
+  }
+  .nt-card-title .material-symbols-outlined {
+    font-size: 18px;
+    color: var(--md-sys-color-primary);
+  }
+  .nt-week-pill {
+    padding: 7px 10px;
+    border-radius: 11px;
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .nt-summary-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .nt-stat-mini {
+    background: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 12px;
+    padding: 8px 10px;
+    text-align: center;
+  }
+  .nt-stat-val {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--md-sys-color-primary);
+    line-height: 1.2;
+  }
+  .nt-stat-lbl {
+    font-size: 11px;
+    color: var(--md-sys-color-on-surface-variant);
+    margin-top: 2px;
+  }
+  .nt-btn-primary {
+    width: 100%;
+    border: none;
+    border-radius: 999px;
+    padding: 11px 14px;
+    background: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    font-size: 13px;
+    font-weight: 700;
+    font-family: 'Noto Sans TC', sans-serif;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(138, 101, 0, 0.22);
+    transition: transform 0.12s, filter 0.15s;
+  }
+  .nt-btn-primary:hover { filter: brightness(1.07); transform: translateY(-1px); }
+  .nt-btn-tonal {
+    width: 100%;
+    border: none;
+    border-radius: 999px;
+    padding: 9px 14px;
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font-size: 12.5px;
+    font-weight: 700;
+    font-family: 'Noto Sans TC', sans-serif;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: filter 0.15s;
+  }
+  .nt-btn-tonal:hover { filter: brightness(0.96); }
+  .nt-chip-btn {
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-primary);
+    border-radius: 999px;
+    padding: 4px 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    font-family: 'Noto Sans TC', sans-serif;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .nt-chip-btn:hover { background: var(--md-sys-color-secondary-container); }
+  .nt-quick-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+</style>
+
+<div id="ntRoot">
+  <div class="nt-card">
+    <div class="nt-card-head">
+      <h3 class="nt-card-title">
+        <span class="material-symbols-outlined">campaign</span>
+        通知單工作台總覽
+      </h3>
+      <button type="button" class="nt-chip-btn" onclick="ntLoadData(true)" title="重新同步">
+        <span class="material-symbols-outlined" style="font-size:14px;">refresh</span>
+      </button>
+    </div>
+
+    <div id="ntWeekRangePill" class="nt-week-pill">
+      <span class="material-symbols-outlined" style="font-size:16px;">date_range</span>
+      <span>下週範圍載入中...</span>
+    </div>
+
+    <div class="nt-summary-grid">
+      <div class="nt-stat-mini">
+        <div class="nt-stat-val" id="ntStatScheduled">-</div>
+        <div class="nt-stat-lbl">個別輔導通知</div>
+      </div>
+      <div class="nt-stat-mini">
+        <div class="nt-stat-val" id="ntStatGroup">-</div>
+        <div class="nt-stat-lbl">小團體通知</div>
+      </div>
+      <div class="nt-stat-mini">
+        <div class="nt-stat-val" id="ntStatClass">-</div>
+        <div class="nt-stat-lbl">班級輔導通知</div>
+      </div>
+      <div class="nt-stat-mini">
+        <div class="nt-stat-val" id="ntStatPool">-</div>
+        <div class="nt-stat-lbl">待排 CL 名單</div>
+      </div>
+    </div>
+
+    <div style="font-size:11.5px;line-height:1.5;color:var(--md-sys-color-on-surface-variant);background:var(--md-sys-color-surface-container-low);padding:8px 10px;border-radius:10px;">
+      所有日期、插圖設定、操作說明與<strong>個輔／小團體／班輔</strong>通知單皆已整合至「通知單工作台」，點擊下方按鈕即可一次完成。
+    </div>
+
+    <button type="button" class="nt-btn-primary" onclick="ntOpenModal('board')">
+      <span class="material-symbols-outlined" style="font-size:18px;">campaign</span>
+      開啟通知單工作台
+    </button>
+  </div>
+</div>
+
+<script>
+  var ntState = { loaded: false, loading: false, data: null };
+
+  function onNoticePageActivated() {
+    if (!ntState.loading) ntLoadData(false);
+  }
+
+  window.onNoticeHeartbeat = function (hb) {
+    if (!ntState.loaded || !hb) return;
+    if (hb.sheetName === '📢通知' && !ntState.loading) ntLoadData(false);
+  };
+
+  function ntLoadData(showMsg) {
+    ntState.loading = true;
+    google.script.run
+      .withSuccessHandler(function (res) {
+        ntState.loading = false;
+        ntState.loaded = true;
+        if (!res || !res.ok) {
+          window.m3Toast((res && res.error) || '讀取通知工作表失敗', 'error');
+          return;
+        }
+        ntState.data = res;
+        ntRender(res);
+        if (showMsg) window.m3Toast('已重新同步「📢通知」資料', 'success');
+      })
+      .withFailureHandler(function (err) {
+        ntState.loading = false;
+        window.m3Toast('讀取失敗：' + (err && err.message ? err.message : err), 'error');
+      })
+      .getNoticePageData();
+  }
+
+  function ntRender(data) {
+    var wd = data.weekDates || [];
+    var pillEl = document.getElementById('ntWeekRangePill');
+    if (pillEl && wd.length === 5) {
+      pillEl.innerHTML = '<span class="material-symbols-outlined" style="font-size:16px;">date_range</span>' +
+        '<span>下週：' + wd[0].month + '/' + wd[0].day + '（一）～ ' + wd[4].month + '/' + wd[4].day + '（五）</span>';
+    }
+    var grpCount = (data.groupEntries || []).reduce(function (a, g) {
+      return a + ((g && Array.isArray(g.members)) ? g.members.length : 0);
+    }, 0);
+    document.getElementById('ntStatScheduled').textContent = data.scheduledCount || 0;
+    document.getElementById('ntStatGroup').textContent = grpCount;
+    document.getElementById('ntStatClass').textContent = (data.classEntries || []).length;
+    document.getElementById('ntStatPool').textContent = (data.pool || []).length;
+  }
+
+  function ntOpenModal(tab) {
+    if (window.IS_WEB_APP === true && window.WEB_APP_URL && typeof window.openWebAppSubView === 'function') {
+      window.openWebAppSubView('notice', tab || 'board', '📢 通知單排課與列印工作台');
+      return;
+    }
+    window.m3Toast('正在開啟通知單工作台...', 'info', 1600);
+    google.script.run
+      .withFailureHandler(function (err) {
+        window.m3Toast('開啟失敗：' + (err && err.message ? err.message : err), 'error');
+      })
+      .openNoticeBoardModal(tab || 'board');
+  }
+</script>

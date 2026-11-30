@@ -1,0 +1,3 @@
+bangbang-mailbox/**
+node_modules/**
+.git/**

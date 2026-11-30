@@ -1,0 +1,898 @@
+// ==========================================
+// 🌟 統一工作表名稱設定 (請確保與試算表一模一樣)
+// ==========================================
+const SHEET_NAME = '📋列表';
+
+// ==========================================
+// 🌟 選單與 UI 設定 (載入總控模板)
+// 注意：不直接在簡易 onOpen 自動開側邊欄，而是透過 Installable Trigger (onSpreadsheetOpenTrigger_)
+// ==========================================
+function onOpen() {
+  SpreadsheetApp.getUi()
+    .createMenu('⚙️ 學生紀錄系統')
+    .addItem('🚀 啟動／開啟小助手（首次點此授權）', 'startAndAuthorizeSystem')
+    .addSeparator()
+    .addItem('🟢 啟用開檔自動開啟側邊欄', 'enableAutoOpenSidebarTrigger')
+    .addItem('⏸️ 停用開檔自動開啟側邊欄', 'disableAutoOpenSidebarTrigger')
+    .addToUi();
+}
+
+// 🌟 首次使用授權：若「🎉歡迎頁」尚未隱藏，先彈出專屬命名與啟用視窗；已啟用過則直接開啟側邊欄
+function startAndAuthorizeSystem() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const welcomeSheet = ss.getSheetByName('🎉歡迎頁');
+  if (welcomeSheet && !welcomeSheet.isSheetHidden()) {
+    openWelcomeSetupModal_();
+    return;
+  }
+  ensureFormSubmitTrigger_();
+  ensureOpenSidebarTrigger_();
+  openSidebar(true);
+  ss.toast('✅ 已開啟右側小助手！', '🎉 系統已就緒', 4);
+}
+
+// 🌟 🎉歡迎頁啟用按鈕別名（方便按鈕直接指派）
+function welcomeStartAndUnlock() {
+  startAndAuthorizeSystem();
+}
+
+// 🌟 彈出首次使用 M3 專屬命名視窗（需完成此步驟才會隱藏歡迎頁並開啟所有工作表）
+function openWelcomeSetupModal_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const stripExistingPrefix = (name) => String(name || '').replace(/^[^ㄉ\s]{1,20}ㄉ/, '').trim() || String(name || '').trim();
+  const baseSheetName = stripExistingPrefix(ss.getName());
+  let baseFormName = '';
+  try {
+    const formUrl = ss.getFormUrl();
+    if (formUrl) {
+      const form = FormApp.openByUrl(formUrl);
+      if (form) baseFormName = stripExistingPrefix(form.getTitle());
+    }
+  } catch (_) {}
+
+  const tpl = HtmlService.createTemplateFromFile('WelcomeSetupModal');
+  tpl.initJson = JSON.stringify({
+    baseSheetName: baseSheetName,
+    baseFormName: baseFormName
+  });
+  const html = tpl.evaluate()
+    .setWidth(440)
+    .setHeight(435)
+    .setTitle('🎉 開始使用前設定');
+  SpreadsheetApp.getUi().showModalDialog(html, '🎉 開始使用前設定');
+}
+
+// 🌟 由 WelcomeSetupModal.html 的「開始使用」按鈕呼叫：
+//    1. 在試算表與連動表單名稱前方加上「〇〇ㄉ」
+//    2. 背景靜默啟用「每次開啟自動開啟側邊欄」與表單提交觸發器
+//    3. 隱藏「🎉歡迎頁」、展開 7 張核心工作表並開啟側邊欄
+function completeWelcomeOnboarding(nicknameInput) {
+  try {
+    const cleanNick = String(nicknameInput || '').trim().replace(/ㄉ+$/, '');
+    if (!cleanNick) return { ok: false, error: '請先輸入輔導老師的暱稱或名字！' };
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const prefix = cleanNick + 'ㄉ';
+    const applyPrefix = (orig) => {
+      const s = String(orig || '').trim();
+      if (!s) return prefix + '輔導工作小助手';
+      if (s.indexOf(prefix) === 0) return s;
+      return prefix + s.replace(/^[^ㄉ\s]{1,20}ㄉ/, '').trim();
+    };
+
+    // 1. 更新試算表名稱
+    try {
+      const newSheetTitle = applyPrefix(ss.getName());
+      if (newSheetTitle !== ss.getName()) ss.rename(newSheetTitle);
+    } catch (_) {}
+
+    // 2. 更新連動 Google 表單標題與雲端硬碟檔名
+    try {
+      const formUrl = ss.getFormUrl();
+      if (formUrl) {
+        const form = FormApp.openByUrl(formUrl);
+        if (form) {
+          const newFormTitle = applyPrefix(form.getTitle());
+          if (newFormTitle !== form.getTitle()) form.setTitle(newFormTitle);
+          try {
+            const fFile = DriveApp.getFileById(form.getId());
+            const newFileName = applyPrefix(fFile.getName());
+            if (newFileName !== fFile.getName()) fFile.setName(newFileName);
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+
+    // 3. 背景靜默安裝觸發器（每次開檔自動開啟側邊欄 ＋ 表單提交即時同步）
+    ensureFormSubmitTrigger_();
+    ensureOpenSidebarTrigger_();
+
+    // 4. 展開 7 張核心工作表並隱藏「🎉歡迎頁」
+    revealCoreSheetsFromWelcome_();
+
+    // 5. 開啟右側小助手側邊欄
+    openSidebar(true);
+
+    ss.toast(`🎉 歡迎 ${cleanNick}！已為您準備好專屬工作表與側邊欄。`, '開始使用', 5);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: '完成設定失敗：' + e.message };
+  }
+}
+
+// 🌟 提供給 AuthDialog.html 呼叫的授權流程函式
+function triggerAuthorizationFlow() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const welcomeSheet = ss.getSheetByName('🎉歡迎頁');
+  if (welcomeSheet && !welcomeSheet.isSheetHidden()) {
+    openWelcomeSetupModal_();
+    return '請於彈出視窗輸入暱稱並點擊「開始使用」。';
+  }
+  ensureFormSubmitTrigger_();
+  ensureOpenSidebarTrigger_();
+  openSidebar(true);
+  return '授權完成！已開啟側邊欄。';
+}
+
+// 🌟 由「可安裝觸發器 (Installable onOpen Trigger)」呼叫，每次開檔自動開啟側邊欄
+function onSpreadsheetOpenTrigger_(e) {
+  try {
+    openSidebar(true);
+  } catch (err) {
+    console.error('自動開啟側邊欄失敗：', err);
+  }
+}
+
+function enableAutoOpenSidebarTrigger() {
+  ensureOpenSidebarTrigger_();
+  SpreadsheetApp.getActiveSpreadsheet().toast('✅ 已啟用：每次打開試算表會自動開啟側邊欄', '系統通知', 4);
+}
+
+function disableAutoOpenSidebarTrigger() {
+  const triggers = ScriptApp.getProjectTriggers();
+  let removed = 0;
+  triggers.forEach(t => {
+    if (t.getHandlerFunction() === 'onSpreadsheetOpenTrigger_') {
+      ScriptApp.deleteTrigger(t);
+      removed++;
+    }
+  });
+  SpreadsheetApp.getActiveSpreadsheet().toast(
+    removed > 0 ? '已停用開檔自動開啟側邊欄（仍可隨時從選單開啟）' : '目前尚未啟用自動開啟觸發器',
+    '系統通知',
+    4
+  );
+}
+
+function ensureOpenSidebarTrigger_() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(3000)) return false;
+  try {
+    const triggers = ScriptApp.getProjectTriggers();
+    const exists = triggers.some(t => t.getHandlerFunction() === 'onSpreadsheetOpenTrigger_');
+    if (!exists) {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      ScriptApp.newTrigger('onSpreadsheetOpenTrigger_')
+        .forSpreadsheet(ss)
+        .onOpen()
+        .create();
+      return true;
+    }
+    return false;
+  } catch (e) {
+    console.error('自動建立開檔側邊欄觸發器失敗：', e);
+    return false;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// 🌟 判斷某張工作表是否為「月報表」（透過固定指紋 F1==="✅月報表"，改名也能 100% 辨識）
+function isMonthReportSheet_(sheet) {
+  if (!sheet) return false;
+  const name = sheet.getName();
+  if (name === '✅temp' || name === '✅資料' || name === '📋列表' || name === '⌛填報' || name === '🧮統計' || name === '📋個別' || name === '🚚搬資料' || name === '📢通知' || name === '🎉歡迎頁' || name === '⚙️系統設定' || name === '不要碰我!') {
+    return false;
+  }
+  try {
+    return String(sheet.getRange('F1').getDisplayValue() || '').trim() === '✅月報表';
+  } catch (_) {
+    return false;
+  }
+}
+
+// 🌟 列出目前所有「未隱藏」的月報表工作表名稱（快取 10 秒降低 API 讀取）
+function getVisibleMonthReportSheets_(ss, forceFresh) {
+  const spreadsheet = ss || SpreadsheetApp.getActiveSpreadsheet();
+  const cache = CacheService.getDocumentCache();
+  if (!forceFresh) {
+    try {
+      const cached = cache.get('month_sheets_v1');
+      if (cached) return JSON.parse(cached);
+    } catch (_) {}
+  }
+  const sheets = spreadsheet.getSheets();
+  const names = [];
+  for (let i = 0; i < sheets.length; i++) {
+    const sh = sheets[i];
+    if (!sh.isSheetHidden() && isMonthReportSheet_(sh)) {
+      names.push(sh.getName());
+    }
+  }
+  try {
+    cache.put('month_sheets_v1', JSON.stringify(names), 10);
+  } catch (_) {}
+  return names;
+}
+
+function openSidebar(skipTriggerEnsure) {
+  if (!skipTriggerEnsure) {
+    ensureFormSubmitTrigger_();
+    ensureOpenSidebarTrigger_();
+  }
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const activeSheet = ss.getActiveSheet();
+  const template = HtmlService.createTemplateFromFile('ListSidebar');
+  template.initialSheetName = activeSheet.getName();
+  template.initialIsMonthReport = isMonthReportSheet_(activeSheet);
+  const moveSheet = ss.getSheetByName('🚚搬資料');
+  const noticeSheet = ss.getSheetByName('📢通知');
+  template.initialMoveVisible = !!(moveSheet && !moveSheet.isSheetHidden());
+  template.initialNoticeVisible = !!(noticeSheet && !noticeSheet.isSheetHidden());
+  template.initialMonthSheets = getVisibleMonthReportSheets_(ss, true);
+  template.isWebApp = false;
+  template.webAppUrl = '';
+  const html = template.evaluate().setTitle(' ');
+  SpreadsheetApp.getUi().showSidebar(html);
+}
+
+/**
+ * 📱 獨立響應式網頁版（Web App）入口：支援手機、平板與電腦瀏覽器直接操作整個小助手
+ * 支援路由：
+ *   - 預設：完整響應式小助手主畫面（ListSidebar）
+ *   - ?view=notice：獨立全螢幕「通知單排課與列印工作台」
+ *   - ?view=calsync：獨立全螢幕「Google 日曆活動同步視窗」
+ */
+function doGet(e) {
+  const view = (e && e.parameter && e.parameter.view) ? String(e.parameter.view).trim() : '';
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+
+  if (view === 'notice') {
+    const data = getNoticePageData();
+    const tmpl = HtmlService.createTemplateFromFile('NoticeBoardModal');
+    tmpl.initialDataJson = JSON.stringify(data);
+    tmpl.initialTab = (e && e.parameter && e.parameter.tab) ? String(e.parameter.tab) : 'board';
+    return tmpl.evaluate()
+      .setTitle('📢 通知單排課與列印工作台')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
+
+  if (view === 'month') {
+    const sheetParam = (e && e.parameter && e.parameter.sheet) ? String(e.parameter.sheet) : '';
+    const data = getMonthPageData(sheetParam);
+    const targetSheet = (data && data.config && data.config.sheetName) ? ss.getSheetByName(data.config.sheetName) : null;
+    const printData = targetSheet ? buildMonthPrintData_(targetSheet) : {};
+    const tabParam = (e && e.parameter && e.parameter.tab) ? String(e.parameter.tab) : '';
+    const tmpl = HtmlService.createTemplateFromFile('MonthStudioModal');
+    tmpl.initialDataJson = JSON.stringify(data || {});
+    tmpl.initialPrintJson = JSON.stringify(printData || {});
+    tmpl.initialTab = ['setup', 'fill', 'print'].indexOf(tabParam) !== -1
+      ? tabParam
+      : ((data && data.isFillStarted) ? 'fill' : 'setup');
+    return tmpl.evaluate()
+      .setTitle('📄 月報表工作台')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
+
+  if (view === 'calsync') {
+    const cfg = loadListCalendarSyncConfig_();
+    const dd = (typeof getDropdownOptions === 'function') ? getDropdownOptions() : { service: [], target: [], student: [] };
+    const tz = ss.getSpreadsheetTimeZone() || 'Asia/Taipei';
+    const now = new Date();
+    const jsDay = now.getDay();
+    const diffToMon = jsDay === 0 ? 6 : (jsDay - 1);
+    const lastMon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMon - 7);
+    const lastSun = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMon - 1);
+    const studentBundle = (typeof collectAllPastStudentBundle_ === 'function')
+      ? collectAllPastStudentBundle_(ss, dd)
+      : { options: collectAllPastStudentOptions_(ss, dd), records: [] };
+
+    const tpl = HtmlService.createTemplateFromFile('CalendarSyncModal');
+    tpl.initDataJson = JSON.stringify({
+      config: cfg,
+      serviceOptions: (dd && Array.isArray(dd.service)) ? dd.service : [],
+      targetOptions: (dd && Array.isArray(dd.target)) ? dd.target : [],
+      studentOptions: studentBundle.options,
+      studentRecords: studentBundle.records,
+      defaultStart: Utilities.formatDate(lastMon, tz, 'yyyy-MM-dd'),
+      defaultEnd: Utilities.formatDate(lastSun, tz, 'yyyy-MM-dd')
+    });
+    return tpl.evaluate()
+      .setTitle('📅 從 Google 日曆同步活動到列表')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
+      .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+  }
+
+  const activeSheet = ss.getActiveSheet();
+  const template = HtmlService.createTemplateFromFile('ListSidebar');
+  template.initialSheetName = activeSheet ? activeSheet.getName() : SHEET_NAME;
+  template.initialIsMonthReport = activeSheet ? isMonthReportSheet_(activeSheet) : false;
+  const moveSheet = ss.getSheetByName('🚚搬資料');
+  const noticeSheet = ss.getSheetByName('📢通知');
+  template.initialMoveVisible = !!(moveSheet && !moveSheet.isSheetHidden());
+  template.initialNoticeVisible = !!(noticeSheet && !noticeSheet.isSheetHidden());
+  template.initialMonthSheets = getVisibleMonthReportSheets_(ss, true);
+  template.isWebApp = true;
+  let webUrl = '';
+  try { webUrl = ScriptApp.getService().getUrl() || ''; } catch (_) {}
+  template.webAppUrl = webUrl;
+
+  return template.evaluate()
+    .setTitle('輔導工作小助手（行動／網頁版）')
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+// 🌟 提供模板組合 HTML 檔案使用
+function include(filename) {
+  return HtmlService.createHtmlOutputFromFile(filename).getContent();
+}
+
+// 🌟 提供側邊欄輪詢目前所在工作表名稱（舊介面保留相容）
+function getActiveSheetName() {
+  return SpreadsheetApp.getActiveSpreadsheet().getActiveSheet().getName();
+}
+
+// 🌟 輕量級心跳偵測：一次回傳目前工作表、動態分頁顯示狀態、與各工作表快取版本號
+function getSidebarHeartbeat() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const activeSheet = ss.getActiveSheet();
+  const sheetName = activeSheet.getName();
+  const activeIsMonthReport = isMonthReportSheet_(activeSheet);
+
+  const moveSheet = ss.getSheetByName('🚚搬資料');
+  const noticeSheet = ss.getSheetByName('📢通知');
+  const moveSheetVisible = !!(moveSheet && !moveSheet.isSheetHidden());
+  const noticeSheetVisible = !!(noticeSheet && !noticeSheet.isSheetHidden());
+  const monthReportSheets = getVisibleMonthReportSheets_(ss, false);
+
+  const cache = CacheService.getDocumentCache();
+  const listLastRow = (sheetName === SHEET_NAME) ? activeSheet.getLastRow() : -1;
+  return {
+    sheetName: sheetName,
+    activeIsMonthReport: activeIsMonthReport,
+    moveSheetVisible: moveSheetVisible,
+    noticeSheetVisible: noticeSheetVisible,
+    monthReportSheets: monthReportSheets,
+    listRev: cache.get('rev_list') || '',
+    fillRev: cache.get('rev_fill') || '',
+    statsRev: cache.get('rev_stats') || '',
+    indivRev: cache.get('rev_indiv') || '',
+    moveRev: cache.get('rev_move') || '',
+    dataRev: cache.get('rev_data') || '',
+    monthRev: cache.get('rev_month') || '',
+    noticeRev: cache.get('rev_notice') || '',
+    listLastRow: listLastRow
+  };
+}
+
+function bumpSheetRevision_(key) {
+  try {
+    CacheService.getDocumentCache().put(key, String(Date.now()), 21600);
+  } catch (_) {}
+}
+
+// 🌟 內建簡易觸發器：手動編輯工作表時立刻更新快取版本號
+function onEdit(e) {
+  if (!e || !e.range) return;
+  const sheet = e.range.getSheet();
+  const name = sheet.getName();
+  if (name === SHEET_NAME) {
+    bumpSheetRevision_('rev_list');
+  } else if (name === '⌛填報') {
+    bumpSheetRevision_('rev_fill');
+  } else if (name === '🧮統計') {
+    bumpSheetRevision_('rev_stats');
+  } else if (name === '📋個別') {
+    bumpSheetRevision_('rev_indiv');
+  } else if (name === '🚚搬資料') {
+    bumpSheetRevision_('rev_move');
+  } else if (name === '✅資料') {
+    bumpSheetRevision_('rev_data');
+  } else if (name === '📢通知') {
+    bumpSheetRevision_('rev_notice');
+  } else if (isMonthReportSheet_(sheet)) {
+    bumpSheetRevision_('rev_month');
+  }
+}
+
+// 🌟 提供側邊欄快速跳轉工作表
+function activateSheetByName(sheetName) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sheet = ss.getSheetByName(sheetName);
+  if (!sheet) return { error: `找不到「${sheetName}」工作表` };
+  ss.setActiveSheet(sheet);
+  return { ok: true, name: sheetName };
+}
+
+// ==========================================
+// 🌟 自動檢查並綁定「表單送出」觸發器（不重複建立）
+// ==========================================
+function ensureFormSubmitTrigger_() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(3000)) return;
+  try {
+    const triggers = ScriptApp.getProjectTriggers();
+    const exists = triggers.some(t => t.getHandlerFunction() === 'onFormSubmit');
+    if (!exists) {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      ScriptApp.newTrigger('onFormSubmit')
+        .forSpreadsheet(ss)
+        .onFormSubmit()
+        .create();
+      ss.toast('✅ 已自動啟用表單時間戳記排序保護', '系統通知', 4);
+    }
+  } catch (e) {
+    console.error('自動建立 onFormSubmit 觸發器失敗：', e);
+    try {
+      SpreadsheetApp.getActiveSpreadsheet().toast('觸發器建立失敗：' + e.message, '⚠️ 系統提示', 10);
+    } catch (_) {}
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ==========================================
+// 🌟 表單送出時：只將「剛進來的表單列」移到時間戳記正確位置
+// ==========================================
+function onFormSubmit(e) {
+  if (!e || !e.range) return;
+  const sheet = e.range.getSheet();
+  if (sheet.getName() !== SHEET_NAME) return;
+
+  const insertedRow = e.range.getRow();
+  if (insertedRow < 3) return;
+
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    const headerMap = getHeaderIndexMap_(sheet);
+    const tsColIdx = headerMap.hasOwnProperty('時間戳記') ? headerMap['時間戳記'] : 0;
+    const lastDataRow = getLastDataRow_(sheet);
+
+    if (insertedRow >= lastDataRow) return;
+
+    const submittedVal = sheet.getRange(insertedRow, tsColIdx + 1).getValue();
+    const submittedTime = toTimestampMs_(submittedVal);
+    if (isNaN(submittedTime)) return;
+
+    const checkCount = lastDataRow - insertedRow;
+    const belowTsValues = sheet.getRange(insertedRow + 1, tsColIdx + 1, checkCount, 1).getValues();
+    let lastEarlierRow = insertedRow;
+
+    for (let i = 0; i < belowTsValues.length; i++) {
+      const cellTime = toTimestampMs_(belowTsValues[i][0]);
+      if (!isNaN(cellTime) && cellTime <= submittedTime) {
+        lastEarlierRow = insertedRow + 1 + i;
+      }
+    }
+
+    if (lastEarlierRow > insertedRow) {
+      const destIndex = lastEarlierRow + 1;
+      if (destIndex > sheet.getMaxRows()) {
+        sheet.insertRowsAfter(sheet.getMaxRows(), 1);
+      }
+      sheet.moveRows(sheet.getRange(insertedRow, 1, 1, 1), destIndex);
+    }
+    bumpSheetRevision_('rev_list');
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ==========================================
+// 🌟 動態獲取跑馬燈公告資訊 (從外部 Google Doc 讀取，支援超連結)
+// ==========================================
+function getSystemInfo() {
+  try {
+    const docId = '1DP80IFBK9ssMGjRhzOcKAKdiAy_Fd6jQd1qNmqWhsl8';
+    const doc = DocumentApp.openById(docId);
+    
+    const textElement = doc.getBody().editAsText();
+    const fullText = textElement.getText();
+    
+    if (fullText.trim() === "") {
+      return { html: "歡迎使用列表小助手！系統已就緒。" };
+    }
+    
+    let htmlContent = "";
+    let i = 0;
+    
+    while (i < fullText.length) {
+      let link = textElement.getLinkUrl(i);
+      let start = i;
+      
+      while (i < fullText.length && textElement.getLinkUrl(i) === link) {
+        i++;
+      }
+      
+      let chunk = fullText.substring(start, i).replace(/\n/g, ' ｜ ');
+      
+      if (link) {
+        htmlContent += `<a href="${link}" target="_blank" style="color: #674ea7; text-decoration: underline; font-weight: 900;">${chunk}</a>`;
+      } else {
+        htmlContent += chunk;
+      }
+    }
+    
+    return { html: htmlContent };
+  } catch (e) {
+    return { html: `公告載入失敗 (${e.message})` };
+  }
+}
+
+// ==========================================
+// 🌟 智慧標題設定區 (欄位名稱對應)
+// ==========================================
+const FIELD_MAPPING = {
+  date: ["日期"],
+  studentName: ["學生代號", "學生姓名", "姓名"],
+  optionType: ["選項", "類別", "選項 (類別)", "選項(類別)"],
+  indivNote: ["個別輔導備註"],
+  serviceItem: ["相關服務", "服務項目"], 
+  target: ["對象", "服務對象"],
+  maleCount: ["男", "服務人次(生理男)"],
+  femaleCount: ["女", "服務人次(生理女)"],
+  otherCount: ["其他", "服務人次(其他)"],
+  note: ["備註", "相關服務備註"],
+  grade: ["學生年級", "年級"],
+  gender: ["學生性別", "性別"],
+  identity: ["學生身分", "身分"],
+  source: ["個案來源"],
+  referral: ["轉介概況"],
+  mainCat: ["個案類別(主)", "個案類別( 主)"],
+  subCat: ["個案類別(副)"]
+};
+
+function getHeaderIndexMap_(sheet) {
+  const lastCol = sheet.getLastColumn();
+  if (lastCol === 0) return {};
+  const headers = sheet.getRange(2, 1, 1, lastCol).getDisplayValues()[0];
+  const map = {};
+  headers.forEach((header, index) => {
+    if (header) map[header.toString().trim()] = index;
+  });
+  return map;
+}
+
+function findColumnIndex_(frontendKey, headerMap) {
+  const possibleNames = FIELD_MAPPING[frontendKey] || [];
+  for (let name of possibleNames) {
+    if (headerMap.hasOwnProperty(name)) return headerMap[name];
+  }
+  return -1; 
+}
+
+function parseSheetDate_(val) {
+  if (val instanceof Date) return val;
+  if (typeof val === 'string') {
+    const m = val.trim().match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+    if (m) {
+      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    }
+  }
+  return val;
+}
+
+function toTimestampMs_(val) {
+  if (val instanceof Date) return val.getTime();
+  if (val === '' || val === null || val === undefined) return NaN;
+  const parsed = new Date(val);
+  return isNaN(parsed.getTime()) ? NaN : parsed.getTime();
+}
+
+function getLastDataRow_(sheet) {
+  const sheetLastRow = sheet.getLastRow();
+  if (sheetLastRow < 3) return 2;
+  const vals = sheet.getRange(3, 1, sheetLastRow - 2, 3).getValues();
+  for (let i = vals.length - 1; i >= 0; i--) {
+    if (vals[i][0] !== '' || vals[i][1] !== '' || vals[i][2] !== '') {
+      return i + 3;
+    }
+  }
+  return 2;
+}
+
+// ==========================================
+// 🌟 核心功能：讀取與寫入列表
+// ==========================================
+function getListData() {
+  try {
+    ensureFormSubmitTrigger_();
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(SHEET_NAME);
+    if (!sheet) return { error: `找不到『${SHEET_NAME}』工作表` };
+
+    const lastRow = sheet.getLastRow();
+    const lastCol = sheet.getLastColumn();
+    if (lastRow < 3) return [];
+
+    const headerMap = getHeaderIndexMap_(sheet);
+    const dataValues = sheet.getRange(3, 1, lastRow - 2, lastCol).getDisplayValues();
+    
+    const records = [];
+    for (let i = 0; i < dataValues.length; i++) {
+      const row = dataValues[i];
+      let record = { rowIndex: i + 3 }; 
+      
+      for (let key in FIELD_MAPPING) {
+        let colIndex = findColumnIndex_(key, headerMap);
+        record[key] = colIndex !== -1 ? row[colIndex] : "";
+      }
+      
+      if (!record.studentName && !record.date) continue;
+      records.push(record);
+    }
+    return records;
+  } catch (e) {
+    return { error: "讀取資料錯誤：" + e.message };
+  }
+}
+
+function addRecord(data) {
+  ensureFormSubmitTrigger_();
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+    if (!sheet) throw new Error(`找不到『${SHEET_NAME}』工作表`);
+    
+    const headerMap = getHeaderIndexMap_(sheet);
+    const lastCol = sheet.getLastColumn();
+    const lastDataRow = getLastDataRow_(sheet);
+    const targetRow = lastDataRow + 1;
+    
+    let newRowData = new Array(lastCol).fill("");
+    
+    const tsColIdx = headerMap.hasOwnProperty('時間戳記') ? headerMap['時間戳記'] : 0;
+    newRowData[tsColIdx] = new Date();
+    
+    for (let key in data) {
+      let colIndex = findColumnIndex_(key, headerMap);
+      if (colIndex !== -1) {
+        newRowData[colIndex] = (key === 'date') ? parseSheetDate_(data[key]) : data[key];
+      }
+    }
+    
+    if (targetRow > sheet.getMaxRows()) {
+      sheet.insertRowAfter(sheet.getMaxRows());
+    }
+    
+    if (lastDataRow >= 3) {
+      sheet.getRange(lastDataRow, 1, 1, lastCol).copyTo(
+        sheet.getRange(targetRow, 1, 1, lastCol),
+        SpreadsheetApp.CopyPasteType.PASTE_FORMAT,
+        false
+      );
+    }
+    
+    sheet.getRange(targetRow, 1, 1, lastCol).setValues([newRowData]);
+    return "新增成功";
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function updateRecord(rowIndex, data) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+  if (!sheet) throw new Error(`找不到『${SHEET_NAME}』工作表`);
+
+  const targetRow = Number(rowIndex);
+  const lastCol = sheet.getLastColumn();
+  const headerMap = getHeaderIndexMap_(sheet);
+  
+  const existingValues = sheet.getRange(targetRow, 1, 1, lastCol).getValues()[0];
+  const existingFormulas = sheet.getRange(targetRow, 1, 1, lastCol).getFormulas()[0];
+  
+  for (let key in data) {
+    let colIndex = findColumnIndex_(key, headerMap);
+    if (colIndex !== -1) {
+      if (!existingFormulas[colIndex]) {
+        existingValues[colIndex] = (key === 'date') ? parseSheetDate_(data[key]) : data[key];
+      }
+    }
+  }
+  
+  sheet.getRange(targetRow, 1, 1, lastCol).setValues([existingValues]);
+  return "更新成功";
+}
+
+function deleteRecord(rowIndex) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+  sheet.deleteRow(Number(rowIndex));
+  return "刪除成功";
+}
+
+// 🌟 刪除一筆並回傳完整快照（供側邊欄「↶ 上一步」完整復原）
+function deleteRecordWithSnapshot(rowIndex) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+    if (!sheet) throw new Error(`找不到『${SHEET_NAME}』工作表`);
+    const targetRow = Number(rowIndex);
+    const lastCol = sheet.getLastColumn();
+    const rawVals = sheet.getRange(targetRow, 1, 1, lastCol).getValues()[0];
+    const formulas = sheet.getRange(targetRow, 1, 1, lastCol).getFormulas()[0];
+
+    const snapshot = rawVals.map((v, idx) => {
+      if (formulas[idx]) return { t: 'formula', v: formulas[idx] };
+      if (v instanceof Date) return { t: 'date', v: v.getTime() };
+      return { t: 'raw', v: v };
+    });
+
+    sheet.deleteRow(targetRow);
+    return { ok: true, deletedRowIndex: targetRow, snapshot: snapshot };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// 🌟 復原剛刪除的紀錄回原本列位置
+function restoreDeletedRecord(rowIndex, snapshot) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+    if (!sheet) throw new Error(`找不到『${SHEET_NAME}』工作表`);
+    const targetRow = Math.max(3, Number(rowIndex));
+    const numCols = snapshot.length;
+
+    if (targetRow <= sheet.getMaxRows()) {
+      sheet.insertRowBefore(targetRow);
+    } else {
+      sheet.insertRowAfter(sheet.getMaxRows());
+    }
+
+    const fmtRefRow = (targetRow + 1 <= sheet.getMaxRows()) ? targetRow + 1 : Math.max(3, targetRow - 1);
+    if (fmtRefRow >= 3 && fmtRefRow !== targetRow) {
+      sheet.getRange(fmtRefRow, 1, 1, numCols).copyTo(
+        sheet.getRange(targetRow, 1, 1, numCols),
+        SpreadsheetApp.CopyPasteType.PASTE_FORMAT,
+        false
+      );
+    }
+
+    const restoredRow = snapshot.map(item => {
+      if (!item) return '';
+      if (item.t === 'formula') return item.v;
+      if (item.t === 'date') return new Date(item.v);
+      return item.v;
+    });
+    sheet.getRange(targetRow, 1, 1, numCols).setValues([restoredRow]);
+    return { ok: true, restoredRowIndex: targetRow };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// 🌟 複製一筆：於對應列的「上方」插入一列並完整複製原本那一列
+function duplicateRecord(rowIndex) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(10000);
+    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+    if (!sheet) throw new Error(`找不到『${SHEET_NAME}』工作表`);
+    const targetRow = Number(rowIndex);
+    if (targetRow < 3) throw new Error('無效的資料列位置');
+    const lastCol = sheet.getLastColumn();
+
+    // 在原本列的上方插入一列（原列順移至 targetRow + 1）
+    sheet.insertRowBefore(targetRow);
+    const sourceRange = sheet.getRange(targetRow + 1, 1, 1, lastCol);
+    const destRange = sheet.getRange(targetRow, 1, 1, lastCol);
+    sourceRange.copyTo(destRange, SpreadsheetApp.CopyPasteType.PASTE_NORMAL, false);
+
+    return { ok: true, insertedRowIndex: targetRow };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function bulkUpdateStudentName(oldName, newName) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(SHEET_NAME);
+  const headerMap = getHeaderIndexMap_(sheet);
+  
+  const colIndex = findColumnIndex_('studentName', headerMap);
+  if (colIndex === -1) return { error: "找不到學生姓名或代號的標題，請檢查標題列。" };
+  
+  const lastRow = sheet.getLastRow();
+  if (lastRow < 3) return { count: 0, message: "沒有資料可修改" };
+  
+  const nameRange = sheet.getRange(3, colIndex + 1, lastRow - 2, 1);
+  const nameValues = nameRange.getValues();
+  let count = 0;
+  
+  for (let i = 0; i < nameValues.length; i++) {
+    if (nameValues[i][0].toString().trim() === oldName) {
+      nameValues[i][0] = newName;
+      count++;
+    }
+  }
+  
+  if (count > 0) {
+    nameRange.setValues(nameValues);
+    return { count: count, message: `成功將 ${count} 筆「${oldName}」修改為「${newName}」！` };
+  } else {
+    return { count: 0, message: `找不到任何代號為「${oldName}」的紀錄。` };
+  }
+}
+
+// ==========================================
+// 🌟 動態下拉選單來源 (自動從「不要碰我!」抓取)
+// ==========================================
+function getDropdownOptions() {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName('不要碰我!'); 
+    
+    if (!sheet) {
+      return { error: "找不到『不要碰我!』工作表，無法載入選項" };
+    }
+
+    const lastCol = sheet.getLastColumn();
+    const lastRow = sheet.getLastRow();
+    
+    const options = {
+      service: [], target: [], grade: [], studentId: [], 
+      source: [], referral: [], mainCategory: [], subCategory: []
+    };
+    
+    if (lastCol === 0 || lastRow < 3) return options; 
+
+    const headers = sheet.getRange(2, 1, 1, lastCol).getDisplayValues()[0];
+    const dataValues = sheet.getRange(3, 1, lastRow - 2, lastCol).getDisplayValues();
+
+    const keywordMapping = {
+      service: ["相關服務", "服務項目", "項目"], 
+      target: ["服務對象", "對象"],
+      grade: ["學生年級", "年級"],
+      studentId: ["學生身分", "身分", "學生身份"], 
+      source: ["個案來源", "來源"],
+      referral: ["轉介概況", "轉介"],
+      mainCategory: ["個案類別(主)", "個案類別( 主)"],
+      subCategory: ["個案類別(副)"]
+    };
+
+    const colIndexes = {};
+    for (let key in keywordMapping) {
+      colIndexes[key] = -1; 
+      for (let name of keywordMapping[key]) {
+        let idx = headers.findIndex(h => h.toString().trim() === name);
+        if (idx !== -1) {
+          colIndexes[key] = idx;
+          break; 
+        }
+      }
+    }
+
+    dataValues.forEach(row => {
+      for (let key in colIndexes) {
+        let colIdx = colIndexes[key];
+        if (colIdx !== -1) {
+          let val = row[colIdx].toString().trim();
+          if (val !== "" && !options[key].includes(val)) {
+            options[key].push(val);
+          }
+        }
+      }
+    });
+
+    return options;
+  } catch (e) {
+    return { error: "載入選項失敗：" + e.message };
+  }
+}

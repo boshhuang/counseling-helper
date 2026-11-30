@@ -1,0 +1,2038 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root { 
+      --md-sys-color-primary: #edc673; 
+      --md-sys-color-primary-hover: #e0b55c;
+      --md-sys-color-on-primary: #3d2f00; 
+      --md-sys-color-primary-container: #ffdf91; 
+      --md-sys-color-on-primary-container: #251a00; 
+      --md-sys-color-secondary-container: #f2dfb6; 
+      --md-sys-color-on-secondary-container: #201a0a; 
+      --md-sys-color-surface: #fcfaf5; 
+      --md-sys-color-surface-container: #f5efe2; 
+      --md-sys-color-surface-card: #ffffff;
+      --md-sys-color-on-surface: #1d1b16; 
+      --md-sys-color-outline: #736d5e; 
+      --md-sys-color-border: #e6decb;
+      --md-sys-color-link: #9c6f16; 
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: var(--md-sys-color-surface);
+      color: var(--md-sys-color-on-surface);
+      margin: 0;
+      padding: 14px 14px 108px 14px;
+      user-select: none;
+      transition: padding-bottom 0.2s ease;
+    }
+
+    body.filter-collapsed {
+      padding-bottom: 54px;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    
+    .view { display: none; animation: fadeIn 0.22s ease; }
+    .view.active { display: block; }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    a.folder-link {
+      color: var(--md-sys-color-link);
+      text-decoration: underline;
+      font-weight: 700;
+    }
+
+    /* ================= 首頁導航卡片 (Material 3 × Notion) ================= */
+    .home-hero-banner {
+      background: linear-gradient(135deg, #fff8e8 0%, #f5ecda 100%);
+      border: 1px solid #ead9b7;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .home-hero-banner h1 {
+      font-size: 18px;
+      color: var(--md-sys-color-on-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .home-hero-banner p {
+      font-size: 12px;
+      color: var(--md-sys-color-outline);
+      margin-top: 3px;
+    }
+
+    .hero-card {
+      background-color: var(--md-sys-color-surface-card);
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin-bottom: 9px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: all 0.16s ease;
+      border: 1px solid var(--md-sys-color-border);
+      box-shadow: 0 1px 2px rgba(29, 27, 22, 0.03);
+    }
+    .hero-card:hover {
+      background-color: #fffaf0;
+      border-color: #d6be8a;
+      transform: translateY(-1px);
+      box-shadow: 0 3px 8px rgba(61, 47, 0, 0.07);
+    }
+    .hero-card:active { transform: scale(0.985); }
+    .hero-icon-box {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: var(--md-sys-color-surface-container);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+      transition: background-color 0.16s ease;
+    }
+    .hero-card:hover .hero-icon-box {
+      background: var(--md-sys-color-primary-container);
+    }
+    .hero-text {
+      flex: 1;
+      min-width: 0;
+    }
+    .hero-text h2 {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--md-sys-color-on-surface);
+      margin-bottom: 2px;
+    }
+    .hero-text p {
+      font-size: 11.5px;
+      color: var(--md-sys-color-outline);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hero-arrow {
+      font-size: 16px;
+      color: #b5aa94;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .home-section {
+      background: var(--md-sys-color-surface-container);
+      border: 1px solid var(--md-sys-color-border);
+      border-radius: 16px;
+      padding: 10px 10px 2px 10px;
+      margin-bottom: 12px;
+    }
+    .home-section.primary-section {
+      background: #fdf6e7;
+      border-color: #e8d3a3;
+    }
+    .home-section-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--md-sys-color-outline);
+      letter-spacing: 0.4px;
+      padding: 0 4px 8px 4px;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .home-section.primary-section .home-section-label {
+      color: var(--md-sys-color-link);
+    }
+    .home-section .hero-card:last-child {
+      margin-bottom: 8px;
+    }
+
+    /* ================= M3 手風琴折疊卡片 ================= */
+    details {
+      background: var(--md-sys-color-surface-container);
+      border-radius: 14px;
+      margin-bottom: 10px;
+      border: 1px solid var(--md-sys-color-border);
+      overflow: hidden;
+      transition: all 0.2s ease;
+    }
+    details[open] {
+      background: var(--md-sys-color-surface-card);
+      border-color: #dec183;
+      box-shadow: 0 1px 4px rgba(61, 47, 0, 0.04);
+    }
+    summary {
+      padding: 11px 14px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--md-sys-color-on-surface);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      list-style: none;
+    }
+    summary::-webkit-details-marker { display: none; }
+    summary::after {
+      content: '▾';
+      font-size: 14px;
+      color: var(--md-sys-color-outline);
+      transition: transform 0.2s ease;
+    }
+    details[open] summary::after {
+      transform: rotate(180deg);
+      color: var(--md-sys-color-link);
+    }
+
+    .panel-body {
+      padding: 6px 14px 14px 14px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #3f3d36;
+      border-top: 1px dashed #e8decb;
+    }
+
+    .sub-step {
+      margin-top: 10px;
+      padding-left: 9px;
+      border-left: 2.5px solid var(--md-sys-color-primary);
+    }
+    .sub-step strong { color: var(--md-sys-color-link); display: block; margin-bottom: 2px; }
+
+    /* ================= M3 按鈕規範 ================= */
+    button {
+      font-family: inherit;
+      width: 100%;
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      border: none;
+      transition: all 0.15s ease;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .btn-filled {
+      background-color: var(--md-sys-color-primary);
+      color: var(--md-sys-color-on-primary);
+      box-shadow: 0 1px 2px rgba(61, 47, 0, 0.12);
+    }
+    .btn-filled:hover { background-color: var(--md-sys-color-primary-hover); }
+    .btn-filled:disabled { opacity: 0.6; cursor: not-allowed; }
+    
+    .btn-tonal {
+      background-color: var(--md-sys-color-secondary-container);
+      color: var(--md-sys-color-on-secondary-container);
+    }
+    .btn-tonal:hover { background-color: #e5cd9e; }
+
+    .chip-btn {
+      width: auto;
+      display: inline-flex;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      background: #efe6d5;
+      color: #3d3420;
+      border: 1px solid #dfd2b8;
+      margin-top: 6px;
+      margin-bottom: 2px;
+    }
+    .chip-btn:hover { background: #e5d7bd; }
+
+    /* 頂部標題列 */
+    .header-area {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--md-sys-color-border);
+    }
+    .back-home-btn {
+      width: 30px;
+      height: 30px;
+      margin: 0;
+      padding: 0;
+      border-radius: 9px;
+      background: var(--md-sys-color-surface-container);
+      color: var(--md-sys-color-on-primary);
+      border: 1px solid #e1d6c0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .back-home-btn:hover {
+      background: var(--md-sys-color-secondary-container);
+      border-color: #d6be8a;
+    }
+    .back-home-btn:active {
+      transform: scale(0.94);
+    }
+    .header-title {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--md-sys-color-on-surface);
+    }
+
+    /* ================= Notion × M3 查詢與報表表單元件 ================= */
+    .seg-tabs {
+      display: flex;
+      background: var(--md-sys-color-surface-container);
+      border-radius: 12px;
+      padding: 3px;
+      border: 1px solid var(--md-sys-color-border);
+      margin-bottom: 12px;
+      gap: 3px;
+    }
+    .seg-tab {
+      flex: 1;
+      margin-top: 0;
+      padding: 7px 6px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      background: transparent;
+      color: var(--md-sys-color-outline);
+    }
+    .seg-tab:hover { color: var(--md-sys-color-on-surface); }
+    .seg-tab.active {
+      background: #ffffff;
+      color: var(--md-sys-color-on-primary);
+      box-shadow: 0 1px 4px rgba(29, 27, 22, 0.09);
+      border: 1px solid #e6d8bc;
+    }
+
+    .query-card {
+      background: var(--md-sys-color-surface-card);
+      border: 1px solid var(--md-sys-color-border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+      box-shadow: 0 1px 3px rgba(29, 27, 22, 0.03);
+    }
+    .inline-input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 7px;
+    }
+    .inline-input-row input {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1px solid #d5c7ab;
+      background: #fcfaf5;
+      font-family: inherit;
+      font-size: 12.5px;
+      color: var(--md-sys-color-on-surface);
+      outline: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .inline-input-row input:focus {
+      border-color: var(--md-sys-color-link);
+      background: #ffffff;
+    }
+    .inline-input-row button {
+      width: auto;
+      margin-top: 0;
+      padding: 7px 14px;
+      border-radius: 9px;
+      font-size: 12px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .query-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .field-group label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--md-sys-color-outline);
+      margin-bottom: 3px;
+    }
+    .field-group select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid #d5c7ab;
+      background: #fcfaf5;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--md-sys-color-on-surface);
+      outline: none;
+      cursor: pointer;
+    }
+    .field-group select:focus {
+      border-color: var(--md-sys-color-link);
+      background: #ffffff;
+    }
+
+    .student-banner {
+      background: #f6f0e4;
+      border: 1px solid #e2d2b5;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .letter-item {
+      background: #ffffff;
+      border: 1px solid #e8decb;
+      border-left: 3.5px solid var(--md-sys-color-primary);
+      border-radius: 10px;
+      padding: 9px 11px;
+      margin-bottom: 7px;
+      font-size: 12px;
+      user-select: text;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.02);
+    }
+    .letter-item.replied { border-left-color: #4caf50; }
+    .letter-item.unreplied { border-left-color: #e57373; }
+    .badge-ok {
+      background: #e6f4ea;
+      color: #1e7e34;
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .badge-wait {
+      background: #fce8e6;
+      color: #c5221f;
+      padding: 1px 7px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .q-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      background: #ffffff;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--md-sys-color-border);
+    }
+    .q-table th {
+      background: var(--md-sys-color-secondary-container);
+      color: var(--md-sys-color-on-primary);
+      padding: 7px 8px;
+      text-align: left;
+      font-weight: 700;
+    }
+    .q-table td {
+      padding: 7px 8px;
+      border-bottom: 1px solid #f0e8d8;
+    }
+    .q-table tr.clickable-row { cursor: pointer; transition: background-color 0.12s; }
+    .q-table tr.clickable-row:hover { background: #fdf6e7; }
+
+    /* ================= 常駐底部浮動篩選器與導航列 ================= */
+    .floating-filter-dock {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fffaf0;
+      border-top: 2px solid var(--md-sys-color-primary);
+      box-shadow: 0 -4px 14px rgba(61, 47, 0, 0.08);
+      padding: 8px 10px 10px 10px;
+      z-index: 30;
+    }
+    .dock-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .dock-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .dock-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--md-sys-color-link);
+      white-space: nowrap;
+    }
+    .dock-filter-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: var(--md-sys-color-secondary-container);
+      color: var(--md-sys-color-link);
+      flex-shrink: 0;
+      transition: opacity 0.2s;
+    }
+    .dock-filter-icon.filtering {
+      animation: pulseFilter 0.8s infinite alternate;
+    }
+    @keyframes pulseFilter {
+      from { opacity: 1; transform: scale(1); }
+      to { opacity: 0.45; transform: scale(0.92); }
+    }
+    .dock-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: nowrap;
+    }
+    .mini-icon-btn {
+      width: auto;
+      margin: 0;
+      padding: 4px 8px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      background: var(--md-sys-color-surface-container);
+      color: var(--md-sys-color-on-surface);
+      border: 1px solid #e1d6c0;
+    }
+    .mini-icon-btn:hover {
+      background: var(--md-sys-color-secondary-container);
+    }
+    .toggle-symbol-btn {
+      padding: 4px 9px;
+      font-size: 12px;
+      line-height: 1.2;
+    }
+    .home-nav-btn {
+      background: var(--md-sys-color-secondary-container);
+      color: var(--md-sys-color-on-secondary-container);
+      border-color: #dec99b;
+    }
+
+    /* Notion 風格精簡篩選列 */
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .floating-filter-dock.collapsed .filter-row {
+      display: none;
+    }
+    .notion-filter-wrap {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+    }
+    .notion-pill-btn {
+      width: 100%;
+      height: 27px;
+      margin: 0;
+      padding: 0 7px;
+      border-radius: 999px;
+      border: 1px solid #d5c7ab;
+      background-color: #ffffff;
+      color: #5c584c;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 3px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .notion-pill-btn:hover {
+      background-color: #f6f0e4;
+      border-color: #bfa980;
+    }
+    .notion-pill-btn.active {
+      border-color: #bfa065;
+      background-color: #ffdf91;
+      color: #251a00;
+    }
+    .notion-pill-left {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .notion-pill-icon {
+      flex-shrink: 0;
+      opacity: 0.78;
+      display: inline-flex;
+      align-items: center;
+    }
+    .notion-pill-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .notion-pill-caret {
+      flex-shrink: 0;
+      opacity: 0.65;
+      font-size: 10px;
+      line-height: 1;
+    }
+
+    /* Notion 精巧向上彈出選單 */
+    .notion-popover {
+      display: none;
+      position: absolute;
+      bottom: calc(100% + 6px);
+      min-width: 122px;
+      max-width: 165px;
+      max-height: 185px;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1px solid #dfd4be;
+      border-radius: 10px;
+      padding: 4px;
+      box-shadow: 0 -4px 16px rgba(29, 27, 22, 0.14);
+      z-index: 50;
+    }
+    .notion-filter-wrap.open .notion-popover {
+      display: block;
+    }
+    .notion-popover.pos-left { left: 0; }
+    .notion-popover.pos-center { left: 50%; transform: translateX(-50%); }
+    .notion-popover.pos-right { right: 0; }
+
+    .notion-popover-header {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #8c8675;
+      padding: 3px 7px 4px 7px;
+      border-bottom: 1px solid #f0e8d8;
+      margin-bottom: 3px;
+      white-space: nowrap;
+    }
+    .notion-option-row {
+      padding: 4px 7px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: #1d1b16;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background-color 0.12s ease;
+    }
+    .notion-option-row:hover {
+      background-color: #f6f0e4;
+    }
+    .notion-option-row.selected {
+      background-color: #f2dfb666;
+      font-weight: 700;
+    }
+    .notion-color-tag {
+      display: inline-block;
+      padding: 1px 8px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+    .notion-check {
+      font-size: 11px;
+      color: var(--md-sys-color-link);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .filter-clear-btn {
+      flex: 0 0 26px;
+      width: 26px;
+      height: 27px;
+      margin: 0;
+      padding: 0;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background-color: var(--md-sys-color-surface-container);
+      color: var(--md-sys-color-outline);
+      border: 1px solid #dfd4be;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .filter-clear-btn:hover,
+    .filter-clear-btn.has-filters {
+      background-color: #ffdad6;
+      color: #ba1a1a;
+      border-color: #e5b3ad;
+    }
+
+    /* 輕量錯誤提示條 */
+    .toast-msg {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      background: #ffdad6;
+      color: #410002;
+      border: 1px solid #ba1a1a;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      display: none;
+      z-index: 40;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    /* 畢業存檔階段一：側邊欄內嵌表單與清單樣式 */
+    .archive-input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .archive-text-input {
+      flex: 1;
+      min-width: 0;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid #d5c7ab;
+      background: #ffffff;
+      font-family: inherit;
+      font-size: 12.5px;
+      color: var(--md-sys-color-on-surface);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .archive-text-input:focus {
+      border-color: var(--md-sys-color-link);
+    }
+    .archive-save-btn {
+      width: auto;
+      margin: 0;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      white-space: nowrap;
+      background-color: var(--md-sys-color-secondary-container);
+      color: var(--md-sys-color-on-secondary-container);
+      border: 1px solid #dec99b;
+    }
+    .archive-save-btn:hover {
+      background-color: #e5cd9e;
+    }
+    .archive-status-hint {
+      font-size: 11.5px;
+      margin-top: 4px;
+      color: var(--md-sys-color-outline);
+    }
+    .archive-status-hint.ok {
+      color: #2e6c2f;
+      font-weight: 700;
+    }
+    .archive-status-hint.warn {
+      color: #b3261e;
+      font-weight: 700;
+    }
+    .archive-list-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 6px;
+      margin-bottom: 6px;
+    }
+    .archive-count-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--md-sys-color-primary-container);
+      color: var(--md-sys-color-on-primary-container);
+    }
+    .archive-list-box {
+      max-height: 165px;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1px solid #e1d6c0;
+      border-radius: 10px;
+      padding: 6px;
+    }
+    .archive-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 4px 6px;
+      border-bottom: 1px dashed #f0e8d8;
+      font-size: 12px;
+    }
+    .archive-item-row:last-child {
+      border-bottom: none;
+    }
+    .archive-id-pill {
+      font-weight: 700;
+      color: var(--md-sys-color-link);
+      background: #f6f0e4;
+      padding: 1px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    .archive-student-meta {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #3f3d36;
+    }
+    .archive-del-btn {
+      width: 20px;
+      height: 20px;
+      margin: 0;
+      padding: 0;
+      border-radius: 50%;
+      font-size: 11px;
+      background: transparent;
+      color: var(--md-sys-color-outline);
+      flex-shrink: 0;
+    }
+    .archive-del-btn:hover {
+      background: #ffdad6;
+      color: #ba1a1a;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ================= 主畫面 ================= -->
+  <div id="home-view" class="view active">
+    <div class="home-hero-banner">
+      <h1>🐨 邦邦信箱小助手</h1>
+      <p>請選擇今天的工作項目：</p>
+    </div>
+
+    <div class="home-section primary-section">
+      <div class="home-section-label">⚡ 常用作業</div>
+      <div class="hero-card" onclick="switchView('dispatch-view')">
+        <div class="hero-icon-box">📬</div>
+        <div class="hero-text">
+          <h2>新信件分派</h2>
+          <p>登記、建檔、指派與自動分發</p>
+        </div>
+        <span class="hero-arrow">›</span>
+      </div>
+
+      <div class="hero-card" onclick="switchView('reply-view')">
+        <div class="hero-icon-box">🗄️</div>
+        <div class="hero-text">
+          <h2>回信整理</h2>
+          <p>志工回信辨識、合併回覆與歸檔</p>
+        </div>
+        <span class="hero-arrow">›</span>
+      </div>
+    </div>
+
+    <div class="home-section">
+      <div class="home-section-label">🗂️ 查詢・報表與存檔</div>
+      <div class="hero-card" onclick="switchView('query-view')">
+        <div class="hero-icon-box">🔍</div>
+        <div class="hero-text">
+          <h2>資料查詢</h2>
+          <p>查詢孩子編號信件、夥伴回信孩子</p>
+        </div>
+        <span class="hero-arrow">›</span>
+      </div>
+
+      <div class="hero-card" onclick="switchView('report-view')">
+        <div class="hero-icon-box">📊</div>
+        <div class="hero-text">
+          <h2>月報表列印</h2>
+          <p>自動統計議題、年級、主責並匯出 A4</p>
+        </div>
+        <span class="hero-arrow">›</span>
+      </div>
+
+      <div class="hero-card" onclick="switchView('archive-view')">
+        <div class="hero-icon-box">🗜️</div>
+        <div class="hero-text">
+          <h2>畢業存檔</h2>
+          <p>六年級信件打包壓縮與清理</p>
+        </div>
+        <span class="hero-arrow">›</span>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ================= 新信件分派流程 ================= -->
+  <div id="dispatch-view" class="view">
+    <div class="header-area">
+      <button type="button" class="back-home-btn" title="回到首頁" onclick="switchView('home-view')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+      <div class="header-title">📬 新信件分派</div>
+    </div>
+
+    <details open>
+      <summary>階段一：登記新信與上傳</summary>
+      <div class="panel-body">
+        <div class="sub-step">
+          <strong>1. 上傳圖檔</strong>
+          拍照後上傳至 <a href="https://drive.google.com/drive/u/0/folders/1Zb8LjVzwU0Q1AyacPi0y3X-JbdRQTcTq" target="_blank" class="folder-link">✨新信件暫存區</a>。
+        </div>
+        <div class="sub-step">
+          <strong>2. 表格輸入</strong>
+          在 <b>F 欄</b>填學生姓名（可用同音字或注音）；知道班級也可先填 <b>E 欄</b>。
+          <div>
+            <button type="button" class="chip-btn" onclick="runScript('newRows', this)">➕ 不夠放？點此加 10 列</button>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>階段二：名冊比對與建檔</summary>
+      <div class="panel-body">
+        <p>自動補齊正確姓名、學號並建立學生資料夾；若有多筆相符會跳出選單供確認。</p>
+        <button type="button" class="btn-filled" onclick="runScript('fetchStudentInfoFromExternalSheet', this)">🔄 執行批次查詢與建檔</button>
+        
+        <details style="margin-top: 10px; background: #f0e9dc; border: none;">
+          <summary style="font-size: 11.5px; color: var(--md-sys-color-outline); padding: 6px 10px;">💡 手動輸入學號時使用</summary>
+          <div class="panel-body" style="padding: 6px 10px 10px 10px;">
+            <button type="button" class="btn-tonal" style="font-size: 12px; padding: 6px;" onclick="runScript('generateStableIDsToStats', this)">🚀 僅產生編號與資料夾</button>
+          </div>
+        </details>
+      </div>
+    </details>
+
+    <details open>
+      <summary>階段三：改名與自動分發</summary>
+      <div class="panel-body">
+        <div class="sub-step">
+          <strong>1. 分派志工</strong>
+          在 <b>H 欄</b>確認該生負責的志工。
+          
+          <details style="margin-top: 10px; background: #fffdf8; border: 1px solid #eadecb; border-radius: 8px;">
+            <summary style="font-size: 12px; color: var(--md-sys-color-link); padding: 8px 12px; outline: none;">📊 展開即時名單狀態</summary>
+            <div class="panel-body" style="padding: 8px; border-top: 1px dashed #eadecb;">
+              <div id="live-data-container" style="font-size: 12px; color: var(--md-sys-color-on-surface); overflow-x: auto;">
+                資料載入中...
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <div class="sub-step">
+          <strong>2. 檔案改名</strong>
+          在 <a href="https://drive.google.com/drive/u/0/folders/1Zb8LjVzwU0Q1AyacPi0y3X-JbdRQTcTq" target="_blank" class="folder-link">✨新信件暫存區</a> 將圖檔改為對應編號。
+        </div>
+        <div class="sub-step">
+          <strong>3. 一鍵分發</strong>
+          自動建立 14 天回信期限資料夾並派送給志工。
+        </div>
+        <button type="button" class="btn-filled" onclick="runScript('distributeNewLetters', this)">📬 建立日期夾並分發信件</button>
+      </div>
+    </details>
+  </div>
+
+
+  <!-- ================= 資料查詢流程 ================= -->
+  <div id="query-view" class="view">
+    <div class="header-area">
+      <button type="button" class="back-home-btn" title="回到首頁" onclick="switchView('home-view')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+      <div class="header-title">🔍 資料查詢</div>
+    </div>
+
+    <div class="seg-tabs">
+      <button type="button" id="tab-btn-student" class="seg-tab active" onclick="switchQueryTab('student')">🧒 查孩子編號與信件</button>
+      <button type="button" id="tab-btn-partner" class="seg-tab" onclick="switchQueryTab('partner')">🤝 查夥伴回信孩子</button>
+    </div>
+
+    <div id="query-student-panel">
+      <div class="query-card">
+        <div style="font-size:12px; font-weight:700; color:var(--md-sys-color-link);">輸入學生編號、學號或姓名</div>
+        <div class="inline-input-row">
+          <input type="text" id="stu-query-input" placeholder="如：253、113139 或 陳寶妮" onkeydown="if(event.key==='Enter') runStudentQuery()">
+          <button type="button" id="stu-query-btn" class="btn-filled" onclick="runStudentQuery()">查詢</button>
+        </div>
+      </div>
+      <div id="stu-query-result"></div>
+    </div>
+
+    <div id="query-partner-panel" style="display:none;">
+      <div class="query-card">
+        <div style="font-size:12px; font-weight:700; color:var(--md-sys-color-link);">選擇夥伴與區間</div>
+        <div class="query-grid-2">
+          <div class="field-group">
+            <label>夥伴</label>
+            <select id="q-partner-sel"><option value="ALL">全部夥伴</option></select>
+          </div>
+          <div class="field-group">
+            <label>學期</label>
+            <select id="q-sem-sel"><option value="ALL">全部學期</option></select>
+          </div>
+          <div class="field-group">
+            <label>周次始</label>
+            <select id="q-wk-start-sel"><option value="ALL">不限</option></select>
+          </div>
+          <div class="field-group">
+            <label>周次末</label>
+            <select id="q-wk-end-sel"><option value="ALL">不限</option></select>
+          </div>
+        </div>
+        <button type="button" id="partner-query-btn" class="btn-filled" onclick="runPartnerQuery()">🔍 查詢回信孩子</button>
+      </div>
+      <div id="partner-query-result"></div>
+    </div>
+  </div>
+
+
+  <!-- ================= 回信整理流程 ================= -->
+  <div id="reply-view" class="view">
+    <div class="header-area">
+      <button type="button" class="back-home-btn" title="回到首頁" onclick="switchView('home-view')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+      <div class="header-title">🗄️ 回信整理結案</div>
+    </div>
+
+    <details open>
+      <summary>步驟說明與歸檔</summary>
+      <div class="panel-body">
+        <div class="sub-step">
+          <strong>1. 上傳回信</strong>
+          將回信放入該志工的 <a href="https://drive.google.com/drive/folders/1ehxbkc5DZM25KRLza0nbdF7zrMssOTI9" target="_blank" class="folder-link">💪🏻信箱夥伴</a> 子資料夾。
+        </div>
+        <div class="sub-step">
+          <strong>2. 掃描確認與歸檔</strong>
+          點擊下方按鈕確認對應學生（若多封合併回覆，勾選同生其他來信即可），完成後會自動將回信與原信歸檔並登記日期。
+        </div>
+        <button type="button" class="btn-filled" onclick="runScript('ocrAndAutoFileReplies', this)">🔍 掃描回信自動歸檔</button>
+      </div>
+    </details>
+  </div>
+
+
+  <!-- ================= 畢業存檔流程 ================= -->
+  <div id="archive-view" class="view">
+    <div class="header-area">
+      <button type="button" class="back-home-btn" title="回到首頁" onclick="switchView('home-view')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+      <div class="header-title">🗜️ 六年級畢業存檔</div>
+    </div>
+
+    <details open>
+      <summary>階段一：清單準備與確認</summary>
+      <div class="panel-body">
+        <div class="sub-step">
+          <strong>1. 設定檔名前綴（查詢 R2）</strong>
+          <div class="archive-input-row">
+            <input type="text" id="archivePrefixInput" class="archive-text-input" placeholder="例如：114學年度" onkeydown="if(event.key==='Enter'){saveArchivePrefix();}">
+            <button type="button" id="savePrefixBtn" class="archive-save-btn" onclick="saveArchivePrefix()">💾 儲存</button>
+          </div>
+          <div id="archivePrefixStatus" class="archive-status-hint">正在讀取目前設定...</div>
+        </div>
+
+        <div class="sub-step">
+          <strong>2. 確認存檔編號（查詢 Q8 以下）</strong>
+          <div class="archive-list-header">
+            <span id="archiveListCount" class="archive-count-badge">讀取中...</span>
+            <button type="button" class="mini-icon-btn" title="重新讀取清單" onclick="loadArchiveStage1Data()">↻ 重新整理</button>
+          </div>
+          <div id="archiveManualAddRow" class="archive-input-row" style="display: none; margin-bottom: 6px;">
+            <input type="text" id="archiveNewIdInput" class="archive-text-input" placeholder="輸入編號（如 217）" onkeydown="if(event.key==='Enter'){addArchiveIdItem();}">
+            <button type="button" class="archive-save-btn" onclick="addArchiveIdItem()">➕ 加入</button>
+          </div>
+          <div id="archiveIdListContainer" class="archive-list-box">
+            <div style="color: var(--md-sys-color-outline); padding: 6px; text-align: center;">正在載入畢業生編號清單...</div>
+          </div>
+        </div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>階段二：啟動打包與壓縮</summary>
+      <div class="panel-body">
+        <p>確認清單無誤後點擊打包下載 ZIP，完成後可一鍵清理雲端資料夾。</p>
+        <button type="button" class="btn-filled" onclick="startGraduationArchive(this)">🗜️ 啟動畢業存檔作業</button>
+      </div>
+    </details>
+  </div>
+
+
+  <!-- ================= 月報表生成與列印 ================= -->
+  <div id="report-view" class="view">
+    <div class="header-area">
+      <button type="button" class="back-home-btn" title="回到首頁" onclick="switchView('home-view')"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg></button>
+      <div class="header-title">📊 月報表生成與列印</div>
+    </div>
+
+    <div class="query-card">
+      <div style="font-size:12px; font-weight:700; color:var(--md-sys-color-link); margin-bottom:6px;">選擇統計區間</div>
+      <div class="query-grid-2">
+        <div class="field-group">
+          <label>報表月份</label>
+          <select id="rep-month-sel">
+            <option value="1">1月</option><option value="2">2月</option><option value="3">3月</option>
+            <option value="4">4月</option><option value="5">5月</option><option value="6">6月</option>
+            <option value="7">7月</option><option value="8">8月</option><option value="9">9月</option>
+            <option value="10">10月</option><option value="11">11月</option><option value="12">12月</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label>學期</label>
+          <select id="rep-sem-sel"><option value="ALL">全部學期</option></select>
+        </div>
+        <div class="field-group">
+          <label>起始週次</label>
+          <select id="rep-wk-start-sel"><option value="ALL">不限</option></select>
+        </div>
+        <div class="field-group">
+          <label>結束週次</label>
+          <select id="rep-wk-end-sel"><option value="ALL">不限</option></select>
+        </div>
+      </div>
+      <button type="button" id="gen-report-btn" class="btn-filled" onclick="generateMonthlyReportFromSidebar()">🖨️ 生成月報表並預覽列印</button>
+    </div>
+
+    <div style="font-size:11.5px; color:var(--md-sys-color-outline); line-height:1.5; padding:0 4px;">
+      💡 會開啟 A4 列印預覽（含各項統計與核章欄），可直接列印或存成 PDF。
+    </div>
+  </div>
+
+
+  <!-- ================= 常駐浮動底部篩選器 (Notion 膠囊風格) ================= -->
+  <div id="floatingFilterDock" class="floating-filter-dock">
+    <div class="dock-topbar">
+      <div class="dock-title-wrap">
+        <div id="dockFilterIcon" class="dock-filter-icon" title="列表組合篩選">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
+          </svg>
+        </div>
+        <span class="dock-title">列表篩選</span>
+      </div>
+      <div class="dock-actions">
+        <button id="dockToggleBtn" type="button" class="mini-icon-btn toggle-symbol-btn" title="收合／展開篩選列" onclick="toggleFilterDock()">▾</button>
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <!-- 1. 回信狀態篩選 -->
+      <div id="wrapStatus" class="notion-filter-wrap">
+        <input type="hidden" id="filterStatus" value="ALL">
+        <button type="button" id="btnStatus" class="notion-pill-btn" title="篩選回信狀態" onclick="toggleNotionMenu('wrapStatus', event)">
+          <span class="notion-pill-left">
+            <span class="notion-pill-icon">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+            </span>
+            <span id="labelStatus" class="notion-pill-text">狀態</span>
+          </span>
+          <span class="notion-pill-caret">▾</span>
+        </button>
+        <div id="menuStatus" class="notion-popover pos-left"></div>
+      </div>
+
+      <!-- 2. 主責志工篩選 -->
+      <div id="wrapPartner" class="notion-filter-wrap">
+        <input type="hidden" id="filterPartner" value="">
+        <button type="button" id="btnPartner" class="notion-pill-btn" title="篩選主責志工" onclick="toggleNotionMenu('wrapPartner', event)">
+          <span class="notion-pill-left">
+            <span class="notion-pill-icon">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            </span>
+            <span id="labelPartner" class="notion-pill-text">志工</span>
+          </span>
+          <span class="notion-pill-caret">▾</span>
+        </button>
+        <div id="menuPartner" class="notion-popover pos-center"></div>
+      </div>
+
+      <!-- 3. 週次篩選 -->
+      <div id="wrapWeek" class="notion-filter-wrap">
+        <input type="hidden" id="filterWeek" value="">
+        <button type="button" id="btnWeek" class="notion-pill-btn" title="篩選週次" onclick="toggleNotionMenu('wrapWeek', event)">
+          <span class="notion-pill-left">
+            <span class="notion-pill-icon">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            </span>
+            <span id="labelWeek" class="notion-pill-text">週次</span>
+          </span>
+          <span class="notion-pill-caret">▾</span>
+        </button>
+        <div id="menuWeek" class="notion-popover pos-right"></div>
+      </div>
+
+      <!-- 清除篩選按鈕 -->
+      <button id="resetFilterBtn" type="button" class="filter-clear-btn" title="清除所有篩選條件" onclick="resetCombinedFilter()">✕</button>
+    </div>
+  </div>
+
+  <!-- 錯誤訊息提示條 -->
+  <div id="toast-box" class="toast-msg"></div>
+
+  <script>
+    function switchView(viewId) {
+      document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+      document.getElementById(viewId).classList.add('active');
+
+      if (viewId === 'archive-view') {
+        loadArchiveStage1Data();
+      } else if (viewId === 'query-view') {
+        initQueryViewOptions();
+      } else if (viewId === 'report-view') {
+        initReportViewOptions();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showErrorToast(msg) {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      box.textContent = msg;
+      box.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.style.display = 'none';
+      }, 3200);
+    }
+
+    function runScript(functionName, btnEl) {
+      const targetBtn = btnEl || (window.event && window.event.currentTarget);
+      const originalText = targetBtn ? targetBtn.innerText : '';
+      if (targetBtn) {
+        targetBtn.innerText = "⏳ 執行中...";
+        targetBtn.style.opacity = "0.7";
+        targetBtn.style.pointerEvents = "none";
+      }
+
+      google.script.run
+        .withSuccessHandler(() => {
+          if (targetBtn) {
+            targetBtn.innerText = originalText;
+            targetBtn.style.opacity = "1";
+            targetBtn.style.pointerEvents = "auto";
+          }
+        })
+        .withFailureHandler((err) => {
+          if (targetBtn) {
+            targetBtn.innerText = originalText;
+            targetBtn.style.opacity = "1";
+            targetBtn.style.pointerEvents = "auto";
+          }
+          showErrorToast("執行失敗：" + err.message);
+        })
+        [functionName]();
+    }
+
+    // ==========================================
+    // 雙模式查詢邏輯
+    // ==========================================
+    let queryOptionsLoaded = false;
+
+    function switchQueryTab(tabName) {
+      const isStu = (tabName === 'student');
+      document.getElementById('tab-btn-student').classList.toggle('active', isStu);
+      document.getElementById('tab-btn-partner').classList.toggle('active', !isStu);
+      document.getElementById('query-student-panel').style.display = isStu ? 'block' : 'none';
+      document.getElementById('query-partner-panel').style.display = isStu ? 'none' : 'block';
+    }
+
+    function initQueryViewOptions() {
+      if (queryOptionsLoaded) return;
+      google.script.run
+        .withSuccessHandler(function(res) {
+          queryOptionsLoaded = true;
+          const pSel = document.getElementById('q-partner-sel');
+          const sSel = document.getElementById('q-sem-sel');
+          const wStart = document.getElementById('q-wk-start-sel');
+          const wEnd = document.getElementById('q-wk-end-sel');
+
+          pSel.innerHTML = '<option value="ALL">全部夥伴</option>';
+          (res.partners || []).forEach(p => {
+            const opt = document.createElement('option');
+            opt.value = p.name;
+            opt.textContent = p.name;
+            pSel.appendChild(opt);
+          });
+
+          sSel.innerHTML = '<option value="ALL">全部學期</option>';
+          (res.semesters || []).forEach((sem, idx) => {
+            const opt = document.createElement('option');
+            opt.value = sem;
+            opt.textContent = sem;
+            if (idx === 0) opt.selected = true;
+            sSel.appendChild(opt);
+          });
+
+          wStart.innerHTML = '<option value="ALL">不限</option>';
+          wEnd.innerHTML = '<option value="ALL">不限</option>';
+          const weeks = res.weeksAsc || [];
+          weeks.forEach((wk, idx) => {
+            const o1 = document.createElement('option');
+            o1.value = wk;
+            o1.textContent = wk;
+            if (idx === 0) o1.selected = true;
+            wStart.appendChild(o1);
+
+            const o2 = document.createElement('option');
+            o2.value = wk;
+            o2.textContent = wk;
+            if (idx === weeks.length - 1) o2.selected = true;
+            wEnd.appendChild(o2);
+          });
+        })
+        .getQueryInitOptions();
+    }
+
+    function runStudentQuery(overrideKeyword) {
+      const input = document.getElementById('stu-query-input');
+      if (overrideKeyword !== undefined) {
+        input.value = overrideKeyword;
+      }
+      const kw = input.value.trim();
+      const box = document.getElementById('stu-query-result');
+      const btn = document.getElementById('stu-query-btn');
+      if (!kw) return;
+
+      btn.disabled = true;
+      btn.innerText = '查詢中';
+      box.innerHTML = '<div style="text-align:center; padding:12px; font-size:12px; color:var(--md-sys-color-outline);">⏳ 正在搜尋信件紀錄...</div>';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.innerText = '查詢';
+
+          if (res.error) {
+            box.innerHTML = `<div style="color:#b3261e; font-size:12px;">⚠️ ${res.error}</div>`;
+            return;
+          }
+          if (res.notFound) {
+            box.innerHTML = `<div class="query-card" style="text-align:center; color:var(--md-sys-color-outline); font-size:12.5px;">找不到與「<b>${res.keyword}</b>」相符的學生或信件。</div>`;
+            return;
+          }
+          if (res.multipleStudents) {
+            let html = '<div class="query-card"><div style="font-size:12px; font-weight:700; color:#8c620a; margin-bottom:6px;">找到多位相符學生，請點選：</div><div style="display:flex; flex-wrap:wrap; gap:6px;">';
+            res.multipleStudents.forEach(s => {
+              html += `<button type="button" class="chip-btn" style="margin:0;" onclick="runStudentQuery('${s.id}')">(${s.id}) ${s.name} ${s.studentNo ? '・' + s.studentNo : ''}</button>`;
+            });
+            html += '</div></div>';
+            box.innerHTML = html;
+            return;
+          }
+
+          const stu = res.student;
+          const letters = res.letters || [];
+          const repliedCnt = letters.filter(l => l.isArchived).length;
+
+          let html = `
+            <div class="student-banner">
+              <div style="display:flex; align-items:center; justify-content:space-between;">
+                <span style="font-size:14px; font-weight:700; color:#3d2f00;">(${stu.id}) ${stu.name}</span>
+                <span style="font-size:11.5px; background:#ffdf91; color:#251a00; padding:2px 8px; border-radius:999px; font-weight:700;">共 ${letters.length} 封（已回 ${repliedCnt}）</span>
+              </div>
+              <div style="font-size:11.5px; color:var(--md-sys-color-outline); margin-top:4px;">
+                ${stu.studentNo ? '學號：' + stu.studentNo + ' ｜ ' : ''}${stu.className ? '班級：' + stu.className + ' ｜ ' : ''}主責：<b>${stu.partner || '未指派'}</b>
+              </div>
+            </div>
+          `;
+
+          if (letters.length === 0) {
+            html += '<div style="text-align:center; font-size:12px; color:var(--md-sys-color-outline); padding:10px;">目前「列表」中尚無此孩子的來信紀錄。</div>';
+          } else {
+            letters.forEach(l => {
+              const statusBadge = l.isArchived
+                ? `<span class="badge-ok">✅ 已回 ${l.replyDate || ''}</span>`
+                : `<span class="badge-wait">⏳ 未回信</span>`;
+              const stateCls = l.isArchived ? 'replied' : 'unreplied';
+              const extraParts = [];
+              if (l.nickname) extraParts.push(`暱稱：${l.nickname}`);
+              if (l.note) extraParts.push(`備註：${l.note}`);
+
+              html += `
+                <div class="letter-item ${stateCls}">
+                  <div style="display:flex; align-items:center; justify-content:space-between; gap:4px; margin-bottom:4px;">
+                    <strong style="color:#a3751a; font-size:12.5px;">${l.code}</strong>
+                    ${statusBadge}
+                  </div>
+                  <div style="color:#3f3d36; font-size:11.5px;">
+                    ${l.semester} ${l.week} ・ 議題：<b>${l.topic || '-'}</b> ・ 主責：<b>${l.partner || '-'}</b>
+                  </div>
+                  ${extraParts.length > 0 ? `<div style="color:#7a7667; font-size:11px; margin-top:3px;">${extraParts.join(' ｜ ')}</div>` : ''}
+                </div>
+              `;
+            });
+          }
+
+          box.innerHTML = html;
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.innerText = '查詢';
+          box.innerHTML = `<div style="color:#b3261e; font-size:12px;">查詢失敗：${err.message}</div>`;
+        })
+        .queryStudentLetters(kw);
+    }
+
+    function runPartnerQuery() {
+      const partner = document.getElementById('q-partner-sel').value;
+      const sem = document.getElementById('q-sem-sel').value;
+      const wkStart = document.getElementById('q-wk-start-sel').value;
+      const wkEnd = document.getElementById('q-wk-end-sel').value;
+      const box = document.getElementById('partner-query-result');
+      const btn = document.getElementById('partner-query-btn');
+
+      btn.disabled = true;
+      btn.innerText = '⏳ 查詢中...';
+      box.innerHTML = '';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.disabled = false;
+          btn.innerText = '🔍 查詢回信孩子';
+
+          if (res.error) {
+            box.innerHTML = `<div style="color:#b3261e; font-size:12px;">⚠️ ${res.error}</div>`;
+            return;
+          }
+
+          const students = res.students || [];
+          let html = `
+            <div style="display:flex; align-items:center; justify-content:space-between; font-size:12px; color:#5c584c; margin-bottom:6px; padding:0 2px;">
+              <span>共 <b>${res.totalStudents}</b> 位孩子、累計 <b>${res.totalLetters}</b> 封</span>
+              <span style="font-size:11px; color:var(--md-sys-color-link);">點擊列可看明細 ▸</span>
+            </div>
+          `;
+
+          if (students.length === 0) {
+            html += '<div class="query-card" style="text-align:center; color:var(--md-sys-color-outline); font-size:12px;">此條件區間內沒有符合的信件紀錄。</div>';
+          } else {
+            html += '<table class="q-table"><thead><tr><th style="width:26%;">編號</th><th>姓名</th><th style="width:22%; text-align:right;">數量</th></tr></thead><tbody>';
+            students.forEach(s => {
+              const unrepTag = (s.count > s.repliedCount) ? ` <span style="font-size:10px; color:#c5221f;">(${s.count - s.repliedCount}未回)</span>` : '';
+              html += `<tr class="clickable-row" onclick="jumpToStudentDetail('${s.id}')" title="點擊查看 (${s.id}) ${s.name} 的所有信件">
+                <td><b>${s.id}</b></td>
+                <td>${s.name}${unrepTag}</td>
+                <td style="text-align:right; font-weight:700;">${s.count}</td>
+              </tr>`;
+            });
+            html += '</tbody></table>';
+          }
+
+          box.innerHTML = html;
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.innerText = '🔍 查詢回信孩子';
+          box.innerHTML = `<div style="color:#b3261e; font-size:12px;">查詢失敗：${err.message}</div>`;
+        })
+        .queryPartnerRepliedStudents(partner, sem, wkStart, wkEnd);
+    }
+
+    function jumpToStudentDetail(studentId) {
+      switchQueryTab('student');
+      runStudentQuery(studentId);
+    }
+
+    function loadArchiveStage1Data() {
+      loadGraduationArchiveData();
+    }
+
+    // ==========================================
+    // 月報表生成與列印控制
+    // ==========================================
+    let reportOptionsLoaded = false;
+
+    function initReportViewOptions() {
+      const mSel = document.getElementById('rep-month-sel');
+      if (mSel && !reportOptionsLoaded) {
+        mSel.value = (new Date().getMonth() + 1).toString();
+      }
+      if (reportOptionsLoaded) return;
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          reportOptionsLoaded = true;
+          const sSel = document.getElementById('rep-sem-sel');
+          const wStart = document.getElementById('rep-wk-start-sel');
+          const wEnd = document.getElementById('rep-wk-end-sel');
+
+          sSel.innerHTML = '<option value="ALL">全部學期</option>';
+          (res.semesters || []).forEach((sem, idx) => {
+            const opt = document.createElement('option');
+            opt.value = sem;
+            opt.textContent = sem;
+            if (idx === 0) opt.selected = true;
+            sSel.appendChild(opt);
+          });
+
+          wStart.innerHTML = '<option value="ALL">不限</option>';
+          wEnd.innerHTML = '<option value="ALL">不限</option>';
+          const weeks = res.weeksAsc || [];
+          weeks.forEach((wk, idx) => {
+            const o1 = document.createElement('option');
+            o1.value = wk;
+            o1.textContent = wk;
+            if (idx === 0) o1.selected = true;
+            wStart.appendChild(o1);
+
+            const o2 = document.createElement('option');
+            o2.value = wk;
+            o2.textContent = wk;
+            if (idx === weeks.length - 1) o2.selected = true;
+            wEnd.appendChild(o2);
+          });
+        })
+        .getQueryInitOptions();
+    }
+
+    function generateMonthlyReportFromSidebar() {
+      const btn = document.getElementById('gen-report-btn');
+      const params = {
+        month: document.getElementById('rep-month-sel').value,
+        semester: document.getElementById('rep-sem-sel').value,
+        startWeek: document.getElementById('rep-wk-start-sel').value,
+        endWeek: document.getElementById('rep-wk-end-sel').value
+      };
+
+      btn.disabled = true;
+      btn.innerText = '⏳ 正在計算統計資料...';
+
+      google.script.run
+        .withSuccessHandler(function() {
+          btn.disabled = false;
+          btn.innerText = '🖨️ 生成月報表並預覽列印';
+        })
+        .withFailureHandler(function(err) {
+          btn.disabled = false;
+          btn.innerText = '🖨️ 生成月報表並預覽列印';
+          showErrorToast('生成失敗：' + err.message);
+        })
+        .openMonthlyReportDialog(params);
+    }
+
+    // ==========================================
+    // Notion 風格底部浮動篩選器狀態與選單控制
+    // ==========================================
+    let currentPartnersData = [];
+    let currentWeeksData = [];
+
+    function toggleFilterDock() {
+      const dock = document.getElementById('floatingFilterDock');
+      const btn = document.getElementById('dockToggleBtn');
+      const isCollapsed = dock.classList.toggle('collapsed');
+      document.body.classList.toggle('filter-collapsed', isCollapsed);
+      btn.textContent = isCollapsed ? '▴' : '▾';
+      if (isCollapsed) closeAllNotionMenus();
+    }
+
+    function closeAllNotionMenus() {
+      document.querySelectorAll('.notion-filter-wrap').forEach(w => w.classList.remove('open'));
+    }
+
+    function toggleNotionMenu(wrapId, e) {
+      if (e) e.stopPropagation();
+      const wrap = document.getElementById(wrapId);
+      const wasOpen = wrap.classList.contains('open');
+      closeAllNotionMenus();
+      if (!wasOpen) {
+        wrap.classList.add('open');
+        refreshFilterOptions(true);
+      }
+    }
+
+    function getContrastTextColor_(hex) {
+      if (!hex || typeof hex !== 'string') return '#1d1b16';
+      const clean = hex.replace('#', '').trim();
+      if (clean.length !== 6) return '#1d1b16';
+      const r = parseInt(clean.substring(0, 2), 16);
+      const g = parseInt(clean.substring(2, 4), 16);
+      const b = parseInt(clean.substring(4, 6), 16);
+      const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      return luminance > 0.62 ? '#1d1b16' : '#ffffff';
+    }
+
+    function buildNotionTagStyle_(bgColor, fontColor) {
+      const hasCustomBg = bgColor && bgColor.toLowerCase() !== '#ffffff' && bgColor.toLowerCase() !== 'transparent';
+      if (!hasCustomBg) {
+        return 'background-color: #f3ede0; color: #3d2f00;';
+      }
+      const textCol = (fontColor && fontColor.toLowerCase() !== '#000000')
+        ? fontColor
+        : getContrastTextColor_(bgColor);
+      return `background-color: ${bgColor}; color: ${textCol};`;
+    }
+
+    function renderStatusMenu() {
+      const curVal = document.getElementById('filterStatus').value || 'ALL';
+      const items = [
+        { value: 'ALL', label: '全部狀態' },
+        { value: 'UNARCHIVED', label: '⏳ 尚未回信' },
+        { value: 'ARCHIVED', label: '✅ 已回信' }
+      ];
+      const html = ['<div class="notion-popover-header">回信狀態</div>'].concat(
+        items.map(it => {
+          const selected = it.value === curVal;
+          return `<div class="notion-option-row ${selected ? 'selected' : ''}" onclick="chooseStatusFilter('${it.value}', '${it.label}', event)">
+            <span>${it.label}</span>
+            ${selected ? '<span class="notion-check">✓</span>' : ''}
+          </div>`;
+        })
+      ).join('');
+      document.getElementById('menuStatus').innerHTML = html;
+    }
+
+    function renderPartnerMenu() {
+      const curVal = document.getElementById('filterPartner').value || '';
+      let html = '<div class="notion-popover-header">主責志工</div>';
+      const allSelected = curVal === '';
+      html += `<div class="notion-option-row ${allSelected ? 'selected' : ''}" onclick="choosePartnerFilter('', '', '', event)">
+        <span>全部志工</span>
+        ${allSelected ? '<span class="notion-check">✓</span>' : ''}
+      </div>`;
+
+      currentPartnersData.forEach(p => {
+        const selected = p.name === curVal;
+        const styleStr = buildNotionTagStyle_(p.bgColor, p.fontColor);
+        const safeName = p.name.replace(/'/g, "\\'");
+        const safeBg = (p.bgColor || '').replace(/'/g, "\\'");
+        const safeFg = (p.fontColor || '').replace(/'/g, "\\'");
+        html += `<div class="notion-option-row ${selected ? 'selected' : ''}" onclick="choosePartnerFilter('${safeName}', '${safeBg}', '${safeFg}', event)">
+          <span class="notion-color-tag" style="${styleStr}">${p.name}</span>
+          ${selected ? '<span class="notion-check">✓</span>' : ''}
+        </div>`;
+      });
+      document.getElementById('menuPartner').innerHTML = html;
+    }
+
+    function renderWeekMenu() {
+      const curVal = document.getElementById('filterWeek').value || '';
+      let html = '<div class="notion-popover-header">收信週次</div>';
+      const allSelected = curVal === '';
+      html += `<div class="notion-option-row ${allSelected ? 'selected' : ''}" onclick="chooseWeekFilter('', event)">
+        <span>全部週次</span>
+        ${allSelected ? '<span class="notion-check">✓</span>' : ''}
+      </div>`;
+
+      currentWeeksData.forEach(w => {
+        const selected = w === curVal;
+        const safeW = w.replace(/'/g, "\\'");
+        html += `<div class="notion-option-row ${selected ? 'selected' : ''}" onclick="chooseWeekFilter('${safeW}', event)">
+          <span>${w}</span>
+          ${selected ? '<span class="notion-check">✓</span>' : ''}
+        </div>`;
+      });
+      document.getElementById('menuWeek').innerHTML = html;
+    }
+
+    function renderAllNotionMenus() {
+      renderStatusMenu();
+      renderPartnerMenu();
+      renderWeekMenu();
+      syncFilterPillVisuals();
+    }
+
+    function syncFilterPillVisuals() {
+      const stVal = document.getElementById('filterStatus').value || 'ALL';
+      const ptVal = document.getElementById('filterPartner').value || '';
+      const wkVal = document.getElementById('filterWeek').value || '';
+
+      const btnStatus = document.getElementById('btnStatus');
+      const lblStatus = document.getElementById('labelStatus');
+      if (stVal === 'UNARCHIVED') {
+        lblStatus.textContent = '未回信';
+        btnStatus.classList.add('active');
+      } else if (stVal === 'ARCHIVED') {
+        lblStatus.textContent = '已回信';
+        btnStatus.classList.add('active');
+      } else {
+        lblStatus.textContent = '狀態';
+        btnStatus.classList.remove('active');
+      }
+
+      const btnPartner = document.getElementById('btnPartner');
+      const lblPartner = document.getElementById('labelPartner');
+      if (ptVal) {
+        lblPartner.textContent = ptVal;
+        btnPartner.classList.add('active');
+        const matched = currentPartnersData.find(p => p.name === ptVal);
+        const hasBg = matched && matched.bgColor && matched.bgColor.toLowerCase() !== '#ffffff' && matched.bgColor.toLowerCase() !== 'transparent';
+        if (hasBg) {
+          const textCol = (matched.fontColor && matched.fontColor.toLowerCase() !== '#000000')
+            ? matched.fontColor
+            : getContrastTextColor_(matched.bgColor);
+          btnPartner.style.backgroundColor = matched.bgColor;
+          btnPartner.style.color = textCol;
+          btnPartner.style.borderColor = textCol;
+        } else {
+          btnPartner.style.backgroundColor = '#ffdf91';
+          btnPartner.style.color = '#251a00';
+          btnPartner.style.borderColor = '#bfa065';
+        }
+      } else {
+        lblPartner.textContent = '志工';
+        btnPartner.classList.remove('active');
+        btnPartner.style.backgroundColor = '#ffffff';
+        btnPartner.style.color = '#5c584c';
+        btnPartner.style.borderColor = '#d5c7ab';
+      }
+
+      const btnWeek = document.getElementById('btnWeek');
+      const lblWeek = document.getElementById('labelWeek');
+      if (wkVal) {
+        lblWeek.textContent = wkVal;
+        btnWeek.classList.add('active');
+      } else {
+        lblWeek.textContent = '週次';
+        btnWeek.classList.remove('active');
+      }
+
+      const clearBtn = document.getElementById('resetFilterBtn');
+      const hasAny = (stVal !== 'ALL') || Boolean(ptVal) || Boolean(wkVal);
+      clearBtn.classList.toggle('has-filters', hasAny);
+    }
+
+    function chooseStatusFilter(value, _label, e) {
+      if (e) e.stopPropagation();
+      document.getElementById('filterStatus').value = value;
+      closeAllNotionMenus();
+      renderAllNotionMenus();
+      onFilterChanged();
+    }
+
+    function choosePartnerFilter(name, _bg, _fg, e) {
+      if (e) e.stopPropagation();
+      document.getElementById('filterPartner').value = name;
+      closeAllNotionMenus();
+      renderAllNotionMenus();
+      onFilterChanged();
+    }
+
+    function chooseWeekFilter(week, e) {
+      if (e) e.stopPropagation();
+      document.getElementById('filterWeek').value = week;
+      closeAllNotionMenus();
+      renderAllNotionMenus();
+      onFilterChanged();
+    }
+
+    function setFilterBusyState(isBusy) {
+      const iconEl = document.getElementById('dockFilterIcon');
+      if (!iconEl) return;
+      if (isBusy) iconEl.classList.add('filtering');
+      else iconEl.classList.remove('filtering');
+    }
+
+    function refreshFilterOptions(silent = false) {
+      if (!silent) setFilterBusyState(true);
+      const prevPartner = document.getElementById('filterPartner').value;
+      const prevWeek = document.getElementById('filterWeek').value;
+
+      google.script.run
+        .withSuccessHandler(function(data) {
+          if (!silent) setFilterBusyState(false);
+          currentPartnersData = (data && data.partners) ? data.partners : [];
+          currentWeeksData = (data && data.weeks) ? data.weeks : [];
+
+          if (prevPartner && !currentPartnersData.some(p => p.name === prevPartner)) {
+            document.getElementById('filterPartner').value = '';
+          }
+          if (prevWeek && !currentWeeksData.includes(prevWeek)) {
+            document.getElementById('filterWeek').value = '';
+          }
+
+          renderAllNotionMenus();
+        })
+        .withFailureHandler(function(err) {
+          if (!silent) setFilterBusyState(false);
+          showErrorToast("讀取篩選選項失敗：" + err.message);
+        })
+        .getListFilterOptions();
+    }
+
+    function onFilterChanged() {
+      const statusFilter = document.getElementById('filterStatus').value;
+      const partnerFilter = document.getElementById('filterPartner').value;
+      const weekFilter = document.getElementById('filterWeek').value;
+
+      setFilterBusyState(true);
+      google.script.run
+        .withSuccessHandler(function() {
+          setFilterBusyState(false);
+          refreshFilterOptions(true);
+        })
+        .withFailureHandler(function(err) {
+          setFilterBusyState(false);
+          showErrorToast("套用篩選失敗：" + err.message);
+        })
+        .applyCombinedListFilter(statusFilter, partnerFilter, weekFilter);
+    }
+
+    function resetCombinedFilter() {
+      closeAllNotionMenus();
+      document.getElementById('filterStatus').value = 'ALL';
+      document.getElementById('filterPartner').value = '';
+      document.getElementById('filterWeek').value = '';
+      renderAllNotionMenus();
+
+      setFilterBusyState(true);
+      google.script.run
+        .withSuccessHandler(function() {
+          setFilterBusyState(false);
+          refreshFilterOptions(true);
+        })
+        .withFailureHandler(function(err) {
+          setFilterBusyState(false);
+          showErrorToast("清除篩選失敗：" + err.message);
+        })
+        .clearListSheetFilter();
+    }
+
+    document.addEventListener('click', closeAllNotionMenus);
+
+    // ==========================================
+    // 六年級畢業存檔：階段一前端同步控制
+    // ==========================================
+    let currentArchiveState = { prefix: '', hasFormula: false, items: [] };
+
+    function renderGraduationArchiveUI(res) {
+      const prefixInput = document.getElementById('archivePrefixInput');
+      const prefixStatus = document.getElementById('archivePrefixStatus');
+      const countBadge = document.getElementById('archiveListCount');
+      const manualAddRow = document.getElementById('archiveManualAddRow');
+      const listBox = document.getElementById('archiveIdListContainer');
+
+      currentArchiveState = res;
+      prefixInput.value = res.prefix || '';
+
+      if (res.prefix) {
+        prefixStatus.className = 'archive-status-hint ok';
+        prefixStatus.textContent = '✅ 目前 R2 前綴：「' + res.prefix + '」';
+      } else {
+        prefixStatus.className = 'archive-status-hint warn';
+        prefixStatus.textContent = '⚠️ R2 尚未填寫檔名前綴，請輸入後按儲存';
+      }
+
+      const items = res.items || [];
+      countBadge.textContent = '共 ' + items.length + ' 筆編號' + (res.hasFormula ? '（公式自動帶出）' : '');
+      manualAddRow.style.display = res.hasFormula ? 'none' : 'flex';
+
+      if (items.length === 0) {
+        listBox.innerHTML = '<div style="color:var(--md-sys-color-outline); padding:8px; text-align:center;">目前 Q8 以下尚無編號清單</div>';
+        return;
+      }
+
+      listBox.innerHTML = items.map(function(item, idx) {
+        const metaText = item.name
+          ? (item.name + (item.studentId ? ' ・ ' + item.studentId : ''))
+          : '（編號表無姓名紀錄）';
+        const delBtnHtml = res.hasFormula
+          ? ''
+          : '<button type="button" class="archive-del-btn" title="從清單移除" onclick="removeArchiveIdItem(' + idx + ')">✕</button>';
+
+        return '<div class="archive-item-row">' +
+          '<span class="archive-id-pill">(' + item.id + ')</span>' +
+          '<span class="archive-student-meta">' + metaText + '</span>' +
+          delBtnHtml +
+        '</div>';
+      }).join('');
+    }
+
+    function loadGraduationArchiveData() {
+      const countBadge = document.getElementById('archiveListCount');
+      if (countBadge) countBadge.textContent = '同步中...';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          renderGraduationArchiveUI({
+            prefix: res.prefix || '',
+            hasFormula: Boolean(res.isFormulaManaged),
+            items: (res.items || []).map(it => ({
+              id: it.id,
+              name: it.name,
+              studentId: it.studentNo
+            }))
+          });
+        })
+        .withFailureHandler(function(err) {
+          showErrorToast('讀取畢業存檔設定失敗：' + err.message);
+        })
+        .getArchiveStage1Data();
+    }
+
+    function saveArchivePrefix() {
+      const prefixInput = document.getElementById('archivePrefixInput');
+      const saveBtn = document.getElementById('savePrefixBtn');
+      const prefixStatus = document.getElementById('archivePrefixStatus');
+      const val = prefixInput.value.trim();
+
+      if (!val) {
+        showErrorToast('請先輸入檔名前綴再儲存！');
+        prefixInput.focus();
+        return;
+      }
+
+      saveBtn.disabled = true;
+      saveBtn.textContent = '⏳ 儲存中';
+      prefixStatus.className = 'archive-status-hint';
+      prefixStatus.textContent = '正在寫入 R2 並重新計算清單...';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = '💾 儲存';
+          renderGraduationArchiveUI({
+            prefix: res.prefix || '',
+            hasFormula: Boolean(res.isFormulaManaged),
+            items: (res.items || []).map(it => ({
+              id: it.id,
+              name: it.name,
+              studentId: it.studentNo
+            }))
+          });
+        })
+        .withFailureHandler(function(err) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = '💾 儲存';
+          showErrorToast('儲存前綴失敗：' + err.message);
+        })
+        .saveArchivePrefix(val);
+    }
+
+    function addArchiveIdItem() {
+      if (currentArchiveState.hasFormula) return;
+      const input = document.getElementById('archiveNewIdInput');
+      const raw = input.value.replace(/[()（）\s]/g, '').trim();
+      if (!raw) return;
+
+      input.value = '';
+      const countBadge = document.getElementById('archiveListCount');
+      if (countBadge) countBadge.textContent = '更新中...';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          renderGraduationArchiveUI({
+            prefix: res.prefix || '',
+            hasFormula: Boolean(res.isFormulaManaged),
+            items: (res.items || []).map(it => ({
+              id: it.id,
+              name: it.name,
+              studentId: it.studentNo
+            }))
+          });
+        })
+        .withFailureHandler(function(err) {
+          showErrorToast('新增編號失敗：' + err.message);
+          loadGraduationArchiveData();
+        })
+        .addArchiveId(raw);
+    }
+
+    function removeArchiveIdItem(idx) {
+      if (currentArchiveState.hasFormula) return;
+      const target = (currentArchiveState.items || [])[idx];
+      if (!target) return;
+
+      const countBadge = document.getElementById('archiveListCount');
+      if (countBadge) countBadge.textContent = '更新中...';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          renderGraduationArchiveUI({
+            prefix: res.prefix || '',
+            hasFormula: Boolean(res.isFormulaManaged),
+            items: (res.items || []).map(it => ({
+              id: it.id,
+              name: it.name,
+              studentId: it.studentNo
+            }))
+          });
+        })
+        .withFailureHandler(function(err) {
+          showErrorToast('移除編號失敗：' + err.message);
+          loadGraduationArchiveData();
+        })
+        .removeArchiveId(target.id);
+    }
+
+    function startGraduationArchive(btnEl) {
+      const currentInputVal = document.getElementById('archivePrefixInput').value.trim();
+      if (!currentInputVal) {
+        showErrorToast('請先在階段一填寫並儲存「檔名前綴 (R2)」！');
+        document.getElementById('archivePrefixInput').focus();
+        return;
+      }
+      if (!currentArchiveState.items || currentArchiveState.items.length === 0) {
+        showErrorToast('目前「查詢」工作表 Q8 以下沒有任何畢業生編號！');
+        return;
+      }
+      runScript('main', btnEl);
+    }
+
+    // ==========================================
+    // 側邊欄即時資料更新功能
+    // ==========================================
+    let lastDataString = "";
+
+    function fetchLiveData() {
+      google.script.run
+        .withSuccessHandler(function(data) {
+          const container = document.getElementById('live-data-container');
+          if (!container) return;
+          const currentDataString = JSON.stringify(data);
+          if (currentDataString === lastDataString) return;
+          lastDataString = currentDataString;
+
+          let html = '<table style="width:100%; border-collapse: collapse; text-align: left; white-space: nowrap;">';
+          data.forEach((row, rowIndex) => {
+            const isHeader = (rowIndex === 0);
+            const fontWeight = isHeader ? 'bold' : 'normal';
+            const bgColor = isHeader ? '#f2dfb6' : 'transparent';
+
+            html += `<tr style="border-bottom: 1px solid #eadecb; background-color: ${bgColor};">`;
+            row.forEach(cell => {
+              html += `<td style="padding: 6px 8px; font-weight: ${fontWeight};">${cell}</td>`;
+            });
+            html += '</tr>';
+          });
+          html += '</table>';
+
+          container.innerHTML = html;
+        })
+        .getLiveSheetData();
+    }
+
+    // 初始化渲染預設架構並載入遠端選項
+    renderAllNotionMenus();
+    refreshFilterOptions();
+    fetchLiveData();
+    setInterval(fetchLiveData, 8000);
+  </script>
+</body>
+</html>

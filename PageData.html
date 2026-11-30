@@ -1,0 +1,738 @@
+<style>
+  /* 🌟 ✅資料小助手專用樣式（全數限定於 #page-data，M3 青藍色系 Teal） */
+  #page-data {
+    position: relative;
+    background-color: var(--md-sys-color-surface);
+  }
+  .data-loading-overlay {
+    position: absolute; inset: 0; background: var(--md-sys-color-surface); z-index: 40;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    gap: 8px; padding: 20px; text-align: center; color: var(--md-sys-color-primary);
+    font-weight: 700; font-size: 13.5px;
+  }
+  .data-body {
+    flex: 1; overflow-y: auto; padding: 12px 12px 18px 12px;
+    display: flex; flex-direction: column; gap: 12px; box-sizing: border-box;
+  }
+  .data-card {
+    background-color: var(--md-sys-color-surface-container-lowest);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+    box-sizing: border-box;
+  }
+  .data-card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .data-card-header.clickable { cursor: pointer; user-select: none; }
+  .data-card-title {
+    display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 700;
+    color: var(--md-sys-color-on-surface); margin: 0;
+  }
+  .data-collapse { display: flex; flex-direction: column; gap: 9px; }
+  .data-collapse.collapsed { display: none; }
+
+  .data-btn {
+    width: 100%; min-height: 38px; border-radius: 999px; border: none;
+    font-size: 13px; font-weight: 700; font-family: 'Noto Sans TC', sans-serif;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+    transition: filter 0.15s, opacity 0.15s;
+  }
+  .data-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .data-btn-primary { background-color: var(--md-sys-color-primary); color: #ffffff; }
+  .data-btn-primary:hover:not(:disabled) { filter: brightness(1.07); }
+  .data-btn-tonal { background-color: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); min-height: 34px; font-size: 12px; }
+
+  /* 課堂時間：清楚可點的時鐘選擇按鈕 */
+  .data-period-list { display: flex; flex-direction: column; gap: 6px; }
+  .data-period-row {
+    display: grid; grid-template-columns: 48px 1fr 12px 1fr; gap: 5px; align-items: center;
+    font-size: 11.5px;
+  }
+  .data-period-lbl { font-weight: 700; color: var(--md-sys-color-on-surface); }
+  .data-time-btn {
+    width: 100%; box-sizing: border-box;
+    padding: 6px 7px; border-radius: 10px;
+    border: 1.5px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface);
+    font-size: 11.5px; font-weight: 700; font-family: 'Noto Sans TC', sans-serif;
+    display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    cursor: pointer; transition: border-color 0.15s, background-color 0.15s, transform 0.1s;
+  }
+  .data-time-btn:hover {
+    border-color: var(--md-sys-color-primary);
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+  }
+  .data-time-btn .material-symbols-outlined { font-size: 14px; color: var(--md-sys-color-primary); }
+  .data-time-btn.is-empty { color: var(--md-sys-color-on-surface-variant); font-weight: 500; border-style: dashed; }
+
+  /* Notion 風格複合篩選器 */
+  .data-notion-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  }
+  .data-notion-tools { display: flex; align-items: center; gap: 4px; }
+  .data-icon-btn {
+    width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--md-sys-color-outline-variant);
+    background: var(--md-sys-color-surface-container-low); color: var(--md-sys-color-on-surface-variant);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+  }
+  .data-icon-btn:hover, .data-icon-btn.active {
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    border-color: transparent;
+  }
+  .data-pills-row { display: flex; flex-wrap: wrap; gap: 5px; }
+  .data-active-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 8px; border-radius: 999px;
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    font-size: 11px; font-weight: 700;
+  }
+  .data-active-pill button {
+    border: none; background: transparent; color: inherit; cursor: pointer;
+    padding: 0; display: inline-flex; font-size: 13px; line-height: 1;
+  }
+  .data-drawer {
+    display: none; flex-direction: column; gap: 8px;
+    padding: 9px 10px; border-radius: 12px;
+    background: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+  }
+  .data-drawer.open { display: flex; }
+  .data-drawer-sec-lbl { font-size: 10.5px; font-weight: 700; color: var(--md-sys-color-primary); margin-bottom: 3px; }
+  .data-chip-row { display: flex; gap: 5px; flex-wrap: wrap; }
+  .data-chip {
+    border: 1px solid var(--md-sys-color-outline-variant); background: #ffffff;
+    color: var(--md-sys-color-on-surface-variant); border-radius: 999px;
+    height: 26px; padding: 0 9px; font-size: 11px; font-weight: 600;
+    font-family: 'Noto Sans TC', sans-serif; cursor: pointer;
+  }
+  .data-chip.active {
+    background-color: var(--md-sys-color-primary);
+    color: #ffffff; border-color: transparent; font-weight: 700;
+  }
+  .data-search {
+    width: 100%; box-sizing: border-box; padding: 7px 10px; border-radius: 999px;
+    border: 1px solid var(--md-sys-color-outline-variant); background: #ffffff;
+    font-size: 12px; font-family: 'Noto Sans TC', sans-serif; color: var(--md-sys-color-on-surface);
+  }
+  .data-search:focus { outline: none; border-color: var(--md-sys-color-primary); }
+
+  .data-student-list { display: flex; flex-direction: column; gap: 7px; max-height: 340px; overflow-y: auto; padding-right: 2px; }
+  .data-student-row {
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 12px; padding: 8px 9px; display: flex; flex-direction: column; gap: 6px;
+  }
+  .data-student-row.is-missing { border-color: #e5989b; background-color: #fff5f5; }
+  .data-student-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .data-student-id { font-size: 12.5px; font-weight: 700; color: var(--md-sys-color-on-surface); }
+  .data-sem-pill {
+    font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+    background-color: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
+  }
+  .data-sem-pill.is-now { background-color: #dff3e4; color: #14532d; }
+  .data-mini-grid { display: grid; grid-template-columns: 0.9fr 1.1fr 1fr; gap: 5px; }
+  .data-mini-field { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .data-mini-field label { font-size: 10px; font-weight: 700; color: var(--md-sys-color-primary); }
+  .data-mini-field input {
+    width: 100%; box-sizing: border-box; padding: 5px 6px; border-radius: 8px;
+    border: 1px solid var(--md-sys-color-outline-variant); background: #ffffff;
+    font-size: 11.5px; font-family: 'Noto Sans TC', sans-serif; color: var(--md-sys-color-on-surface);
+  }
+  .data-mini-field input:focus { outline: none; border-color: var(--md-sys-color-primary); }
+
+  /* 🕒 Material 3 互動時鐘選擇器彈窗 */
+  .m3-clock-backdrop {
+    position: fixed; inset: 0; z-index: 270;
+    background: rgba(15, 24, 26, 0.5);
+    display: none; align-items: center; justify-content: center; padding: 14px;
+  }
+  .m3-clock-backdrop.open { display: flex; }
+  .m3-clock-card {
+    width: 100%; max-width: 266px;
+    background: var(--md-sys-color-surface-container-lowest);
+    border-radius: 24px; padding: 16px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .m3-clock-title { width: 100%; font-size: 12px; font-weight: 700; color: var(--md-sys-color-on-surface-variant); display: flex; justify-content: space-between; align-items: center; }
+  .m3-clock-readout {
+    display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%;
+  }
+  .m3-clock-seg {
+    min-width: 68px; padding: 6px 10px; border-radius: 12px; border: 2px solid transparent;
+    background: var(--md-sys-color-surface-container); color: var(--md-sys-color-on-surface);
+    font-size: 28px; font-weight: 700; text-align: center; cursor: pointer; font-family: inherit;
+  }
+  .m3-clock-seg.active {
+    background: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    border-color: var(--md-sys-color-primary);
+  }
+  .m3-clock-colon { font-size: 26px; font-weight: 700; color: var(--md-sys-color-on-surface-variant); }
+  .m3-clock-face {
+    position: relative; width: 204px; height: 204px; border-radius: 50%;
+    background: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    user-select: none;
+  }
+  .m3-clock-center {
+    position: absolute; left: 50%; top: 50%; width: 8px; height: 8px;
+    border-radius: 50%; background: var(--md-sys-color-primary);
+    transform: translate(-50%, -50%); z-index: 3;
+  }
+  .m3-clock-hand {
+    position: absolute; left: 50%; top: 50%; width: 2px;
+    background: var(--md-sys-color-primary);
+    transform-origin: bottom center; z-index: 2;
+    transition: transform 0.16s ease, height 0.16s ease;
+  }
+  .m3-clock-num {
+    position: absolute; width: 32px; height: 32px; border-radius: 50%;
+    border: none; background: transparent;
+    color: var(--md-sys-color-on-surface); font-size: 12.5px; font-weight: 700;
+    font-family: inherit; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transform: translate(-50%, -50%); z-index: 4;
+  }
+  .m3-clock-num:hover { background: var(--md-sys-color-secondary-container); }
+  .m3-clock-num.selected { background: var(--md-sys-color-primary); color: #ffffff; }
+  .m3-clock-fine {
+    display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--md-sys-color-on-surface-variant);
+  }
+  .m3-clock-fine button {
+    border: 1px solid var(--md-sys-color-outline-variant); background: #fff;
+    color: var(--md-sys-color-primary); border-radius: 8px; padding: 3px 8px;
+    font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  .m3-clock-actions { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 2px; }
+</style>
+
+<div id="dataLoadingOverlay" class="data-loading-overlay">
+  <span class="material-symbols-outlined" style="font-size:30px;">fact_check</span>
+  <div id="dataLoadingMsg">載入資料工作表中...</div>
+</div>
+
+<div class="data-body">
+
+  <!-- 1️⃣ 課堂時間設定（預設摺疊，內建時鐘選擇器） -->
+  <div class="data-card">
+    <div class="data-card-header clickable" onclick="toggleDataSection('Periods')">
+      <h3 class="data-card-title">
+        <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-primary);">schedule</span>
+        課堂時間設定
+      </h3>
+      <span class="material-symbols-outlined m3-chevron" id="dataPeriodsChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
+    </div>
+    <div id="dataPeriodsWrap" class="data-collapse collapsed">
+      <div style="font-size:11px; color:var(--md-sys-color-on-surface-variant);">
+        點擊任一時間按鈕開啟時鐘選單，修改後自動同步寫回「✅資料」工作表。
+      </div>
+      <div id="dataPeriodsList" class="data-period-list"></div>
+    </div>
+  </div>
+
+  <!-- 2️⃣ 名稱轉換與導師（預設摺疊，Notion 風格複合篩選器） -->
+  <div class="data-card">
+    <div class="data-card-header clickable" onclick="toggleDataSection('Names')">
+      <h3 class="data-card-title">
+        <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-primary);">switch_account</span>
+        名稱轉換與導師
+      </h3>
+      <span class="material-symbols-outlined m3-chevron" id="dataNamesChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
+    </div>
+
+    <div id="dataNamesWrap" class="data-collapse collapsed">
+      <div class="data-notion-bar">
+        <span id="dataStudentCount" style="font-size:11.5px; font-weight:700; color:var(--md-sys-color-on-surface-variant);">載入中...</span>
+        <div class="data-notion-tools">
+          <button type="button" class="data-icon-btn" id="btnDataRefresh" onclick="refreshDataPage(false)" title="重新同步">
+            <span class="material-symbols-outlined" style="font-size:16px;">refresh</span>
+          </button>
+          <button type="button" class="data-icon-btn" id="btnDataFilter" onclick="toggleDataDrawer('filter')" title="複合篩選">
+            <span class="material-symbols-outlined" style="font-size:16px;">filter_list</span>
+          </button>
+          <button type="button" class="data-icon-btn" id="btnDataSearch" onclick="toggleDataDrawer('search')" title="搜尋學生">
+            <span class="material-symbols-outlined" style="font-size:16px;">search</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 已啟用篩選條件膠囊列 -->
+      <div id="dataActivePills" class="data-pills-row"></div>
+
+      <!-- Notion 篩選抽屜（支援「學期」＋「缺漏狀態」同時疊加！） -->
+      <div id="dataDrawerFilter" class="data-drawer">
+        <div>
+          <div class="data-drawer-sec-lbl">學期範圍（同步工作表篩選）</div>
+          <div class="data-chip-row">
+            <button type="button" class="data-chip" data-sem="all" onclick="setDataSemFilter('all')">全部學期</button>
+            <button type="button" class="data-chip active" data-sem="thisSem" onclick="setDataSemFilter('thisSem')">本學期</button>
+            <button type="button" class="data-chip" data-sem="otherSem" onclick="setDataSemFilter('otherSem')">非本學期</button>
+          </div>
+        </div>
+        <div>
+          <div class="data-drawer-sec-lbl">填寫狀態（可與學期疊加篩選）</div>
+          <div class="data-chip-row">
+            <button type="button" class="data-chip active" data-miss="all" onclick="setDataMissingFilter('all')">不限</button>
+            <button type="button" class="data-chip" data-miss="anyMissing" onclick="setDataMissingFilter('anyMissing')">缺名稱或導師</button>
+            <button type="button" class="data-chip" data-miss="missingName" onclick="setDataMissingFilter('missingName')">缺名稱</button>
+            <button type="button" class="data-chip" data-miss="missingTeacher" onclick="setDataMissingFilter('missingTeacher')">缺導師</button>
+            <button type="button" class="data-chip" data-miss="complete" onclick="setDataMissingFilter('complete')">已填完整</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 搜尋抽屜 -->
+      <div id="dataDrawerSearch" class="data-drawer">
+        <input type="text" id="dataStudentSearch" class="data-search" placeholder="🔍 搜尋學生代號、名稱、導師、編號..." oninput="renderDataStudents()">
+      </div>
+
+      <div id="dataStudentList" class="data-student-list"></div>
+    </div>
+  </div>
+
+  <!-- 3️⃣ 月報表啟動中心（位於所有操作選項最下方） -->
+  <div class="data-card">
+    <div class="data-card-header">
+      <h3 class="data-card-title">
+        <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-primary);">calendar_month</span>
+        月報表啟動中心
+      </h3>
+      <span id="dataMonthCountBadge" style="font-size:11px; font-weight:700; color:var(--md-sys-color-on-surface-variant);"></span>
+    </div>
+    <button type="button" class="data-btn data-btn-primary" id="btnLaunchNewMonth" onclick="launchNewMonthClick()">
+      <span class="material-symbols-outlined" style="font-size:18px;">add_circle</span>
+      <span id="btnLaunchNewMonthText">啟動新月報表</span>
+    </button>
+  </div>
+
+</div>
+
+<!-- 🕒 互動式時鐘時間選擇器 -->
+<div id="dataClockBackdrop" class="m3-clock-backdrop" onclick="if(event.target===this)closeDataClock()">
+  <div class="m3-clock-card">
+    <div class="m3-clock-title">
+      <span id="clockModalTitle">選擇時間</span>
+      <span id="clockModeBadge" style="color:var(--md-sys-color-primary);">請選小時</span>
+    </div>
+    <div class="m3-clock-readout">
+      <button type="button" class="m3-clock-seg active" id="clockHourBtn" onclick="setClockMode('hour')">08</button>
+      <span class="m3-clock-colon">:</span>
+      <button type="button" class="m3-clock-seg" id="clockMinBtn" onclick="setClockMode('min')">00</button>
+    </div>
+    <div class="m3-clock-face" id="clockFace">
+      <div class="m3-clock-center"></div>
+      <div class="m3-clock-hand" id="clockHand"></div>
+    </div>
+    <div class="m3-clock-fine">
+      <span>微調分鐘：</span>
+      <button type="button" onclick="nudgeClockMinute(-1)">-1 分</button>
+      <button type="button" onclick="nudgeClockMinute(1)">+1 分</button>
+    </div>
+    <div class="m3-clock-actions">
+      <button type="button" class="m3-dlg-btn m3-dlg-cancel" onclick="clearDataClock()">清空</button>
+      <div style="display:flex; gap:6px;">
+        <button type="button" class="m3-dlg-btn m3-dlg-cancel" onclick="closeDataClock()">取消</button>
+        <button type="button" class="m3-dlg-btn m3-dlg-ok" onclick="confirmDataClock()">套用時間</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let dataPageInitialized = false;
+  let dataStudents = [];
+  let dataPeriods = [];
+  let dataSemFilter = 'thisSem';     // 'all' | 'thisSem' | 'otherSem'
+  let dataMissingFilter = 'all';     // 'all' | 'anyMissing' | 'missingName' | 'missingTeacher' | 'complete'
+  let dataSaveTimers = {};
+  let dataIgnoreOwnSaveUntil = 0;
+  let dataHbInitialized = false;
+  let dataLastKnownRev = '';
+
+  // 時鐘選擇器狀態
+  let clockTarget = { idx: -1, field: 'start', hour: 8, min: 0, mode: 'hour' };
+
+  function toggleDataSection(key) {
+    const wrap = document.getElementById('data' + key + 'Wrap');
+    const ch = document.getElementById('data' + key + 'Chevron');
+    if (!wrap || !ch) return;
+    const isCollapsed = wrap.classList.toggle('collapsed');
+    ch.classList.toggle('rotated', !isCollapsed);
+  }
+
+  function toggleDataDrawer(which) {
+    const fEl = document.getElementById('dataDrawerFilter');
+    const sEl = document.getElementById('dataDrawerSearch');
+    const fBtn = document.getElementById('btnDataFilter');
+    const sBtn = document.getElementById('btnDataSearch');
+    if (which === 'filter') {
+      const open = fEl.classList.toggle('open');
+      fBtn.classList.toggle('active', open);
+      if (open) { sEl.classList.remove('open'); sBtn.classList.remove('active'); }
+    } else {
+      const open = sEl.classList.toggle('open');
+      sBtn.classList.toggle('active', open);
+      if (open) {
+        fEl.classList.remove('open'); fBtn.classList.remove('active');
+        setTimeout(() => document.getElementById('dataStudentSearch').focus(), 40);
+      }
+    }
+  }
+
+  function onDataPageActivated() {
+    if (!dataPageInitialized) refreshDataPage(false);
+    else if (Date.now() > dataIgnoreOwnSaveUntil) refreshDataPage(true);
+  }
+
+  window.onDataHeartbeat = function(hb) {
+    if (!dataPageInitialized || !hb) return;
+    const nextRev = hb.dataRev || '';
+    if (!dataHbInitialized) { dataHbInitialized = true; dataLastKnownRev = nextRev; return; }
+    if (nextRev !== dataLastKnownRev && hb.sheetName === '✅資料' && Date.now() > dataIgnoreOwnSaveUntil) {
+      dataLastKnownRev = nextRev;
+      refreshDataPage(true);
+    }
+  };
+
+  function refreshDataPage(silent = false) {
+    dataPageInitialized = true;
+    const overlay = document.getElementById('dataLoadingOverlay');
+    const msg = document.getElementById('dataLoadingMsg');
+    if (!silent) { overlay.style.display = 'flex'; msg.innerText = '載入資料工作表中...'; }
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (!res || res.error) {
+          if (!silent) msg.innerHTML = `<span style="color:var(--md-sys-color-error);">❌ ${res ? res.error : '載入失敗'}</span>`;
+          return;
+        }
+        dataStudents = res.students || [];
+        dataPeriods = res.periods || [];
+        const mc = (res.monthSheets || []).length;
+        document.getElementById('dataMonthCountBadge').innerText = mc > 0 ? `已有 ${mc} 份月報表` : '尚未建立月報表';
+        renderDataPeriods();
+        renderDataStudents();
+        overlay.style.display = 'none';
+      })
+      .withFailureHandler(function(err) {
+        if (!silent) msg.innerHTML = `<span style="color:var(--md-sys-color-error);">❌ ${err.message}</span>`;
+      })
+      .getDataPageInfo();
+  }
+
+  /* ── Notion 複合篩選邏輯 ── */
+  function setDataSemFilter(val) {
+    dataSemFilter = val;
+    document.querySelectorAll('#dataDrawerFilter [data-sem]').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-sem') === val);
+    });
+    renderDataStudents();
+    if (val === 'thisSem' || val === 'all') {
+      dataIgnoreOwnSaveUntil = Date.now() + 2500;
+      google.script.run.applyDataSheetSemesterFilter(val === 'thisSem');
+    }
+  }
+
+  function setDataMissingFilter(val) {
+    dataMissingFilter = val;
+    document.querySelectorAll('#dataDrawerFilter [data-miss]').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-miss') === val);
+    });
+    renderDataStudents();
+  }
+
+  function renderDataActivePills() {
+    const pills = [];
+    if (dataSemFilter === 'thisSem') {
+      pills.push({ label: '學期：本學期', clear: "setDataSemFilter('all')" });
+    } else if (dataSemFilter === 'otherSem') {
+      pills.push({ label: '學期：非本學期', clear: "setDataSemFilter('all')" });
+    }
+    const missLabels = {
+      anyMissing: '缺名稱或導師',
+      missingName: '缺名稱',
+      missingTeacher: '缺導師',
+      complete: '已填完整'
+    };
+    if (missLabels[dataMissingFilter]) {
+      pills.push({ label: '狀態：' + missLabels[dataMissingFilter], clear: "setDataMissingFilter('all')" });
+    }
+    const kw = (document.getElementById('dataStudentSearch').value || '').trim();
+    if (kw) {
+      pills.push({ label: `搜尋：${kw}`, clear: "document.getElementById('dataStudentSearch').value='';renderDataStudents()" });
+    }
+
+    const row = document.getElementById('dataActivePills');
+    row.innerHTML = pills.map(p =>
+      `<span class="data-active-pill">${escDataHtml(p.label)}<button type="button" onclick="${p.clear}" title="移除篩選">×</button></span>`
+    ).join('');
+  }
+
+  function renderDataStudents() {
+    renderDataActivePills();
+    const kw = (document.getElementById('dataStudentSearch').value || '').trim().toLowerCase();
+    const listEl = document.getElementById('dataStudentList');
+
+    const filtered = dataStudents.filter(s => {
+      if (dataSemFilter === 'thisSem' && s.semesterTag !== '本學期') return false;
+      if (dataSemFilter === 'otherSem' && s.semesterTag === '本學期') return false;
+      if (dataMissingFilter === 'anyMissing' && s.displayName && s.teacher) return false;
+      if (dataMissingFilter === 'missingName' && s.displayName) return false;
+      if (dataMissingFilter === 'missingTeacher' && s.teacher) return false;
+      if (dataMissingFilter === 'complete' && (!s.displayName || !s.teacher)) return false;
+      if (kw) {
+        const hay = `${s.studentId} ${s.displayName} ${s.teacher} ${s.autoId}`.toLowerCase();
+        if (!hay.includes(kw)) return false;
+      }
+      return true;
+    });
+
+    document.getElementById('dataStudentCount').innerText = `顯示 ${filtered.length} / ${dataStudents.length} 位`;
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div style="text-align:center; padding:16px; font-size:12px; color:var(--md-sys-color-on-surface-variant);">找不到符合條件的學生</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.slice(0, 80).map(s => {
+      const missing = !s.displayName || !s.teacher;
+      const isNow = s.semesterTag === '本學期';
+      return `
+        <div class="data-student-row ${missing ? 'is-missing' : ''}">
+          <div class="data-student-top">
+            <span class="data-student-id">${escDataHtml(s.studentId)}</span>
+            ${s.semesterTag ? `<span class="data-sem-pill ${isNow ? 'is-now' : ''}">${escDataHtml(s.semesterTag)}</span>` : ''}
+          </div>
+          <div class="data-mini-grid">
+            <div class="data-mini-field">
+              <label>編號</label>
+              <input type="text" value="${escDataHtml(s.autoId)}" data-orig="${escDataHtml(s.autoId)}" onchange="onDataStudentEdit(${s.rowIndex}, 'autoId', this)">
+            </div>
+            <div class="data-mini-field">
+              <label>名稱</label>
+              <input type="text" value="${escDataHtml(s.displayName)}" placeholder="未填" oninput="onDataStudentEdit(${s.rowIndex}, 'displayName', this)">
+            </div>
+            <div class="data-mini-field">
+              <label>導師</label>
+              <input type="text" value="${escDataHtml(s.teacher)}" placeholder="未填" oninput="onDataStudentEdit(${s.rowIndex}, 'teacher', this)">
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function onDataStudentEdit(rowIndex, field, inputEl) {
+    const stu = dataStudents.find(x => x.rowIndex === rowIndex);
+    if (!stu) return;
+    let autoIdChanged = false;
+    if (field === 'autoId') {
+      const orig = inputEl.getAttribute('data-orig') || '';
+      if (inputEl.value.trim() !== orig) {
+        stu.autoId = inputEl.value.trim();
+        autoIdChanged = true;
+      }
+    } else if (field === 'displayName') {
+      stu.displayName = inputEl.value;
+    } else if (field === 'teacher') {
+      stu.teacher = inputEl.value;
+    }
+
+    clearTimeout(dataSaveTimers[rowIndex]);
+    dataSaveTimers[rowIndex] = setTimeout(() => {
+      dataIgnoreOwnSaveUntil = Date.now() + 3500;
+      google.script.run
+        .withFailureHandler(err => window.m3Toast('儲存學生資料失敗：' + err.message, 'error'))
+        .updateDataStudentRow({
+          rowIndex: rowIndex,
+          autoId: stu.autoId,
+          autoIdChanged: autoIdChanged,
+          displayName: stu.displayName,
+          teacher: stu.teacher
+        });
+    }, 550);
+  }
+
+  /* ── 課堂時間 + 互動時鐘選擇器 ── */
+  function renderDataPeriods() {
+    const wrap = document.getElementById('dataPeriodsList');
+    wrap.innerHTML = dataPeriods.map((p, idx) => {
+      const sEmpty = !p.start || p.start === '00:00';
+      const eEmpty = !p.end || p.end === '00:00';
+      return `
+        <div class="data-period-row">
+          <span class="data-period-lbl">${escDataHtml(p.label)}</span>
+          <button type="button" class="data-time-btn ${sEmpty ? 'is-empty' : ''}" onclick="openDataClock(${idx}, 'start')">
+            <span class="material-symbols-outlined">schedule</span>
+            <span>${sEmpty ? '開始' : escDataHtml(p.start)}</span>
+          </button>
+          <span style="text-align:center;color:var(--md-sys-color-on-surface-variant);">~</span>
+          <button type="button" class="data-time-btn ${eEmpty ? 'is-empty' : ''}" onclick="openDataClock(${idx}, 'end')">
+            <span class="material-symbols-outlined">schedule</span>
+            <span>${eEmpty ? '結束' : escDataHtml(p.end)}</span>
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openDataClock(idx, field) {
+    const p = dataPeriods[idx];
+    if (!p) return;
+    const cur = p[field] || '08:00';
+    const m = cur.match(/^(\d{1,2}):(\d{2})$/);
+    clockTarget = {
+      idx: idx,
+      field: field,
+      hour: m ? Math.min(23, Math.max(0, Number(m[1]))) : 8,
+      min: m ? Math.min(59, Math.max(0, Number(m[2]))) : 0,
+      mode: 'hour'
+    };
+    document.getElementById('clockModalTitle').innerText = `${p.label}・${field === 'start' ? '開始時間' : '結束時間'}`;
+    renderClockUI();
+    document.getElementById('dataClockBackdrop').classList.add('open');
+  }
+
+  function closeDataClock() {
+    document.getElementById('dataClockBackdrop').classList.remove('open');
+  }
+
+  function setClockMode(mode) {
+    clockTarget.mode = mode;
+    renderClockUI();
+  }
+
+  function nudgeClockMinute(delta) {
+    clockTarget.min = (clockTarget.min + delta + 60) % 60;
+    clockTarget.mode = 'min';
+    renderClockUI();
+  }
+
+  function renderClockUI() {
+    const hStr = String(clockTarget.hour).padStart(2, '0');
+    const mStr = String(clockTarget.min).padStart(2, '0');
+    document.getElementById('clockHourBtn').innerText = hStr;
+    document.getElementById('clockMinBtn').innerText = mStr;
+    document.getElementById('clockHourBtn').classList.toggle('active', clockTarget.mode === 'hour');
+    document.getElementById('clockMinBtn').classList.toggle('active', clockTarget.mode === 'min');
+    document.getElementById('clockModeBadge').innerText = clockTarget.mode === 'hour' ? '點選小時（上學時段 7~18）' : '點選分鐘（每 5 分）';
+
+    const face = document.getElementById('clockFace');
+    face.querySelectorAll('.m3-clock-num').forEach(n => n.remove());
+
+    const cx = 102, cy = 102, rOuter = 80;
+    const hand = document.getElementById('clockHand');
+
+    if (clockTarget.mode === 'hour') {
+      // 學校課堂常用 12 小時環：7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18
+      const hours = [12, 13, 14, 15, 16, 17, 18, 7, 8, 9, 10, 11];
+      let selIdx = hours.indexOf(clockTarget.hour);
+      if (selIdx < 0) selIdx = 0;
+      const deg = selIdx * 30;
+      hand.style.height = '64px';
+      hand.style.transform = `translate(-50%, -100%) rotate(${deg}deg)`;
+
+      hours.forEach((h, i) => {
+        const angle = (i * 30 - 90) * Math.PI / 180;
+        const x = cx + rOuter * Math.cos(angle);
+        const y = cy + rOuter * Math.sin(angle);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'm3-clock-num' + (h === clockTarget.hour ? ' selected' : '');
+        btn.style.left = x + 'px';
+        btn.style.top = y + 'px';
+        btn.innerText = String(h);
+        btn.onclick = function() {
+          clockTarget.hour = h;
+          clockTarget.mode = 'min';
+          renderClockUI();
+        };
+        face.appendChild(btn);
+      });
+    } else {
+      const mins = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+      const deg = clockTarget.min * 6;
+      hand.style.height = '64px';
+      hand.style.transform = `translate(-50%, -100%) rotate(${deg}deg)`;
+
+      mins.forEach((m, i) => {
+        const angle = (i * 30 - 90) * Math.PI / 180;
+        const x = cx + rOuter * Math.cos(angle);
+        const y = cy + rOuter * Math.sin(angle);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'm3-clock-num' + (m === clockTarget.min ? ' selected' : '');
+        btn.style.left = x + 'px';
+        btn.style.top = y + 'px';
+        btn.innerText = String(m).padStart(2, '0');
+        btn.onclick = function() {
+          clockTarget.min = m;
+          renderClockUI();
+        };
+        face.appendChild(btn);
+      });
+    }
+  }
+
+  function clearDataClock() {
+    if (clockTarget.idx < 0) return;
+    dataPeriods[clockTarget.idx][clockTarget.field] = '';
+    closeDataClock();
+    renderDataPeriods();
+    saveDataPeriodsNow();
+  }
+
+  function confirmDataClock() {
+    if (clockTarget.idx < 0) return;
+    const hm = String(clockTarget.hour).padStart(2, '0') + ':' + String(clockTarget.min).padStart(2, '0');
+    dataPeriods[clockTarget.idx][clockTarget.field] = hm;
+    closeDataClock();
+    renderDataPeriods();
+    saveDataPeriodsNow();
+  }
+
+  function saveDataPeriodsNow() {
+    dataIgnoreOwnSaveUntil = Date.now() + 3500;
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && res.error) window.m3Toast(res.error, 'error');
+        else window.m3Toast('課堂時間已同步寫回「✅資料」', 'success');
+      })
+      .withFailureHandler(function(err) {
+        window.m3Toast('儲存課堂時間失敗：' + err.message, 'error');
+      })
+      .updateDataPeriods(dataPeriods);
+  }
+
+  function launchNewMonthClick() {
+    const btn = document.getElementById('btnLaunchNewMonth');
+    const txt = document.getElementById('btnLaunchNewMonthText');
+    btn.disabled = true;
+    txt.innerText = '正在建立新月報表（約 5 秒）...';
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        txt.innerText = '啟動新月報表';
+        if (!res || res.error) return window.m3Toast(res ? res.error : '啟動失敗', 'error');
+        if (typeof window.updateDynamicTabs === 'function') {
+          window.updateDynamicTabs({ monthReportSheets: res.monthSheets || [] });
+        }
+        if (res.createdSheetName && typeof applySheetPage === 'function') {
+          applySheetPage(res.createdSheetName, null, true, true);
+        }
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        txt.innerText = '啟動新月報表';
+        window.m3Toast('啟動失敗：' + err.message, 'error');
+      })
+      .launchNewMonthReportFromSidebar();
+  }
+
+  function escDataHtml(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+</script>

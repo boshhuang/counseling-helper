@@ -1,0 +1,6 @@
+# Local clasp & OS files
+.clasp.json
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

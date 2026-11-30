@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root { 
+      --md-sys-color-primary: #edc673; 
+      --md-sys-color-on-primary: #3d2f00; 
+      --md-sys-color-surface: #fffdf7; 
+      --md-sys-color-surface-container: #f6f0e4; 
+      --md-sys-color-on-surface: #1d1b16; 
+      --md-sys-color-outline: #7a7667; 
+      --md-sys-color-error: #ba1a1a;
+    }
+    
+    * { box-sizing: border-box; }
+    
+    /* 鎖定全螢幕，防止整個網頁捲動 */
+    body { 
+      font-family: 'Noto Sans TC', sans-serif; 
+      background: var(--md-sys-color-surface); 
+      color: var(--md-sys-color-on-surface); 
+      margin: 0; 
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden; 
+    }
+
+    /* 上半部容器 (包含標題與滾動區，相對定位以便放置滿版動畫) */
+    .content-wrapper {
+      position: relative;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* 頂部固定區塊 */
+    .header-section {
+      padding: 20px 20px 0 20px;
+      flex-shrink: 0;
+      background: var(--md-sys-color-surface);
+      z-index: 5;
+    }
+    h2 { color: #a3751a; margin-top: 0; font-size: 19px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px;}
+    .status-text { font-size: 13.5px; color: var(--md-sys-color-outline); margin-bottom: 12px; line-height: 1.5;}
+    
+    /* 進度條 */
+    .progress-wrapper { background: var(--md-sys-color-surface-container); border-radius: 12px; padding: 16px; margin-bottom: 12px; border: 1px solid #eadecb; }
+    .progress-container { width: 100%; background-color: #e1d6c0; border-radius: 8px; height: 10px; overflow: hidden; margin-bottom: 10px; }
+    .progress-bar { height: 100%; background-color: var(--md-sys-color-primary); width: 0%; transition: width 0.4s ease; }
+    .progress-labels { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; color: #a3751a; }
+
+    /* 中間獨立滾動區 (只在這裡出現捲軸) */
+    .scrollable-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 20px 20px 20px;
+    }
+    
+    /* 現代化下載卡片 */
+    .download-card {
+      background: #fff;
+      border: 1px solid #e1d6c0;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    .card-info { flex: 1; padding-right: 12px; }
+    .card-title { font-size: 14px; font-weight: 700; color: #3d2f00; margin-bottom: 4px; }
+    .card-desc { font-size: 12px; color: var(--md-sys-color-outline); line-height: 1.4; }
+    
+    .download-btn {
+      flex-shrink: 0;
+      background: #f0e9dc;
+      color: #a3751a;
+      text-decoration: none;
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      transition: 0.2s;
+    }
+    .download-btn:hover { background: #e5cd9e; color: #3d2f00; }
+
+    /* 底部固定操作列 */
+    .sticky-bottom-bar {
+      flex-shrink: 0;
+      background: var(--md-sys-color-surface);
+      border-top: 1px solid #ebe2d3;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: flex-end;
+      box-shadow: 0 -4px 12px rgba(0,0,0,0.03);
+      z-index: 10;
+    }
+    
+    /* 防擠壓按鈕設計 */
+    button { 
+      font-family: inherit; 
+      padding: 10px 20px; 
+      border-radius: 20px; 
+      font-weight: 700; 
+      cursor: pointer; 
+      border: none; 
+      font-size: 14px; 
+      transition: 0.2s; 
+      white-space: nowrap; /* 絕對不換行 */
+      flex-shrink: 0;      /* 絕對不被擠壓 */
+    }
+    .btn-primary { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+    .btn-primary:hover { background: #dcb35f; }
+    .btn-danger { background: var(--md-sys-color-error); color: #fff; }
+    .btn-danger:hover { background: #93000a; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* 滿版動畫遮罩 (蓋住標題與滾動區，不蓋按鈕) */
+    .success-overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(255, 253, 247, 0.95);
+      backdrop-filter: blur(4px);
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 30px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+    }
+    .success-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    
+    .bouncing-icon { font-size: 60px; margin-bottom: 16px; }
+    .success-overlay.show .bouncing-icon { animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+    .success-title { font-size: 22px; font-weight: 700; color: #2e6c2f; margin-bottom: 12px; transform: scale(0.8); opacity: 0; }
+    .success-overlay.show .success-title { animation: popIn 0.5s 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+    .stats-card { background: #fff; border: 1px solid #e1d6c0; border-radius: 12px; padding: 16px; width: 100%; box-shadow: 0 4px 12px rgba(0,0,0,0.05); transform: translateY(20px); opacity: 0; font-size: 13.5px; line-height: 1.6; color: #3f3d36; }
+    .success-overlay.show .stats-card { animation: slideUp 0.5s 0.2s ease forwards; }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.5); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes slideUp {
+      0% { opacity: 0; transform: translateY(20px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeInCard {
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="content-wrapper">
+    <!-- 頂部固定區塊 -->
+    <div class="header-section">
+      <h2>🗜️ 六年級畢業存檔作業</h2>
+      <div class="status-text" id="statusHeader">系統正在準備檔案與清單，請稍候...</div>
+
+      <div class="progress-wrapper">
+        <div class="progress-container">
+          <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <div class="progress-labels">
+          <span id="progressText">0%</span>
+          <span id="batchText">批次: 0 / 0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 中間獨立滾動區 -->
+    <div class="scrollable-content" id="cardContainer">
+      <!-- 下載卡片會產生在這裡 -->
+    </div>
+
+    <!-- 滿版動畫遮罩 (隱藏狀態) -->
+    <div class="success-overlay" id="successOverlay">
+      <div class="bouncing-icon">🐨✨</div>
+      <div class="success-title">存檔與清理大功告成！</div>
+      <div class="stats-card" id="finalLogMsg">
+        <!-- 系統清理的詳細清單會印在這裡 -->
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部固定操作列 -->
+  <div class="sticky-bottom-bar">
+    <button id="mainBtn" class="btn-primary" disabled>🚀 壓縮進行中...</button>
+  </div>
+
+  <script>
+    let globalTotalBatches = 0;
+    let savedZipIds = [];
+    let savedSourceFolderIds = [];
+    
+    // 更新進度條函數
+    function updateProgress(current, total) {
+      const pct = Math.round((current / total) * 100);
+      document.getElementById('progressBar').style.width = pct + '%';
+      document.getElementById('progressText').innerText = pct + '%';
+      document.getElementById('batchText').innerText = `批次: ${current} / ${total}`;
+    }
+
+    // 啟動打包初始化
+    google.script.run.withSuccessHandler(function(res) {
+      globalTotalBatches = res.totalBatches;
+      savedSourceFolderIds = res.allSourceFolderIds;
+      
+      document.getElementById('statusHeader').innerHTML = `讀取完成！將分 <b>${res.totalBatches}</b> 個批次進行壓縮。`;
+      updateProgress(0, globalTotalBatches);
+      
+      // 開始遞迴處理批次
+      processBatchChain(res.batches, 0, res.fileNamePrefix, res.totalBatches);
+      
+    }).withFailureHandler(function(err) {
+      document.getElementById('statusHeader').innerHTML = `<span style="color:#ba1a1a;">❌ 初始化錯誤：${err.message}</span>`;
+      const btn = document.getElementById('mainBtn');
+      btn.innerText = "關閉視窗";
+      btn.disabled = false;
+      btn.onclick = () => google.script.host.close();
+    }).getArchiveTasks();
+
+    // 遞迴處理單一批次
+    function processBatchChain(batches, index, prefix, totalBatches) {
+      // 終止條件：所有批次壓縮完畢，解鎖下載與清理按鈕！
+      if (index >= totalBatches) {
+        document.getElementById('statusHeader').innerHTML = `<span style="color:#2e6c2f; font-weight:bold;">✅ 打包完成！請先點擊下方按鈕下載 ZIP 檔。</span><br>確認檔案都下載完後，再點擊右下角按鈕清理雲端空間。`;
+        
+        const btn = document.getElementById('mainBtn');
+        btn.disabled = false;
+        btn.className = "btn-danger";
+        btn.innerText = "🗑️ 我已下載完畢，清理雲端檔案";
+        btn.onclick = executeCleanup;
+        return;
+      }
+      
+      google.script.run.withSuccessHandler(function(res) {
+        if (!res.skipped) {
+          savedZipIds.push(res.fileId);
+          
+          // 產生現代化下載卡片並加入滾動區
+          const container = document.getElementById('cardContainer');
+          const cardHtml = `
+            <div class="download-card" style="animation: fadeInCard 0.4s ease forwards;">
+              <div class="card-info">
+                <div class="card-title">📦 第 ${res.batchNumber} 包 ZIP 完成</div>
+                <div class="card-desc">包含：${res.folderNames}</div>
+              </div>
+              <a href="${res.downloadUrl}" target="_blank" class="download-btn">⬇️ 下載</a>
+            </div>
+          `;
+          container.insertAdjacentHTML('beforeend', cardHtml);
+          container.scrollTop = container.scrollHeight; // 自動捲動到最新的一筆
+        }
+        
+        updateProgress(index + 1, totalBatches);
+        processBatchChain(batches, index + 1, prefix, totalBatches);
+        
+      }).withFailureHandler(function(err) {
+        const container = document.getElementById('cardContainer');
+        container.insertAdjacentHTML('beforeend', `<div style="color:#ba1a1a; padding:10px;">❌ 批次 ${index + 1} 錯誤：${err.message}</div>`);
+      }).processSingleBatch(batches[index], index, totalBatches, prefix);
+    }
+
+    // 階段二：使用者點擊按鈕後執行的清理作業
+    function executeCleanup() {
+      const btn = document.getElementById('mainBtn');
+      btn.disabled = true;
+      btn.className = "btn-primary";
+      btn.innerText = "⏳ 正在清理雲端硬碟...";
+
+      // 第一階段：清理暫存檔與原始資料夾
+      google.script.run.withSuccessHandler(function(cleanupMsg) {
+        
+        // 第二階段：清理關聯捷徑
+        google.script.run.withSuccessHandler(function(shortcutMsg) {
+          
+          // 組合完整報告
+          const finalReport = cleanupMsg.replace(/\n/g, '<br><br>') + '<br><br>' + shortcutMsg;
+          document.getElementById('finalLogMsg').innerHTML = finalReport;
+          
+          // 顯示滿版可愛動畫！
+          document.getElementById('successOverlay').classList.add('show');
+          
+          // 更新底部按鈕為最終關閉狀態
+          btn.disabled = false;
+          btn.innerText = "✅ 完成並關閉視窗";
+          btn.onclick = () => google.script.host.close();
+
+        }).deleteShortcuts(JSON.stringify(savedSourceFolderIds));
+
+      }).withFailureHandler(function(err) {
+        alert("清理發生錯誤：" + err.message);
+        btn.disabled = false;
+        btn.innerText = "關閉視窗";
+        btn.onclick = () => google.script.host.close();
+      }).deleteFilesAndFolders(JSON.stringify(savedZipIds), JSON.stringify(savedSourceFolderIds));
+    }
+  </script>
+</body>
+</html>

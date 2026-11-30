@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <base target="_top">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #006874;
+      --on-primary: #ffffff;
+      --primary-container: #9eeffd;
+      --on-primary-container: #001f24;
+      --secondary-container: #cde7ec;
+      --on-secondary-container: #051f23;
+      --surface: #f4fafb;
+      --surface-card: #ffffff;
+      --surface-low: #eaf4f6;
+      --outline: #bfc8ca;
+      --on-surface: #171d1e;
+      --on-surface-var: #3f484a;
+      --danger: #b3261e;
+      --warn-bg: #f9dedc;
+      --warn-text: #8c1d18;
+      --ok-bg: #e6f4ea;
+      --ok-text: #1e4620;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--surface); color: var(--on-surface); overflow: hidden;
+    }
+
+    /* ── 頂部工具列（M3 Teal ＋ 滑動白塊分頁） ── */
+    .studio-header {
+      min-height: 54px; padding: 6px 14px;
+      background: var(--primary); color: var(--on-primary);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+    }
+    .studio-brand { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+    .sheet-sel-hdr {
+      border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.16); color: #fff;
+      border-radius: 999px; padding: 3px 10px; font-size: 12px; font-weight: 700; font-family: inherit;
+      outline: none; cursor: pointer;
+    }
+    .sheet-sel-hdr option { color: #171d1e; background: #fff; }
+
+    .studio-tabs {
+      position: relative; display: flex; background: rgba(0, 0, 0, 0.22);
+      padding: 3px; border-radius: 999px; gap: 3px;
+    }
+    .studio-tab-slider {
+      position: absolute; top: 3px; left: 0; height: calc(100% - 6px);
+      border-radius: 999px; background: #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+      transition: transform 0.28s cubic-bezier(0.32, 1.15, 0.6, 1), width 0.26s cubic-bezier(0.32, 1.15, 0.6, 1);
+      pointer-events: none; z-index: 0; opacity: 0;
+    }
+    .studio-tab-slider.ready { opacity: 1; }
+    .studio-tab-slider.no-anim { transition: none !important; }
+    .studio-tab {
+      position: relative; z-index: 1;
+      border: none; background: transparent; color: rgba(255, 255, 255, 0.92);
+      padding: 6px 13px; border-radius: 999px; font-size: 12.2px; font-weight: 700;
+      font-family: inherit; display: inline-flex; align-items: center; gap: 5px;
+      cursor: pointer; white-space: nowrap; transition: color 0.22s ease;
+    }
+    .studio-tab.active { color: var(--primary); }
+    .tab-badge {
+      font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px;
+      background: var(--warn-bg); color: var(--warn-text);
+    }
+    .tab-badge.ok { background: var(--ok-bg); color: var(--ok-text); }
+    .studio-status { font-size: 11.5px; font-weight: 600; opacity: 0.96; min-width: 96px; text-align: right; white-space: nowrap; }
+
+    .studio-body { height: calc(100% - 54px); overflow: hidden; position: relative; }
+    .tab-panel { display: none; height: 100%; }
+    .tab-panel.active { display: flex; }
+
+    /* 共用按鈕與輸入 */
+    .ms-inp, .ms-sel {
+      width: 100%; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--outline);
+      font-size: 12.5px; font-family: inherit; background: #fff; color: var(--on-surface); outline: none;
+    }
+    .ms-inp:focus, .ms-sel:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+    .ms-inp.is-empty { border-color: #d98880; background: #fffbfa; }
+    .ms-lbl { display: block; font-size: 11.5px; font-weight: 700; color: var(--primary); margin-bottom: 4px; }
+    .btn-primary {
+      border: none; background: var(--primary); color: #fff; border-radius: 999px;
+      padding: 8px 16px; font-size: 12.5px; font-weight: 700; font-family: inherit;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer; white-space: nowrap;
+    }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.07); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-tonal {
+      border: none; background: var(--secondary-container); color: var(--on-secondary-container);
+      border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 700; font-family: inherit;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer; white-space: nowrap;
+    }
+    .btn-tonal:hover:not(:disabled) { filter: brightness(0.96); }
+    .btn-outlined {
+      border: 1px solid var(--outline); background: #fff; color: var(--on-surface-var);
+      border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; font-family: inherit;
+      display: inline-flex; align-items: center; justify-content: center; gap: 4px; cursor: pointer; white-space: nowrap;
+    }
+    .btn-outlined:hover { background: var(--surface-low); }
+    .chip-btn {
+      border: 1px solid var(--outline); background: var(--surface-low); color: var(--on-surface-var);
+      border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 600; font-family: inherit; cursor: pointer;
+    }
+    .chip-btn:hover { background: var(--secondary-container); border-color: transparent; color: var(--on-secondary-container); }
+
+    /* ── 統一 M3 顯示名稱下拉選單 ── */
+    .dm-picker { position: relative; width: 100%; }
+    .dm-trigger {
+      width: 100%; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--outline);
+      background: #fff; color: var(--on-surface); font-size: 12.5px; font-family: inherit;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; cursor: pointer; text-align: left;
+    }
+    .dm-picker.open .dm-trigger, .dm-trigger:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+    .dm-arrow { font-size: 18px !important; color: var(--on-surface-var); transition: transform 0.18s ease; }
+    .dm-picker.open .dm-arrow { transform: rotate(180deg); }
+    .dm-menu {
+      display: none; position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 95;
+      background: #fff; border: 1px solid var(--outline); border-radius: 14px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16); padding: 5px;
+    }
+    .dm-picker.open .dm-menu { display: block; }
+    .dm-opt {
+      width: 100%; text-align: left; border: none; background: transparent;
+      padding: 7px 9px; border-radius: 9px; font-size: 12.5px; font-family: inherit;
+      color: var(--on-surface); cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+    }
+    .dm-opt:hover, .dm-opt:focus { outline: none; background: var(--surface-low); }
+    .dm-opt.selected { background: var(--primary-container); color: var(--on-primary-container); font-weight: 700; }
+    .dm-tooltip {
+      margin-top: 5px; padding: 7px 9px; border-radius: 10px;
+      background: var(--surface-low); border: 1px solid var(--outline);
+      font-size: 11px; line-height: 1.48; color: var(--on-surface-var);
+    }
+    .dm-tooltip strong { display: block; color: var(--primary); margin-bottom: 2px; }
+
+    /* ── Tab 1: 基本設定與啟動 ── */
+    .setup-panel { flex-direction: column; width: 100%; overflow-y: auto; padding: 18px 22px; gap: 14px; }
+    .setup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 16px; max-width: 1060px; width: 100%; margin: 0 auto; }
+    .ms-card {
+      background: var(--surface-card); border: 1px solid var(--outline); border-radius: 18px;
+      padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .ms-card-title { margin: 0; font-size: 14.5px; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 7px; }
+    .setup-step-list { display: flex; flex-direction: column; gap: 9px; font-size: 12.3px; line-height: 1.6; color: var(--on-surface-var); }
+    .setup-step-box { background: var(--surface-low); border-radius: 12px; padding: 10px 12px; border: 1px solid #d5e6e9; }
+    .setup-step-box strong { color: var(--primary); display: block; margin-bottom: 2px; }
+
+    /* ── Tab 2: 分區填寫中心（左側導覽 ＋ 右側寬敞編輯區） ── */
+    .fill-panel { width: 100%; overflow: hidden; }
+    .fill-nav {
+      width: 248px; flex-shrink: 0; background: var(--surface-card); border-right: 1px solid var(--outline);
+      display: flex; flex-direction: column; padding: 10px; gap: 8px; overflow: hidden;
+    }
+    .fill-nav-tools { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-bottom: 6px; border-bottom: 1px solid #e0ecef; }
+    .fill-only-empty { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--on-surface-var); cursor: pointer; }
+    .fill-only-empty input { accent-color: var(--primary); width: 15px; height: 15px; margin: 0; cursor: pointer; }
+    .fill-nav-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 2px; }
+    .nav-sec-btn {
+      width: 100%; border: 1px solid transparent; background: transparent; border-radius: 11px;
+      padding: 8px 10px; text-align: left; font-family: inherit; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .nav-sec-btn:hover { background: var(--surface-low); }
+    .nav-sec-btn.active { background: var(--primary-container); border-color: var(--primary); color: var(--on-primary-container); }
+    .nav-sec-title { font-size: 12px; font-weight: 700; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .nav-pill { font-size: 10.5px; font-weight: 800; padding: 1px 7px; border-radius: 999px; flex-shrink: 0; }
+    .nav-pill.pending { background: var(--warn-bg); color: var(--warn-text); }
+    .nav-pill.done { background: var(--ok-bg); color: var(--ok-text); }
+    .nav-pill.neutral { background: var(--surface-low); color: var(--on-surface-var); }
+
+    .fill-main { flex: 1; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+    .fill-main-hdr {
+      padding: 11px 18px; background: var(--surface-card); border-bottom: 1px solid var(--outline);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .fill-main-scroll { flex: 1; overflow-y: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 12px; }
+    .fill-record-card {
+      background: var(--surface-card); border: 1px solid var(--outline); border-radius: 15px;
+      padding: 12px 15px; display: flex; flex-direction: column; gap: 9px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+    .fill-record-card.has-empty { border-left: 4px solid #d98880; }
+    .fill-record-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .fill-record-ctx { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 700; color: var(--on-surface); }
+    .fill-tag-pill { font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: var(--secondary-container); color: var(--on-secondary-container); }
+    .fill-origin-note {
+      font-size: 11.5px; color: #5c3d00; background: #fff8e1; border: 1px solid #f0d78c;
+      border-radius: 9px; padding: 6px 10px; line-height: 1.45;
+    }
+    .fill-fields-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .fill-main-ftr {
+      padding: 9px 18px; background: var(--surface-card); border-top: 1px solid var(--outline);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+
+    /* ── Tab 3: 預覽與列印（完整整合 E:L A4 預覽） ── */
+    .print-panel { flex-direction: column; width: 100%; overflow: hidden; }
+    .print-toolbar {
+      background: var(--surface-card); border-bottom: 1px solid var(--outline);
+      padding: 9px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; flex-shrink: 0;
+    }
+    .print-stage { flex: 1; overflow: auto; padding: 18px; background: #dbe7ea; display: flex; justify-content: center; align-items: flex-start; }
+    .a4-doc {
+      width: 210mm; min-height: 277mm; background: #ffffff; padding: 12mm 11mm;
+      box-shadow: 0 5px 18px rgba(0, 0, 0, 0.16); border-radius: 4px; color: #111;
+    }
+    .report-title { text-align: center; font-size: 16.5pt; font-weight: 700; letter-spacing: 0.5pt; margin: 0 0 8px 0; color: #000; }
+    .mp-section { break-inside: avoid; page-break-inside: avoid; margin-bottom: -1px; }
+    .mp-section.allow-break-long { break-inside: auto; page-break-inside: auto; }
+    table.mp-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 9.2pt; color: #111; }
+    .mp-table th, .mp-table td { border: 0.8pt solid #333; padding: 3.5px 5px; text-align: center; vertical-align: middle; word-break: break-word; line-height: 1.35; }
+    .mp-table td.left { text-align: left; }
+    .mp-sec-banner { background: #b7b7b7 !important; color: #000; font-size: 10.5pt; font-weight: 700; letter-spacing: 0.5px; padding: 4.5px 6px !important; }
+    .mp-sub-th { background: #e2e2e2 !important; font-weight: 700; }
+    .mp-total-cell { background: #e2e2e2 !important; font-weight: 700; font-size: 10pt; }
+    .mp-cat-table { width: 100%; border-collapse: collapse; font-size: 8.2pt; }
+    .mp-cat-table td { border: none; padding: 1.5px 4px; text-align: left; white-space: nowrap; }
+    .mp-cat-table td.cat-val { text-align: right; padding-right: 10px; }
+    .mp-sig-box { height: 52px; }
+
+    /* M3 對話框與 Toast */
+    .m3-backdrop { position: fixed; inset: 0; background: rgba(15, 28, 30, 0.48); display: none; align-items: center; justify-content: center; z-index: 260; }
+    .m3-backdrop.open { display: flex; }
+    .m3-dialog { width: 380px; max-width: 92vw; background: #fff; border-radius: 22px; padding: 20px 22px; box-shadow: 0 12px 32px rgba(0,0,0,0.24); }
+    .m3-dialog h3 { margin: 0 0 8px; font-size: 15.5px; color: var(--danger); display: flex; align-items: center; gap: 6px; }
+    .m3-dialog p { margin: 0 0 16px; font-size: 13px; color: var(--on-surface-var); line-height: 1.55; }
+    .m3-toast {
+      position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(12px);
+      background: #172729; color: #fff; padding: 8px 16px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 300;
+    }
+    .m3-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .m3-toast.err { background: #8c1d18; }
+    .m3-toast.ok { background: #1d5c2e; }
+
+    @media (max-width: 780px) {
+      .fill-panel.active { flex-direction: column; overflow-y: auto; }
+      .fill-nav { width: 100%; border-right: none; border-bottom: 1px solid var(--outline); max-height: 210px; }
+      .studio-status { display: none; }
+    }
+
+    @page { size: A4 portrait; margin: 10mm; }
+    @media print {
+      html, body { height: auto !important; overflow: visible !important; background: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .studio-header, .print-toolbar, .m3-backdrop, .m3-toast, #panelSetup, #panelFill { display: none !important; }
+      .studio-body, #panelPrint { display: block !important; height: auto !important; overflow: visible !important; }
+      .print-stage { padding: 0 !important; display: block !important; background: #ffffff !important; overflow: visible !important; }
+      .a4-doc { width: 100% !important; min-height: auto !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+      .mp-section { break-inside: avoid !important; page-break-inside: avoid !important; }
+      tr { break-inside: avoid !important; page-break-inside: avoid !important; }
+      thead { display: table-header-group; }
+    }
+  </style>
+</head>
+<body>
+  <header class="studio-header">
+    <div class="studio-brand">
+      <span class="material-symbols-rounded">description</span>
+      <span>月報表工作台</span>
+      <select id="hdrSheetSel" class="sheet-sel-hdr" onchange="switchMonthSheet(this.value)"></select>
+    </div>
+
+    <div class="studio-tabs" id="msTabsBar">
+      <div class="studio-tab-slider" id="msTabSlider"></div>
+      <button type="button" class="studio-tab" id="tabBtnSetup" onclick="switchTab('setup')">
+        <span class="material-symbols-rounded" style="font-size:16px;">tune</span>
+        ① 基本設定與啟動
+      </button>
+      <button type="button" class="studio-tab" id="tabBtnFill" onclick="switchTab('fill')">
+        <span class="material-symbols-rounded" style="font-size:16px;">edit_note</span>
+        ② 分區填寫中心
+        <span id="hdrEmptyBadge" class="tab-badge">0</span>
+      </button>
+      <button type="button" class="studio-tab" id="tabBtnPrint" onclick="switchTab('print')">
+        <span class="material-symbols-rounded" style="font-size:16px;">print</span>
+        ③ 預覽與列印
+      </button>
+    </div>
+
+    <div class="studio-status" id="msStatus">已同步</div>
+  </header>
+
+  <main class="studio-body">
+    <!-- Tab 1: 基本設定與啟動 -->
+    <section id="panelSetup" class="tab-panel setup-panel">
+      <div class="setup-grid">
+        <div class="ms-card">
+          <h3 class="ms-card-title"><span class="material-symbols-rounded">settings</span>命名、日期與顯示名稱</h3>
+          <div>
+            <label class="ms-lbl" for="msSheetNameInp">工作表名稱（建議格式：民國年.月，例 115.05）</label>
+            <div style="display:flex;gap:7px;">
+              <input type="text" id="msSheetNameInp" class="ms-inp" placeholder="例：115.05">
+              <button type="button" class="btn-tonal" id="btnRenameSheet" onclick="doRenameSheet()">更名</button>
+            </div>
+          </div>
+
+          <div>
+            <label class="ms-lbl">日期區間快選</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:7px;">
+              <button type="button" class="chip-btn" onclick="setQuickMonthRange('prevMonth')">上個月</button>
+              <button type="button" class="chip-btn" onclick="setQuickMonthRange('thisMonth')">本月</button>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div><label class="ms-lbl" for="msStartDate">開始日期</label><input type="date" id="msStartDate" class="ms-inp" onchange="saveBasicConfig()"></div>
+              <div><label class="ms-lbl" for="msEndDate">結束日期</label><input type="date" id="msEndDate" class="ms-inp" onchange="saveBasicConfig()"></div>
+            </div>
+          </div>
+
+          <div>
+            <label class="ms-lbl">顯示名稱</label>
+            <div class="dm-picker" id="dmPickerWrap">
+              <button type="button" class="dm-trigger" onclick="toggleDmMenu()">
+                <span id="dmTriggerTxt">🔄️名稱轉換</span>
+                <span class="material-symbols-rounded dm-arrow">expand_more</span>
+              </button>
+              <div class="dm-menu" id="dmMenu" role="listbox">
+                <div id="dmOptionsWrap"></div>
+                <div id="dmTooltipBox" class="dm-tooltip"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="ms-card">
+          <h3 class="ms-card-title"><span class="material-symbols-rounded">rocket_launch</span>啟動月報表填寫與操作說明</h3>
+          <div class="setup-step-list">
+            <div class="setup-step-box"><strong>步驟 ① 設定起訖日期與顯示名稱</strong>確認左側區間與顯示名稱，系統會自動從「📋列表」帶出本月所有輔導與相關服務紀錄。</div>
+            <div class="setup-step-box"><strong>步驟 ② 啟動填寫狀態</strong>點擊下方「啟動填寫狀態」展開工作表篩選列，接著即可在「② 分區填寫中心」快速補齊所有空白欄位。</div>
+            <div class="setup-step-box"><strong>步驟 ③ 直接預覽與列印 PDF</strong>填完後切換到「③ 預覽與列印」，即可確認 A4 完整版面並一鍵另存 PDF 或送印！</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px;">
+            <button type="button" class="btn-primary" id="btnLaunchFill" style="flex:1;" onclick="runMacro('fill')">
+              <span class="material-symbols-rounded" style="font-size:18px;">play_arrow</span>
+              啟動填寫狀態並前往填寫
+            </button>
+            <button type="button" class="btn-tonal" id="btnRestoreFill" onclick="runMacro('fillAfterPrint')">
+              <span class="material-symbols-rounded" style="font-size:17px;">undo</span>
+              還原填寫狀態
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: 分區填寫中心（左右雙欄） -->
+    <section id="panelFill" class="tab-panel fill-panel">
+      <aside class="fill-nav">
+        <div class="fill-nav-tools">
+          <label class="fill-only-empty">
+            <input type="checkbox" id="chkOnlyEmpty" onchange="renderFillWorkspace()">
+            只顯示待填項目
+          </label>
+          <button type="button" class="btn-outlined" style="padding:3px 8px;font-size:11px;" onclick="reloadMonthData(false)">
+            <span class="material-symbols-rounded" style="font-size:14px;">refresh</span>重整
+          </button>
+        </div>
+        <div id="fillNavList" class="fill-nav-list"></div>
+      </aside>
+
+      <div class="fill-main">
+        <div class="fill-main-hdr">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <h3 id="activeSecTitle" style="margin:0;font-size:15px;color:var(--primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">基本資料</h3>
+            <span id="activeSecBadge" class="nav-pill pending">0 項待填</span>
+          </div>
+          <div id="activeSecActions" style="display:flex;align-items:center;gap:7px;"></div>
+        </div>
+
+        <div id="fillMainScroll" class="fill-main-scroll"></div>
+
+        <div class="fill-main-ftr">
+          <button type="button" class="btn-outlined" id="btnPrevSec" onclick="stepSection(-1)">← 上一區段</button>
+          <span id="fillProgressTxt" style="font-size:12px;font-weight:700;color:var(--on-surface-var);"></span>
+          <div style="display:flex;gap:7px;">
+            <button type="button" class="btn-outlined" id="btnNextSec" onclick="stepSection(1)">下一區段 →</button>
+            <button type="button" class="btn-primary" style="padding:6px 14px;" onclick="switchTab('print')">前往預覽與列印 →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 3: 預覽與列印 -->
+    <section id="panelPrint" class="tab-panel print-panel">
+      <div class="print-toolbar">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;">
+          <label style="display:inline-flex;align-items:center;gap:5px;font-weight:700;cursor:pointer;">
+            <input type="checkbox" id="optShowEmptySecs" style="accent-color:var(--primary);" onchange="renderPrintDoc()">
+            顯示無資料區段
+          </label>
+          <button type="button" class="btn-outlined" onclick="refreshPrintPreview()">
+            <span class="material-symbols-rounded" style="font-size:16px;">refresh</span>重新整理預覽
+          </button>
+          <button type="button" class="btn-tonal" style="padding:5px 11px;font-size:11.5px;" onclick="runMacro('print')" title="同步將試算表隱藏空白列整理為列印模式">
+            <span class="material-symbols-rounded" style="font-size:15px;">table_view</span>整理原表列印格式
+          </button>
+        </div>
+        <button type="button" class="btn-primary" onclick="window.print()">
+          <span class="material-symbols-rounded" style="font-size:18px;">print</span>
+          列印 / 另存 PDF
+        </button>
+      </div>
+      <div class="print-stage">
+        <div class="a4-doc" id="mpRoot"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 課堂時間與導師自動完成清單 -->
+  <datalist id="dlTimeOpts"></datalist>
+  <datalist id="dlTeacherOpts"></datalist>
+
+  <!-- M3 刪除確認對話框 -->
+  <div id="delConfirmBackdrop" class="m3-backdrop" onclick="if(event.target===this)closeDelConfirm()">
+    <div class="m3-dialog">
+      <h3><span class="material-symbols-rounded">delete</span>確定刪除此列資料？</h3>
+      <p id="delConfirmMsg">這會清除該列已填寫的內容並同步回試算表。</p>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn-outlined" onclick="closeDelConfirm()">取消</button>
+        <button type="button" class="btn-primary" style="background:var(--danger);" onclick="confirmDeleteRow()">確定刪除</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="msToast" class="m3-toast"></div>
+
+  <script>
+    var INIT_DATA = <?!= initialDataJson ?>;
+    var INIT_PRINT = <?!= initialPrintJson ?>;
+    var INIT_TAB = '<?= initialTab ?>';
+
+    var DISPLAY_MODE_DESC = {
+      '👶🏻學生代號': '直接顯示「📋列表」裡原本填寫的學生代號（例如：101王O明）。',
+      '🔄️名稱轉換': '依照「✅資料」的名稱轉換對照表，改顯示轉換後的學生名稱。',
+      '🔢自動編號': '預設為「首次服務民國年-建檔序號」（如：113-46），保護隱私、適合單一專輔；如需調整編號，可至「✅資料」修改。',
+      '👥二專以上': '在自動編號前加上你的教師編碼（如：B113-46），避免同校多位專輔合併填報時編號重複。'
+    };
+
+    var msData = INIT_DATA || {};
+    var msPrintData = INIT_PRINT || {};
+    var activeTab = 'setup';
+    var activeSecId = 'basic';
+    var pendingUpdates = {};
+    var saveTimer = null;
+    var pendingDeleteTarget = null;
+    var printDirty = false;
+
+    function esc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg, tone) {
+      var el = document.getElementById('msToast');
+      el.textContent = msg;
+      el.className = 'm3-toast show' + (tone === 'err' ? ' err' : (tone === 'ok' ? ' ok' : ''));
+      clearTimeout(el._t);
+      el._t = setTimeout(function () { el.classList.remove('show'); }, 2600);
+    }
+
+    /* ── 滑動白塊分頁切換 ── */
+    function updateTabSlider(immediate) {
+      var bar = document.getElementById('msTabsBar');
+      var slider = document.getElementById('msTabSlider');
+      if (!bar || !slider) return;
+      var btn = bar.querySelector('.studio-tab.active');
+      if (!btn) return;
+      if (immediate) slider.classList.add('no-anim');
+      slider.style.width = btn.offsetWidth + 'px';
+      slider.style.transform = 'translateX(' + btn.offsetLeft + 'px)';
+      slider.classList.add('ready');
+      if (immediate) { void slider.offsetWidth; slider.classList.remove('no-anim'); }
+    }
+
+    function switchTab(tab, immediate) {
+      if (['setup', 'fill', 'print'].indexOf(tab) === -1) tab = 'setup';
+      activeTab = tab;
+      document.getElementById('tabBtnSetup').classList.toggle('active', tab === 'setup');
+      document.getElementById('tabBtnFill').classList.toggle('active', tab === 'fill');
+      document.getElementById('tabBtnPrint').classList.toggle('active', tab === 'print');
+      document.getElementById('panelSetup').classList.toggle('active', tab === 'setup');
+      document.getElementById('panelFill').classList.toggle('active', tab === 'fill');
+      document.getElementById('panelPrint').classList.toggle('active', tab === 'print');
+      requestAnimationFrame(function () { updateTabSlider(!!immediate); });
+
+      if (tab === 'print') {
+        if (printDirty || !msPrintData || !msPrintData.title) refreshPrintPreview();
+        else renderPrintDoc();
+      }
+    }
+
+    /* ── 顯示名稱下拉（與全站 .m3-dm-select 統一） ── */
+    function updateDmTooltip(opt) {
+      var box = document.getElementById('dmTooltipBox');
+      if (!box) return;
+      box.innerHTML = '<strong>' + esc(opt) + '</strong>' + esc(DISPLAY_MODE_DESC[opt] || '選擇要顯示的學生代號格式。');
+    }
+    function renderDmPicker() {
+      var cur = (msData.config && msData.config.displayMode) || '🔄️名稱轉換';
+      var opts = (Array.isArray(msData.displayModes) && msData.displayModes.length) ? msData.displayModes.slice() : Object.keys(DISPLAY_MODE_DESC);
+      if (opts.indexOf(cur) === -1) opts.push(cur);
+      document.getElementById('dmTriggerTxt').textContent = cur;
+      document.getElementById('dmOptionsWrap').innerHTML = opts.map(function (opt) {
+        var sel = opt === cur ? 'selected' : '';
+        return '<button type="button" class="dm-opt ' + sel + '" data-opt="' + esc(opt) + '" ' +
+          'onmouseenter="updateDmTooltip(this.dataset.opt)" onfocus="updateDmTooltip(this.dataset.opt)" ' +
+          'onclick="selectDmOption(this.dataset.opt)">' +
+          '<span>' + esc(opt) + '</span>' +
+          (sel ? '<span class="material-symbols-rounded" style="font-size:16px;">check</span>' : '') +
+        '</button>';
+      }).join('');
+      updateDmTooltip(cur);
+    }
+    function toggleDmMenu() {
+      var wrap = document.getElementById('dmPickerWrap');
+      var open = !wrap.classList.contains('open');
+      wrap.classList.toggle('open', open);
+      if (open) renderDmPicker();
+    }
+    function selectDmOption(opt) {
+      if (!msData.config) msData.config = {};
+      msData.config.displayMode = opt;
+      document.getElementById('dmPickerWrap').classList.remove('open');
+      renderDmPicker();
+      saveBasicConfig();
+    }
+    document.addEventListener('mousedown', function (e) {
+      var wrap = document.getElementById('dmPickerWrap');
+      if (wrap && wrap.classList.contains('open') && !(e.target.closest && e.target.closest('#dmPickerWrap'))) {
+        wrap.classList.remove('open');
+      }
+    });
+
+    /* ── 套用資料至整體畫面 ── */
+    function applyAllData(data) {
+      msData = data || {};
+      var cfg = msData.config || {};
+      var sheets = msData.monthSheets || [];
+
+      var sel = document.getElementById('hdrSheetSel');
+      sel.innerHTML = sheets.map(function (s) {
+        return '<option value="' + esc(s) + '" ' + (s === cfg.sheetName ? 'selected' : '') + '>' + esc(s) + '</option>';
+      }).join('');
+
+      document.getElementById('msSheetNameInp').value = cfg.sheetName || '';
+      document.getElementById('msStartDate').value = cfg.startDate || '';
+      document.getElementById('msEndDate').value = cfg.endDate || '';
+      renderDmPicker();
+
+      // 更新 datalist
+      document.getElementById('dlTimeOpts').innerHTML = (msData.timeOptions || []).map(function (t) { return '<option value="' + esc(t) + '">'; }).join('');
+      document.getElementById('dlTeacherOpts').innerHTML = (msData.teacherOptions || []).map(function (t) { return '<option value="' + esc(t) + '">'; }).join('');
+
+      // 更新待填計數
+      updateEmptyCounters();
+      renderFillWorkspace();
+    }
+
+    function recomputeCounts() {
+      var totalEmpty = 0;
+      (msData.sections || []).forEach(function (sec) {
+        var se = 0;
+        (sec.cards || []).forEach(function (card) {
+          (card.fields || []).forEach(function (f) {
+            if (!String(f.value || '').trim()) {
+              se++;
+              if (!sec.manual) totalEmpty++;
+            }
+          });
+        });
+        sec.emptyCount = se;
+      });
+      msData.emptyCount = totalEmpty;
+      return totalEmpty;
+    }
+
+    function updateEmptyCounters() {
+      var cnt = recomputeCounts();
+      var badge = document.getElementById('hdrEmptyBadge');
+      if (cnt > 0) {
+        badge.textContent = cnt + ' 待填';
+        badge.className = 'tab-badge';
+      } else {
+        badge.textContent = '✓ 已填完';
+        badge.className = 'tab-badge ok';
+      }
+      document.getElementById('fillProgressTxt').textContent = cnt > 0 ? ('尚餘 ' + cnt + ' 個空白待填欄位') : '🎉 所有自動帶出項目皆已填寫完成！';
+      requestAnimationFrame(function () { updateTabSlider(true); });
+    }
+
+    /* ── Tab 1 操作 ── */
+    function switchMonthSheet(name) {
+      if (!name || (msData.config && name === msData.config.sheetName)) return;
+      reloadMonthData(false, name);
+    }
+
+    function reloadMonthData(silent, targetSheet) {
+      var sName = targetSheet || (msData.config && msData.config.sheetName) || '';
+      document.getElementById('msStatus').textContent = '讀取中...';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!res || res.error) { showToast((res && res.error) || '讀取失敗', 'err'); document.getElementById('msStatus').textContent = '讀取失敗'; return; }
+          applyAllData(res);
+          printDirty = true;
+          document.getElementById('msStatus').textContent = '✓ 已同步';
+          if (!silent) showToast('已重新載入最新資料', 'ok');
+          if (activeTab === 'print') refreshPrintPreview();
+        })
+        .withFailureHandler(function (err) { showToast('讀取失敗：' + err.message, 'err'); document.getElementById('msStatus').textContent = '讀取失敗'; })
+        .getMonthPageData(sName);
+    }
+
+    function setQuickMonthRange(kind) {
+      var now = new Date();
+      var y = now.getFullYear(), m = now.getMonth();
+      var s, e;
+      if (kind === 'prevMonth') { s = new Date(y, m - 1, 1); e = new Date(y, m, 0); }
+      else { s = new Date(y, m, 1); e = new Date(y, m + 1, 0); }
+      var fmt = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
+      document.getElementById('msStartDate').value = fmt(s);
+      document.getElementById('msEndDate').value = fmt(e);
+      saveBasicConfig();
+    }
+
+    function saveBasicConfig() {
+      if (!msData.config || !msData.config.sheetName) return;
+      document.getElementById('msStatus').textContent = '更新設定中...';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!res || res.error) { showToast((res && res.error) || '儲存失敗', 'err'); document.getElementById('msStatus').textContent = '儲存失敗'; return; }
+          applyAllData(res);
+          printDirty = true;
+          document.getElementById('msStatus').textContent = '✓ 已同步';
+          showToast('日期與顯示名稱已同步', 'ok');
+        })
+        .withFailureHandler(function (err) { showToast('儲存失敗：' + err.message, 'err'); document.getElementById('msStatus').textContent = '儲存失敗'; })
+        .saveMonthConfigAndScan({
+          sheetName: msData.config.sheetName,
+          startDate: document.getElementById('msStartDate').value,
+          endDate: document.getElementById('msEndDate').value,
+          displayMode: msData.config.displayMode || '🔄️名稱轉換'
+        });
+    }
+
+    function doRenameSheet() {
+      var oldName = msData.config && msData.config.sheetName;
+      var newName = (document.getElementById('msSheetNameInp').value || '').trim();
+      if (!oldName || !newName || oldName === newName) return;
+      var btn = document.getElementById('btnRenameSheet');
+      btn.disabled = true; btn.textContent = '更名中...';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false; btn.textContent = '更名';
+          if (!res || res.error) { showToast((res && res.error) || '更名失敗', 'err'); return; }
+          msData.config.sheetName = res.newName;
+          msData.monthSheets = res.monthSheets || msData.monthSheets;
+          applyAllData(msData);
+          printDirty = true;
+          showToast('已更名為「' + res.newName + '」', 'ok');
+        })
+        .withFailureHandler(function (err) { btn.disabled = false; btn.textContent = '更名'; showToast('更名失敗：' + err.message, 'err'); })
+        .renameMonthReportSheet(oldName, newName);
+    }
+
+    function runMacro(action) {
+      if (!msData.config || !msData.config.sheetName) return;
+      document.getElementById('msStatus').textContent = '套用篩選中...';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!res || res.error) { showToast((res && res.error) || '執行失敗', 'err'); document.getElementById('msStatus').textContent = '執行失敗'; return; }
+          applyAllData(res);
+          printDirty = true;
+          document.getElementById('msStatus').textContent = '✓ 已同步';
+          if (action === 'fill') {
+            showToast('✅ 已啟動填寫狀態，可開始分區填寫！', 'ok');
+            switchTab('fill');
+          } else if (action === 'print') {
+            showToast('✅ 已整理原工作表列印格式！', 'ok');
+            refreshPrintPreview();
+          } else {
+            showToast('✅ 已還原填寫狀態！', 'ok');
+          }
+        })
+        .withFailureHandler(function (err) { showToast('執行失敗：' + err.message, 'err'); document.getElementById('msStatus').textContent = '執行失敗'; })
+        .runMonthMacroAction(msData.config.sheetName, action, true);
+    }
+
+    /* ── Tab 2: 左右雙欄分區填寫中心 ── */
+    function renderFillWorkspace() {
+      var secs = msData.sections || [];
+      if (!secs.length) return;
+      if (!secs.some(function (s) { return s.id === activeSecId; })) activeSecId = secs[0].id;
+      var onlyEmpty = document.getElementById('chkOnlyEmpty').checked;
+
+      // 左側導覽
+      var navEl = document.getElementById('fillNavList');
+      navEl.innerHTML = secs.map(function (sec, idx) {
+        var isAct = sec.id === activeSecId;
+        var pillHtml = '';
+        if (sec.manual) {
+          pillHtml = '<span class="nav-pill neutral">' + (sec.cards || []).length + ' 筆</span>';
+        } else if (sec.emptyCount > 0) {
+          pillHtml = '<span class="nav-pill pending">' + sec.emptyCount + ' 待填</span>';
+        } else {
+          pillHtml = '<span class="nav-pill done">✓</span>';
+        }
+        return '<button type="button" class="nav-sec-btn ' + (isAct ? 'active' : '') + '" onclick="selectSection(\'' + esc(sec.id) + '\')">' +
+          '<span class="nav-sec-title">' + (idx + 1) + '. ' + esc(sec.title) + '</span>' + pillHtml +
+        '</button>';
+      }).join('');
+
+      // 右側主編輯區
+      var curIdx = secs.findIndex(function (s) { return s.id === activeSecId; });
+      var sec = secs[curIdx] || secs[0];
+      document.getElementById('activeSecTitle').textContent = (curIdx + 1) + '. ' + sec.title;
+      var badge = document.getElementById('activeSecBadge');
+      if (sec.manual) {
+        badge.className = 'nav-pill neutral';
+        badge.textContent = '手動填寫區・已填 ' + (sec.cards || []).length + ' 筆';
+      } else if (sec.emptyCount > 0) {
+        badge.className = 'nav-pill pending';
+        badge.textContent = '尚有 ' + sec.emptyCount + ' 項待填';
+      } else {
+        badge.className = 'nav-pill done';
+        badge.textContent = '✓ 本區已完成';
+      }
+
+      var actWrap = document.getElementById('activeSecActions');
+      actWrap.innerHTML = sec.manual
+        ? '<button type="button" class="btn-primary" style="padding:6px 13px;font-size:12px;" onclick="addManualRow(\'' + esc(sec.id) + '\')">＋ 新增一列</button>'
+        : '';
+
+      document.getElementById('btnPrevSec').disabled = curIdx <= 0;
+      document.getElementById('btnNextSec').disabled = curIdx >= secs.length - 1;
+
+      var cards = (sec.cards || []).filter(function (c) {
+        if (!onlyEmpty || sec.manual) return true;
+        return (c.fields || []).some(function (f) { return !String(f.value || '').trim(); });
+      });
+
+      var scrollEl = document.getElementById('fillMainScroll');
+      if (!cards.length) {
+        scrollEl.innerHTML = '<div style="text-align:center;padding:42px 16px;color:var(--on-surface-var);font-size:13px;">' +
+          (sec.manual
+            ? '本區目前尚未新增紀錄，可點擊右上角「<strong>＋ 新增一列</strong>」開始填寫。'
+            : (onlyEmpty ? '🎉 本區所有項目皆已填寫完畢！' : '本月本區尚無自動帶出的資料。')) +
+        '</div>';
+        return;
+      }
+
+      scrollEl.innerHTML = cards.map(function (card, ci) {
+        var hasEmpty = !sec.manual && (card.fields || []).some(function (f) { return !String(f.value || '').trim(); });
+        var delBtn = sec.manual
+          ? '<button type="button" class="btn-outlined" style="padding:3px 9px;font-size:11px;color:var(--danger);border-color:#e6b8b5;" onclick="askDeleteRow(\'' + esc(sec.id) + '\',' + card.row + ')">刪除</button>'
+          : '';
+        return '<div class="fill-record-card ' + (hasEmpty ? 'has-empty' : '') + '">' +
+          '<div class="fill-record-top">' +
+            '<span class="fill-record-ctx">' +
+              (card.tag ? '<span class="fill-tag-pill">' + esc(card.tag) + '</span>' : '') +
+              '<span>' + esc(card.context || ('第 ' + card.row + ' 列')) + '</span>' +
+            '</span>' +
+            delBtn +
+          '</div>' +
+          (card.originNote ? '<div class="fill-origin-note">📝 原表備註：' + esc(card.originNote) + '</div>' : '') +
+          '<div class="fill-fields-grid">' +
+            (card.fields || []).map(function (f, fi) {
+              var isEmp = !sec.manual && !String(f.value || '').trim();
+              var listAttr = f.type === 'time' ? ' list="dlTimeOpts"' : (f.type === 'teacher' ? ' list="dlTeacherOpts"' : '');
+              var inpType = (f.type === 'date') ? 'date' : (f.type === 'number' ? 'number' : 'text');
+              return '<div>' +
+                '<label class="ms-lbl">' + esc(f.label) + '</label>' +
+                '<input type="' + inpType + '" class="ms-inp ' + (isEmp ? 'is-empty' : '') + '"' + listAttr +
+                ' data-a1="' + esc(f.a1) + '" data-type="' + esc(f.type || 'text') + '" value="' + esc(f.value || '') + '"' +
+                ' placeholder="' + esc(f.placeholder || '') + '"' +
+                ' oninput="onFieldInput(this,\'' + esc(sec.id) + '\',' + card.row + ',\'' + esc(f.a1) + '\')">' +
+              '</div>';
+            }).join('') +
+          '</div>' +
+        '</div>';
+      }).join('');
+    }
+
+    function selectSection(id) { activeSecId = id; renderFillWorkspace(); }
+    function stepSection(delta) {
+      var secs = msData.sections || [];
+      var idx = secs.findIndex(function (s) { return s.id === activeSecId; });
+      var next = idx + delta;
+      if (next >= 0 && next < secs.length) { activeSecId = secs[next].id; renderFillWorkspace(); }
+    }
+
+    function onFieldInput(inp, secId, rowNum, a1) {
+      var val = inp.value;
+      var sec = (msData.sections || []).find(function (s) { return s.id === secId; });
+      if (sec) {
+        (sec.cards || []).forEach(function (c) {
+          if (c.row === rowNum) (c.fields || []).forEach(function (f) { if (f.a1 === a1) f.value = val; });
+        });
+        inp.classList.toggle('is-empty', !sec.manual && !String(val || '').trim());
+      }
+      pendingUpdates[a1] = { a1: a1, value: val, type: inp.dataset.type || 'text' };
+      printDirty = true;
+      updateEmptyCounters();
+      // 更新左側導覽數字
+      var navBtns = document.querySelectorAll('#fillNavList .nav-sec-btn');
+      (msData.sections || []).forEach(function (s, i) {
+        if (!navBtns[i]) return;
+        var p = navBtns[i].querySelector('.nav-pill');
+        if (!p || s.manual) return;
+        if (s.emptyCount > 0) { p.className = 'nav-pill pending'; p.textContent = s.emptyCount + ' 待填'; }
+        else { p.className = 'nav-pill done'; p.textContent = '✓'; }
+      });
+
+      document.getElementById('msStatus').textContent = '儲存中...';
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(flushPendingUpdates, 500);
+    }
+
+    function flushPendingUpdates() {
+      var keys = Object.keys(pendingUpdates);
+      if (!keys.length || !msData.config || !msData.config.sheetName) return;
+      var batch = keys.map(function (k) { return pendingUpdates[k]; });
+      pendingUpdates = {};
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.ok) document.getElementById('msStatus').textContent = '✓ 已自動儲存';
+          else { document.getElementById('msStatus').textContent = '儲存失敗'; showToast((res && res.error) || '儲存失敗', 'err'); }
+        })
+        .withFailureHandler(function (err) { document.getElementById('msStatus').textContent = '儲存失敗'; showToast('儲存失敗：' + err.message, 'err'); })
+        .updateMonthCellValues(msData.config.sheetName, batch);
+    }
+
+    function addManualRow(secId) {
+      var sec = (msData.sections || []).find(function (s) { return s.id === secId; });
+      if (!sec || !sec.manual) return;
+      var usedRows = {};
+      (sec.cards || []).forEach(function (c) { usedRows[c.row] = true; });
+      var freeRow = null;
+      for (var r = sec.startRow; r <= sec.endRow; r++) { if (!usedRows[r]) { freeRow = r; break; } }
+      if (freeRow === null) { showToast('此手動區段列數已滿', 'err'); return; }
+      sec.cards.push({
+        row: freeRow,
+        context: '第 ' + (sec.cards.length + 1) + ' 筆（列 ' + freeRow + '）',
+        originNote: '',
+        fields: (sec.fieldTemplate || []).map(function (ft) {
+          return { a1: ft.col + freeRow, label: ft.label, placeholder: ft.placeholder, type: ft.type, value: '' };
+        })
+      });
+      renderFillWorkspace();
+      var sc = document.getElementById('fillMainScroll');
+      if (sc) sc.scrollTop = sc.scrollHeight;
+    }
+
+    function askDeleteRow(secId, rowNum) {
+      pendingDeleteTarget = { secId: secId, rowNum: rowNum };
+      document.getElementById('delConfirmBackdrop').classList.add('open');
+    }
+    function closeDelConfirm() { document.getElementById('delConfirmBackdrop').classList.remove('open'); pendingDeleteTarget = null; }
+    function confirmDeleteRow() {
+      var target = pendingDeleteTarget;
+      closeDelConfirm();
+      if (!target || !msData.config) return;
+      document.getElementById('msStatus').textContent = '刪除中...';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!res || res.error) { showToast((res && res.error) || '刪除失敗', 'err'); return; }
+          applyAllData(res);
+          printDirty = true;
+          document.getElementById('msStatus').textContent = '✓ 已刪除';
+          showToast('已清除該列資料', 'ok');
+        })
+        .withFailureHandler(function (err) { showToast('刪除失敗：' + err.message, 'err'); })
+        .clearMonthManualRow(msData.config.sheetName, target.secId, target.rowNum);
+    }
+
+    /* ── Tab 3: 內嵌 A4 預覽與列印 ── */
+    function refreshPrintPreview() {
+      if (!msData.config || !msData.config.sheetName) return;
+      document.getElementById('mpRoot').innerHTML = '<div style="text-align:center;padding:48px;color:#555;">正在產生最新 A4 列印預覽...</div>';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!res || res.error) { showToast((res && res.error) || '無法讀取預覽', 'err'); return; }
+          msPrintData = res.printData || {};
+          printDirty = false;
+          renderPrintDoc();
+        })
+        .withFailureHandler(function (err) { showToast('讀取預覽失敗：' + err.message, 'err'); })
+        .getMonthStudioPrintData(msData.config.sheetName);
+    }
+
+    function renderPrintDoc() {
+      var D = msPrintData || {};
+      var showEmpty = document.getElementById('optShowEmptySecs').checked;
+      var m = D.meta || {};
+      var html = '';
+
+      html += '<div class="mp-section"><h1 class="report-title">' + esc(D.title || '') + '</h1>' +
+        '<table class="mp-table"><colgroup><col style="width:12%"><col style="width:14%"><col style="width:12%"><col style="width:13%"><col style="width:13%"><col style="width:12%"><col style="width:12%"><col style="width:12%"></colgroup>' +
+        '<tr><td class="mp-sub-th">輔導教師</td><td>' + esc(m.teacher) + '</td><td class="mp-sub-th">檢核月份</td><td>' + esc(m.month) + '</td><td class="mp-sub-th">應檢核日期</td><td>' + esc(m.dueDate) + '</td><td class="mp-sub-th">交付日期</td><td>' + esc(m.submitDate) + '</td></tr></table></div>';
+
+      var indivRows = D.indivRows || [];
+      if (indivRows.length > 0 || showEmpty) {
+        var catRowsHtml = (D.catStats || []).map(function (triple) {
+          return '<tr><td>' + esc(triple[0].name) + '</td><td class="cat-val">' + esc(triple[0].val) + '</td><td>' + esc(triple[1].name) + '</td><td class="cat-val">' + esc(triple[1].val) + '</td><td>' + esc(triple[2].name) + '</td><td class="cat-val">' + esc(triple[2].val) + '</td></tr>';
+        }).join('');
+        html += '<div class="mp-section ' + (indivRows.length > 18 ? 'allow-break-long' : '') + '"><table class="mp-table"><colgroup><col style="width:14%"><col style="width:10%"><col style="width:38%"><col style="width:38%"></colgroup>' +
+          '<thead><tr><th colspan="4" class="mp-sec-banner">個別輔導</th></tr><tr><th class="mp-sub-th">個案</th><th class="mp-sub-th">人次</th><th class="mp-sub-th">個案類別(主)</th><th class="mp-sub-th">個案類別(副)</th></tr></thead><tbody>' +
+          (indivRows.length ? indivRows.map(function (r) { return '<tr><td>' + esc(r.student) + '</td><td>' + esc(r.count) + '</td><td>' + esc(r.mainCat) + '</td><td>' + esc(r.subCat) + '</td></tr>'; }).join('') : '<tr><td colspan="4" style="color:#777;">（本月無個別輔導紀錄）</td></tr>') +
+          '<tr><td class="mp-total-cell">總計</td><td class="mp-total-cell">' + esc(D.indivTotal) + '</td><td colspan="2" style="padding:3px 5px;background:#ededed;"><table class="mp-cat-table">' + catRowsHtml + '</table></td></tr></tbody></table></div>';
+      }
+
+      var pRows = D.parentRows || [], tRows = D.teacherRows || [], maxC = Math.max(pRows.length, tRows.length);
+      if (maxC > 0 || showEmpty) {
+        var pairRows = [];
+        for (var i = 0; i < Math.max(maxC, 1); i++) {
+          var pr = pRows[i] || { stu: '', date: '', cnt: '', name: '' };
+          var tr = tRows[i] || { stu: '', date: '', cnt: '', name: '' };
+          pairRows.push('<tr><td>' + esc(pr.stu) + '</td><td>' + esc(pr.date) + '</td><td>' + esc(pr.cnt) + '</td><td>' + esc(pr.name) + '</td><td>' + esc(tr.stu) + '</td><td>' + esc(tr.date) + '</td><td>' + esc(tr.cnt) + '</td><td>' + esc(tr.name) + '</td></tr>');
+        }
+        html += '<div class="mp-section ' + (maxC > 18 ? 'allow-break-long' : '') + '"><table class="mp-table"><colgroup><col style="width:13%"><col style="width:14%"><col style="width:7%"><col style="width:16%"><col style="width:13%"><col style="width:14%"><col style="width:7%"><col style="width:16%"></colgroup>' +
+          '<thead><tr><th colspan="8" class="mp-sec-banner">家長及教師輔導與管教相關知能之諮詢服務</th></tr><tr><th colspan="4" class="mp-sub-th">家長諮詢</th><th colspan="4" class="mp-sub-th">教師諮詢</th></tr><tr><th class="mp-sub-th">個案</th><th class="mp-sub-th">日期</th><th class="mp-sub-th">人次</th><th class="mp-sub-th">姓名/關係</th><th class="mp-sub-th">個案</th><th class="mp-sub-th">日期</th><th class="mp-sub-th">人次</th><th class="mp-sub-th">姓名</th></tr></thead><tbody>' +
+          pairRows.join('') +
+          '<tr><td colspan="2" class="mp-total-cell">總計</td><td colspan="2" class="mp-total-cell">' + esc((D.consultTotals && D.consultTotals.parent) || '0') + '</td><td colspan="2" class="mp-total-cell">總計</td><td colspan="2" class="mp-total-cell">' + esc((D.consultTotals && D.consultTotals.teacher) || '0') + '</td></tr></tbody></table></div>';
+      }
+
+      (D.tableSections || []).forEach(function (sec) {
+        var rows = sec.rows || [];
+        if (!rows.length && !showEmpty) return;
+        var colgroup = (sec.widths || []).map(function (w) { return '<col style="width:' + w + '">'; }).join('');
+        var ths = (sec.headers || []).map(function (h) { return '<th class="mp-sub-th">' + esc(h) + '</th>'; }).join('');
+        var bodyRows = rows.length
+          ? rows.map(function (arr) {
+              return '<tr>' + arr.map(function (val, idx) {
+                var isLong = (arr.length <= 3 && idx !== 1) || (idx >= arr.length - 2 && String(val).length > 12);
+                return '<td class="' + (isLong ? 'left' : '') + '">' + esc(val).replace(/\n/g, '<br>') + '</td>';
+              }).join('') + '</tr>';
+            }).join('')
+          : '<tr><td colspan="' + sec.headers.length + '" style="color:#777;">（無紀錄）</td></tr>';
+        var totalRow = (sec.totalLabel && (rows.length > 0 || showEmpty))
+          ? '<tr><td class="mp-total-cell">' + esc(sec.totalLabel) + '</td><td colspan="' + (sec.headers.length - 1) + '" class="mp-total-cell">' + esc(sec.totalVal || '0') + '</td></tr>'
+          : '';
+        html += '<div class="mp-section ' + (rows.length > 18 ? 'allow-break-long' : '') + '"><table class="mp-table"><colgroup>' + colgroup + '</colgroup><thead><tr><th colspan="' + sec.headers.length + '" class="mp-sec-banner">' + esc(sec.title) + '</th></tr><tr>' + ths + '</tr></thead><tbody>' + bodyRows + totalRow + '</tbody></table></div>';
+      });
+
+      html += '<div class="mp-section"><table class="mp-table"><colgroup><col style="width:25%"><col style="width:25%"><col style="width:25%"><col style="width:25%"></colgroup>' +
+        '<tr><th rowspan="2" class="mp-sec-banner">專任輔導教師</th><th colspan="3" class="mp-sec-banner">核章</th></tr>' +
+        '<tr><th class="mp-sub-th">輔導組長</th><th class="mp-sub-th">輔導主任</th><th class="mp-sub-th">校長</th></tr>' +
+        '<tr class="mp-sig-box"><td></td><td></td><td></td><td></td></tr></table></div>';
+
+      document.getElementById('mpRoot').innerHTML = html;
+    }
+
+    window.addEventListener('resize', function () { updateTabSlider(true); });
+    applyAllData(msData);
+    renderPrintDoc();
+    switchTab(INIT_TAB || (msData.isFillStarted ? 'fill' : 'setup'), true);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { updateTabSlider(true); });
+    }
+  </script>
+</body>
+</html>

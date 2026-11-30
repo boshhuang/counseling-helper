@@ -1,0 +1,1371 @@
+<style>
+  /* 📋列表專用樣式 */
+  #page-list { position: relative; }
+
+  .list-loading-overlay {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    background: var(--md-sys-color-surface); z-index: 40;
+    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    font-weight: 700; color: var(--md-sys-color-primary); padding: 20px; text-align: center;
+  }
+
+  .banner {
+    background-color: var(--md-sys-color-error);
+    color: #ffffff;
+    padding: 9px 14px; font-size: 12px; font-weight: 700;
+    display: none; align-items: center; gap: 8px; flex-shrink: 0; cursor: pointer;
+    box-shadow: 0 2px 6px rgba(179, 38, 30, 0.22);
+  }
+
+  .header-area {
+    background-color: var(--md-sys-color-surface);
+    padding: 12px 14px 8px 14px; z-index: 10;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant); flex-shrink: 0;
+  }
+
+  .action-buttons { display: flex; flex-direction: row; gap: 8px; width: 100%; }
+  .bulk-btn {
+    flex: 1; height: 36px; display: flex; align-items: center; justify-content: center; gap: 6px;
+    border: none; border-radius: 999px; padding: 0 12px; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; font-family: 'Noto Sans TC', sans-serif; transition: filter 0.15s;
+  }
+  .btn-add-new { background-color: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+  .btn-add-new:hover { filter: brightness(1.06); }
+  .btn-bulk-edit { background-color: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+  .btn-bulk-edit:hover { filter: brightness(0.97); }
+
+  .notion-toolbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 8px; min-height: 28px;
+  }
+  .record-count { font-size: 11.5px; font-weight: 500; color: var(--md-sys-color-on-surface-variant); }
+  .notion-tools { display: flex; align-items: center; gap: 4px; }
+  .notion-icon-btn {
+    position: relative; width: 32px; height: 28px; border-radius: 8px; border: none;
+    background: transparent; color: var(--md-sys-color-on-surface-variant);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: background-color 0.15s, color 0.15s; padding: 0;
+  }
+  .notion-icon-btn:hover { background-color: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); }
+  .notion-icon-btn.is-open { background-color: var(--md-sys-color-secondary-container); color: var(--md-sys-color-primary); }
+  .notion-icon-btn.has-active::after {
+    content: ''; position: absolute; top: 4px; right: 4px;
+    width: 6px; height: 6px; border-radius: 50%; background-color: var(--md-sys-color-primary);
+  }
+  .notion-icon-btn.is-syncing .material-symbols-outlined {
+    animation: list-spin 0.9s linear infinite;
+    color: var(--md-sys-color-primary);
+  }
+  @keyframes list-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .active-pills-row {
+    display: none; flex-wrap: wrap; gap: 6px; margin-top: 6px; padding-top: 6px;
+    border-top: 1px solid var(--md-sys-color-outline-variant);
+  }
+  .active-pill {
+    display: inline-flex; align-items: center; gap: 4px;
+    background-color: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
+    border-radius: 8px; padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .active-pill .pill-close { font-size: 13px; line-height: 1; opacity: 0.75; }
+  .active-pill .pill-close:hover { opacity: 1; }
+
+  .notion-drawer { display: none; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--md-sys-color-surface-container-high); }
+  .notion-drawer.open { display: block; }
+
+  .search-bar {
+    display: flex; align-items: center; background-color: var(--md-sys-color-surface-container-high);
+    border-radius: 999px; padding: 4px 12px; height: 30px;
+  }
+  .search-bar input {
+    border: none; background: none; outline: none; width: 100%; font-size: 12.5px;
+    margin-left: 6px; font-family: 'Noto Sans TC', sans-serif; color: var(--md-sys-color-on-surface);
+  }
+  .search-clear-btn { border: none; background: none; cursor: pointer; padding: 0; color: var(--md-sys-color-on-surface-variant); display: none; align-items: center; }
+
+  .drawer-label { font-size: 11px; font-weight: 700; color: var(--md-sys-color-on-surface-variant); margin-bottom: 5px; display: block; }
+  .filter-chips { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .filter-chips::-webkit-scrollbar { display: none; }
+  .chip {
+    background: transparent; border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 8px; height: 28px; padding: 0 10px; font-size: 11.5px; font-weight: 500;
+    cursor: pointer; color: var(--md-sys-color-on-surface-variant); font-family: 'Noto Sans TC', sans-serif;
+    white-space: nowrap; transition: 0.15s;
+  }
+  .chip:hover { background-color: var(--md-sys-color-surface-container-low); }
+  .chip.active { background-color: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); font-weight: 700; border-color: transparent; }
+
+  .drawer-select {
+    width: 100%; margin-top: 8px; padding: 6px 10px; border-radius: 8px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container-low); font-size: 12px;
+    font-family: 'Noto Sans TC', sans-serif; color: var(--md-sys-color-on-surface); outline: none;
+  }
+
+  .list-area { flex: 1; overflow-y: auto; padding: 10px 14px; background-color: var(--md-sys-color-surface); }
+  .card {
+    background-color: var(--md-sys-color-surface-container-lowest);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 12px; padding: 11px 12px; margin-bottom: 10px; cursor: pointer; position: relative;
+    transition: background-color 0.15s, border-color 0.15s;
+  }
+  .card:hover { background-color: var(--md-sys-color-surface-container-low); border-color: var(--md-sys-color-primary); }
+  /* 與 ⌛填報「必填其他說明」統一的高警示錯誤卡片設計語言 */
+  .card.error-card {
+    border: 2px solid var(--md-sys-color-error);
+    background-color: #fff2f1;
+    box-shadow: 0 2px 8px rgba(179, 38, 30, 0.14);
+  }
+  .card.error-card:hover {
+    background-color: #ffe8e6;
+    border-color: var(--md-sys-color-error);
+  }
+  .card.error-card .card-indicator {
+    width: 5px;
+    background-color: var(--md-sys-color-error) !important;
+  }
+  
+  .card-indicator { position: absolute; left: 0; top: 12px; bottom: 12px; width: 4px; border-radius: 0 4px 4px 0; }
+  .indicator-individual { background-color: var(--indicator-individual); }
+  .indicator-service { background-color: var(--indicator-service); }
+  .indicator-info { background-color: var(--indicator-info); }
+  .indicator-default { background-color: var(--md-sys-color-outline-variant); }
+
+  .card-title { font-size: 14px; font-weight: 700; margin: 0 0 4px 10px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .card-title-left { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+  .card-error-pill {
+    display: inline-flex; align-items: center; padding: 1px 7px; border-radius: 999px;
+    background-color: var(--md-sys-color-error); color: #ffffff;
+    font-size: 10.5px; font-weight: 700; flex-shrink: 0;
+  }
+  .card-title .date-badge { font-size: 11px; font-weight: 500; color: var(--md-sys-color-on-surface-variant); flex-shrink: 0; }
+  .card-title-right { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; position: relative; }
+  .card-more-btn {
+    width: 24px; height: 24px; border: none; border-radius: 999px; background: transparent;
+    color: var(--md-sys-color-on-surface-variant); display: inline-flex; align-items: center;
+    justify-content: center; cursor: pointer; padding: 0; transition: background-color 0.15s, color 0.15s;
+  }
+  .card-more-btn:hover { background-color: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-on-surface); }
+  .card-menu {
+    display: none; position: absolute; top: 26px; right: 0; min-width: 118px;
+    background-color: var(--md-sys-color-surface-container-lowest);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 12px; box-shadow: 0 6px 16px rgba(29, 27, 32, 0.16);
+    padding: 4px; z-index: 55; flex-direction: column; gap: 2px;
+  }
+  .card-menu.open { display: flex; }
+  .card-menu-item {
+    border: none; background: transparent; border-radius: 8px; padding: 7px 10px;
+    font-size: 12px; font-weight: 600; font-family: 'Noto Sans TC', sans-serif;
+    color: var(--md-sys-color-on-surface); display: flex; align-items: center; gap: 7px;
+    cursor: pointer; text-align: left; white-space: nowrap;
+  }
+  .card-menu-item:hover { background-color: var(--md-sys-color-surface-container-high); }
+  .card-menu-item.danger { color: var(--md-sys-color-error); }
+  .card-menu-item.danger:hover { background-color: var(--md-sys-color-error-container); }
+
+  /* 列表復原條（與 ⌛填報 誤刪夥伴復原條採統一 M3 深色 Snackbar 設計語言） */
+  .list-undo-bar {
+    display: none; align-items: center; justify-content: space-between; gap: 6px;
+    background-color: #322f35; color: #f5eff7; border-radius: 12px;
+    padding: 8px 11px; margin: 0 12px 10px 12px; font-size: 11.5px; font-weight: 500;
+    flex-shrink: 0; box-shadow: 0 4px 12px rgba(29, 27, 32, 0.22);
+  }
+  .list-undo-bar.show { display: flex; }
+  .list-undo-actions { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .list-undo-btn {
+    border: none; background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container); border-radius: 999px;
+    padding: 3px 10px; font-size: 11px; font-weight: 700; font-family: 'Noto Sans TC', sans-serif;
+    display: inline-flex; align-items: center; gap: 3px; cursor: pointer;
+  }
+  .list-undo-btn:hover { filter: brightness(0.95); }
+  .list-undo-close {
+    border: none; background: transparent; color: rgba(245, 239, 247, 0.75);
+    padding: 2px; display: inline-flex; cursor: pointer;
+  }
+  .list-undo-close:hover { color: #ffffff; }
+  .list-qna-tip {
+    margin-top: 10px; padding: 8px 10px; border-radius: 10px;
+    background-color: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface-variant); font-size: 11.5px; line-height: 1.5; text-align: left;
+  }
+  .card-subtitle { font-size: 12px; color: var(--md-sys-color-on-surface-variant); margin: 0 0 2px 10px; line-height: 1.4; }
+  .card-error-text {
+    font-size: 11.5px; color: #8c1d18; font-weight: 700;
+    margin: 7px 0 0 10px; padding: 5px 8px; border-radius: 8px;
+    background-color: var(--md-sys-color-error-container);
+    display: flex; align-items: center; gap: 5px; line-height: 1.35;
+  }
+
+  .view-section { display: none; flex-direction: column; flex: 1; overflow: hidden; min-height: 0; position: relative; }
+  .form-header {
+    background-color: var(--md-sys-color-surface); display: flex; align-items: center; padding: 12px 14px 10px 14px; z-index: 20;
+    flex-shrink: 0;
+  }
+  .form-header span { cursor: pointer; margin-right: 12px; color: var(--md-sys-color-on-surface); }
+  .form-header h2 { margin: 0; font-size: 16px; color: var(--md-sys-color-primary); font-weight: 700; }
+
+  /* 編輯紀錄底部分隔色條（呼應卡片左側色條設計，底色維持列表主色調） */
+  .edit-header-divider {
+    background-color: var(--md-sys-color-surface);
+    padding: 0 14px 4px 14px;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    flex-shrink: 0;
+  }
+  .edit-header-accent {
+    height: 4px;
+    border-radius: 999px;
+    background-color: var(--indicator-individual);
+    transition: background-color 0.25s ease;
+  }
+
+  .edit-body { flex: 1; overflow-y: auto; padding: 14px; background-color: var(--md-sys-color-surface); }
+  .dynamic-group {
+    display: none; padding: 12px; background-color: var(--md-sys-color-surface-container-lowest);
+    border-radius: 12px; margin-bottom: 12px; border: 1px solid var(--md-sys-color-outline-variant);
+  }
+
+  .input-field { margin-bottom: 12px; display: flex; flex-direction: column; }
+  .input-field label {
+    font-size: 11.5px; color: var(--md-sys-color-primary); margin-bottom: 4px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .input-field label .field-label-icon { font-size: 14px; line-height: 1; flex-shrink: 0; }
+  .input-field input, .input-field select, .input-field textarea {
+    padding: 8px 10px; border-radius: 8px; border: 1px solid var(--md-sys-color-outline);
+    font-size: 13.5px; font-family: 'Noto Sans TC', sans-serif; background-color: #ffffff;
+    color: var(--md-sys-color-on-surface); box-sizing: border-box; width: 100%;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .input-field input:focus, .input-field select:focus, .input-field textarea:focus {
+    outline: none; border-color: var(--md-sys-color-primary); box-shadow: 0 0 0 1px var(--md-sys-color-primary);
+  }
+
+  .counts-container { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .counts-container .input-field { flex: 1 1 30%; margin-bottom: 0; }
+  .counts-container input { text-align: center; }
+
+  .checkbox-group {
+    display: flex; flex-direction: column; gap: 8px; max-height: 150px; overflow-y: auto;
+    padding: 10px; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 8px; background: #fff;
+    align-items: flex-start; text-align: left; box-sizing: border-box;
+  }
+  .checkbox-item {
+    display: flex; align-items: center; justify-content: flex-start; gap: 10px; font-size: 13px; line-height: 1.4;
+    width: 100%; margin: 0; cursor: pointer; color: var(--md-sys-color-on-surface);
+  }
+  .checkbox-item input[type="checkbox"] { margin: 0; width: 16px; height: 16px; flex-shrink: 0; cursor: pointer; accent-color: var(--md-sys-color-primary); }
+
+  .action-bar { display: flex; gap: 10px; margin-top: 16px; padding-bottom: 10px; }
+  .btn {
+    flex: 1; padding: 0 16px; border-radius: 999px; font-weight: 700; font-size: 13.5px; cursor: pointer;
+    border: none; display: flex; align-items: center; justify-content: center; gap: 6px; height: 40px;
+    font-family: 'Noto Sans TC', sans-serif;
+  }
+  .btn-primary { background-color: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+  .btn-error { background-color: var(--md-sys-color-error-container); color: var(--md-sys-color-on-error-container); }
+</style>
+
+<div id="listLoadingOverlay" class="list-loading-overlay">
+  <div style="font-size:28px; margin-bottom:10px;">⏳</div>
+  <div id="list-loading-msg" style="font-size: 14px;">載入列表資料中...</div>
+</div>
+
+<div class="banner" id="errorBanner" onclick="openFirstErrorCard()" title="點擊直接開啟待修正的錯誤卡片">
+  <span class="material-symbols-outlined" style="font-size:18px;">warning</span>
+  <span id="bannerText" style="flex:1;">發現配對錯誤，點擊立即修正！</span>
+  <span class="material-symbols-outlined" style="font-size:17px;">arrow_forward</span>
+</div>
+
+<!-- 1. 清單視圖 -->
+<div id="viewList" class="view-section" style="display: flex;">
+  <div class="header-area">
+    <div class="action-buttons">
+      <button class="bulk-btn btn-add-new" onclick="openAddForm()">
+        <span class="material-symbols-outlined" style="font-size:17px;">add_circle</span>
+        新增一筆紀錄
+      </button>
+      <button class="bulk-btn btn-bulk-edit" onclick="openBulkRename()">
+        <span class="material-symbols-outlined" style="font-size:17px;">edit_square</span>
+        批次修改代號
+      </button>
+    </div>
+    <button class="bulk-btn btn-bulk-edit" style="width:100%;margin-top:6px;" onclick="openListCalendarSync()">
+      <span class="material-symbols-outlined" style="font-size:17px;">event_repeat</span>
+      從日曆同步活動到列表
+    </button>
+
+    <div class="notion-toolbar">
+      <span class="record-count" id="recordCount">載入中...</span>
+      <div class="notion-tools">
+        <button class="notion-icon-btn" id="btnRefreshList" onclick="silentRefreshList(true)" title="重新同步工作表資料">
+          <span class="material-symbols-outlined" style="font-size:19px;">refresh</span>
+        </button>
+        <button class="notion-icon-btn" id="btnToggleFilter" onclick="toggleNotionDrawer('filter')" title="篩選">
+          <span class="material-symbols-outlined" style="font-size:19px;">filter_list</span>
+        </button>
+        <button class="notion-icon-btn" id="btnToggleSort" onclick="toggleNotionDrawer('sort')" title="排序">
+          <span class="material-symbols-outlined" style="font-size:19px;">swap_vert</span>
+        </button>
+        <button class="notion-icon-btn" id="btnToggleSearch" onclick="toggleNotionDrawer('search')" title="搜尋">
+          <span class="material-symbols-outlined" style="font-size:19px;">search</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="active-pills-row" id="activePillsRow"></div>
+
+    <div class="notion-drawer" id="drawerSearch">
+      <div class="search-bar">
+        <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">search</span>
+        <input type="text" id="searchInput" placeholder="搜尋代號、服務、備註..." oninput="renderCards()">
+        <button class="search-clear-btn" id="searchClearBtn" onclick="clearSearch()" title="清除搜尋">
+          <span class="material-symbols-outlined" style="font-size:17px;">close</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="notion-drawer" id="drawerFilter">
+      <span class="drawer-label">類別篩選</span>
+      <div class="filter-chips">
+        <button class="chip active" data-filter="全部" onclick="setFilter('全部', this)">全部</button>
+        <button class="chip" data-filter="個別輔導" onclick="setFilter('個別輔導', this)">個別輔導</button>
+        <button class="chip" data-filter="相關服務" onclick="setFilter('相關服務', this)">相關服務</button>
+        <button class="chip" data-filter="填寫學生資訊" onclick="setFilter('填寫學生資訊', this)">學生資訊</button>
+      </div>
+      <select class="drawer-select" id="targetFilter" onchange="renderCards()">
+        <option value="">對象：所有對象</option>
+      </select>
+    </div>
+
+    <div class="notion-drawer" id="drawerSort">
+      <span class="drawer-label">排序方式</span>
+      <div class="filter-chips">
+        <button class="chip active" data-sort="dateDesc" onclick="setSort('dateDesc', this)">↓ 日期 (新➔舊)</button>
+        <button class="chip" data-sort="dateAsc" onclick="setSort('dateAsc', this)">↑ 日期 (舊➔新)</button>
+        <button class="chip" data-sort="nameAsc" onclick="setSort('nameAsc', this)">A-Z 學生代號</button>
+      </div>
+    </div>
+  </div>
+  
+  <div class="list-area" id="cardContainer"></div>
+
+  <!-- 複製 / 刪除後的 M3 復原條 -->
+  <div id="listUndoBar" class="list-undo-bar">
+    <span id="listUndoText">已完成操作</span>
+    <span class="list-undo-actions">
+      <button type="button" class="list-undo-btn" id="btnListUndo" onclick="undoLastListAction()">
+        <span class="material-symbols-outlined" style="font-size:14px;">undo</span>上一步
+      </button>
+      <button type="button" class="list-undo-close" onclick="dismissListUndoBar()" title="關閉提示">
+        <span class="material-symbols-outlined" style="font-size:15px;">close</span>
+      </button>
+    </span>
+  </div>
+</div>
+
+<!-- 2. 編輯/新增 視圖 -->
+<div id="viewEdit" class="view-section">
+  <div class="form-header" id="editHeader">
+    <span class="material-symbols-outlined" onclick="switchView('viewList')">arrow_back</span>
+    <h2 id="formTitle">編輯紀錄</h2>
+  </div>
+  <div class="edit-header-divider">
+    <div class="edit-header-accent" id="editHeaderAccent"></div>
+  </div>
+
+  <div class="edit-body" id="editBody">
+    <input type="hidden" id="editRowIndex">
+
+    <div class="input-field">
+      <label><span class="material-symbols-outlined field-label-icon">calendar_today</span>日期</label>
+      <input type="date" id="editDate">
+    </div>
+    <div class="input-field">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
+        <label style="margin-bottom:0;"><span class="material-symbols-outlined field-label-icon">badge</span>學生代號</label>
+        <div style="display:inline-flex;align-items:center;gap:4px;">
+          <button type="button" id="btnListStuModeToggle" onclick="toggleListStuSuggestMode()" style="border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-primary);border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:700;cursor:pointer;font-family:inherit;">顯示：代號</button>
+          <button type="button" onclick="openListQuickConv()" style="border:1px dashed var(--md-sys-color-primary);background:transparent;color:var(--md-sys-color-primary);border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:700;cursor:pointer;font-family:inherit;">✏️ 補填名稱轉換</button>
+        </div>
+      </div>
+      <div style="position:relative;">
+        <input type="text" id="editStudentName" placeholder="輸入代號或姓名即時搜尋..." onfocus="openListStuSuggest(this.value)" oninput="openListStuSuggest(this.value)">
+        <div id="listStuSuggestBox" style="display:none;position:absolute;left:0;right:0;top:calc(100% + 3px);z-index:60;background:#fff;border:1px solid var(--md-sys-color-outline-variant);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,0.16);max-height:170px;overflow-y:auto;padding:4px;"></div>
+      </div>
+    </div>
+    <div class="input-field">
+      <label><span class="material-symbols-outlined field-label-icon">category</span>選項 (類別)</label>
+      <select id="editOptionType" onchange="toggleFormGroups(true)">
+        <option value="個別輔導">個別輔導</option>
+        <option value="相關服務">相關服務</option>
+        <option value="學生資訊">學生資訊</option>
+      </select>
+    </div>
+
+    <div id="group-individual" class="dynamic-group">
+      <div class="input-field">
+        <label><span class="material-symbols-outlined field-label-icon">notes</span>個別輔導備註</label>
+        <textarea id="editIndivNote" rows="3"></textarea>
+      </div>
+    </div>
+
+    <div id="group-service" class="dynamic-group">
+      <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">checklist</span>服務項目</label><select id="editServiceItem"></select></div>
+      <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">groups</span>服務對象</label><select id="editTarget"></select></div>
+      <div class="counts-container">
+        <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">male</span>男(人)</label><input type="number" id="editMale" min="0"></div>
+        <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">female</span>女(人)</label><input type="number" id="editFemale" min="0"></div>
+        <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">person</span>其他(人)</label><input type="number" id="editOther" min="0"></div>
+      </div>
+      <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">notes</span>備註</label><textarea id="editNote" rows="2"></textarea></div>
+    </div>
+
+    <div id="group-info" class="dynamic-group">
+      <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">school</span>學生年級</label><select id="editGrade"></select></div>
+      <div class="input-field">
+        <label><span class="material-symbols-outlined field-label-icon">wc</span>學生性別</label>
+        <select id="editGender"><option value=""></option><option value="男">男</option><option value="女">女</option></select>
+      </div>
+      <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">assignment_ind</span>學生身分</label><select id="editIdentity"></select></div>
+      <div class="input-field">
+        <label><span class="material-symbols-outlined field-label-icon">login</span>個案來源</label>
+        <div id="editSourceGroup" class="checkbox-group"></div>
+      </div>
+      <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">swap_horiz</span>轉介概況</label><select id="editReferral"></select></div>
+      <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">bookmark</span>個案類別(主)</label><select id="editMainCat"></select></div>
+      <div class="input-field">
+        <label><span class="material-symbols-outlined field-label-icon">bookmarks</span>個案類別(副) - 最多選2項</label>
+        <div id="editSubCatGroup" class="checkbox-group"></div>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <button class="btn btn-error" id="deleteBtn" onclick="deleteRecord()">
+        <span class="material-symbols-outlined" style="font-size:17px;">delete</span> 刪除
+      </button>
+      <button class="btn btn-primary" id="saveBtn" onclick="saveRecord()">
+        <span class="material-symbols-outlined" style="font-size:17px;">save</span> 儲存
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 3. 批次修改視圖 -->
+<div id="viewBulk" class="view-section">
+  <div class="form-header" style="background-color: var(--md-sys-color-surface);">
+    <span class="material-symbols-outlined" onclick="switchView('viewList')">arrow_back</span>
+    <h2>批次修改學生代號</h2>
+  </div>
+  <div class="edit-body">
+    <div style="margin-bottom: 12px; font-size: 13px; color: var(--md-sys-color-on-surface-variant); line-height: 1.5;">
+      此功能將在列表中搜尋舊代號，並一口氣全部替換為新代號。
+      <div class="list-qna-tip" style="margin-top:8px;">💡 常見問題建議：學生代號盡量不要包含年級，以免每年升年級都需要重新修改。</div>
+    </div>
+    <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">badge</span>欲修改的舊代號</label><input type="text" id="bulkOldName" placeholder="例如：501陳O明"></div>
+    <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">badge</span>修改後的新代號</label><input type="text" id="bulkNewName" placeholder="例如：601陳小明"></div>
+    <div class="action-bar">
+      <button class="btn btn-primary" id="bulkSaveBtn" onclick="runBulkRename()">
+        <span class="material-symbols-outlined" style="font-size:18px;">fact_check</span> 執行全部取代
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let allRecords = [];
+  let dropdownOptions = {};
+  let currentFilter = '全部';
+  let currentSort = 'dateDesc';
+  let listDataReady = false, listOptionsReady = false;
+  let listHeartbeatInitialized = false;
+  let listLastKnownRev = '';
+  let listLastKnownRowCount = -1;
+  let listIgnoreRowDeltaUntil = 0;
+  let listIsSilentSyncing = false;
+  let listPendingSilentRefresh = false;
+  let listSyncDebounceTimer = null;
+  let listUndoStack = []; // [{ type: 'delete'|'duplicate', rowIndex, snapshot, label }]
+
+  document.addEventListener('click', function() {
+    document.querySelectorAll('.card-menu.open').forEach(m => m.classList.remove('open'));
+  });
+
+  const SAVE_BTN_HTML = '<span class="material-symbols-outlined" style="font-size:17px;">save</span> 儲存';
+  const BULK_BTN_HTML = '<span class="material-symbols-outlined" style="font-size:18px;">fact_check</span> 執行全部取代';
+
+  function setListStatus(msg, isError = false) {
+    const msgBox = document.getElementById('list-loading-msg');
+    if (isError) msgBox.innerHTML = `<span style="color:var(--md-sys-color-error);">❌ 錯誤</span><br><br>${msg}`;
+    else msgBox.innerText = msg;
+  }
+
+  function switchView(viewId) {
+    document.getElementById('viewList').style.display = 'none';
+    document.getElementById('viewEdit').style.display = 'none';
+    document.getElementById('viewBulk').style.display = 'none';
+    document.getElementById(viewId).style.display = 'flex';
+    if (viewId === 'viewList' && listPendingSilentRefresh) {
+      listPendingSilentRefresh = false;
+      silentRefreshList(false);
+    }
+  }
+
+  // 低耗能即時同步：接收既有心跳帶回的 rev_list 與列數，僅在資料確實變動時才背景重抓
+  window.onListHeartbeat = function(hb) {
+    if (!listDataReady || !hb) return;
+
+    if (!listHeartbeatInitialized) {
+      listHeartbeatInitialized = true;
+      listLastKnownRev = hb.listRev || '';
+      if (hb.sheetName === '📋列表' && typeof hb.listLastRow === 'number' && hb.listLastRow >= 0) {
+        listLastKnownRowCount = hb.listLastRow;
+      }
+      return;
+    }
+
+    let changed = false;
+    const nextRev = hb.listRev || '';
+    if (nextRev !== listLastKnownRev) {
+      listLastKnownRev = nextRev;
+      changed = true;
+    }
+    if (hb.sheetName === '📋列表' && typeof hb.listLastRow === 'number' && hb.listLastRow >= 0) {
+      if (listLastKnownRowCount !== -1 && hb.listLastRow !== listLastKnownRowCount && Date.now() > listIgnoreRowDeltaUntil) {
+        changed = true;
+      }
+      listLastKnownRowCount = hb.listLastRow;
+    }
+
+    if (!changed) return;
+
+    const isViewingList = document.getElementById('viewList').style.display !== 'none';
+    if (!isViewingList) {
+      listPendingSilentRefresh = true;
+      return;
+    }
+
+    clearTimeout(listSyncDebounceTimer);
+    listSyncDebounceTimer = setTimeout(() => silentRefreshList(false), 600);
+  };
+
+  function silentRefreshList(isManual = false) {
+    if (listIsSilentSyncing) return;
+    listIsSilentSyncing = true;
+    const btn = document.getElementById('btnRefreshList');
+    if (btn) btn.classList.add('is-syncing');
+
+    google.script.run
+      .withSuccessHandler(function(data) {
+        listIsSilentSyncing = false;
+        if (btn) btn.classList.remove('is-syncing');
+        if (data && !data.error) {
+          allRecords = data;
+          renderCards();
+        } else if (isManual && data && data.error) {
+          window.m3Toast(data.error, 'error');
+        }
+      })
+      .withFailureHandler(function(err) {
+        listIsSilentSyncing = false;
+        if (btn) btn.classList.remove('is-syncing');
+        if (isManual) window.m3Toast('同步失敗：' + err.message, 'error');
+      })
+      .getListData();
+  }
+
+  function toggleNotionDrawer(type) {
+    const map = {
+      filter: { drawer: 'drawerFilter', btn: 'btnToggleFilter' },
+      sort:   { drawer: 'drawerSort',   btn: 'btnToggleSort' },
+      search: { drawer: 'drawerSearch', btn: 'btnToggleSearch' }
+    };
+    const target = map[type];
+    const drawerEl = document.getElementById(target.drawer);
+    const btnEl = document.getElementById(target.btn);
+    const isOpening = !drawerEl.classList.contains('open');
+
+    Object.keys(map).forEach(k => {
+      document.getElementById(map[k].drawer).classList.remove('open');
+      document.getElementById(map[k].btn).classList.remove('is-open');
+    });
+
+    if (isOpening) {
+      drawerEl.classList.add('open');
+      btnEl.classList.add('is-open');
+      if (type === 'search') {
+        setTimeout(() => document.getElementById('searchInput').focus(), 50);
+      }
+    }
+  }
+
+  function clearSearch() {
+    document.getElementById('searchInput').value = '';
+    renderCards();
+  }
+
+  function setSafeSelectValue(selectId, val) {
+    if (!val) {
+      document.getElementById(selectId).value = "";
+      return;
+    }
+    const select = document.getElementById(selectId);
+    let found = false;
+    for (let i = 0; i < select.options.length; i++) {
+      if (select.options[i].value === val) { found = true; break; }
+    }
+    if (!found) { select.add(new Option(val, val)); }
+    select.value = val;
+  }
+
+  function initListPage() {
+    setListStatus("1/2 載入選項...");
+    google.script.run.withSuccessHandler(optionsLoaded).withFailureHandler((e) => setListStatus(e.message, true)).getDropdownOptions();
+
+    setTimeout(() => {
+      setListStatus("2/2 載入列表...");
+      google.script.run.withSuccessHandler(dataLoaded).withFailureHandler((e) => setListStatus(e.message, true)).getListData();
+    }, 250);
+  }
+
+  function optionsLoaded(options) {
+    if (options.error) return setListStatus(options.error, true);
+    dropdownOptions = options;
+
+    populateSelect('editServiceItem', options.service);
+    populateSelect('editTarget', options.target);
+    populateSelect('editGrade', options.grade);
+    populateSelect('editIdentity', options.studentId);
+    populateSelect('editReferral', options.referral);
+    populateSelect('editMainCat', options.mainCategory);
+
+    const sourceContainer = document.getElementById('editSourceGroup');
+    sourceContainer.innerHTML = '';
+    options.source.forEach(item => {
+      if (!item) return;
+      const label = document.createElement('label');
+      label.className = 'checkbox-item';
+      label.innerHTML = `<input type="checkbox" value="${item}"> <span>${item}</span>`;
+      sourceContainer.appendChild(label);
+    });
+
+    const subCatContainer = document.getElementById('editSubCatGroup');
+    subCatContainer.innerHTML = '';
+    options.subCategory.forEach(item => {
+      if (!item) return;
+      const label = document.createElement('label');
+      label.className = 'checkbox-item';
+      label.innerHTML = `<input type="checkbox" value="${item}" onchange="limitCheckboxes(this)"> <span>${item}</span>`;
+      subCatContainer.appendChild(label);
+    });
+
+    const targetFilter = document.getElementById('targetFilter');
+    targetFilter.innerHTML = '<option value="">對象：所有對象</option>';
+    options.target.forEach(item => {
+      if (item) targetFilter.add(new Option(`對象：${item}`, item));
+    });
+
+    listOptionsReady = true;
+    checkListReady();
+  }
+
+  function limitCheckboxes(checkbox) {
+    const container = document.getElementById('editSubCatGroup');
+    const checkedBoxes = container.querySelectorAll('input[type="checkbox"]:checked');
+    if (checkedBoxes.length > 2) {
+      checkbox.checked = false;
+      window.m3Toast('「個案類別(副)」最多只能選擇 2 項！', 'error');
+    }
+  }
+
+  function dataLoaded(data) {
+    if (data.error) return setListStatus(data.error, true);
+    allRecords = data;
+    listDataReady = true;
+    checkListReady();
+  }
+
+  function checkListReady() {
+    if (listDataReady && listOptionsReady) {
+      document.getElementById('listLoadingOverlay').style.display = 'none';
+      renderCards();
+    }
+  }
+
+  function populateSelect(elementId, items) {
+    const select = document.getElementById(elementId);
+    select.innerHTML = '<option value=""></option>';
+    if (items) items.forEach(item => { if (item) select.add(new Option(item, item)); });
+  }
+
+  function setFilter(filterType, btnElement) {
+    currentFilter = filterType;
+    document.querySelectorAll('#drawerFilter .chip').forEach(btn => btn.classList.remove('active'));
+    if (btnElement) btnElement.classList.add('active');
+    else {
+      const targetBtn = document.querySelector(`#drawerFilter .chip[data-filter="${filterType}"]`);
+      if (targetBtn) targetBtn.classList.add('active');
+    }
+    renderCards();
+  }
+
+  function setSort(sortType, btnElement) {
+    currentSort = sortType;
+    document.querySelectorAll('#drawerSort .chip').forEach(btn => btn.classList.remove('active'));
+    if (btnElement) btnElement.classList.add('active');
+    else {
+      const targetBtn = document.querySelector(`#drawerSort .chip[data-sort="${sortType}"]`);
+      if (targetBtn) targetBtn.classList.add('active');
+    }
+    renderCards();
+  }
+
+  function openFirstErrorCard() {
+    const errorRecords = allRecords
+      .map(r => { r.errorMsg = checkLogicError(r); return r; })
+      .filter(r => !!r.errorMsg)
+      .sort((a, b) => {
+        let timeA = a.date ? new Date(a.date.replace(/-/g, '/')).getTime() || 0 : 0;
+        let timeB = b.date ? new Date(b.date.replace(/-/g, '/')).getTime() || 0 : 0;
+        if (timeA !== timeB) return timeB - timeA;
+        return b.rowIndex - a.rowIndex;
+      });
+
+    if (errorRecords.length > 0) {
+      openEditForm(errorRecords[0]);
+    } else {
+      clearSearch();
+      document.getElementById('targetFilter').value = '';
+      setFilter('全部');
+    }
+  }
+
+  function updateNotionToolbarState(filteredCount, totalCount) {
+    const searchVal = document.getElementById('searchInput').value.trim();
+    const targetVal = document.getElementById('targetFilter').value;
+
+    document.getElementById('recordCount').innerText =
+      (filteredCount === totalCount) ? `共 ${totalCount} 筆` : `顯示 ${filteredCount} / ${totalCount} 筆`;
+    document.getElementById('searchClearBtn').style.display = searchVal ? 'inline-flex' : 'none';
+
+    document.getElementById('btnToggleFilter').classList.toggle('has-active', currentFilter !== '全部' || targetVal !== '');
+    document.getElementById('btnToggleSort').classList.toggle('has-active', currentSort !== 'dateDesc');
+    document.getElementById('btnToggleSearch').classList.toggle('has-active', searchVal !== '');
+
+    const pillsRow = document.getElementById('activePillsRow');
+    pillsRow.innerHTML = '';
+
+    if (currentFilter !== '全部') {
+      const label = currentFilter === '填寫學生資訊' ? '學生資訊' : currentFilter;
+      const pill = document.createElement('span');
+      pill.className = 'active-pill';
+      pill.innerHTML = `類別: ${label} <span class="pill-close">×</span>`;
+      pill.onclick = () => setFilter('全部');
+      pillsRow.appendChild(pill);
+    }
+    if (targetVal) {
+      const pill = document.createElement('span');
+      pill.className = 'active-pill';
+      pill.innerHTML = `對象: ${targetVal} <span class="pill-close">×</span>`;
+      pill.onclick = () => { document.getElementById('targetFilter').value = ''; renderCards(); };
+      pillsRow.appendChild(pill);
+    }
+    if (currentSort !== 'dateDesc') {
+      const sortNames = { dateAsc: '日期 舊➔新', nameAsc: '代號 A-Z' };
+      const pill = document.createElement('span');
+      pill.className = 'active-pill';
+      pill.innerHTML = `排序: ${sortNames[currentSort]} <span class="pill-close">×</span>`;
+      pill.onclick = () => setSort('dateDesc');
+      pillsRow.appendChild(pill);
+    }
+    if (searchVal) {
+      const pill = document.createElement('span');
+      pill.className = 'active-pill';
+      pill.innerHTML = `搜尋: ${searchVal} <span class="pill-close">×</span>`;
+      pill.onclick = clearSearch;
+      pillsRow.appendChild(pill);
+    }
+
+    pillsRow.style.display = pillsRow.children.length > 0 ? 'flex' : 'none';
+  }
+
+  function checkLogicError(record) {
+    if (record.optionType === '相關服務') {
+      const svc = record.serviceItem || '';
+      const tgt = record.target || '';
+      if (svc.includes('教師諮詢') && !tgt.includes('教職員')) return "【教師諮詢】對象應為教職員";
+      if (svc.includes('家長諮詢') && !tgt.includes('家長')) return "【家長諮詢】對象應為家長";
+    }
+    return null;
+  }
+
+  function renderCards() {
+    const container = document.getElementById('cardContainer');
+    container.innerHTML = '';
+
+    const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+    const targetVal = document.getElementById('targetFilter').value;
+    let errorCount = 0;
+
+    let filtered = allRecords.map(r => {
+      r.errorMsg = checkLogicError(r);
+      if (r.errorMsg) errorCount++;
+      return r;
+    }).filter(record => {
+      if (currentFilter !== '全部') {
+        if (currentFilter === '填寫學生資訊' && record.optionType !== '填寫學生資訊' && record.optionType !== '學生資訊') return false;
+        else if (currentFilter !== '填寫學生資訊' && record.optionType !== currentFilter) return false;
+      }
+      if (targetVal && record.target !== targetVal) return false;
+
+      const searchString = `${record.date} ${record.studentName} ${record.serviceItem} ${record.target} ${record.optionType} ${record.indivNote} ${record.note}`.toLowerCase();
+      if (searchTerm && !searchString.includes(searchTerm)) return false;
+
+      return true;
+    });
+
+    updateNotionToolbarState(filtered.length, allRecords.length);
+
+    const banner = document.getElementById('errorBanner');
+    if (errorCount > 0) {
+      banner.style.display = 'flex';
+      document.getElementById('bannerText').innerText = `發現 ${errorCount} 筆錯誤，點擊立即修正！`;
+    } else {
+      banner.style.display = 'none';
+    }
+
+    filtered.sort((a, b) => {
+      if (a.errorMsg && !b.errorMsg) return -1;
+      if (!a.errorMsg && b.errorMsg) return 1;
+
+      let timeA = a.date ? new Date(a.date.replace(/-/g, '/')).getTime() || 0 : 0;
+      let timeB = b.date ? new Date(b.date.replace(/-/g, '/')).getTime() || 0 : 0;
+
+      if (currentSort === 'dateDesc') {
+        if (timeA !== timeB) return timeB - timeA;
+        return b.rowIndex - a.rowIndex;
+      }
+      if (currentSort === 'dateAsc') {
+        if (timeA !== timeB) return timeA - timeB;
+        return a.rowIndex - b.rowIndex;
+      }
+      if (currentSort === 'nameAsc') {
+        return (a.studentName || '').localeCompare((b.studentName || ''), 'zh-TW');
+      }
+      return 0;
+    });
+
+    if (filtered.length === 0) {
+      const qnaHint = allRecords.length === 0
+        ? `<div class="list-qna-tip">💡 找不到表單剛送出的資料嗎？表單回覆會寫在工作表最下方，可點右上角 🔄 重新同步，或確認是否開到舊版試算表。</div>`
+        : '';
+      container.innerHTML = `<div style="text-align:center; padding:26px 10px; font-size:12.5px; color:var(--md-sys-color-on-surface-variant);">找不到符合條件的紀錄${qnaHint}</div>`;
+      return;
+    }
+
+    filtered.forEach(record => {
+      let indicatorClass = 'indicator-default';
+      if (record.optionType === '個別輔導') indicatorClass = 'indicator-individual';
+      else if (record.optionType === '相關服務') indicatorClass = 'indicator-service';
+      else if (record.optionType === '填寫學生資訊' || record.optionType === '學生資訊') indicatorClass = 'indicator-info';
+
+      let subtitle = "";
+      if (record.optionType === '個別輔導') subtitle = `備註: ${record.indivNote || '無'}`;
+      else if (record.optionType === '相關服務') subtitle = `項目: ${record.serviceItem || '未填'} | 對象: ${record.target || '未填'}`;
+      else if (record.optionType === '填寫學生資訊' || record.optionType === '學生資訊') subtitle = `主: ${record.mainCat || '未填'} | 副: ${record.subCat || '未填'}`;
+
+      const card = document.createElement('div');
+      card.className = `card ${record.errorMsg ? 'error-card' : ''}`;
+      card.onclick = () => openEditForm(record);
+
+      let errorHtml = record.errorMsg
+        ? `<div class="card-error-text"><span class="material-symbols-outlined" style="font-size:16px; flex-shrink:0;">error</span><span>${record.errorMsg}</span></div>`
+        : '';
+      let errorPill = record.errorMsg ? `<span class="card-error-pill">待修正</span>` : '';
+      const safeLabel = (record.studentName || '未標註對象').replace(/'/g, "\\'");
+
+      card.innerHTML = `
+        <div class="card-indicator ${indicatorClass}"></div>
+        <div class="card-title">
+          <span class="card-title-left"><span>${record.studentName || '未標註對象'}</span>${errorPill}</span>
+          <span class="card-title-right">
+            <span class="date-badge">${record.date || '無日期'}</span>
+            <button type="button" class="card-more-btn" title="更多操作" onclick="toggleCardMenu(event, this)">
+              <span class="material-symbols-outlined" style="font-size:17px;">more_vert</span>
+            </button>
+            <div class="card-menu">
+              <button type="button" class="card-menu-item" onclick="duplicateCardRecord(event, ${record.rowIndex}, '${safeLabel}')">
+                <span class="material-symbols-outlined" style="font-size:16px;">content_copy</span>複製一筆
+              </button>
+              <button type="button" class="card-menu-item danger" onclick="quickDeleteCardRecord(event, ${record.rowIndex}, '${safeLabel}')">
+                <span class="material-symbols-outlined" style="font-size:16px;">delete_outline</span>刪除
+              </button>
+            </div>
+          </span>
+        </div>
+        <p class="card-subtitle">${record.optionType || '未分類'} | ${subtitle}</p>
+        ${errorHtml}
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  function toggleCardMenu(e, btnEl) {
+    e.stopPropagation();
+    const menu = btnEl.nextElementSibling;
+    const isOpening = !menu.classList.contains('open');
+    document.querySelectorAll('.card-menu.open').forEach(m => m.classList.remove('open'));
+    if (isOpening) menu.classList.add('open');
+  }
+
+  function duplicateCardRecord(e, rowIndex, label) {
+    e.stopPropagation();
+    document.querySelectorAll('.card-menu.open').forEach(m => m.classList.remove('open'));
+    listIgnoreRowDeltaUntil = Date.now() + 5000;
+    const btn = document.getElementById('btnRefreshList');
+    if (btn) btn.classList.add('is-syncing');
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (btn) btn.classList.remove('is-syncing');
+        if (res && res.ok) {
+          listUndoStack.push({ type: 'duplicate', rowIndex: res.insertedRowIndex, label: label });
+          updateListUndoBar();
+          silentRefreshList(false);
+        }
+      })
+      .withFailureHandler(function(err) {
+        if (btn) btn.classList.remove('is-syncing');
+        window.m3Toast('複製失敗：' + err.message, 'error');
+      })
+      .duplicateRecord(Number(rowIndex));
+  }
+
+  function quickDeleteCardRecord(e, rowIndex, label) {
+    e.stopPropagation();
+    document.querySelectorAll('.card-menu.open').forEach(m => m.classList.remove('open'));
+    listIgnoreRowDeltaUntil = Date.now() + 5000;
+    const btn = document.getElementById('btnRefreshList');
+    if (btn) btn.classList.add('is-syncing');
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (btn) btn.classList.remove('is-syncing');
+        if (res && res.ok) {
+          listUndoStack.push({ type: 'delete', rowIndex: res.deletedRowIndex, snapshot: res.snapshot, label: label });
+          updateListUndoBar();
+          silentRefreshList(false);
+        }
+      })
+      .withFailureHandler(function(err) {
+        if (btn) btn.classList.remove('is-syncing');
+        window.m3Toast('刪除失敗：' + err.message, 'error');
+      })
+      .deleteRecordWithSnapshot(Number(rowIndex));
+  }
+
+  function updateListUndoBar() {
+    const bar = document.getElementById('listUndoBar');
+    const txt = document.getElementById('listUndoText');
+    if (listUndoStack.length === 0) {
+      bar.classList.remove('show');
+      return;
+    }
+    const last = listUndoStack[listUndoStack.length - 1];
+    const actionWord = last.type === 'duplicate' ? '已複製' : '已刪除';
+    txt.innerText = `${actionWord}「${last.label || '紀錄'}」`;
+    bar.classList.add('show');
+  }
+
+  function dismissListUndoBar() {
+    listUndoStack = [];
+    updateListUndoBar();
+  }
+
+  function undoLastListAction() {
+    if (listUndoStack.length === 0) return;
+    const last = listUndoStack.pop();
+    const undoBtn = document.getElementById('btnListUndo');
+    undoBtn.disabled = true;
+    listIgnoreRowDeltaUntil = Date.now() + 5000;
+
+    if (last.type === 'duplicate') {
+      google.script.run
+        .withSuccessHandler(function() {
+          undoBtn.disabled = false;
+          updateListUndoBar();
+          silentRefreshList(false);
+        })
+        .withFailureHandler(function(err) {
+          undoBtn.disabled = false;
+          window.m3Toast('復原失敗：' + err.message, 'error');
+        })
+        .deleteRecord(Number(last.rowIndex));
+    } else if (last.type === 'delete') {
+      google.script.run
+        .withSuccessHandler(function() {
+          undoBtn.disabled = false;
+          updateListUndoBar();
+          silentRefreshList(false);
+        })
+        .withFailureHandler(function(err) {
+          undoBtn.disabled = false;
+          window.m3Toast('復原失敗：' + err.message, 'error');
+        })
+        .restoreDeletedRecord(Number(last.rowIndex), last.snapshot);
+    }
+  }
+
+  function toggleFormGroups(updateAccent = false) {
+    const type = document.getElementById('editOptionType').value;
+
+    document.getElementById('group-individual').style.display = (type === '個別輔導') ? 'block' : 'none';
+    document.getElementById('group-service').style.display = (type === '相關服務') ? 'block' : 'none';
+    document.getElementById('group-info').style.display = (type === '學生資訊' || type === '填寫學生資訊') ? 'block' : 'none';
+
+    if (updateAccent) {
+      let accentColor = 'var(--md-sys-color-outline-variant)';
+      if (type === '個別輔導') accentColor = 'var(--indicator-individual)';
+      else if (type === '相關服務') accentColor = 'var(--indicator-service)';
+      else if (type === '學生資訊' || type === '填寫學生資訊') accentColor = 'var(--indicator-info)';
+
+      const accentBar = document.getElementById('editHeaderAccent');
+      if (accentBar) accentBar.style.backgroundColor = accentColor;
+    }
+  }
+
+  function cleanupDynamicCheckboxes(containerId) {
+    const container = document.getElementById(containerId);
+    container.querySelectorAll('.dynamic-extra-cb').forEach(el => el.remove());
+    container.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+  }
+
+  function openAddForm() {
+    switchView('viewEdit');
+    document.getElementById('formTitle').innerText = '新增紀錄';
+    document.getElementById('deleteBtn').style.display = 'none';
+    document.getElementById('editRowIndex').value = '';
+
+    const today = new Date();
+    const yyyy = today.getFullYear();
+    const mm = String(today.getMonth() + 1).padStart(2, '0');
+    const dd = String(today.getDate()).padStart(2, '0');
+    document.getElementById('editDate').value = `${yyyy}-${mm}-${dd}`;
+
+    document.getElementById('editStudentName').value = '';
+    document.getElementById('editOptionType').value = '個別輔導';
+    document.getElementById('editIndivNote').value = '';
+    document.getElementById('editServiceItem').value = '';
+    document.getElementById('editTarget').value = '';
+    document.getElementById('editMale').value = '';
+    document.getElementById('editFemale').value = '';
+    document.getElementById('editOther').value = '';
+    document.getElementById('editNote').value = '';
+    document.getElementById('editGrade').value = '';
+    document.getElementById('editGender').value = '';
+    document.getElementById('editIdentity').value = '';
+    document.getElementById('editReferral').value = '';
+    document.getElementById('editMainCat').value = '';
+
+    cleanupDynamicCheckboxes('editSourceGroup');
+    cleanupDynamicCheckboxes('editSubCatGroup');
+
+    toggleFormGroups(true);
+  }
+
+  function openEditForm(record) {
+    switchView('viewEdit');
+    document.getElementById('formTitle').innerText = '編輯紀錄';
+    document.getElementById('deleteBtn').style.display = 'flex';
+    document.getElementById('editRowIndex').value = record.rowIndex;
+
+    let d = record.date;
+    if (d) {
+      let parts = d.split('/');
+      if (parts.length === 3) {
+        d = `${parts[0]}-${parts[1].padStart(2, '0')}-${parts[2].padStart(2, '0')}`;
+      } else {
+        d = d.replace(/\//g, '-');
+      }
+    }
+    document.getElementById('editDate').value = d;
+    document.getElementById('editStudentName').value = record.studentName;
+
+    let displayOption = record.optionType;
+    if (displayOption === '填寫學生資訊') displayOption = '學生資訊';
+    document.getElementById('editOptionType').value = displayOption;
+    document.getElementById('editIndivNote').value = record.indivNote;
+
+    setSafeSelectValue('editServiceItem', record.serviceItem);
+    setSafeSelectValue('editTarget', record.target);
+    document.getElementById('editMale').value = record.maleCount;
+    document.getElementById('editFemale').value = record.femaleCount;
+    document.getElementById('editOther').value = record.otherCount;
+    document.getElementById('editNote').value = record.note;
+
+    setSafeSelectValue('editGrade', record.grade);
+    setSafeSelectValue('editGender', record.gender);
+    setSafeSelectValue('editIdentity', record.identity);
+    setSafeSelectValue('editReferral', record.referral);
+    setSafeSelectValue('editMainCat', record.mainCat);
+
+    const sources = record.source ? record.source.split(',').map(s => s.trim()) : [];
+    const sourceContainer = document.getElementById('editSourceGroup');
+    cleanupDynamicCheckboxes('editSourceGroup');
+    sources.forEach(src => {
+      if (!src) return;
+      let found = false;
+      sourceContainer.querySelectorAll('input[type="checkbox"]').forEach(c => {
+        if (c.value === src) { c.checked = true; found = true; }
+      });
+      if (!found) {
+        const label = document.createElement('label');
+        label.className = 'checkbox-item dynamic-extra-cb';
+        label.innerHTML = `<input type="checkbox" value="${src}" checked> <span>${src}</span>`;
+        sourceContainer.appendChild(label);
+      }
+    });
+
+    const subCats = record.subCat ? record.subCat.split(',').map(s => s.trim()) : [];
+    const subCatContainer = document.getElementById('editSubCatGroup');
+    cleanupDynamicCheckboxes('editSubCatGroup');
+    subCats.forEach(cat => {
+      if (!cat) return;
+      let found = false;
+      subCatContainer.querySelectorAll('input[type="checkbox"]').forEach(c => {
+        if (c.value === cat) { c.checked = true; found = true; }
+      });
+      if (!found) {
+        const label = document.createElement('label');
+        label.className = 'checkbox-item dynamic-extra-cb';
+        label.innerHTML = `<input type="checkbox" value="${cat}" onchange="limitCheckboxes(this)" checked> <span>${cat}</span>`;
+        subCatContainer.appendChild(label);
+      }
+    });
+
+    toggleFormGroups(true);
+  }
+
+  function reloadListAfterMutation() {
+    listIgnoreRowDeltaUntil = Date.now() + 4000;
+    document.getElementById('listLoadingOverlay').style.display = 'flex';
+    setListStatus("🔄 重新抓取資料...");
+    listDataReady = false;
+    google.script.run
+      .withSuccessHandler(dataLoaded)
+      .withFailureHandler((e) => setListStatus(e.message, true))
+      .getListData();
+    switchView('viewList');
+  }
+
+  function saveRecord() {
+    const btn = document.getElementById('saveBtn');
+    btn.innerHTML = '儲存中...'; btn.disabled = true;
+
+    const rowIndex = document.getElementById('editRowIndex').value;
+    const displayType = document.getElementById('editOptionType').value;
+    const sheetType = (displayType === '學生資訊') ? '填寫學生資訊' : displayType;
+    const isNewRecord = !rowIndex;
+
+    const checkedSources = [];
+    document.getElementById('editSourceGroup').querySelectorAll('input[type="checkbox"]:checked').forEach(cb => checkedSources.push(cb.value));
+    const checkedSubCats = [];
+    document.getElementById('editSubCatGroup').querySelectorAll('input[type="checkbox"]:checked').forEach(cb => checkedSubCats.push(cb.value));
+
+    const updatedData = {
+      date: document.getElementById('editDate').value,
+      studentName: document.getElementById('editStudentName').value,
+      optionType: sheetType,
+      indivNote: displayType === '個別輔導' ? document.getElementById('editIndivNote').value : (isNewRecord ? "" : getOriginalValue(rowIndex, 'indivNote')),
+      serviceItem: displayType === '相關服務' ? document.getElementById('editServiceItem').value : (isNewRecord ? "" : getOriginalValue(rowIndex, 'serviceItem')),
+      target: displayType === '相關服務' ? document.getElementById('editTarget').value : (isNewRecord ? "" : getOriginalValue(rowIndex, 'target')),
+      maleCount: displayType === '相關服務' ? document.getElementById('editMale').value : (isNewRecord ? "" : getOriginalValue(rowIndex, 'maleCount')),
+      femaleCount: displayType === '相關服務' ? document.getElementById('editFemale').value : (isNewRecord ? "" : getOriginalValue(rowIndex, 'femaleCount')),
+      otherCount: displayType === '相關服務' ? document.getElementById('editOther').value : (isNewRecord ? "" : getOriginalValue(rowIndex, 'otherCount')),
+      note: displayType === '相關服務' ? document.getElementById('editNote').value : (isNewRecord ? "" : getOriginalValue(rowIndex, 'note')),
+      grade: displayType === '學生資訊' ? document.getElementById('editGrade').value : (isNewRecord ? "" : getOriginalValue(rowIndex, 'grade')),
+      gender: displayType === '學生資訊' ? document.getElementById('editGender').value : (isNewRecord ? "" : getOriginalValue(rowIndex, 'gender')),
+      identity: displayType === '學生資訊' ? document.getElementById('editIdentity').value : (isNewRecord ? "" : getOriginalValue(rowIndex, 'identity')),
+      source: displayType === '學生資訊' ? checkedSources.join(', ') : (isNewRecord ? "" : getOriginalValue(rowIndex, 'source')),
+      referral: displayType === '學生資訊' ? document.getElementById('editReferral').value : (isNewRecord ? "" : getOriginalValue(rowIndex, 'referral')),
+      mainCat: displayType === '學生資訊' ? document.getElementById('editMainCat').value : (isNewRecord ? "" : getOriginalValue(rowIndex, 'mainCat')),
+      subCat: displayType === '學生資訊' ? checkedSubCats.join(', ') : (isNewRecord ? "" : getOriginalValue(rowIndex, 'subCat')),
+    };
+
+    if (isNewRecord) {
+      google.script.run
+        .withSuccessHandler(function() {
+          btn.innerHTML = SAVE_BTN_HTML; btn.disabled = false;
+          reloadListAfterMutation();
+        })
+        .withFailureHandler(function(err) {
+          window.m3Toast("新增失敗：" + err.message, 'error');
+          btn.innerHTML = SAVE_BTN_HTML; btn.disabled = false;
+        })
+        .addRecord(updatedData);
+    } else {
+      google.script.run
+        .withSuccessHandler(function() {
+          btn.innerHTML = SAVE_BTN_HTML; btn.disabled = false;
+          reloadListAfterMutation();
+        })
+        .withFailureHandler(function(err) {
+          window.m3Toast("更新失敗：" + err.message, 'error');
+          btn.innerHTML = SAVE_BTN_HTML; btn.disabled = false;
+        })
+        .updateRecord(Number(rowIndex), updatedData);
+    }
+  }
+
+  async function deleteRecord() {
+    const rowIndex = document.getElementById('editRowIndex').value;
+    const student = document.getElementById('editStudentName').value || '此紀錄';
+    const ok = await window.m3Confirm(`確定要刪除「${student}」的這筆紀錄嗎？`, '刪除紀錄', { danger: true, okText: '確定刪除' });
+    if (ok) {
+      listIgnoreRowDeltaUntil = Date.now() + 5000;
+      document.getElementById('listLoadingOverlay').style.display = 'flex';
+      setListStatus("🗑️ 刪除中...");
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.ok) {
+            listUndoStack.push({ type: 'delete', rowIndex: res.deletedRowIndex, snapshot: res.snapshot, label: student });
+            updateListUndoBar();
+          }
+          reloadListAfterMutation();
+        })
+        .withFailureHandler(function(err) {
+          document.getElementById('listLoadingOverlay').style.display = 'none';
+          window.m3Toast("刪除失敗：" + err.message, 'error');
+        })
+        .deleteRecordWithSnapshot(Number(rowIndex));
+    }
+  }
+
+  function getOriginalValue(rowIndex, key) {
+    const record = allRecords.find(r => r.rowIndex == rowIndex);
+    return record ? record[key] : "";
+  }
+
+  function openBulkRename() {
+    switchView('viewBulk');
+    document.getElementById('bulkOldName').value = "";
+    document.getElementById('bulkNewName').value = "";
+  }
+
+  var listStuDirCache = null;
+  var listStuSuggestMode = 'studentId'; // 'studentId' | 'convertedName'
+
+  function ensureListStuDirectory(cb) {
+    if (listStuDirCache) return cb(listStuDirCache);
+    google.script.run
+      .withSuccessHandler(function(res) {
+        listStuDirCache = (res && res.ok && Array.isArray(res.students)) ? res.students : [];
+        cb(listStuDirCache);
+      })
+      .getStudentNameDirectory();
+  }
+
+  function toggleListStuSuggestMode() {
+    listStuSuggestMode = (listStuSuggestMode === 'studentId') ? 'convertedName' : 'studentId';
+    var btn = document.getElementById('btnListStuModeToggle');
+    if (btn) btn.textContent = (listStuSuggestMode === 'studentId') ? '顯示：代號' : '顯示：名稱轉換';
+    var inp = document.getElementById('editStudentName');
+    if (inp) openListStuSuggest(inp.value);
+  }
+
+  function openListStuSuggest(query) {
+    var box = document.getElementById('listStuSuggestBox');
+    if (!box) return;
+    ensureListStuDirectory(function(list) {
+      var q = String(query || '').trim().toLowerCase();
+      var hits = list.filter(function(s) {
+        if (!q) return true;
+        return String(s.studentId || '').toLowerCase().indexOf(q) !== -1 ||
+          String(s.convertedName || '').toLowerCase().indexOf(q) !== -1;
+      }).slice(0, 30);
+      if (!hits.length) { box.style.display = 'none'; return; }
+      var showConv = listStuSuggestMode === 'convertedName';
+      box.innerHTML = hits.map(function(s) {
+        var primary = showConv ? (s.convertedName || s.studentId) : s.studentId;
+        var sub = showConv ? ('代號：' + s.studentId) : (s.convertedName && s.convertedName !== s.studentId ? ('名稱：' + s.convertedName) : '');
+        return '<button type="button" data-sid="' + String(s.studentId).replace(/"/g, '&quot;') + '" onclick="pickListStuSuggest(this.dataset.sid)" ' +
+          'style="width:100%;text-align:left;border:none;background:transparent;padding:6px 8px;border-radius:7px;cursor:pointer;font-family:inherit;display:flex;justify-content:space-between;align-items:center;font-size:12px;">' +
+          '<span style="font-weight:700;color:var(--md-sys-color-on-surface);">' + String(primary).replace(/</g, '&lt;') + '</span>' +
+          (sub ? '<span style="font-size:10.5px;color:var(--md-sys-color-on-surface-variant);">' + String(sub).replace(/</g, '&lt;') + '</span>' : '') +
+        '</button>';
+      }).join('');
+      box.style.display = 'block';
+    });
+  }
+
+  function pickListStuSuggest(sid) {
+    var inp = document.getElementById('editStudentName');
+    if (inp) inp.value = sid;
+    var box = document.getElementById('listStuSuggestBox');
+    if (box) box.style.display = 'none';
+  }
+
+  function openListQuickConv() {
+    var cur = (document.getElementById('editStudentName') && document.getElementById('editStudentName').value || '').trim();
+    if (typeof window.openQuickConvertedNameModal === 'function') {
+      window.openQuickConvertedNameModal(cur, function() { listStuDirCache = null; });
+    }
+  }
+
+  document.addEventListener('mousedown', function(e) {
+    var box = document.getElementById('listStuSuggestBox');
+    var inp = document.getElementById('editStudentName');
+    if (!box || box.style.display === 'none') return;
+    if (box.contains(e.target) || e.target === inp) return;
+    box.style.display = 'none';
+  });
+
+  function openListCalendarSync() {
+    if (window.IS_WEB_APP === true && window.WEB_APP_URL && typeof window.openWebAppSubView === 'function') {
+      window.openWebAppSubView('calsync', '', '📅 從 Google 日曆同步活動到列表');
+      return;
+    }
+    window.m3Toast('正在開啟跨日曆同步工作台...', 'info', 1800);
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && res.error) window.m3Toast(res.error, 'error');
+      })
+      .withFailureHandler(function(err) {
+        window.m3Toast('開啟日曆同步失敗：' + err.message, 'error');
+      })
+      .openListCalendarSyncModal();
+  }
+
+  async function runBulkRename() {
+    const oldName = document.getElementById('bulkOldName').value.trim();
+    const newName = document.getElementById('bulkNewName').value.trim();
+    const btn = document.getElementById('bulkSaveBtn');
+
+    if (!oldName || !newName) return window.m3Toast("請輸入舊代號與新代號！", 'error');
+    if (oldName === newName) return window.m3Toast("新舊代號相同，無需修改。", 'info');
+
+    const ok = await window.m3Confirm(`確定要將所有「${oldName}」全部替換為「${newName}」嗎？`, '批次修改代號', { okText: '確定替換' });
+    if (ok) {
+      btn.innerHTML = '執行中...'; btn.disabled = true;
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          btn.innerHTML = BULK_BTN_HTML; btn.disabled = false;
+          if (res.error) window.m3Toast(res.error, 'error');
+          else {
+            window.m3Toast(res.message || '批次修改完成！', 'success');
+            if (res.count > 0) reloadListAfterMutation();
+          }
+        })
+        .withFailureHandler(function(err) {
+          btn.innerHTML = BULK_BTN_HTML; btn.disabled = false;
+          window.m3Toast("執行失敗：" + err.message, 'error');
+        })
+        .bulkUpdateStudentName(oldName, newName);
+    }
+  }
+</script>

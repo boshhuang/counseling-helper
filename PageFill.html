@@ -1,0 +1,1690 @@
+<style>
+  /* 🌟 ⌛填報小助手專用樣式（全數限定於 #page-fill，遵循 Material 3 暖橘色系） */
+  #page-fill {
+    position: relative;
+    background-color: var(--md-sys-color-surface);
+  }
+
+  .fill-loading-overlay {
+    position: absolute;
+    inset: 0;
+    background: var(--md-sys-color-surface);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding: 20px;
+    text-align: center;
+    color: var(--md-sys-color-primary);
+    font-weight: 700;
+    font-size: 13.5px;
+  }
+
+  .fill-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 12px 18px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-sizing: border-box;
+  }
+
+  /* M3 Step Card */
+  .fill-card {
+    background-color: var(--md-sys-color-surface-container-lowest);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 16px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-sizing: border-box;
+  }
+
+  .fill-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .fill-card-header.clickable {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .fill-step-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .fill-step-num {
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    font-size: 12px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .fill-card-header h3 {
+    margin: 0;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--md-sys-color-on-surface);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .fill-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .fill-badge.is-ok {
+    background-color: #dff3e4;
+    color: #14532d;
+  }
+  .fill-badge.is-warn {
+    background-color: #ffe4cc;
+    color: #7c2d12;
+  }
+  .fill-badge.is-error {
+    background-color: var(--md-sys-color-error);
+    color: #ffffff;
+  }
+
+  /* 頂部操作方式卡片（預設收合） */
+  .fill-intro-card {
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 16px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-sizing: border-box;
+  }
+  .fill-intro-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .fill-intro-body.collapsed {
+    display: none;
+  }
+  .fill-intro-mode {
+    background-color: var(--md-sys-color-surface-container-lowest);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 10px;
+    padding: 7px 9px;
+  }
+  .fill-intro-mode-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--md-sys-color-primary);
+    margin: 0 0 3px 0;
+  }
+  .fill-intro-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .fill-intro-list li strong {
+    color: var(--md-sys-color-on-surface);
+  }
+  .fill-accent {
+    color: #b83b2c;
+    font-weight: 700;
+  }
+  .fill-intro-link {
+    color: var(--md-sys-color-primary);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  /* 快捷月份膠囊 */
+  .fill-quick-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .fill-chip-btn {
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+    border-radius: 999px;
+    height: 26px;
+    padding: 0 10px;
+    font-size: 11.5px;
+    font-weight: 600;
+    font-family: 'Noto Sans TC', sans-serif;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+  }
+  .fill-chip-btn:hover {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    border-color: transparent;
+  }
+
+  /* 表單欄位（統一加上小 Icon） */
+  .fill-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .fill-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .fill-field label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--md-sys-color-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .fill-field label .field-label-icon {
+    font-size: 14px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .fill-field input,
+  .fill-field select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 9px;
+    border-radius: 10px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: #ffffff;
+    color: var(--md-sys-color-on-surface);
+    font-size: 12.5px;
+    font-family: 'Noto Sans TC', sans-serif;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .fill-field input:focus,
+  .fill-field select:focus {
+    outline: none;
+    border-color: var(--md-sys-color-primary);
+    box-shadow: 0 0 0 1px var(--md-sys-color-primary);
+  }
+
+  /* 🌟 M3 自訂「顯示名稱」下拉選單（支援滑鼠懸浮即時顯示各選項說明） */
+  .fill-custom-select {
+    position: relative;
+    width: 100%;
+  }
+  .fill-select-trigger {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: #ffffff;
+    color: var(--md-sys-color-on-surface);
+    font-size: 12.5px;
+    font-family: 'Noto Sans TC', sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .fill-select-trigger:hover {
+    border-color: var(--md-sys-color-outline);
+  }
+  .fill-custom-select.open .fill-select-trigger {
+    border-color: var(--md-sys-color-primary);
+    box-shadow: 0 0 0 1px var(--md-sys-color-primary);
+  }
+  .fill-select-trigger-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .fill-select-arrow {
+    font-size: 17px;
+    color: var(--md-sys-color-on-surface-variant);
+    flex-shrink: 0;
+    transition: transform 0.18s ease;
+  }
+  .fill-custom-select.open .fill-select-arrow {
+    transform: rotate(180deg);
+  }
+  .fill-select-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    background-color: var(--md-sys-color-surface-container-lowest);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 14px;
+    box-shadow: 0 6px 18px rgba(33, 26, 20, 0.14);
+    padding: 5px;
+    z-index: 60;
+    box-sizing: border-box;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .fill-custom-select.open .fill-select-menu {
+    display: flex;
+  }
+  .fill-select-option {
+    width: 100%;
+    box-sizing: border-box;
+    border: none;
+    background: transparent;
+    border-radius: 9px;
+    padding: 7px 9px;
+    font-size: 12.5px;
+    font-weight: 500;
+    font-family: 'Noto Sans TC', sans-serif;
+    color: var(--md-sys-color-on-surface);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.12s;
+  }
+  .fill-select-option:hover {
+    background-color: var(--md-sys-color-surface-container-high);
+  }
+  .fill-select-option.selected {
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    font-weight: 700;
+  }
+  .fill-select-tooltip {
+    margin-top: 4px;
+    padding: 7px 9px;
+    border-radius: 9px;
+    background-color: var(--md-sys-color-surface-container);
+    color: var(--md-sys-color-on-surface-variant);
+    font-size: 11px;
+    line-height: 1.45;
+  }
+  .fill-select-tooltip strong {
+    color: var(--md-sys-color-primary);
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  /* 輔導老師卡片（主要輔導老師 & 夥伴共用相同邏輯與視覺） */
+  .fill-teacher-collapse {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .fill-teacher-collapse.collapsed {
+    display: none;
+  }
+  .fill-teacher-item {
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 12px;
+    padding: 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .fill-teacher-item.is-primary-teacher {
+    background-color: var(--md-sys-color-surface);
+    border-color: var(--md-sys-color-primary);
+  }
+  .fill-teacher-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .fill-teacher-top .p-name {
+    flex: 1.4;
+    min-width: 0;
+  }
+  .fill-teacher-top .p-code {
+    flex: 0.7;
+    min-width: 56px;
+  }
+  .fill-primary-name-pill {
+    padding: 7px 9px;
+    border-radius: 10px;
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 刪除夥伴後的 M3 上一步復原條 */
+  .fill-undo-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    background-color: #322f35;
+    color: #f5eff7;
+    border-radius: 12px;
+    padding: 7px 10px;
+    font-size: 11.5px;
+    font-weight: 500;
+  }
+  .fill-undo-bar.show {
+    display: flex;
+  }
+  .fill-undo-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .fill-undo-btn {
+    border: none;
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-on-primary-container);
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: 'Noto Sans TC', sans-serif;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    cursor: pointer;
+  }
+  .fill-undo-btn:hover { filter: brightness(0.95); }
+  .fill-undo-close {
+    border: none;
+    background: transparent;
+    color: rgba(245, 239, 247, 0.75);
+    padding: 2px;
+    display: inline-flex;
+    cursor: pointer;
+  }
+  .fill-undo-close:hover { color: #ffffff; }
+
+  .fill-icon-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: var(--md-sys-color-on-surface-variant);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s, color 0.15s;
+  }
+  .fill-icon-btn:hover {
+    background-color: var(--md-sys-color-surface-container-high);
+    color: var(--md-sys-color-on-surface);
+  }
+  .fill-icon-btn.danger:hover {
+    background-color: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-error);
+  }
+
+  .fill-url-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .fill-url-row input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background: #ffffff;
+    font-size: 12px;
+    font-family: 'Noto Sans TC', sans-serif;
+    color: var(--md-sys-color-on-surface);
+  }
+  .fill-url-row input:focus {
+    outline: none;
+    border-color: var(--md-sys-color-primary);
+  }
+  .fill-partner-status {
+    font-size: 11px;
+    line-height: 1.4;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 4px 8px;
+    border-radius: 8px;
+  }
+  .fill-partner-status.ok {
+    display: flex;
+    background-color: #dff3e4;
+    color: #14532d;
+  }
+  .fill-partner-status.err {
+    display: flex;
+    background-color: var(--md-sys-color-error-container);
+    color: var(--md-sys-color-on-error-container);
+  }
+  .fill-partner-status a {
+    color: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    flex-shrink: 0;
+  }
+
+  .fill-source-breakdown {
+    font-size: 11.5px;
+    color: var(--md-sys-color-on-surface-variant);
+    background-color: var(--md-sys-color-surface-container-low);
+    border-radius: 10px;
+    padding: 8px 10px;
+    line-height: 1.6;
+  }
+  .fill-breakdown-total {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top: 1px dashed var(--md-sys-color-outline-variant);
+    font-weight: 700;
+    color: var(--md-sys-color-primary);
+  }
+
+  /* M3 警告 / 錯誤區塊 */
+  .fill-alert-box {
+    border-radius: 12px;
+    padding: 9px 10px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .fill-alert-box.error {
+    background-color: #fff2f1;
+    border: 2px solid var(--md-sys-color-error);
+    color: var(--md-sys-color-on-error-container);
+  }
+  .fill-alert-box.warn {
+    background-color: #fff3e0;
+    border: 1px solid #f5cba7;
+    color: #5c2d06;
+  }
+  .fill-alert-title {
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .fill-alert-list {
+    margin: 0;
+    padding-left: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .fill-perm-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 5px 10px;
+    border-radius: 999px;
+    background-color: var(--md-sys-color-error);
+    color: #ffffff !important;
+    text-decoration: none;
+    font-size: 11.5px;
+    font-weight: 700;
+    width: fit-content;
+  }
+
+  /* ✨ 高警示設計語言（與 📋列表 錯誤置頂卡一致）：必填 17/19 其他說明 */
+  .fill-other-panel {
+    position: relative;
+    overflow: hidden;
+    background-color: #fff2f1;
+    border: 2px solid var(--md-sys-color-error);
+    border-radius: 14px;
+    padding: 10px 10px 10px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-shadow: 0 2px 8px rgba(179, 38, 30, 0.14);
+  }
+  .fill-other-panel::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 5px;
+    border-radius: 0 4px 4px 0;
+    background-color: var(--md-sys-color-error);
+  }
+  .fill-other-panel.all-filled {
+    background-color: #f1f8f2;
+    border-color: #2e7d32;
+    box-shadow: none;
+  }
+  .fill-other-panel.all-filled::before {
+    background-color: #2e7d32;
+  }
+  .fill-other-desc {
+    margin: 0;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #8c1d18;
+    line-height: 1.4;
+  }
+  .fill-other-panel.all-filled .fill-other-desc {
+    color: #1b5e20;
+  }
+  .fill-other-item {
+    background-color: #ffffff;
+    border: 1px solid #f1b8b4;
+    border-radius: 10px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .fill-other-panel.all-filled .fill-other-item {
+    border-color: #b7dfb9;
+  }
+  .fill-other-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--md-sys-color-on-surface);
+  }
+  .fill-other-field-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--md-sys-color-error);
+  }
+  .fill-other-panel.all-filled .fill-other-field-tag {
+    color: #2e7d32;
+  }
+  .fill-other-item input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    border-radius: 8px;
+    border: 1.5px solid var(--md-sys-color-error);
+    background-color: #fffafa;
+    font-size: 12px;
+    font-family: 'Noto Sans TC', sans-serif;
+    color: var(--md-sys-color-on-surface);
+  }
+  .fill-other-item input.is-filled {
+    border-color: #427332;
+    background-color: #ffffff;
+  }
+  .fill-other-item input:focus {
+    outline: none;
+    box-shadow: 0 0 0 1px var(--md-sys-color-primary);
+  }
+
+  /* M3 按鈕階層：Filled / Tonal / Outlined */
+  .fill-btn {
+    width: 100%;
+    min-height: 38px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: 'Noto Sans TC', sans-serif;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+    box-sizing: border-box;
+    border: none;
+    transition: filter 0.15s, background-color 0.15s, opacity 0.15s;
+  }
+  .fill-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  .fill-btn-filled {
+    background-color: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary) !important;
+  }
+  .fill-btn-filled:hover:not(:disabled) {
+    filter: brightness(1.07);
+  }
+  .fill-btn-filled.is-blocked {
+    background-color: var(--md-sys-color-outline);
+  }
+  .fill-btn-tonal {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container) !important;
+  }
+  .fill-btn-tonal:hover:not(:disabled) {
+    filter: brightness(0.96);
+  }
+  .fill-btn-outlined {
+    background-color: transparent;
+    border: 1px solid var(--md-sys-color-outline);
+    color: var(--md-sys-color-primary) !important;
+  }
+  .fill-btn-outlined:hover:not(:disabled) {
+    background-color: var(--md-sys-color-surface-container-low);
+  }
+  .fill-btn-sm {
+    min-height: 32px;
+    font-size: 12px;
+    padding: 0 10px;
+    width: auto;
+  }
+
+  /* M3 產出結果卡 */
+  .fill-result-card {
+    background-color: var(--md-sys-color-surface-container-lowest);
+    border: 1.5px solid var(--md-sys-color-primary);
+    border-radius: 16px;
+    padding: 13px 12px;
+    display: none;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .fill-result-card.show {
+    display: flex;
+  }
+  .fill-result-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .fill-result-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    background-color: var(--md-sys-color-primary-container);
+    color: var(--md-sys-color-primary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .fill-result-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--md-sys-color-on-surface);
+    margin: 0;
+  }
+  .fill-result-sub {
+    font-size: 11.5px;
+    color: var(--md-sys-color-on-surface-variant);
+    margin: 2px 0 0 0;
+  }
+</style>
+
+<div id="fillLoadingOverlay" class="fill-loading-overlay">
+  <span class="material-symbols-outlined" style="font-size:30px;">hourglass_top</span>
+  <div id="fillLoadingMsg">載入填報設定中...</div>
+</div>
+
+<div class="fill-body">
+
+  <!-- ☰ 操作方式（預設收合） -->
+  <div class="fill-intro-card">
+    <div class="fill-card-header clickable" onclick="toggleFillIntroSection()">
+      <div class="fill-step-title">
+        <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-primary);">menu_book</span>
+        <h3>操作方式</h3>
+      </div>
+      <span class="material-symbols-outlined" id="fillIntroChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
+    </div>
+
+    <div id="fillIntroBody" class="fill-intro-body collapsed">
+      <div class="fill-intro-mode">
+        <div class="fill-intro-mode-title">👤 只有一位專輔</div>
+        <ul class="fill-intro-list">
+          <li>① 選好「日期區間」與「顯示名稱」</li>
+          <li>② 填好「主要輔導老師」的編碼與身分</li>
+          <li>③ 點<span class="fill-accent">「一鍵填報」</span>下載 Excel</li>
+        </ul>
+      </div>
+
+      <div class="fill-intro-mode">
+        <div class="fill-intro-mode-title">👥 多位專輔合併填報</div>
+        <ul class="fill-intro-list">
+          <li>① 請夥伴開試算表<span class="fill-accent">檢視權限</span>（夥伴免填設定）</li>
+          <li>② 步驟②點「新增夥伴」，貼上網址並點 <strong>🛡️ 驗證</strong></li>
+          <li>③ 顯示名稱選 <strong>👥二專以上</strong>，點<span class="fill-accent">「一鍵填報」</span>合併匯出</li>
+        </ul>
+      </div>
+
+      <div style="font-size:11.5px;">
+        ✦ <strong>新功能與詳細操作方法，請參考<a class="fill-intro-link" href="https://www.notion.so/gmtaiwan/d211f71229654162bd791caf5ff6d8dc#dd1c4e5325104c6798e722a8e0246706" target="_blank">這個說明</a>。</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- ① 日期與顯示名稱（修改即自動回填試算表） -->
+  <div class="fill-card">
+    <div class="fill-card-header">
+      <div class="fill-step-title">
+        <span class="fill-step-num">1</span>
+        <h3>日期與顯示名稱</h3>
+      </div>
+    </div>
+
+    <div class="fill-quick-row">
+      <button type="button" class="fill-chip-btn" onclick="setFillQuickMonth(-1)">
+        <span class="material-symbols-outlined" style="font-size:14px;">event</span>上個月
+      </button>
+      <button type="button" class="fill-chip-btn" onclick="setFillQuickMonth(0)">
+        <span class="material-symbols-outlined" style="font-size:14px;">today</span>本月
+      </button>
+    </div>
+
+    <div class="fill-grid-2">
+      <div class="fill-field">
+        <label><span class="material-symbols-outlined field-label-icon">calendar_today</span>開始日期</label>
+        <input type="date" id="fillStartDate" onchange="scheduleFillAutoSave(80)">
+      </div>
+      <div class="fill-field">
+        <label><span class="material-symbols-outlined field-label-icon">calendar_today</span>結束日期</label>
+        <input type="date" id="fillEndDate" onchange="scheduleFillAutoSave(80)">
+      </div>
+    </div>
+
+    <div class="fill-field">
+      <label><span class="material-symbols-outlined field-label-icon">badge</span>顯示名稱</label>
+      <input type="hidden" id="fillDisplayMode" value="🔢自動編號">
+      <div class="fill-custom-select" id="fillDisplayModePicker">
+        <button type="button" class="fill-select-trigger" id="fillDisplayModeTrigger" onclick="toggleDisplayModeMenu(event)" title="">
+          <span class="fill-select-trigger-text" id="fillDisplayModeLabel">🔢自動編號</span>
+          <span class="material-symbols-outlined fill-select-arrow">expand_more</span>
+        </button>
+        <div class="fill-select-menu" id="fillDisplayModeMenu" role="listbox">
+          <div id="fillDisplayModeOptions"></div>
+          <div class="fill-select-tooltip" id="fillDisplayModeTooltip"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ② 輔導老師資料（主要輔導老師 + 其他夥伴，修改即自動回填試算表） -->
+  <div class="fill-card">
+    <div class="fill-card-header clickable" onclick="toggleFillTeacherSection()">
+      <div class="fill-step-title">
+        <span class="fill-step-num">2</span>
+        <h3>輔導老師資料</h3>
+      </div>
+      <div style="display:flex; align-items:center; gap:4px;">
+        <span class="fill-badge is-ok" id="fillTeacherCountBadge">共 1 位</span>
+        <span class="material-symbols-outlined" id="fillTeacherChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_less</span>
+      </div>
+    </div>
+
+    <div id="fillTeacherSection" class="fill-teacher-collapse">
+      <!-- 固定第一張：主要輔導老師（不可刪除） -->
+      <div class="fill-teacher-item is-primary-teacher">
+        <div class="fill-teacher-top">
+          <div class="fill-field p-name">
+            <label><span class="material-symbols-outlined field-label-icon">person</span>老師</label>
+            <div class="fill-primary-name-pill">
+              <span class="material-symbols-outlined" style="font-size:15px;">person</span>
+              主要輔導老師
+            </div>
+          </div>
+          <div class="fill-field p-code">
+            <label><span class="material-symbols-outlined field-label-icon">tag</span>教師編碼</label>
+            <input type="text" id="fillTeacherCode" placeholder="例:A" oninput="scheduleFillAutoSave(600)">
+          </div>
+        </div>
+        <div class="fill-field">
+          <label><span class="material-symbols-outlined field-label-icon">assignment_ind</span>身分</label>
+          <select id="fillTeacherRole" onchange="scheduleFillAutoSave(200)"></select>
+        </div>
+      </div>
+
+      <!-- 動態增刪：其他輔導老師夥伴 -->
+      <div id="fillPartnerList" style="display:flex; flex-direction:column; gap:8px;"></div>
+
+      <!-- 誤刪夥伴時的上一步復原條 -->
+      <div id="fillUndoBar" class="fill-undo-bar">
+        <span id="fillUndoText">已移除夥伴</span>
+        <span class="fill-undo-actions">
+          <button type="button" class="fill-undo-btn" onclick="undoDeleteFillPartner()">
+            <span class="material-symbols-outlined" style="font-size:14px;">undo</span>上一步
+          </button>
+          <button type="button" class="fill-undo-close" onclick="dismissFillUndoBar()" title="關閉提示">
+            <span class="material-symbols-outlined" style="font-size:15px;">close</span>
+          </button>
+        </span>
+      </div>
+
+      <button type="button" class="fill-btn fill-btn-tonal fill-btn-sm" id="btnAddPartner" onclick="addFillPartnerRow()" style="width:100%;">
+        <span class="material-symbols-outlined" style="font-size:16px;">person_add</span>
+        新增其他輔導老師夥伴（最多 7 位）
+      </button>
+    </div>
+  </div>
+
+  <!-- ③ 檢核與一鍵填報 -->
+  <div class="fill-card">
+    <div class="fill-card-header">
+      <div class="fill-step-title">
+        <span class="fill-step-num">3</span>
+        <h3>檢核與一鍵填報</h3>
+      </div>
+      <button type="button" class="fill-chip-btn" id="btnPreviewFill" onclick="runFillPreviewOnly()">
+        <span class="material-symbols-outlined" style="font-size:14px;">refresh</span>重新檢核
+      </button>
+    </div>
+
+    <div id="fillSourceBreakdown" class="fill-source-breakdown" style="display:none;"></div>
+
+    <!-- 權限錯誤卡（若有） -->
+    <div id="fillPermErrorBox" class="fill-alert-box error" style="display:none;"></div>
+
+    <!-- 檢核提醒卡（若有） -->
+    <div id="fillWarningBox" class="fill-alert-box warn" style="display:none;"></div>
+
+    <!-- ✨ 必填「17.其他 / 19.其他」說明區（高警示設計語言，未填無法產出） -->
+    <div id="fillOtherNotesPanel" class="fill-other-panel" style="display:none;">
+      <div class="fill-card-header">
+        <span style="font-size:12.5px; font-weight:700; color:#8c1d18; display:flex; align-items:center; gap:5px;" id="fillOtherTitle">
+          <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-error);">error</span>
+          必填：其他說明
+        </span>
+        <span class="fill-badge is-error" id="fillOtherProgressBadge">尚缺 0 筆</span>
+      </div>
+      <p class="fill-other-desc" id="fillOtherDesc">請先補填 17/19 其他說明，填完才能產出 Excel：</p>
+      <div id="fillOtherItemsContainer" style="display:flex; flex-direction:column; gap:7px;"></div>
+    </div>
+
+    <!-- 主要行動按鈕：一鍵填報 -->
+    <button type="button" class="fill-btn fill-btn-filled" id="btnOneClickExport" onclick="runOneClickFillExport()" style="min-height:42px;">
+      <span class="material-symbols-outlined" style="font-size:18px;">rocket_launch</span>
+      <span id="btnOneClickText">一鍵填報（產出檔案）</span>
+    </button>
+  </div>
+
+  <!-- 🎉 M3 產出結果卡（側邊欄保留連結，同時會彈出可愛彈跳視窗） -->
+  <div id="fillResultCard" class="fill-result-card">
+    <div class="fill-result-head">
+      <div class="fill-result-icon">
+        <span class="material-symbols-outlined" style="font-size:20px;">task_alt</span>
+      </div>
+      <div style="min-width:0;">
+        <p class="fill-result-title" id="fillResultFileName">檔案製作完成！</p>
+        <p class="fill-result-sub" id="fillResultSummary"></p>
+      </div>
+    </div>
+
+    <a id="fillResultDownloadBtn" href="#" target="_blank" class="fill-btn fill-btn-filled">
+      <span class="material-symbols-outlined" style="font-size:18px;">download</span>
+      下載填報 Excel 檔案
+    </a>
+    <a id="fillResultWebsiteBtn" href="https://cgs.k12ea.gov.tw/default.aspx" target="_blank" class="fill-btn fill-btn-tonal">
+      <span class="material-symbols-outlined" style="font-size:18px;">open_in_new</span>
+      前往國教署填報網站
+    </a>
+    <a id="fillResultSheetBtn" href="#" target="_blank" class="fill-btn fill-btn-outlined">
+      <span class="material-symbols-outlined" style="font-size:18px;">table_view</span>
+      開啟線上版試算表
+    </a>
+  </div>
+
+</div>
+
+<script>
+  let fillPageInitialized = false;
+  let fillTeacherRoles = [];
+  let fillDisplayModes = [];
+  let fillPartnersState = []; // [{ name, url, teacherCode, teacherRole, statusType, statusMsg }]
+  let fillDeletedPartnersStack = []; // 支援多次「上一步」復原誤刪的夥伴
+  let fillOtherNotesMap = {}; // { [key]: string }
+  let fillLastPreview = null;
+  let fillTeacherExpanded = true;
+
+  // 自動儲存狀態控制（防抖 + 佇列，避免連打重複寫入）
+  let fillAutoSaveTimer = null;
+  let fillIsSaving = false;
+  let fillQueuedSave = false;
+  let fillIgnoreOwnSaveUntil = 0;
+
+  let fillHeartbeatInitialized = false;
+  let fillLastKnownListRev = '';
+  let fillLastKnownFillRev = '';
+  let fillHeartbeatTimer = null;
+
+  const FILL_DISPLAY_MODE_DESC = {
+    '👶🏻學生代號': '直接顯示「📋列表」裡原本填寫的學生代號（例如：101王O明）。',
+    '🔄️名稱轉換': '依照「✅資料」的名稱轉換對照表，改顯示轉換後的學生名稱。',
+    '🔢自動編號': '預設為「首次服務民國年-建檔序號」（如：113-46），保護隱私、適合單一專輔；如需調整編號，可至「✅資料」修改。',
+    '👥二專以上': '在自動編號前加上你的教師編碼（如：B113-46），避免同校多位專輔合併填報時編號重複。'
+  };
+
+  function getDisplayModeDesc(mode) {
+    return FILL_DISPLAY_MODE_DESC[mode] || '選擇當月個案表要顯示的學生代號格式。';
+  }
+
+  function renderDisplayModeMenu(selectedMode) {
+    const optionsEl = document.getElementById('fillDisplayModeOptions');
+    const modes = fillDisplayModes.slice();
+    if (selectedMode && !modes.includes(selectedMode)) modes.push(selectedMode);
+
+    optionsEl.innerHTML = '';
+    modes.forEach(mode => {
+      const desc = getDisplayModeDesc(mode);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'fill-select-option' + (mode === selectedMode ? ' selected' : '');
+      btn.setAttribute('role', 'option');
+      btn.setAttribute('data-value', mode);
+      btn.title = desc;
+      btn.innerHTML = `<span>${escapeFillHtml(mode)}</span>${mode === selectedMode ? '<span class="material-symbols-outlined" style="font-size:16px;">check</span>' : ''}`;
+      btn.addEventListener('mouseenter', () => updateDisplayModeTooltip(mode));
+      btn.addEventListener('focus', () => updateDisplayModeTooltip(mode));
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        selectDisplayMode(mode, true);
+      });
+      optionsEl.appendChild(btn);
+    });
+
+    updateDisplayModeTooltip(selectedMode || modes[0]);
+  }
+
+  function updateDisplayModeTooltip(mode) {
+    const tip = document.getElementById('fillDisplayModeTooltip');
+    if (!tip) return;
+    tip.innerHTML = `<strong>${escapeFillHtml(mode)}</strong>${escapeFillHtml(getDisplayModeDesc(mode))}`;
+  }
+
+  function selectDisplayMode(mode, isUserAction = false) {
+    const val = mode || '🔢自動編號';
+    document.getElementById('fillDisplayMode').value = val;
+    document.getElementById('fillDisplayModeLabel').innerText = val;
+    document.getElementById('fillDisplayModeTrigger').title = `${val}：${getDisplayModeDesc(val)}`;
+    renderDisplayModeMenu(val);
+    closeDisplayModeMenu();
+    if (isUserAction) scheduleFillAutoSave(200);
+  }
+
+  function toggleDisplayModeMenu(event) {
+    if (event) event.stopPropagation();
+    const picker = document.getElementById('fillDisplayModePicker');
+    const willOpen = !picker.classList.contains('open');
+    picker.classList.toggle('open', willOpen);
+    if (willOpen) {
+      updateDisplayModeTooltip(document.getElementById('fillDisplayMode').value);
+    }
+  }
+
+  function closeDisplayModeMenu() {
+    const picker = document.getElementById('fillDisplayModePicker');
+    if (picker) picker.classList.remove('open');
+  }
+
+  document.addEventListener('click', function(e) {
+    const picker = document.getElementById('fillDisplayModePicker');
+    if (picker && !picker.contains(e.target)) {
+      closeDisplayModeMenu();
+    }
+  });
+
+  function onFillPageActivated() {
+    if (!fillPageInitialized) {
+      initFillPage();
+    } else if (!fillIsSaving && !fillAutoSaveTimer) {
+      runFillPreviewOnly();
+    }
+  }
+
+  // 自動防抖寫回試算表並「單次 RPC」即時更新檢核摘要（省去第二次往返，速度加倍）
+  function scheduleFillAutoSave(delayMs = 450) {
+    // 0ms 即時先更新預估檔名與「更新檢核中...」回饋，不讓畫面停在舊日期
+    const sVal = document.getElementById('fillStartDate').value;
+    const breakdownBox = document.getElementById('fillSourceBreakdown');
+    if (sVal && breakdownBox) {
+      const m = sVal.match(/^(\d{4})-(\d{2})-/);
+      if (m) {
+        const roc = Number(m[1]) - 1911;
+        breakdownBox.innerHTML = `📄 產出檔名：<strong>${roc}.${m[2]}工作成果</strong><br><span style="opacity:0.75;">⏳ 更新檢核中...</span>`;
+        breakdownBox.style.display = 'block';
+      }
+    }
+
+    clearTimeout(fillAutoSaveTimer);
+    fillAutoSaveTimer = setTimeout(() => {
+      fillAutoSaveTimer = null;
+      flushFillAutoSave();
+    }, delayMs);
+  }
+
+  function flushFillAutoSave() {
+    if (fillIsSaving) {
+      fillQueuedSave = true;
+      return;
+    }
+    fillIsSaving = true;
+    fillQueuedSave = false;
+    fillIgnoreOwnSaveUntil = Date.now() + 4000;
+
+    const btn = document.getElementById('btnPreviewFill');
+    if (btn) btn.disabled = true;
+
+    const cfg = collectFillConfigFromUI();
+    google.script.run
+      .withSuccessHandler(function(res) {
+        fillIsSaving = false;
+        fillIgnoreOwnSaveUntil = Date.now() + 2500;
+        if (btn) btn.disabled = false;
+        if (fillQueuedSave) {
+          flushFillAutoSave();
+          return;
+        }
+        renderFillPreviewResult(res);
+      })
+      .withFailureHandler(function(err) {
+        fillIsSaving = false;
+        if (btn) btn.disabled = false;
+        if (fillQueuedSave) {
+          flushFillAutoSave();
+          return;
+        }
+        showFillErrorBox('自動回填檢核失敗：' + err.message, []);
+      })
+      .saveFillConfigAndPreview(cfg);
+  }
+
+  // 接收來自 ListSidebar 心跳的資料變動通知（低耗能即時同步）
+  window.onFillHeartbeat = function(hb) {
+    if (!fillPageInitialized || !hb) return;
+    const nextListRev = hb.listRev || '';
+    const nextFillRev = hb.fillRev || '';
+    if (!fillHeartbeatInitialized) {
+      fillHeartbeatInitialized = true;
+      fillLastKnownListRev = nextListRev;
+      fillLastKnownFillRev = nextFillRev;
+      return;
+    }
+    const listChanged = nextListRev !== fillLastKnownListRev;
+    const fillChanged = nextFillRev !== fillLastKnownFillRev;
+    fillLastKnownListRev = nextListRev;
+    fillLastKnownFillRev = nextFillRev;
+
+    const busyEditing = fillIsSaving || !!fillAutoSaveTimer || Date.now() < fillIgnoreOwnSaveUntil;
+    if ((listChanged || fillChanged) && hb.sheetName === '⌛填報' && !busyEditing) {
+      clearTimeout(fillHeartbeatTimer);
+      fillHeartbeatTimer = setTimeout(() => {
+        if (fillChanged) initFillPage(true);
+        else runFillPreviewOnly();
+      }, 700);
+    }
+  };
+
+  function initFillPage(silent = false) {
+    fillPageInitialized = true;
+    const overlay = document.getElementById('fillLoadingOverlay');
+    const msg = document.getElementById('fillLoadingMsg');
+    if (!silent) {
+      overlay.style.display = 'flex';
+      msg.innerText = '讀取填報設定與選項...';
+    }
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (!res || res.error) {
+          if (!silent) msg.innerHTML = `<span style="color:var(--md-sys-color-error);">❌ ${res ? res.error : '載入失敗'}</span>`;
+          return;
+        }
+
+        fillTeacherRoles = (res.options && res.options.teacherRoles) || [];
+        fillDisplayModes = (res.options && res.options.displayModes) || ['👶🏻學生代號', '🔄️名稱轉換', '🔢自動編號', '👥二專以上'];
+
+        const roleSelect = document.getElementById('fillTeacherRole');
+        roleSelect.innerHTML = '<option value="">請選擇身分</option>';
+        fillTeacherRoles.forEach(r => roleSelect.add(new Option(r, r)));
+
+        applyFillConfigToUI(res.config);
+        overlay.style.display = 'none';
+        runFillPreviewOnly();
+      })
+      .withFailureHandler(function(err) {
+        if (!silent) msg.innerHTML = `<span style="color:var(--md-sys-color-error);">❌ 載入錯誤：${err.message}</span>`;
+      })
+      .getFillPageInitData();
+  }
+
+  function applyFillConfigToUI(cfg) {
+    if (!cfg) return;
+    document.getElementById('fillStartDate').value = cfg.startDate || '';
+    document.getElementById('fillEndDate').value = cfg.endDate || '';
+    document.getElementById('fillTeacherCode').value = cfg.teacherCode || '';
+
+    setFillSelectSafe('fillTeacherRole', cfg.teacherRole || '');
+    selectDisplayMode(cfg.displayMode || '🔢自動編號', false);
+
+    fillPartnersState = (cfg.partners || []).map(p => ({
+      name: p.name || '',
+      url: p.url || '',
+      teacherCode: p.teacherCode || '',
+      teacherRole: p.teacherRole || '',
+      statusType: '',
+      statusMsg: ''
+    }));
+
+    renderFillPartners();
+  }
+
+  function setFillSelectSafe(id, val) {
+    const el = document.getElementById(id);
+    if (!val) { el.value = ''; return; }
+    let exists = false;
+    for (let i = 0; i < el.options.length; i++) {
+      if (el.options[i].value === val) { exists = true; break; }
+    }
+    if (!exists) el.add(new Option(val, val));
+    el.value = val;
+  }
+
+  function setFillQuickMonth(monthOffset) {
+    const now = new Date();
+    const targetYear = now.getFullYear();
+    const targetMonth = now.getMonth() + monthOffset;
+    const firstDay = new Date(targetYear, targetMonth, 1);
+    const lastDay = new Date(targetYear, targetMonth + 1, 0);
+
+    const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    document.getElementById('fillStartDate').value = fmt(firstDay);
+    document.getElementById('fillEndDate').value = fmt(lastDay);
+    scheduleFillAutoSave(100);
+  }
+
+  function toggleFillIntroSection() {
+    const body = document.getElementById('fillIntroBody');
+    const chevron = document.getElementById('fillIntroChevron');
+    const isCollapsed = body.classList.toggle('collapsed');
+    chevron.innerText = isCollapsed ? 'expand_more' : 'expand_less';
+  }
+
+  function toggleFillTeacherSection() {
+    fillTeacherExpanded = !fillTeacherExpanded;
+    document.getElementById('fillTeacherSection').classList.toggle('collapsed', !fillTeacherExpanded);
+    document.getElementById('fillTeacherChevron').innerText = fillTeacherExpanded ? 'expand_less' : 'expand_more';
+  }
+
+  function addFillPartnerRow() {
+    if (fillPartnersState.length >= 7) {
+      window.m3Toast('合併填報最多支援 7 位夥伴（對應工作表 H5:L11）。', 'error');
+      return;
+    }
+    fillPartnersState.push({
+      name: `輔師${fillPartnersState.length + 1}`,
+      url: '',
+      teacherCode: '',
+      teacherRole: document.getElementById('fillTeacherRole').value || '',
+      statusType: '',
+      statusMsg: ''
+    });
+    if (!fillTeacherExpanded) toggleFillTeacherSection();
+    renderFillPartners();
+    scheduleFillAutoSave(300);
+  }
+
+  function removeFillPartnerRow(idx) {
+    const removed = fillPartnersState[idx];
+    if (!removed) return;
+    fillDeletedPartnersStack.push({
+      index: idx,
+      partner: Object.assign({}, removed)
+    });
+    fillPartnersState.splice(idx, 1);
+    renderFillPartners();
+    updateFillUndoBar();
+    scheduleFillAutoSave(250);
+  }
+
+  function undoDeleteFillPartner() {
+    if (fillDeletedPartnersStack.length === 0) return;
+    if (fillPartnersState.length >= 7) {
+      window.m3Toast('夥伴已達上限 7 位，無法再復原。', 'error');
+      return;
+    }
+    const last = fillDeletedPartnersStack.pop();
+    const insertAt = Math.min(last.index, fillPartnersState.length);
+    fillPartnersState.splice(insertAt, 0, last.partner);
+    renderFillPartners();
+    updateFillUndoBar();
+    scheduleFillAutoSave(250);
+  }
+
+  function dismissFillUndoBar() {
+    fillDeletedPartnersStack = [];
+    updateFillUndoBar();
+  }
+
+  function updateFillUndoBar() {
+    const bar = document.getElementById('fillUndoBar');
+    const txt = document.getElementById('fillUndoText');
+    if (fillDeletedPartnersStack.length === 0) {
+      bar.classList.remove('show');
+      return;
+    }
+    const last = fillDeletedPartnersStack[fillDeletedPartnersStack.length - 1];
+    const label = (last.partner && last.partner.name) ? last.partner.name : '夥伴';
+    const extra = fillDeletedPartnersStack.length > 1 ? `（共 ${fillDeletedPartnersStack.length} 筆可復原）` : '';
+    txt.innerText = `已移除「${label}」${extra}`;
+    bar.classList.add('show');
+  }
+
+  function updatePartnerField(idx, field, val) {
+    if (!fillPartnersState[idx]) return;
+    fillPartnersState[idx][field] = val;
+    if (field === 'url') {
+      fillPartnersState[idx].statusType = '';
+      fillPartnersState[idx].statusMsg = '';
+    }
+    const delay = (field === 'teacherRole') ? 200 : 650;
+    scheduleFillAutoSave(delay);
+  }
+
+  function checkSinglePartner(idx) {
+    const p = fillPartnersState[idx];
+    if (!p || !p.url.trim()) {
+      window.m3Toast('請先貼上夥伴的 Google 試算表網址！', 'error');
+      return;
+    }
+    p.statusType = 'checking';
+    p.statusMsg = '檢查權限與讀取預設設定中...';
+    renderFillPartners();
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (!fillPartnersState[idx]) return;
+        if (res && res.ok) {
+          if (!fillPartnersState[idx].teacherCode && res.detectedCode) {
+            fillPartnersState[idx].teacherCode = res.detectedCode;
+          }
+          if (!fillPartnersState[idx].teacherRole && res.detectedRole) {
+            fillPartnersState[idx].teacherRole = res.detectedRole;
+          }
+          fillPartnersState[idx].statusType = 'ok';
+          fillPartnersState[idx].statusMsg = `已連線《${res.title}》`;
+          scheduleFillAutoSave(200);
+        } else {
+          fillPartnersState[idx].statusType = 'err';
+          fillPartnersState[idx].statusMsg = (res && res.reason) ? res.reason : '無法存取該試算表';
+        }
+        renderFillPartners();
+      })
+      .withFailureHandler(function(err) {
+        if (!fillPartnersState[idx]) return;
+        fillPartnersState[idx].statusType = 'err';
+        fillPartnersState[idx].statusMsg = err.message;
+        renderFillPartners();
+      })
+      .inspectPartnerSpreadsheet(p.url);
+  }
+
+  function renderFillPartners() {
+    const listEl = document.getElementById('fillPartnerList');
+    const countBadge = document.getElementById('fillTeacherCountBadge');
+    const addBtn = document.getElementById('btnAddPartner');
+
+    const activePartners = fillPartnersState.filter(p => p.url && p.url.trim()).length;
+    const totalTeachers = 1 + activePartners;
+    countBadge.className = 'fill-badge is-ok';
+    countBadge.innerText = `共 ${totalTeachers} 位`;
+
+    addBtn.disabled = fillPartnersState.length >= 7;
+    listEl.innerHTML = '';
+
+    fillPartnersState.forEach((p, idx) => {
+      const card = document.createElement('div');
+      card.className = 'fill-teacher-item';
+
+      const roleOpts = ['<option value="">身分（留空自動偵測）</option>']
+        .concat(fillTeacherRoles.map(r => `<option value="${escapeFillHtml(r)}" ${p.teacherRole === r ? 'selected' : ''}>${escapeFillHtml(r)}</option>`))
+        .join('');
+
+      let statusHtml = '';
+      if (p.statusType === 'checking') {
+        statusHtml = `<div class="fill-partner-status ok" style="background:#f3edf7;color:#49454f;"><span>⏳ ${escapeFillHtml(p.statusMsg)}</span></div>`;
+      } else if (p.statusType === 'ok') {
+        statusHtml = `<div class="fill-partner-status ok"><span>✅ ${escapeFillHtml(p.statusMsg)}</span></div>`;
+      } else if (p.statusType === 'err') {
+        const safeUrl = escapeFillHtml(p.url);
+        statusHtml = `<div class="fill-partner-status err"><span>⚠️ ${escapeFillHtml(p.statusMsg)}</span>${safeUrl ? `<a href="${safeUrl}" target="_blank">開啟</a>` : ''}</div>`;
+      }
+
+      card.innerHTML = `
+        <div class="fill-teacher-top">
+          <div class="fill-field p-name">
+            <label><span class="material-symbols-outlined field-label-icon">person</span>夥伴名稱</label>
+            <input type="text" value="${escapeFillHtml(p.name)}" placeholder="輔師${idx + 1}" oninput="updatePartnerField(${idx}, 'name', this.value)">
+          </div>
+          <div class="fill-field p-code">
+            <label><span class="material-symbols-outlined field-label-icon">tag</span>教師編碼</label>
+            <input type="text" value="${escapeFillHtml(p.teacherCode)}" placeholder="例:A" oninput="updatePartnerField(${idx}, 'teacherCode', this.value)">
+          </div>
+          <button type="button" class="fill-icon-btn danger" style="margin-top:15px;" title="移除此夥伴" onclick="removeFillPartnerRow(${idx})">
+            <span class="material-symbols-outlined" style="font-size:18px;">delete_outline</span>
+          </button>
+        </div>
+        <div class="fill-field">
+          <label><span class="material-symbols-outlined field-label-icon">assignment_ind</span>身分</label>
+          <select onchange="updatePartnerField(${idx}, 'teacherRole', this.value)">${roleOpts}</select>
+        </div>
+        <div class="fill-field">
+          <label><span class="material-symbols-outlined field-label-icon">link</span>試算表網址</label>
+          <div class="fill-url-row">
+            <input type="text" value="${escapeFillHtml(p.url)}" placeholder="貼上 https://docs.google.com/spreadsheets/d/..." oninput="updatePartnerField(${idx}, 'url', this.value)">
+            <button type="button" class="fill-icon-btn" title="檢查權限並自動帶入編碼/身分" onclick="checkSinglePartner(${idx})">
+              <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-primary);">verified_user</span>
+            </button>
+          </div>
+        </div>
+        ${statusHtml}
+      `;
+      listEl.appendChild(card);
+    });
+  }
+
+  function collectFillConfigFromUI() {
+    return {
+      startDate: document.getElementById('fillStartDate').value,
+      endDate: document.getElementById('fillEndDate').value,
+      teacherCode: document.getElementById('fillTeacherCode').value.trim(),
+      teacherRole: document.getElementById('fillTeacherRole').value,
+      displayMode: document.getElementById('fillDisplayMode').value,
+      partners: fillPartnersState.map(p => ({
+        name: p.name.trim(),
+        url: p.url.trim(),
+        teacherCode: p.teacherCode.trim(),
+        teacherRole: p.teacherRole
+      }))
+    };
+  }
+
+  function runFillPreviewOnly() {
+    const cfg = collectFillConfigFromUI();
+    const btn = document.getElementById('btnPreviewFill');
+    btn.disabled = true;
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        renderFillPreviewResult(res);
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        showFillErrorBox(`檢核失敗：${err.message}`, []);
+      })
+      .previewFillReport(cfg);
+  }
+
+  function showFillErrorBox(msg, permissionErrors) {
+    const box = document.getElementById('fillPermErrorBox');
+    let html = `<div class="fill-alert-title"><span class="material-symbols-outlined" style="font-size:16px; color:var(--md-sys-color-error);">error</span>${escapeFillHtml(msg)}</div>`;
+    if (permissionErrors && permissionErrors.length > 0) {
+      permissionErrors.forEach(pe => {
+        html += `<div style="display:flex; flex-direction:column; gap:4px; padding-top:4px; border-top:1px solid rgba(65,14,11,0.12);">
+          <div><strong>${escapeFillHtml(pe.name)}</strong>：${escapeFillHtml(pe.reason)}</div>
+          ${pe.url ? `<a class="fill-perm-link" href="${escapeFillHtml(pe.url)}" target="_blank"><span class="material-symbols-outlined" style="font-size:14px;">open_in_new</span>前往確認權限</a>` : ''}
+        </div>`;
+      });
+    }
+    box.innerHTML = html;
+    box.style.display = 'flex';
+  }
+
+  function renderFillPreviewResult(res) {
+    fillLastPreview = res;
+    const permBox = document.getElementById('fillPermErrorBox');
+    const warnBox = document.getElementById('fillWarningBox');
+    const breakdownBox = document.getElementById('fillSourceBreakdown');
+    const otherPanel = document.getElementById('fillOtherNotesPanel');
+
+    permBox.style.display = 'none';
+    warnBox.style.display = 'none';
+    breakdownBox.style.display = 'none';
+
+    if (!res || !res.ok) {
+      otherPanel.style.display = 'none';
+      updateExportButtonBlockState();
+      showFillErrorBox((res && res.error) ? res.error : '無法完成預覽檢核', res ? res.permissionErrors : []);
+      return;
+    }
+
+    const sum = res.summary || { totalServices: 0, totalCases: 0, perSource: [] };
+    const lines = [`📄 產出檔名：<strong>${escapeFillHtml(res.suggestedFileName || '')}</strong>`];
+    if (sum.perSource && sum.perSource.length > 0) {
+      sum.perSource.forEach(s => {
+        lines.push(`• ${escapeFillHtml(s.label)}（${escapeFillHtml(s.teacherCode || '無編碼')}）：服務 ${s.serviceCount} 筆 ／ 個案 ${s.caseCount} 人`);
+      });
+    }
+    let html = lines.join('<br>');
+    if (sum.perSource && sum.perSource.length > 1) {
+      html += `<div class="fill-breakdown-total">合計：相關服務 ${sum.totalServices} 筆 ／ 當月個案 ${sum.totalCases} 人</div>`;
+    }
+    breakdownBox.innerHTML = html;
+    breakdownBox.style.display = 'block';
+
+    if (res.warnings && res.warnings.length > 0) {
+      const itemsHtml = res.warnings.map(w => `<li><strong>${escapeFillHtml(w.sourceLabel)}</strong>：${escapeFillHtml(w.message)}</li>`).join('');
+      warnBox.innerHTML = `
+        <div class="fill-alert-title"><span class="material-symbols-outlined" style="font-size:16px;">warning</span>檢核提醒（${res.warnings.length}）</div>
+        <ul class="fill-alert-list">${itemsHtml}</ul>
+      `;
+      warnBox.style.display = 'flex';
+    }
+
+    renderOtherNotesPanel(res.otherNoteItems || []);
+  }
+
+  function renderOtherNotesPanel(items) {
+    const panel = document.getElementById('fillOtherNotesPanel');
+    const container = document.getElementById('fillOtherItemsContainer');
+
+    if (!items || items.length === 0) {
+      panel.style.display = 'none';
+      container.innerHTML = '';
+      updateExportButtonBlockState();
+      return;
+    }
+
+    container.innerHTML = '';
+    items.forEach(item => {
+      const savedVal = fillOtherNotesMap.hasOwnProperty(item.key) ? fillOtherNotesMap[item.key] : (item.currentValue || '');
+      fillOtherNotesMap[item.key] = savedVal;
+      const isFilled = String(savedVal).trim() !== '';
+
+      const row = document.createElement('div');
+      row.className = 'fill-other-item';
+      row.innerHTML = `
+        <div class="fill-other-meta">
+          <span>${escapeFillHtml(item.title)}</span>
+          <span class="fill-badge">${escapeFillHtml(item.sourceLabel)}</span>
+        </div>
+        <span class="fill-other-field-tag">${escapeFillHtml(item.fieldLabel)}</span>
+        <input type="text" class="${isFilled ? 'is-filled' : ''}" data-other-key="${escapeFillHtml(item.key)}" value="${escapeFillHtml(savedVal)}" placeholder="必填：請輸入其他說明..." oninput="onOtherNoteInput(this)">
+      `;
+      container.appendChild(row);
+    });
+
+    panel.style.display = 'flex';
+    updateOtherNotesProgress();
+  }
+
+  function onOtherNoteInput(inputEl) {
+    const key = inputEl.getAttribute('data-other-key');
+    fillOtherNotesMap[key] = inputEl.value;
+    inputEl.classList.toggle('is-filled', inputEl.value.trim() !== '');
+    updateOtherNotesProgress();
+  }
+
+  function getUnfilledOtherItems() {
+    const items = (fillLastPreview && fillLastPreview.otherNoteItems) ? fillLastPreview.otherNoteItems : [];
+    return items.filter(it => String(fillOtherNotesMap[it.key] || '').trim() === '');
+  }
+
+  function updateExportButtonBlockState() {
+    const btn = document.getElementById('btnOneClickExport');
+    const btnText = document.getElementById('btnOneClickText');
+    const unfilled = getUnfilledOtherItems();
+    if (unfilled.length > 0) {
+      btn.classList.add('is-blocked');
+      btnText.innerText = `請先補填 ${unfilled.length} 筆其他說明`;
+    } else {
+      btn.classList.remove('is-blocked');
+      btnText.innerText = '一鍵填報（產出檔案）';
+    }
+  }
+
+  function updateOtherNotesProgress() {
+    const items = (fillLastPreview && fillLastPreview.otherNoteItems) ? fillLastPreview.otherNoteItems : [];
+    const total = items.length;
+    if (total === 0) {
+      updateExportButtonBlockState();
+      return;
+    }
+
+    const unfilledCount = getUnfilledOtherItems().length;
+    const filled = total - unfilledCount;
+
+    const badge = document.getElementById('fillOtherProgressBadge');
+    const panel = document.getElementById('fillOtherNotesPanel');
+    const titleEl = document.getElementById('fillOtherTitle');
+    const descEl = document.getElementById('fillOtherDesc');
+
+    if (unfilledCount === 0) {
+      badge.className = 'fill-badge is-ok';
+      badge.innerText = `已填妥 ${filled} / ${total}`;
+      panel.classList.add('all-filled');
+      titleEl.style.color = '#1b5e20';
+      titleEl.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px; color:#2e7d32;">check_circle</span>其他說明已填妥';
+      descEl.innerText = '已全部補齊，可直接點下方按鈕產出 Excel！';
+    } else {
+      badge.className = 'fill-badge is-error';
+      badge.innerText = `尚缺 ${unfilledCount} 筆`;
+      panel.classList.remove('all-filled');
+      titleEl.style.color = '#8c1d18';
+      titleEl.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-error);">error</span>必填：其他說明';
+      descEl.innerText = '請先補填 17/19 其他說明，填完才能產出 Excel：';
+    }
+
+    updateExportButtonBlockState();
+  }
+
+  function runOneClickFillExport() {
+    const cfg = collectFillConfigFromUI();
+    if (!cfg.startDate || !cfg.endDate) {
+      window.m3Toast('請先選擇「開始日期」與「結束日期」！', 'error');
+      return;
+    }
+
+    const unfilled = getUnfilledOtherItems();
+    if (unfilled.length > 0) {
+      window.m3Alert(`尚有 ${unfilled.length} 筆「17.其他 / 19.其他」未填寫說明，請全部填完才能產出 Excel！`, '請先補填其他說明', { danger: true });
+      const inputs = document.querySelectorAll('#fillOtherItemsContainer input');
+      for (let i = 0; i < inputs.length; i++) {
+        if (inputs[i].value.trim() === '') {
+          inputs[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
+          inputs[i].focus();
+          break;
+        }
+      }
+      return;
+    }
+
+    const btn = document.getElementById('btnOneClickExport');
+    const btnText = document.getElementById('btnOneClickText');
+    const resultCard = document.getElementById('fillResultCard');
+    btn.disabled = true;
+    btnText.innerText = '正在彙整資料並建立檔案...';
+    resultCard.classList.remove('show');
+    clearTimeout(fillAutoSaveTimer);
+    fillAutoSaveTimer = null;
+    fillIgnoreOwnSaveUntil = Date.now() + 5000;
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        updateExportButtonBlockState();
+
+        if (!res || !res.ok) {
+          showFillErrorBox((res && res.error) ? res.error : '產出檔案失敗', res ? res.permissionErrors : []);
+          return;
+        }
+
+        document.getElementById('fillPermErrorBox').style.display = 'none';
+        document.getElementById('fillResultFileName').innerText = `已建立「${res.fileName}」`;
+        document.getElementById('fillResultSummary').innerText = `相關服務 ${res.totalServices} 筆 ／ 當月個案 ${res.totalCases} 人`;
+        document.getElementById('fillResultDownloadBtn').href = res.downloadUrl;
+        document.getElementById('fillResultWebsiteBtn').href = res.websiteUrl;
+        document.getElementById('fillResultSheetBtn').href = res.sheetUrl;
+
+        resultCard.classList.add('show');
+        resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        updateExportButtonBlockState();
+        showFillErrorBox('執行失敗：' + err.message, []);
+      })
+      .executeOneClickReport({
+        config: cfg,
+        otherNotes: fillOtherNotesMap
+      });
+  }
+
+  function escapeFillHtml(str) {
+    return String(str === null || str === undefined ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+</script>

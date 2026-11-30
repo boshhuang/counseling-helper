@@ -1,0 +1,687 @@
+<style>
+  /* 🌟 📋個別小助手專用樣式（全數限定於 #page-indiv，M3 葉綠色系） */
+  #page-indiv {
+    position: relative;
+    background-color: var(--md-sys-color-surface);
+  }
+
+  .indiv-loading-overlay {
+    position: absolute;
+    inset: 0;
+    background: var(--md-sys-color-surface);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding: 20px;
+    text-align: center;
+    color: var(--md-sys-color-primary);
+    font-weight: 700;
+    font-size: 13.5px;
+  }
+
+  .indiv-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 12px 18px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-sizing: border-box;
+  }
+
+  .indiv-card {
+    background-color: var(--md-sys-color-surface-container-lowest);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 16px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-sizing: border-box;
+  }
+  .indiv-intro-card {
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 16px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    box-sizing: border-box;
+  }
+  .indiv-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .indiv-card-header.clickable { cursor: pointer; user-select: none; }
+  .indiv-card-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--md-sys-color-on-surface);
+    margin: 0;
+  }
+
+  .indiv-intro-body {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .indiv-intro-body.collapsed { display: none; }
+  .indiv-intro-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .indiv-accent { color: #b83b2c; font-weight: 700; }
+
+  .indiv-quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .indiv-chip-btn {
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+    border-radius: 999px;
+    height: 26px;
+    padding: 0 9px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'Noto Sans TC', sans-serif;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .indiv-chip-btn:hover {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    border-color: transparent;
+  }
+
+  .indiv-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .indiv-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .indiv-field label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--md-sys-color-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .indiv-field label .field-label-icon { font-size: 14px; line-height: 1; flex-shrink: 0; }
+  .indiv-field input,
+  .indiv-field select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 9px;
+    border-radius: 10px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: #ffffff;
+    color: var(--md-sys-color-on-surface);
+    font-size: 12.5px;
+    font-family: 'Noto Sans TC', sans-serif;
+  }
+  .indiv-field input:focus,
+  .indiv-field select:focus {
+    outline: none;
+    border-color: var(--md-sys-color-primary);
+    box-shadow: 0 0 0 1px var(--md-sys-color-primary);
+  }
+
+  /* 學生快速切換列 */
+  .indiv-student-nav {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .indiv-student-nav select { flex: 1; min-width: 0; }
+  .indiv-nav-btn {
+    width: 30px;
+    height: 32px;
+    border-radius: 10px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .indiv-nav-btn:hover:not(:disabled) {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+  .indiv-nav-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .indiv-search-input {
+    margin-bottom: 4px;
+    padding: 5px 9px !important;
+    font-size: 12px !important;
+    background-color: var(--md-sys-color-surface-container-low) !important;
+  }
+
+  /* 個案檔案快覽 */
+  .indiv-tags-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .indiv-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px 8px;
+    border-radius: 8px;
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .indiv-profile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    font-size: 11.5px;
+    background-color: var(--md-sys-color-surface-container-low);
+    border-radius: 10px;
+    padding: 8px 10px;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .indiv-profile-grid strong {
+    color: var(--md-sys-color-on-surface);
+    display: block;
+    font-size: 12px;
+  }
+
+  .indiv-warn-box {
+    border-radius: 12px;
+    padding: 8px 10px;
+    background-color: #fff3e0;
+    border: 1px solid #f5cba7;
+    color: #5c2d06;
+    font-size: 11.5px;
+    line-height: 1.45;
+    display: none;
+  }
+
+  .indiv-btn-primary {
+    width: 100%;
+    min-height: 40px;
+    border-radius: 999px;
+    border: none;
+    background-color: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    font-size: 13px;
+    font-weight: 700;
+    font-family: 'Noto Sans TC', sans-serif;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: filter 0.15s, opacity 0.15s;
+  }
+  .indiv-btn-primary:hover:not(:disabled) { filter: brightness(1.07); }
+  .indiv-btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+  .indiv-collapse { display: flex; flex-direction: column; gap: 10px; }
+  .indiv-collapse.collapsed { display: none; }
+</style>
+
+<div id="indivLoadingOverlay" class="indiv-loading-overlay">
+  <span class="material-symbols-outlined" style="font-size:30px;">person_search</span>
+  <div id="indivLoadingMsg">載入個別資料中...</div>
+</div>
+
+<div class="indiv-body">
+
+  <!-- ☰ 操作方式（預設收合） -->
+  <div class="indiv-intro-card">
+    <div class="indiv-card-header clickable" onclick="toggleIndivIntro()">
+      <h3 class="indiv-card-title">
+        <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-primary);">menu_book</span>
+        操作方式
+      </h3>
+      <span class="material-symbols-outlined m3-chevron" id="indivIntroChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
+    </div>
+    <div id="indivIntroBody" class="indiv-intro-body collapsed">
+      <ul class="indiv-intro-list">
+        <li>✦ <span class="indiv-accent">請依序輸入</span>：「顯示名稱」→「開始與結束日期」→「學生代號」→「人次性別」。</li>
+        <li>✦ <strong>為何沒顯示：</strong>若有其中<span class="indiv-accent">有一個選項未選擇</span>，則會<span class="indiv-accent">無法正常顯示資料</span>。</li>
+        <li>✦ <strong>怎麼沒得選：</strong>若你想要的學生代號沒有顯示於下拉選單中，代表該時間區間沒有該學生個別或相關服務資料。</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 操作選項（與 📋個別 F4, F5, H5, F6, H6 雙向同步） -->
+  <div class="indiv-card">
+    <div class="indiv-card-header clickable" onclick="toggleIndivSection('Filter')">
+      <h3 class="indiv-card-title">
+        <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-primary);">tune</span>
+        個別查詢條件
+      </h3>
+      <div style="display:flex; align-items:center; gap:5px;">
+        <button type="button" class="indiv-chip-btn" onclick="event.stopPropagation();refreshIndivPage(false)">
+          <span class="material-symbols-outlined" style="font-size:14px;">refresh</span>刷新
+        </button>
+        <span class="material-symbols-outlined m3-chevron rotated" id="indivFilterChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
+      </div>
+    </div>
+
+    <div id="indivFilterWrap" class="indiv-collapse">
+      <div class="indiv-field">
+        <label><span class="material-symbols-outlined field-label-icon">badge</span>① 顯示名稱</label>
+        <div id="indivDisplayModePicker"></div>
+      </div>
+
+      <div class="indiv-quick-row">
+        <button type="button" class="indiv-chip-btn" onclick="setIndivQuickRange('prevMonth')">上個月</button>
+        <button type="button" class="indiv-chip-btn" onclick="setIndivQuickRange('thisMonth')">本月</button>
+        <button type="button" class="indiv-chip-btn" onclick="setIndivQuickRange('thisSem')">本學期</button>
+        <button type="button" class="indiv-chip-btn" onclick="setIndivQuickRange('thisYear')">本學年</button>
+      </div>
+
+      <div class="indiv-grid-2">
+        <div class="indiv-field">
+          <label><span class="material-symbols-outlined field-label-icon">calendar_today</span>② 開始日期</label>
+          <input type="date" id="indivStartDate" onchange="scheduleIndivAutoSave(60)">
+        </div>
+        <div class="indiv-field">
+          <label><span class="material-symbols-outlined field-label-icon">calendar_today</span>結束日期</label>
+          <input type="date" id="indivEndDate" onchange="scheduleIndivAutoSave(60)">
+        </div>
+      </div>
+
+      <div class="indiv-field">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+          <label style="white-space:nowrap;min-width:0;">
+            <span class="material-symbols-outlined field-label-icon">badge</span>
+            ③ 學生
+            <span id="indivStudentCountHint" style="font-weight:500; color:var(--md-sys-color-on-surface-variant);"></span>
+          </label>
+          <button type="button" onclick="openIndivQuickConv()" style="border:1px dashed var(--md-sys-color-primary);background:transparent;color:var(--md-sys-color-primary);border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;flex-shrink:0;">✏️ 名稱轉換</button>
+        </div>
+        <input type="text" id="indivStudentSearch" class="indiv-search-input" placeholder="🔍 輸入關鍵字快速篩選學生..." oninput="filterIndivStudentSelect()">
+        <div class="indiv-student-nav">
+          <button type="button" class="indiv-nav-btn" id="btnPrevStudent" onclick="stepIndivStudent(-1)" title="上一位學生">
+            <span class="material-symbols-outlined" style="font-size:18px;">chevron_left</span>
+          </button>
+          <select id="indivStudentSelect" onchange="scheduleIndivAutoSave(60)"></select>
+          <button type="button" class="indiv-nav-btn" id="btnNextStudent" onclick="stepIndivStudent(1)" title="下一位學生">
+            <span class="material-symbols-outlined" style="font-size:18px;">chevron_right</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="indiv-field">
+        <label><span class="material-symbols-outlined field-label-icon">wc</span>④ 人次性別</label>
+        <select id="indivGenderMode" onchange="scheduleIndivAutoSave(60)"></select>
+      </div>
+
+      <!-- Q8 / 缺漏條件提示（僅在異常或找不到學生時才顯示） -->
+      <div id="indivQnaWarnBox" class="indiv-warn-box"></div>
+    </div>
+  </div>
+
+  <!-- 個案檔案快覽 ＋ 排版列印 -->
+  <div class="indiv-card">
+    <div class="indiv-card-header clickable" onclick="toggleIndivSection('Profile')">
+      <h3 class="indiv-card-title">
+        <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-primary);">assignment_ind</span>
+        個案摘要與列印
+      </h3>
+      <div style="display:flex; align-items:center; gap:5px;">
+        <span id="indivSyncHint" style="font-size:11px; color:var(--md-sys-color-on-surface-variant);"></span>
+        <span class="material-symbols-outlined m3-chevron rotated" id="indivProfileChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
+      </div>
+    </div>
+
+    <div id="indivProfileWrap" class="indiv-collapse">
+      <div id="indivProfileContainer">
+        <div style="font-size:12px; color:var(--md-sys-color-on-surface-variant); text-align:center; padding:8px 0;">
+          請先選取學生代號以檢視摘要
+        </div>
+      </div>
+
+      <button type="button" class="indiv-btn-primary" id="btnIndivPrint" onclick="openIndivPrintPreview()">
+        <span class="material-symbols-outlined" style="font-size:18px;">print</span>
+        <span id="btnIndivPrintText">排版列印個別資料表（A4）</span>
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let indivPageInitialized = false;
+  let indivAllStudentOptions = []; // [{ display, raw }]
+  let indivCurrentConfig = null;
+  let indivAutoSaveTimer = null;
+  let indivIsSaving = false;
+  let indivQueuedSave = false;
+  let indivIgnoreOwnSaveUntil = 0;
+
+  let indivHbInitialized = false;
+  let indivLastKnownRev = '';
+  let indivLastKnownListRev = '';
+  let indivHbTimer = null;
+
+  let indivDmInited = false;
+
+  function toggleIndivIntro() {
+    const body = document.getElementById('indivIntroBody');
+    const chevron = document.getElementById('indivIntroChevron');
+    const collapsed = body.classList.toggle('collapsed');
+    chevron.classList.toggle('rotated', !collapsed);
+  }
+
+  function toggleIndivSection(key) {
+    const wrap = document.getElementById('indiv' + key + 'Wrap');
+    const ch = document.getElementById('indiv' + key + 'Chevron');
+    if (!wrap || !ch) return;
+    const isCollapsed = wrap.classList.toggle('collapsed');
+    ch.classList.toggle('rotated', !isCollapsed);
+  }
+
+  function onIndivPageActivated() {
+    if (!indivPageInitialized) {
+      refreshIndivPage(false);
+    } else if (!indivIsSaving && !indivAutoSaveTimer) {
+      refreshIndivPage(true);
+    }
+  }
+
+  window.onIndivHeartbeat = function(hb) {
+    if (!indivPageInitialized || !hb) return;
+    const nextIndivRev = hb.indivRev || '';
+    const nextListRev = hb.listRev || '';
+    if (!indivHbInitialized) {
+      indivHbInitialized = true;
+      indivLastKnownRev = nextIndivRev;
+      indivLastKnownListRev = nextListRev;
+      return;
+    }
+    const changed = (nextIndivRev !== indivLastKnownRev) || (nextListRev !== indivLastKnownListRev);
+    indivLastKnownRev = nextIndivRev;
+    indivLastKnownListRev = nextListRev;
+
+    const busy = indivIsSaving || !!indivAutoSaveTimer || Date.now() < indivIgnoreOwnSaveUntil;
+    if (changed && hb.sheetName === '📋個別' && !busy) {
+      clearTimeout(indivHbTimer);
+      indivHbTimer = setTimeout(() => refreshIndivPage(true), 600);
+    }
+  };
+
+  function refreshIndivPage(silent = false) {
+    indivPageInitialized = true;
+    const overlay = document.getElementById('indivLoadingOverlay');
+    const msg = document.getElementById('indivLoadingMsg');
+    if (!silent) {
+      overlay.style.display = 'flex';
+      msg.innerText = '讀取個別查詢選項與資料...';
+    } else {
+      document.getElementById('indivSyncHint').innerText = '同步中...';
+    }
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        document.getElementById('indivSyncHint').innerText = '';
+        if (!res || res.error) {
+          if (!silent) msg.innerHTML = `<span style="color:var(--md-sys-color-error);">❌ ${res ? res.error : '載入失敗'}</span>`;
+          return;
+        }
+        applyIndivData(res);
+        overlay.style.display = 'none';
+      })
+      .withFailureHandler(function(err) {
+        document.getElementById('indivSyncHint').innerText = '';
+        if (!silent) msg.innerHTML = `<span style="color:var(--md-sys-color-error);">❌ ${err.message}</span>`;
+      })
+      .getIndivPageData();
+  }
+
+  function applyIndivData(res) {
+    indivCurrentConfig = res.config || {};
+    indivAllStudentOptions = res.studentOptions || [];
+    if (res.options) {
+      if (!indivDmInited) {
+        indivDmInited = true;
+        window.initDisplayModePicker('indivDisplayModePicker', {
+          options: res.options.displayModes,
+          value: indivCurrentConfig.displayMode || '👶🏻學生代號',
+          onChange: () => scheduleIndivAutoSave(60)
+        });
+      } else {
+        window.setDisplayModePickerValue('indivDisplayModePicker', indivCurrentConfig.displayMode || '👶🏻學生代號', res.options.displayModes);
+      }
+      fillIndivSelect('indivGenderMode', res.options.genderModes);
+    }
+
+    document.getElementById('indivStartDate').value = indivCurrentConfig.startDate || '';
+    document.getElementById('indivEndDate').value = indivCurrentConfig.endDate || '';
+    setIndivSelectSafe('indivGenderMode', indivCurrentConfig.genderMode);
+
+    document.getElementById('indivStudentCountHint').innerText = `(${indivAllStudentOptions.length}位)`;
+    filterIndivStudentSelect(indivCurrentConfig.studentDisplay || '');
+    renderIndivProfileAndTips(res);
+  }
+
+  function fillIndivSelect(id, items) {
+    const el = document.getElementById(id);
+    if (!el || !items) return;
+    el.innerHTML = '';
+    items.forEach(item => el.add(new Option(item, item)));
+  }
+
+  function setIndivSelectSafe(id, val) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (!val) { el.value = ''; return; }
+    let ok = false;
+    for (let i = 0; i < el.options.length; i++) {
+      if (el.options[i].value === val) { ok = true; break; }
+    }
+    if (!ok) el.add(new Option(val, val));
+    el.value = val;
+  }
+
+  function filterIndivStudentSelect(preferredVal) {
+    const sel = document.getElementById('indivStudentSelect');
+    const keyword = (document.getElementById('indivStudentSearch').value || '').trim().toLowerCase();
+    const keepVal = (preferredVal !== undefined) ? preferredVal : sel.value;
+
+    const filtered = indivAllStudentOptions.filter(opt => {
+      if (!keyword) return true;
+      return opt.display.toLowerCase().includes(keyword) || opt.raw.toLowerCase().includes(keyword);
+    });
+
+    sel.innerHTML = '<option value="">請選擇學生</option>';
+    filtered.forEach(opt => {
+      const label = (opt.display !== opt.raw) ? `${opt.display}（${opt.raw}）` : opt.display;
+      sel.add(new Option(label, opt.display));
+    });
+
+    if (keepVal) {
+      setIndivSelectSafe('indivStudentSelect', keepVal);
+    }
+    updateIndivStepButtons();
+  }
+
+  function updateIndivStepButtons() {
+    const sel = document.getElementById('indivStudentSelect');
+    const prevBtn = document.getElementById('btnPrevStudent');
+    const nextBtn = document.getElementById('btnNextStudent');
+    const totalValid = sel.options.length - 1; // 扣掉「請選擇學生」
+    prevBtn.disabled = totalValid <= 0 || sel.selectedIndex <= 1;
+    nextBtn.disabled = totalValid <= 0 || sel.selectedIndex >= sel.options.length - 1;
+  }
+
+  function openIndivQuickConv() {
+    const sel = document.getElementById('indivStudentSelect');
+    const curVal = sel ? sel.value : '';
+    const hit = (indivAllStudentOptions || []).find(o => o.display === curVal || o.raw === curVal);
+    if (typeof window.openQuickConvertedNameModal === 'function') {
+      window.openQuickConvertedNameModal(hit ? hit.raw : curVal, function() {
+        if (typeof refreshIndivPage === 'function') refreshIndivPage(true);
+      });
+    }
+  }
+
+  function stepIndivStudent(delta) {
+    const sel = document.getElementById('indivStudentSelect');
+    if (sel.options.length <= 1) return;
+    let nextIdx = sel.selectedIndex + delta;
+    if (sel.selectedIndex <= 0) nextIdx = 1;
+    if (nextIdx < 1) nextIdx = 1;
+    if (nextIdx >= sel.options.length) nextIdx = sel.options.length - 1;
+    sel.selectedIndex = nextIdx;
+    updateIndivStepButtons();
+    scheduleIndivAutoSave(50);
+  }
+
+  function setIndivQuickRange(kind) {
+    const r = (typeof computeSchoolQuickRange === 'function')
+      ? computeSchoolQuickRange(kind)
+      : { start: '', end: '' };
+    document.getElementById('indivStartDate').value = r.start;
+    document.getElementById('indivEndDate').value = r.end;
+    scheduleIndivAutoSave(50);
+  }
+
+  function scheduleIndivAutoSave(delayMs = 100) {
+    updateIndivStepButtons();
+    document.getElementById('indivSyncHint').innerText = '更新資料中...';
+    clearTimeout(indivAutoSaveTimer);
+    indivAutoSaveTimer = setTimeout(() => {
+      indivAutoSaveTimer = null;
+      flushIndivAutoSave();
+    }, delayMs);
+  }
+
+  function flushIndivAutoSave() {
+    if (indivIsSaving) { indivQueuedSave = true; return; }
+    indivIsSaving = true;
+    indivQueuedSave = false;
+    indivIgnoreOwnSaveUntil = Date.now() + 4000;
+
+    const cfg = {
+      displayMode: window.getDisplayModePickerValue('indivDisplayModePicker') || '👶🏻學生代號',
+      startDate: document.getElementById('indivStartDate').value,
+      endDate: document.getElementById('indivEndDate').value,
+      studentDisplay: document.getElementById('indivStudentSelect').value,
+      genderMode: document.getElementById('indivGenderMode').value
+    };
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        indivIsSaving = false;
+        indivIgnoreOwnSaveUntil = Date.now() + 2500;
+        document.getElementById('indivSyncHint').innerText = '';
+        if (indivQueuedSave) { flushIndivAutoSave(); return; }
+        if (res && res.ok) applyIndivData(res);
+      })
+      .withFailureHandler(function(err) {
+        indivIsSaving = false;
+        document.getElementById('indivSyncHint').innerText = '';
+        window.m3Toast('更新個別設定失敗：' + err.message, 'error');
+      })
+      .saveIndivConfigAndRead(cfg);
+  }
+
+  function renderIndivProfileAndTips(res) {
+    const container = document.getElementById('indivProfileContainer');
+    const warnBox = document.getElementById('indivQnaWarnBox');
+    const printBtn = document.getElementById('btnIndivPrint');
+    const cfg = res.config || {};
+    const p = res.profile || {};
+
+    // 常見問題 Q8 / 漏選條件提示（只在有問題時顯示）
+    const tips = [];
+    if (res.missingOptions && res.missingOptions.length > 0) {
+      tips.push(`尚有未選項目（${res.missingOptions.join('、')}），選齊後才會正常顯示資料。`);
+    }
+    const isAutoIdMode = (cfg.displayMode === '🔢自動編號' || cfg.displayMode === '👥二專以上');
+    if (isAutoIdMode && (res.hiddenMissingInfoCount > 0 || !p.autoId || p.autoId.includes('未填學生資訊'))) {
+      tips.push('💡 常見問題（Q8）：使用「自動編號 / 二專以上」時若看不到學生或無資料，通常是尚未於「📋列表」新增該生的「填寫學生資訊」。');
+    }
+    if (tips.length > 0) {
+      warnBox.innerHTML = tips.map(t => `<div>${escapeIndivHtml(t)}</div>`).join('');
+      warnBox.style.display = 'block';
+    } else {
+      warnBox.style.display = 'none';
+    }
+
+    if (!cfg.studentDisplay || !cfg.studentRaw) {
+      printBtn.disabled = true;
+      container.innerHTML = `<div style="font-size:12px; color:var(--md-sys-color-on-surface-variant); text-align:center; padding:8px 0;">請先選取學生代號以檢視摘要與列印</div>`;
+      return;
+    }
+
+    printBtn.disabled = false;
+    const tags = [p.grade, p.gender, p.identity, p.mainCat, p.subCat].filter(Boolean);
+    const tagsHtml = tags.length > 0
+      ? `<div class="indiv-tags-row">${tags.map(t => `<span class="indiv-tag">${escapeIndivHtml(t)}</span>`).join('')}</div>`
+      : `<div style="font-size:11.5px; color:var(--md-sys-color-on-surface-variant);">尚無填寫學生基本資訊</div>`;
+
+    container.innerHTML = `
+      ${tagsHtml}
+      <div class="indiv-profile-grid">
+        <div>個別輔導<strong>${p.indivCount || 0} 次</strong></div>
+        <div>相關服務<strong>${p.totalServiceTimes || 0} 次</strong></div>
+        <div>最近晤談<strong>${escapeIndivHtml(p.lastCounselingDate || '無紀錄')}</strong></div>
+        <div>自動編號<strong>${escapeIndivHtml(p.autoId || '未填學生資訊')}</strong></div>
+      </div>
+    `;
+  }
+
+  function openIndivPrintPreview() {
+    const btn = document.getElementById('btnIndivPrint');
+    const txt = document.getElementById('btnIndivPrintText');
+    btn.disabled = true;
+    txt.innerText = '正在產生 A4 列印預覽...';
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        txt.innerText = '排版列印個別資料表（A4）';
+        if (res && res.error) window.m3Toast(res.error, 'error');
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        txt.innerText = '排版列印個別資料表（A4）';
+        window.m3Toast('無法開啟列印視窗：' + err.message, 'error');
+      })
+      .openIndivPrintDialog();
+  }
+
+  function escapeIndivHtml(str) {
+    return String(str === null || str === undefined ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+</script>

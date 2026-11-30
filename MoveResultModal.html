@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,500,1,0" rel="stylesheet" />
+  <style>
+    :root {
+      --md-sys-color-primary: #8a6500;
+      --md-sys-color-on-primary: #ffffff;
+      --md-sys-color-primary-container: #ffe699;
+      --md-sys-color-on-primary-container: #2b1d00;
+      --md-sys-color-surface: #fffdf2;
+      --md-sys-color-surface-container: #f8f2dc;
+      --md-sys-color-on-surface: #201b0e;
+      --md-sys-color-on-surface-variant: #4f4632;
+      --md-sys-color-outline-variant: #d4c6a1;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background-color: var(--md-sys-color-surface);
+      font-family: 'Noto Sans TC', sans-serif;
+      color: var(--md-sys-color-on-surface);
+      overflow: hidden;
+    }
+
+    .modal-shell {
+      height: 100%;
+      padding: 20px 24px 18px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      animation: card-enter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes card-enter {
+      0% { opacity: 0; transform: translateY(14px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .hero-wrap {
+      position: relative;
+      width: 96px;
+      height: 76px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .hero-badge {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background-color: var(--md-sys-color-primary-container);
+      color: var(--md-sys-color-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 16px rgba(138, 101, 0, 0.2);
+      animation: cute-bounce 0.72s cubic-bezier(0.34, 1.56, 0.64, 1) 0.08s both;
+    }
+    .hero-badge .material-symbols-outlined { font-size: 36px; }
+    @keyframes cute-bounce {
+      0%   { opacity: 0; transform: scale(0.25) rotate(-12deg); }
+      55%  { opacity: 1; transform: scale(1.14) rotate(4deg); }
+      78%  { transform: scale(0.95) rotate(-2deg); }
+      100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    }
+
+    .dot {
+      position: absolute;
+      border-radius: 999px;
+      opacity: 0;
+      animation: dot-pop 0.75s cubic-bezier(0.2, 1.3, 0.4, 1) forwards;
+    }
+    .dot-1 { width: 9px; height: 9px; background: #d49b00; top: 6px; left: 8px; animation-delay: 0.18s; }
+    .dot-2 { width: 8px; height: 8px; background: #427332; top: 4px; right: 10px; animation-delay: 0.24s; }
+    .dot-3 { width: 9px; height: 9px; background: #b35c00; bottom: 10px; left: 4px; animation-delay: 0.30s; }
+    .dot-4 { width: 10px; height: 10px; background: #6750a4; bottom: 8px; right: 6px; animation-delay: 0.22s; }
+    @keyframes dot-pop {
+      0% { opacity: 0; transform: scale(0); }
+      70% { opacity: 1; transform: scale(1.25); }
+      100% { opacity: 0.9; transform: scale(1); }
+    }
+
+    h2 {
+      margin: 4px 0 4px 0;
+      font-size: 19px;
+      font-weight: 700;
+    }
+    .source-pill {
+      display: inline-block;
+      padding: 3px 12px;
+      border-radius: 999px;
+      background-color: var(--md-sys-color-surface-container);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--md-sys-color-primary);
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .summary-card {
+      width: 100%;
+      background-color: #ffffff;
+      border: 1px solid var(--md-sys-color-outline-variant);
+      border-radius: 14px;
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 12.5px;
+      line-height: 1.7;
+      margin-top: 10px;
+    }
+    .summary-card strong { color: var(--md-sys-color-primary); }
+
+    .remind-box {
+      width: 100%;
+      background-color: #fff3e0;
+      border: 1px solid #f5cba7;
+      border-radius: 12px;
+      padding: 8px 12px;
+      text-align: left;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #5c2d06;
+      margin-top: 8px;
+    }
+
+    .m3-btn {
+      width: 100%;
+      height: 42px;
+      border-radius: 999px;
+      border: none;
+      background-color: var(--md-sys-color-primary);
+      color: var(--md-sys-color-on-primary);
+      font-size: 14px;
+      font-weight: 700;
+      font-family: 'Noto Sans TC', sans-serif;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 12px;
+      box-shadow: 0 3px 10px rgba(138, 101, 0, 0.24);
+      transition: transform 0.15s ease, filter 0.15s;
+    }
+    .m3-btn:hover { filter: brightness(1.07); transform: translateY(-1px); }
+  </style>
+</head>
+<body>
+  <div class="modal-shell">
+    <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
+      <div class="hero-wrap">
+        <span class="dot dot-1"></span>
+        <span class="dot dot-2"></span>
+        <span class="dot dot-3"></span>
+        <span class="dot dot-4"></span>
+        <div class="hero-badge">
+          <span class="material-symbols-outlined">local_shipping</span>
+        </div>
+      </div>
+      <h2>舊資料搬移完成！</h2>
+      <div class="source-pill" id="sourceTitle"></div>
+
+      <div class="summary-card" id="summaryList"></div>
+
+      <div class="remind-box">
+        <strong>📌 搬移後小提醒：</strong><br>
+        1. 之後請改用<strong>新版本表單與試算表</strong>，舊版檔案可直接刪除以免混淆。<br>
+        2. 請保留<strong>「資料保留列」</strong>切勿刪除喔！
+      </div>
+    </div>
+
+    <button type="button" class="m3-btn" onclick="google.script.host.close()">
+      <span class="material-symbols-outlined" style="font-size:19px;">check_circle</span>
+      太棒了！開始使用新版
+    </button>
+  </div>
+
+  <script>
+    const R = <?!= resultJson ?>;
+    document.getElementById('sourceTitle').innerText = `來源：${R.sourceTitle || '舊試算表'}`;
+
+    const lines = [];
+    lines.push(`• 📋 <strong>列表資料</strong>：${R.listRowsWritten > 0 ? `成功搬移 <strong>${R.listRowsWritten}</strong> 筆` : '無資料可搬移'}`);
+    lines.push(`• 🔄 <strong>名稱轉換</strong>：${R.nameRowsCopied > 0 ? `成功處理 <strong>${R.nameRowsCopied}</strong> 列` : '此版本無需搬移或無資料'}`);
+    lines.push(`• 🕖 <strong>課堂時間</strong>：${R.timeTableProcessed > 0 ? '已成功搬移' : '此版本無需搬移'}`);
+    if (R.sysConfigMoved > 0) {
+      lines.push(`• ⚙️ <strong>系統偏好設定</strong>：已無縫轉移 <strong>${R.sysConfigMoved}</strong> 組設定（通知單排版、日曆同步規則等）`);
+    }
+
+    const f = R.formUpdateResult;
+    if (f && f.success) {
+      lines.push(`• ⚙️ <strong>表單學生代號</strong>：${f.itemsAdded > 0 ? `同步新增 <strong>${f.itemsAdded}</strong> 個選項` : '選項已同步，無需新增'}`);
+    } else if (f) {
+      lines.push(`• ⚙️ <strong>表單學生代號</strong>：${f.message || '未同步'}`);
+    }
+
+    const rn = R.renameResult;
+    if (rn) {
+      if (rn.sheetRenamed && rn.formRenamed) {
+        lines.push(`• 🏷️ <strong>防呆標記</strong>：已自動將舊試算表與舊表單改名為「舊的工具」`);
+      } else if (rn.sheetRenamed) {
+        lines.push(`• 🏷️ <strong>防呆標記</strong>：已自動將舊試算表改名為「舊的工具」`);
+      } else {
+        lines.push(`• 🏷️ <strong>防呆標記</strong>：舊檔無編輯權限未能改名，請記得停用舊版`);
+      }
+    }
+
+    document.getElementById('summaryList').innerHTML = lines.join('<br>');
+  </script>
+</body>
+</html>

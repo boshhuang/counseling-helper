@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0" rel="stylesheet" />
+
+  <style>
+    /* 🌟 Material 3 Color Tokens（依工作表動態切換） */
+    :root,
+    :root[data-theme="purple"] {
+      --md-sys-color-primary: #6750a4;
+      --md-sys-color-on-primary: #ffffff;
+      --md-sys-color-primary-container: #eaddff;
+      --md-sys-color-on-primary-container: #21005d;
+
+      --md-sys-color-secondary-container: #e8def8;
+      --md-sys-color-on-secondary-container: #1d192b;
+
+      --md-sys-color-surface: #fef7ff;
+      --md-sys-color-surface-container-lowest: #ffffff;
+      --md-sys-color-surface-container-low: #f7f2fa;
+      --md-sys-color-surface-container: #f3edf7;
+      --md-sys-color-surface-container-high: #ece6f0;
+      --md-sys-color-on-surface: #1d1b20;
+      --md-sys-color-on-surface-variant: #49454f;
+
+      --md-sys-color-outline: #79747e;
+      --md-sys-color-outline-variant: #cac4d0;
+      --md-sys-color-error: #b3261e;
+      --md-sys-color-error-container: #f9dedc;
+      --md-sys-color-on-error-container: #410e0b;
+
+      --header-link-color: #ffe8a3;
+
+      --indicator-individual: #6ba5e7;
+      --indicator-service: #5bbd8c;
+      --indicator-info: #ee9e55;
+    }
+
+    /* ⌛填報：M3 暖橘色系（以 #f6b26b 為種子色生成） */
+    :root[data-theme="amber"] {
+      --md-sys-color-primary: #b35c00;
+      --md-sys-color-on-primary: #ffffff;
+      --md-sys-color-primary-container: #ffdcbe;
+      --md-sys-color-on-primary-container: #331700;
+
+      --md-sys-color-secondary-container: #fde1c9;
+      --md-sys-color-on-secondary-container: #2a1707;
+
+      --md-sys-color-surface: #fff8f4;
+      --md-sys-color-surface-container-lowest: #ffffff;
+      --md-sys-color-surface-container-low: #fcf2ea;
+      --md-sys-color-surface-container: #f6ece4;
+      --md-sys-color-surface-container-high: #f0e6de;
+      --md-sys-color-on-surface: #211a14;
+      --md-sys-color-on-surface-variant: #52443a;
+
+      --md-sys-color-outline: #847467;
+      --md-sys-color-outline-variant: #d6c3b4;
+
+      --header-link-color: #ffffff;
+    }
+
+    /* 🧮統計 & 📋個別：M3 葉綠色系（以 #93c47d 為種子色生成） */
+    :root[data-theme="green"] {
+      --md-sys-color-primary: #427332;
+      --md-sys-color-on-primary: #ffffff;
+      --md-sys-color-primary-container: #c5efae;
+      --md-sys-color-on-primary-container: #082100;
+
+      --md-sys-color-secondary-container: #d8e8cb;
+      --md-sys-color-on-secondary-container: #131f0e;
+
+      --md-sys-color-surface: #f7fbf1;
+      --md-sys-color-surface-container-lowest: #ffffff;
+      --md-sys-color-surface-container-low: #f1f5eb;
+      --md-sys-color-surface-container: #ebf0e5;
+      --md-sys-color-surface-container-high: #e5eae0;
+      --md-sys-color-on-surface: #191d17;
+      --md-sys-color-on-surface-variant: #43483e;
+
+      --md-sys-color-outline: #73796c;
+      --md-sys-color-outline-variant: #c3c8bb;
+
+      --header-link-color: #fff3b0;
+    }
+
+    /* ✅資料：M3 珊瑚紅色系（以 #e06666 為種子色生成） */
+    :root[data-theme="red"] {
+      --md-sys-color-primary: #bd4242;
+      --md-sys-color-on-primary: #ffffff;
+      --md-sys-color-primary-container: #ffdad7;
+      --md-sys-color-on-primary-container: #410004;
+
+      --md-sys-color-secondary-container: #f9dcd9;
+      --md-sys-color-on-secondary-container: #2c1514;
+
+      --md-sys-color-surface: #fff8f7;
+      --md-sys-color-surface-container-lowest: #ffffff;
+      --md-sys-color-surface-container-low: #fdf1ef;
+      --md-sys-color-surface-container: #f7ebe9;
+      --md-sys-color-surface-container-high: #f1e5e3;
+      --md-sys-color-on-surface: #231919;
+      --md-sys-color-on-surface-variant: #534342;
+
+      --md-sys-color-outline: #857371;
+      --md-sys-color-outline-variant: #d8c2bf;
+
+      --header-link-color: #ffe8a3;
+    }
+
+    /* 🚚搬資料：M3 暖金黃色系（以 #ffd966 為種子色生成，符合 WCAG AA 白字對比） */
+    :root[data-theme="gold"] {
+      --md-sys-color-primary: #8a6500;
+      --md-sys-color-on-primary: #ffffff;
+      --md-sys-color-primary-container: #ffe699;
+      --md-sys-color-on-primary-container: #2b1d00;
+
+      --md-sys-color-secondary-container: #f5e5b8;
+      --md-sys-color-on-secondary-container: #261b00;
+
+      --md-sys-color-surface: #fffdf2;
+      --md-sys-color-surface-container-lowest: #ffffff;
+      --md-sys-color-surface-container-low: #faf5e2;
+      --md-sys-color-surface-container: #f4edd6;
+      --md-sys-color-surface-container-high: #ede5cb;
+      --md-sys-color-on-surface: #201b0e;
+      --md-sys-color-on-surface-variant: #4f4632;
+
+      --md-sys-color-outline: #80755b;
+      --md-sys-color-outline-variant: #d4c6a1;
+
+      --header-link-color: #fff2b2;
+    }
+
+    /* 📱 行動裝置／平板獨立網頁版（Web App）RWD 響應式版面 */
+    body.is-webapp {
+      background: #ece8f3;
+    }
+    @media (min-width: 520px) {
+      body.is-webapp {
+        max-width: 780px;
+        margin: 0 auto;
+        box-shadow: 0 0 32px rgba(29, 27, 32, 0.14);
+        border-left: 1px solid var(--md-sys-color-outline-variant);
+        border-right: 1px solid var(--md-sys-color-outline-variant);
+      }
+      body.is-webapp .quick-tab {
+        padding: 7px 14px;
+        font-size: 13px;
+      }
+    }
+    .webapp-overlay {
+      position: fixed; inset: 0; z-index: 9990; background: #ffffff;
+      display: none; flex-direction: column;
+    }
+    .webapp-overlay.open { display: flex; }
+    .webapp-overlay-bar {
+      height: 44px; padding: 0 12px; background: var(--md-sys-color-primary); color: #fff;
+      display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; font-weight: 700;
+      flex-shrink: 0;
+    }
+    .webapp-overlay-close {
+      border: none; background: rgba(255,255,255,0.2); color: #fff; border-radius: 999px;
+      padding: 4px 12px; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer;
+    }
+    .webapp-overlay-frame { flex: 1; border: none; width: 100%; height: 100%; }
+
+    /* 全工具共用「快速設定名稱轉換（同步回 ✅資料）」彈窗 */
+    .gconv-backdrop {
+      position: fixed; inset: 0; z-index: 9995; background: rgba(20, 15, 30, 0.48);
+      display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .gconv-backdrop.open { display: flex; }
+    .gconv-card {
+      width: 100%; max-width: 340px; background: #fff; border-radius: 20px; padding: 16px 18px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25); display: flex; flex-direction: column; gap: 10px;
+    }
+    .gconv-title { margin: 0; font-size: 14.5px; font-weight: 700; color: var(--md-sys-color-primary); display: flex; align-items: center; gap: 6px; }
+    .gconv-inp { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--md-sys-color-outline); font-size: 13px; font-family: inherit; box-sizing: border-box; }
+    .gconv-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    .gconv-btn { border: none; border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer; }
+    .gconv-btn.primary { background: var(--md-sys-color-primary); color: #fff; }
+    .gconv-btn.tonal { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+
+    /* 📢通知：M3 青藍色系（Teal） */
+    :root[data-theme="teal"] {
+      --md-sys-color-primary: #006874;
+      --md-sys-color-on-primary: #ffffff;
+      --md-sys-color-primary-container: #9eeffd;
+      --md-sys-color-on-primary-container: #001f24;
+
+      --md-sys-color-secondary-container: #cde7ec;
+      --md-sys-color-on-secondary-container: #051f23;
+
+      --md-sys-color-surface: #f4fbfc;
+      --md-sys-color-surface-container-lowest: #ffffff;
+      --md-sys-color-surface-container-low: #ecf5f6;
+      --md-sys-color-surface-container: #e5eff1;
+      --md-sys-color-surface-container-high: #dfe9eb;
+      --md-sys-color-on-surface: #171d1e;
+      --md-sys-color-on-surface-variant: #3f484a;
+
+      --md-sys-color-outline: #6f797a;
+      --md-sys-color-outline-variant: #bfc8ca;
+
+      --header-link-color: #ffe8a3;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+    }
+
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: var(--md-sys-color-surface);
+      color: var(--md-sys-color-on-surface);
+      display: flex;
+      flex-direction: column;
+      transition: background-color 0.28s ease;
+    }
+
+    /* 🌟 共用 M3 動態主色頂欄（支援同心圓擴散換色） */
+    .top-purple-header {
+      position: relative;
+      overflow: hidden;
+      background-color: var(--header-base-bg, var(--md-sys-color-primary));
+      color: var(--md-sys-color-on-primary);
+      flex-shrink: 0;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .header-ripple-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+
+    .header-theme-wave {
+      position: absolute;
+      border-radius: 50%;
+      transform: scale(0);
+      will-change: transform;
+      transition: transform 0.52s cubic-bezier(0.2, 0, 0, 1);
+      pointer-events: none;
+    }
+    .header-theme-wave.expanding {
+      transform: scale(1);
+    }
+
+    .header-pulse-wave {
+      position: absolute;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.24);
+      transform: scale(0);
+      opacity: 1;
+      will-change: transform, opacity;
+      transition: transform 0.48s cubic-bezier(0.2, 0, 0, 1), opacity 0.48s ease-out;
+      pointer-events: none;
+    }
+    .header-pulse-wave.expanding {
+      transform: scale(1);
+      opacity: 0;
+    }
+
+    .top-branding {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .top-branding img {
+      height: 26px;
+      width: auto;
+      object-fit: contain;
+      background-color: #ffffff;
+      padding: 2px 6px;
+      border-radius: 8px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+    }
+    .top-branding h1 {
+      font-family: 'Noto Sans TC', sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--md-sys-color-on-primary);
+      margin: 0;
+      letter-spacing: 0.5px;
+    }
+
+    /* 智慧跑馬燈（超過寬度才捲動） */
+    .marquee-wrapper {
+      position: relative;
+      z-index: 2;
+      background-color: rgba(255, 255, 255, 0.14);
+      color: rgba(255, 255, 255, 0.96);
+      border-radius: 999px;
+      height: 26px;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .marquee-icon {
+      font-size: 15px;
+      color: var(--md-sys-color-primary-container);
+      flex-shrink: 0;
+      transition: color 0.3s ease;
+    }
+    .marquee-viewport {
+      flex: 1;
+      overflow: hidden;
+      white-space: nowrap;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .marquee-content { display: inline-block; white-space: nowrap; }
+    .marquee-content a {
+      color: var(--header-link-color, #ffe8a3) !important;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      font-weight: 700;
+    }
+    .marquee-content.is-scrolling {
+      padding-left: 100%;
+      animation: marquee-anim var(--marquee-duration, 14s) linear infinite;
+    }
+    .marquee-viewport:hover .marquee-content.is-scrolling { animation-play-state: paused; }
+    @keyframes marquee-anim {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+
+    /* 🌟 單排橫向可滾動分頁列 ＋ 左右漸層與可點擊箭頭提示（一眼看出還有其他頁籤） */
+    .quick-tab-shell {
+      position: relative;
+      background-color: var(--md-sys-color-surface-container);
+      border-bottom: 1px solid var(--md-sys-color-outline-variant);
+      flex-shrink: 0;
+      transition: background-color 0.28s ease, border-color 0.28s ease;
+    }
+    .quick-tab-bar {
+      position: relative;
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 8px;
+      overflow-x: auto;
+      overflow-y: hidden;
+      scrollbar-width: none;
+      scroll-behavior: smooth;
+    }
+    .quick-tab-slider {
+      position: absolute;
+      top: 5px;
+      left: 0;
+      height: 28px;
+      border-radius: 8px;
+      background-color: var(--md-sys-color-primary-container);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      transition: transform 0.28s cubic-bezier(0.32, 1.15, 0.6, 1), width 0.26s cubic-bezier(0.32, 1.15, 0.6, 1), background-color 0.28s ease;
+    }
+    .quick-tab-slider.ready { opacity: 1; }
+    .quick-tab-slider.no-anim { transition: none !important; }
+    .quick-tab-bar::-webkit-scrollbar { display: none; }
+    .tab-scroll-cue {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 30px;
+      z-index: 6;
+      display: flex;
+      align-items: center;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .tab-scroll-cue.left {
+      left: 0;
+      justify-content: flex-start;
+      padding-left: 2px;
+      background: linear-gradient(to right, var(--md-sys-color-surface-container) 58%, transparent);
+    }
+    .tab-scroll-cue.right {
+      right: 0;
+      justify-content: flex-end;
+      padding-right: 2px;
+      background: linear-gradient(to left, var(--md-sys-color-surface-container) 58%, transparent);
+    }
+    .quick-tab-shell.has-left .tab-scroll-cue.left,
+    .quick-tab-shell.has-right .tab-scroll-cue.right {
+      opacity: 1;
+    }
+    .tab-scroll-btn {
+      pointer-events: auto;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 1px solid var(--md-sys-color-outline-variant);
+      background-color: var(--md-sys-color-surface-container-lowest);
+      color: var(--md-sys-color-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+      transition: transform 0.12s, background-color 0.15s;
+    }
+    .tab-scroll-btn:hover {
+      background-color: var(--md-sys-color-primary-container);
+      transform: scale(1.06);
+    }
+    .quick-tab-shell.has-right .tab-scroll-cue.right .tab-scroll-btn {
+      animation: tabCueNudge 2.4s ease-in-out 2;
+    }
+    @keyframes tabCueNudge {
+      0%, 100% { transform: translateX(0); }
+      50% { transform: translateX(2px); }
+    }
+    .quick-tab.is-hidden-tab {
+      display: none !important;
+    }
+    .quick-tab {
+      position: relative;
+      z-index: 1;
+      flex: 1 0 auto;
+      min-width: max-content;
+      height: 28px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--md-sys-color-on-surface-variant);
+      font-family: 'Noto Sans TC', sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 0 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.15s, color 0.2s;
+    }
+    .quick-tab:hover:not(.active) {
+      background-color: var(--md-sys-color-surface-container-high);
+      color: var(--md-sys-color-on-surface);
+    }
+    .quick-tab.active {
+      color: var(--md-sys-color-on-primary-container);
+      font-weight: 700;
+    }
+
+    /* 🌟 共用箭頭旋轉動畫（所有可收合區塊統一） */
+    .m3-chevron {
+      transition: transform 0.22s ease;
+      flex-shrink: 0;
+    }
+    .m3-chevron.rotated {
+      transform: rotate(180deg);
+    }
+
+    /* 🌟 共用 M3「顯示名稱」下拉選單（含懸停即時說明，跨全工具一致） */
+    .m3-dm-select { position: relative; width: 100%; }
+    .m3-dm-trigger {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 7px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--md-sys-color-outline-variant);
+      background-color: #ffffff;
+      color: var(--md-sys-color-on-surface);
+      font-size: 12.5px;
+      font-family: 'Noto Sans TC', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .m3-dm-select.open .m3-dm-trigger,
+    .m3-dm-trigger:focus {
+      outline: none;
+      border-color: var(--md-sys-color-primary);
+      box-shadow: 0 0 0 1px var(--md-sys-color-primary);
+    }
+    .m3-dm-arrow {
+      font-size: 18px !important;
+      color: var(--md-sys-color-on-surface-variant);
+      transition: transform 0.18s ease;
+      flex-shrink: 0;
+    }
+    .m3-dm-select.open .m3-dm-arrow { transform: rotate(180deg); }
+    .m3-dm-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      z-index: 95;
+      background-color: var(--md-sys-color-surface-container-lowest);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      border-radius: 14px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+      padding: 5px;
+    }
+    .m3-dm-select.open .m3-dm-menu { display: block; }
+    .m3-dm-option {
+      width: 100%;
+      box-sizing: border-box;
+      border: none;
+      background: transparent;
+      border-radius: 9px;
+      padding: 7px 9px;
+      font-size: 12.5px;
+      font-family: 'Noto Sans TC', sans-serif;
+      color: var(--md-sys-color-on-surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      text-align: left;
+    }
+    .m3-dm-option:hover, .m3-dm-option:focus {
+      outline: none;
+      background-color: var(--md-sys-color-surface-container-high);
+    }
+    .m3-dm-option.selected {
+      background-color: var(--md-sys-color-primary-container);
+      color: var(--md-sys-color-on-primary-container);
+      font-weight: 700;
+    }
+    .m3-dm-tooltip {
+      margin-top: 5px;
+      padding: 7px 9px;
+      border-radius: 10px;
+      background-color: var(--md-sys-color-surface-container-low);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      font-size: 11px;
+      line-height: 1.48;
+      color: var(--md-sys-color-on-surface-variant);
+    }
+    .m3-dm-tooltip strong {
+      display: block;
+      color: var(--md-sys-color-primary);
+      margin-bottom: 2px;
+    }
+
+    /* 🌟 全站統一 Material 3 Toast 與 HTML 對話框（徹底取代原生 alert / confirm / prompt） */
+    .m3-global-toast {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: 56px;
+      z-index: 260;
+      padding: 9px 13px;
+      border-radius: 14px;
+      background: #232629;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.45;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .m3-global-toast.show { opacity: 1; transform: translateY(0); }
+    .m3-global-toast.is-error { background: #8c1d18; }
+    .m3-global-toast.is-success { background: #1d5c2e; }
+
+    .m3-dialog-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 280;
+      background: rgba(15, 20, 24, 0.46);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .m3-dialog-backdrop.open { display: flex; }
+    .m3-dialog-card {
+      width: 100%;
+      max-width: 274px;
+      background: var(--md-sys-color-surface-container-lowest);
+      border-radius: 22px;
+      padding: 18px 18px 14px 18px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.26);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: m3DialogPop 0.22s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+    }
+    @keyframes m3DialogPop {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .m3-dialog-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--md-sys-color-on-surface);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .m3-dialog-msg {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--md-sys-color-on-surface-variant);
+      white-space: pre-line;
+    }
+    .m3-dialog-input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--md-sys-color-outline);
+      font-size: 13px;
+      font-family: 'Noto Sans TC', sans-serif;
+      color: var(--md-sys-color-on-surface);
+    }
+    .m3-dialog-input:focus { outline: none; border-color: var(--md-sys-color-primary); }
+    .m3-dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      margin-top: 4px;
+    }
+    .m3-dlg-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      font-family: 'Noto Sans TC', sans-serif;
+      cursor: pointer;
+    }
+    .m3-dlg-cancel { background: transparent; color: var(--md-sys-color-on-surface-variant); }
+    .m3-dlg-cancel:hover { background: var(--md-sys-color-surface-container-high); }
+    .m3-dlg-ok { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+    .m3-dlg-ok.is-danger { background: var(--md-sys-color-error); color: #ffffff; }
+
+    /* 🌟 多工作表頁面容器 */
+    .sheet-page {
+      display: none;
+      flex-direction: column;
+      flex: 1;
+      overflow: hidden;
+      min-height: 0;
+    }
+    .sheet-page.active {
+      display: flex;
+    }
+
+    /* 建置中 / 其他工作表提示頁樣式 */
+    .placeholder-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 14px;
+    }
+    .placeholder-card {
+      width: 100%;
+      box-sizing: border-box;
+      background-color: var(--md-sys-color-surface-container-lowest);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      border-radius: 16px;
+      padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .placeholder-icon-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background-color: var(--md-sys-color-primary-container);
+      color: var(--md-sys-color-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .placeholder-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--md-sys-color-on-surface);
+      margin: 0;
+    }
+    .placeholder-desc {
+      font-size: 12.5px;
+      color: var(--md-sys-color-on-surface-variant);
+      line-height: 1.5;
+      margin: 0;
+    }
+    .sheet-pill-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background-color: var(--md-sys-color-secondary-container);
+      color: var(--md-sys-color-on-secondary-container);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .quick-jump-grid {
+      width: 100%;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .quick-jump-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: var(--md-sys-color-secondary-container);
+      color: var(--md-sys-color-on-secondary-container);
+      cursor: pointer;
+      transition: filter 0.15s;
+    }
+    .quick-jump-btn:hover { filter: brightness(0.95); }
+    .quick-jump-btn.primary {
+      background-color: var(--md-sys-color-primary);
+      color: var(--md-sys-color-on-primary);
+    }
+
+    /* 🌟 共用無框線底部連結 */
+    .global-footer {
+      display: flex;
+      justify-content: space-evenly;
+      align-items: center;
+      background-color: var(--md-sys-color-surface-container);
+      border-top: 1px solid var(--md-sys-color-outline-variant);
+      height: 48px;
+      padding: 0 6px;
+      box-sizing: border-box;
+      flex-shrink: 0;
+      z-index: 50;
+      transition: background-color 0.28s ease, border-color 0.28s ease;
+    }
+    .global-footer a {
+      text-decoration: none;
+      color: var(--md-sys-color-on-surface-variant);
+      background-color: transparent;
+      border: none;
+      box-shadow: none;
+      font-size: 12px;
+      font-weight: 700;
+      transition: background-color 0.15s, color 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 32px;
+      padding: 0 10px;
+      line-height: 1;
+      box-sizing: border-box;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .global-footer a:hover {
+      background-color: var(--md-sys-color-secondary-container);
+      color: var(--md-sys-color-on-secondary-container);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 🌟 共用頂欄（標題與 M3 主色調會依工作表以同心圓動畫切換） -->
+  <div class="top-purple-header" id="topHeader">
+    <div class="header-ripple-layer" id="headerRippleLayer" aria-hidden="true"></div>
+    <div class="top-branding">
+      <img src="https://drive.google.com/thumbnail?id=1678wEBkLGsNFAFUMvvNtS_razvrYEcpc&sz=w200" alt="Logo">
+      <h1 id="headerTitle">列表小助手</h1>
+    </div>
+
+    <div class="marquee-wrapper">
+      <span class="material-symbols-outlined marquee-icon">campaign</span>
+      <div class="marquee-viewport" id="marqueeViewport">
+        <span class="marquee-content" id="marqueeText">載入公告中...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🌟 單排 0 秒瞬切分頁列（支援左右漸層箭頭提示＋滑鼠滾輪左右捲動） -->
+  <div class="quick-tab-shell" id="quickTabShell">
+    <div class="tab-scroll-cue left">
+      <button type="button" class="tab-scroll-btn" onclick="scrollTabBarBy(-110)" title="向左捲動更多分頁" aria-label="向左捲動">
+        <span class="material-symbols-outlined" style="font-size:16px;">chevron_left</span>
+      </button>
+    </div>
+    <div class="quick-tab-bar" id="quickTabBar">
+      <div class="quick-tab-slider" id="quickTabSlider"></div>
+      <button class="quick-tab is-hidden-tab" id="tabMoveSheet" data-sheet="🚚搬資料" onclick="jumpToSheet('🚚搬資料', event)">🚚搬資料</button>
+      <button class="quick-tab" data-sheet="📋列表" onclick="jumpToSheet('📋列表', event)">📋列表</button>
+      <button class="quick-tab" data-sheet="⌛填報" onclick="jumpToSheet('⌛填報', event)">⌛填報</button>
+      <button class="quick-tab" data-sheet="🧮統計" onclick="jumpToSheet('🧮統計', event)">🧮統計</button>
+      <button class="quick-tab" data-sheet="📋個別" onclick="jumpToSheet('📋個別', event)">📋個別</button>
+      <button class="quick-tab" data-sheet="✅資料" onclick="jumpToSheet('✅資料', event)">✅資料</button>
+      <button class="quick-tab is-hidden-tab" id="tabMonthSheet" data-sheet="__MONTH__" onclick="jumpToMonthSheet(event)">📄月報表</button>
+      <button class="quick-tab is-hidden-tab" id="tabNoticeSheet" data-sheet="📢通知" onclick="jumpToSheet('📢通知', event)">📢通知</button>
+    </div>
+    <div class="tab-scroll-cue right">
+      <button type="button" class="tab-scroll-btn" onclick="scrollTabBarBy(110)" title="向右捲動更多分頁" aria-label="向右捲動">
+        <span class="material-symbols-outlined" style="font-size:16px;">chevron_right</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 0. 🚚搬資料 -->
+  <div id="page-move" class="sheet-page">
+    <?!= include('PageMove'); ?>
+  </div>
+
+  <!-- 1. 📋列表 -->
+  <div id="page-list" class="sheet-page">
+    <?!= include('PageList'); ?>
+  </div>
+
+  <!-- 2. ⌛填報 -->
+  <div id="page-fill" class="sheet-page">
+    <?!= include('PageFill'); ?>
+  </div>
+
+  <!-- 3. 🧮統計 -->
+  <div id="page-stats" class="sheet-page">
+    <?!= include('PageStats'); ?>
+  </div>
+
+  <!-- 4. 📋個別 -->
+  <div id="page-indiv" class="sheet-page">
+    <?!= include('PageIndiv'); ?>
+  </div>
+
+  <!-- 5. ✅資料 -->
+  <div id="page-data" class="sheet-page">
+    <?!= include('PageData'); ?>
+  </div>
+
+  <!-- 5.5 📄月報表（支援任意改名工作表） -->
+  <div id="page-month" class="sheet-page">
+    <?!= include('PageMonth'); ?>
+  </div>
+
+  <!-- 5.8 📢通知 -->
+  <div id="page-notice" class="sheet-page">
+    <?!= include('PageNotice'); ?>
+  </div>
+
+  <!-- 6. 其他工作表（例如 不要碰我!） -->
+  <div id="page-other" class="sheet-page">
+    <div class="placeholder-wrap">
+      <div class="placeholder-card">
+        <div class="placeholder-icon-badge">
+          <span class="material-symbols-outlined" style="font-size:28px;">tab</span>
+        </div>
+        <span class="sheet-pill-badge" id="otherSheetBadge">目前工作表：其他</span>
+        <h2 class="placeholder-title">此工作表無專用工具</h2>
+        <p class="placeholder-desc">可直接點上方分頁列，或下方按鈕跳回對應工作表：</p>
+        <div class="quick-jump-grid">
+          <button class="quick-jump-btn primary" onclick="jumpToSheet('📋列表')">📋列表</button>
+          <button class="quick-jump-btn" onclick="jumpToSheet('⌛填報')">⌛填報</button>
+          <button class="quick-jump-btn" onclick="jumpToSheet('🧮統計')">🧮統計</button>
+          <button class="quick-jump-btn" onclick="jumpToSheet('📋個別')">📋個別</button>
+          <button class="quick-jump-btn" onclick="jumpToSheet('✅資料')">✅資料</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🌟 共用底部連結 -->
+  <div class="global-footer">
+    <a href="http://bit.ly/GMTrobot" target="_blank">🤖 聯絡我們</a>
+    <a href="http://bit.ly/GMTs_buyuscoffee" target="_blank">☕ 請喝咖啡</a>
+    <a href="http://pse.is/GMTs_ToolQA" target="_blank">🤔 常見QnA</a>
+  </div>
+
+  <!-- 🌟 全站共用 Material 3 Toast 與 HTML 彈出對話框 -->
+  <div id="m3GlobalToast" class="m3-global-toast" role="status" aria-live="polite"></div>
+  <div id="m3DialogBackdrop" class="m3-dialog-backdrop">
+    <div class="m3-dialog-card" role="dialog" aria-modal="true">
+      <h3 class="m3-dialog-title" id="m3DialogTitle"></h3>
+      <p class="m3-dialog-msg" id="m3DialogMsg"></p>
+      <input type="text" id="m3DialogInput" class="m3-dialog-input" style="display:none;">
+      <div class="m3-dialog-actions" id="m3DialogActions"></div>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_SHEET_NAME = <?!= JSON.stringify(initialSheetName) ?>;
+    const INITIAL_IS_MONTH_REPORT = <?!= JSON.stringify(typeof initialIsMonthReport !== 'undefined' ? initialIsMonthReport : false) ?>;
+    const INITIAL_MOVE_VISIBLE = <?!= JSON.stringify(typeof initialMoveVisible !== 'undefined' ? initialMoveVisible : false) ?>;
+    const INITIAL_NOTICE_VISIBLE = <?!= JSON.stringify(typeof initialNoticeVisible !== 'undefined' ? initialNoticeVisible : false) ?>;
+    const INITIAL_MONTH_SHEETS = <?!= JSON.stringify(typeof initialMonthSheets !== 'undefined' ? initialMonthSheets : []) ?>;
+
+    const THEME_PRIMARY_COLOR = {
+      gold:   '#8a6500', // 🚚搬資料、📢通知（M3 暖金黃 #ffd966）
+      purple: '#6750a4', // 📋列表
+      amber:  '#b35c00', // ⌛填報（M3 暖橘）
+      green:  '#427332', // 🧮統計、📋個別（M3 葉綠）
+      teal:   '#006874', // ✅資料、📄月報表（M3 青藍）
+      red:    '#bd4242'
+    };
+    const SHEET_CONFIG = {
+      '🚚搬資料': { pageId: 'page-move',   title: '搬資料小助手', theme: 'gold'   },
+      '📋列表':   { pageId: 'page-list',   title: '列表小助手',   theme: 'purple' },
+      '⌛填報':   { pageId: 'page-fill',   title: '填報小助手',   theme: 'amber'  },
+      '🧮統計':   { pageId: 'page-stats',  title: '統計小助手',   theme: 'green'  },
+      '📋個別':   { pageId: 'page-indiv',  title: '個別小助手',   theme: 'green'  },
+      '✅資料':   { pageId: 'page-data',   title: '資料小助手',   theme: 'teal'   },
+      '📢通知':   { pageId: 'page-notice', title: '通知小助手',   theme: 'gold'   }
+    };
+
+    /* 🌟 全站統一 M3 Toast / Alert / Confirm / Prompt */
+    window.m3Toast = function(msg, type = 'info', duration = 2600) {
+      const el = document.getElementById('m3GlobalToast');
+      if (!el) return;
+      const icon = type === 'error' ? 'error' : (type === 'success' ? 'check_circle' : 'info');
+      el.className = 'm3-global-toast show' + (type === 'error' ? ' is-error' : (type === 'success' ? ' is-success' : ''));
+      el.innerHTML = `<span class="material-symbols-outlined" style="font-size:17px;flex-shrink:0;">${icon}</span><span>${String(msg || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</span>`;
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), duration);
+    };
+
+    let _m3DlgResolve = null;
+    function _openM3Dialog(opts) {
+      return new Promise(resolve => {
+        _m3DlgResolve = resolve;
+        const backdrop = document.getElementById('m3DialogBackdrop');
+        const titleEl = document.getElementById('m3DialogTitle');
+        const msgEl = document.getElementById('m3DialogMsg');
+        const inpEl = document.getElementById('m3DialogInput');
+        const actEl = document.getElementById('m3DialogActions');
+
+        const iconName = opts.icon || (opts.danger ? 'warning' : 'info');
+        const iconColor = opts.danger ? 'var(--md-sys-color-error)' : 'var(--md-sys-color-primary)';
+        titleEl.innerHTML = `<span class="material-symbols-outlined" style="font-size:20px;color:${iconColor};">${iconName}</span><span>${opts.title || '系統提醒'}</span>`;
+        msgEl.innerText = opts.message || '';
+        msgEl.style.display = opts.message ? 'block' : 'none';
+
+        if (opts.mode === 'prompt') {
+          inpEl.style.display = 'block';
+          inpEl.value = opts.defaultValue || '';
+          inpEl.placeholder = opts.placeholder || '';
+        } else {
+          inpEl.style.display = 'none';
+        }
+
+        const closeWith = val => {
+          backdrop.classList.remove('open');
+          const r = _m3DlgResolve;
+          _m3DlgResolve = null;
+          if (r) r(val);
+        };
+
+        actEl.innerHTML = '';
+        if (opts.mode !== 'alert') {
+          const btnCancel = document.createElement('button');
+          btnCancel.type = 'button';
+          btnCancel.className = 'm3-dlg-btn m3-dlg-cancel';
+          btnCancel.innerText = opts.cancelText || '取消';
+          btnCancel.onclick = () => closeWith(opts.mode === 'prompt' ? null : false);
+          actEl.appendChild(btnCancel);
+        }
+        const btnOk = document.createElement('button');
+        btnOk.type = 'button';
+        btnOk.className = 'm3-dlg-btn m3-dlg-ok' + (opts.danger ? ' is-danger' : '');
+        btnOk.innerText = opts.okText || '確定';
+        btnOk.onclick = () => closeWith(opts.mode === 'prompt' ? inpEl.value : true);
+        actEl.appendChild(btnOk);
+
+        inpEl.onkeydown = e => {
+          if (e.key === 'Enter') { e.preventDefault(); closeWith(inpEl.value); }
+          if (e.key === 'Escape') { e.preventDefault(); closeWith(null); }
+        };
+
+        backdrop.classList.add('open');
+        if (opts.mode === 'prompt') setTimeout(() => { inpEl.focus(); inpEl.select(); }, 50);
+      });
+    }
+
+    window.m3Alert = function(message, title = '系統提醒', opts = {}) {
+      return _openM3Dialog(Object.assign({ mode: 'alert', title: title, message: message }, opts));
+    };
+    window.m3Confirm = function(message, title = '確認操作', opts = {}) {
+      return _openM3Dialog(Object.assign({ mode: 'confirm', title: title, message: message }, opts));
+    };
+    window.m3Prompt = function(message, defaultValue = '', title = '請輸入內容', placeholder = '') {
+      return _openM3Dialog({ mode: 'prompt', title: title, message: message, defaultValue: defaultValue, placeholder: placeholder, icon: 'edit' });
+    };
+
+    /* 🌟 全站統一「顯示名稱」自訂下拉選單（含懸停即時說明，跨所有頁面共用） */
+    const M3_DISPLAY_MODE_DESC = {
+      '👶🏻學生代號': '直接顯示「📋列表」裡原本填寫的學生代號（例如：101王O明）。',
+      '🔄️名稱轉換': '依照「✅資料」的名稱轉換對照表，改顯示轉換後的學生名稱。',
+      '🔢自動編號': '預設為「首次服務民國年-建檔序號」（如：113-46），保護隱私、適合單一專輔；如需調整編號，可至「✅資料」修改。',
+      '👥二專以上': '在自動編號前加上你的教師編碼（如：B113-46），避免同校多位專輔合併填報時編號重複。'
+    };
+    const _m3DmPickers = {};
+
+    function _escDm(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    window.initDisplayModePicker = function(containerId, cfg) {
+      const host = document.getElementById(containerId);
+      if (!host) return;
+      const stateObj = {
+        options: (cfg && cfg.options && cfg.options.length) ? cfg.options.slice() : Object.keys(M3_DISPLAY_MODE_DESC),
+        value: (cfg && cfg.value) || '👶🏻學生代號',
+        onChange: (cfg && typeof cfg.onChange === 'function') ? cfg.onChange : null
+      };
+      _m3DmPickers[containerId] = stateObj;
+
+      host.classList.add('m3-dm-select');
+      host.innerHTML = `
+        <button type="button" class="m3-dm-trigger">
+          <span class="m3-dm-label"></span>
+          <span class="material-symbols-outlined m3-dm-arrow">expand_more</span>
+        </button>
+        <div class="m3-dm-menu" role="listbox">
+          <div class="m3-dm-options"></div>
+          <div class="m3-dm-tooltip"></div>
+        </div>
+      `;
+
+      const trigger = host.querySelector('.m3-dm-trigger');
+      trigger.addEventListener('click', function(e) {
+        e.stopPropagation();
+        const willOpen = !host.classList.contains('open');
+        document.querySelectorAll('.m3-dm-select.open').forEach(el => el.classList.remove('open'));
+        if (willOpen) {
+          host.classList.add('open');
+          _renderDmOptions(containerId);
+        }
+      });
+
+      _renderDmOptions(containerId);
+    };
+
+    function _renderDmOptions(containerId) {
+      const host = document.getElementById(containerId);
+      const st = _m3DmPickers[containerId];
+      if (!host || !st) return;
+
+      const modes = st.options.slice();
+      if (st.value && !modes.includes(st.value)) modes.push(st.value);
+      const cur = st.value || modes[0] || '';
+      st.value = cur;
+
+      host.querySelector('.m3-dm-label').innerText = cur;
+      const optsWrap = host.querySelector('.m3-dm-options');
+      const tipEl = host.querySelector('.m3-dm-tooltip');
+      const updateTip = m => {
+        const desc = M3_DISPLAY_MODE_DESC[m] || '選擇要顯示的學生代號格式。';
+        tipEl.innerHTML = `<strong>${_escDm(m)}</strong>${_escDm(desc)}`;
+      };
+
+      optsWrap.innerHTML = '';
+      modes.forEach(mode => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'm3-dm-option' + (mode === cur ? ' selected' : '');
+        btn.innerHTML = `<span>${_escDm(mode)}</span>${mode === cur ? '<span class="material-symbols-outlined" style="font-size:16px;">check</span>' : ''}`;
+        btn.addEventListener('mouseenter', () => updateTip(mode));
+        btn.addEventListener('focus', () => updateTip(mode));
+        btn.addEventListener('click', e => {
+          e.stopPropagation();
+          const changed = st.value !== mode;
+          st.value = mode;
+          host.classList.remove('open');
+          _renderDmOptions(containerId);
+          if (changed && st.onChange) st.onChange(mode);
+        });
+        optsWrap.appendChild(btn);
+      });
+      updateTip(cur);
+    }
+
+    window.setDisplayModePickerValue = function(containerId, value, options) {
+      const st = _m3DmPickers[containerId];
+      if (!st) return;
+      if (Array.isArray(options) && options.length) st.options = options.slice();
+      if (value) st.value = value;
+      _renderDmOptions(containerId);
+    };
+
+    window.getDisplayModePickerValue = function(containerId) {
+      return _m3DmPickers[containerId] ? _m3DmPickers[containerId].value : '';
+    };
+
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.m3-dm-select')) {
+        document.querySelectorAll('.m3-dm-select.open').forEach(el => el.classList.remove('open'));
+      }
+    });
+
+    const dynamicTabState = {
+      moveSheetVisible: !!INITIAL_MOVE_VISIBLE,
+      noticeSheetVisible: !!INITIAL_NOTICE_VISIBLE,
+      monthReportSheets: Array.isArray(INITIAL_MONTH_SHEETS) ? INITIAL_MONTH_SHEETS.slice() : []
+    };
+    let lastActiveMonthSheet = INITIAL_IS_MONTH_REPORT ? INITIAL_SHEET_NAME : '';
+
+    window.updateDynamicTabs = function(patch) {
+      if (patch && typeof patch === 'object') {
+        if (typeof patch.moveSheetVisible === 'boolean') dynamicTabState.moveSheetVisible = patch.moveSheetVisible;
+        if (typeof patch.noticeSheetVisible === 'boolean') dynamicTabState.noticeSheetVisible = patch.noticeSheetVisible;
+        if (Array.isArray(patch.monthReportSheets)) dynamicTabState.monthReportSheets = patch.monthReportSheets.slice();
+      }
+
+      const moveTab = document.getElementById('tabMoveSheet');
+      const monthTab = document.getElementById('tabMonthSheet');
+      const noticeTab = document.getElementById('tabNoticeSheet');
+      if (!moveTab || !monthTab || !noticeTab) return;
+
+      const showMove = !!dynamicTabState.moveSheetVisible;
+      const monthList = dynamicTabState.monthReportSheets || [];
+      const showMonth = monthList.length > 0;
+      const showNotice = !!dynamicTabState.noticeSheetVisible;
+
+      moveTab.classList.toggle('is-hidden-tab', !showMove);
+      monthTab.classList.toggle('is-hidden-tab', !showMonth);
+      noticeTab.classList.toggle('is-hidden-tab', !showNotice);
+
+      if (showMonth) {
+        monthTab.innerText = monthList.length > 1 ? `📄月報表(${monthList.length})` : '📄月報表';
+        monthTab.title = '月報表：' + monthList.join('、');
+      }
+      requestAnimationFrame(() => {
+        updateTabScrollCues();
+        updateQuickTabSlider(true);
+      });
+    };
+
+    function updateQuickTabSlider(immediate) {
+      const bar = document.getElementById('quickTabBar');
+      const slider = document.getElementById('quickTabSlider');
+      if (!bar || !slider) return;
+      const activeBtn = bar.querySelector('.quick-tab.active:not(.is-hidden-tab)');
+      if (!activeBtn) {
+        slider.classList.remove('ready');
+        return;
+      }
+      if (immediate) slider.classList.add('no-anim');
+      slider.style.top = activeBtn.offsetTop + 'px';
+      slider.style.height = activeBtn.offsetHeight + 'px';
+      slider.style.width = activeBtn.offsetWidth + 'px';
+      slider.style.transform = 'translateX(' + activeBtn.offsetLeft + 'px)';
+      slider.classList.add('ready');
+      if (immediate) {
+        void slider.offsetWidth;
+        slider.classList.remove('no-anim');
+      }
+    }
+
+    function updateTabScrollCues() {
+      const shell = document.getElementById('quickTabShell');
+      const bar = document.getElementById('quickTabBar');
+      if (!shell || !bar) return;
+      const canLeft = bar.scrollLeft > 4;
+      const canRight = (bar.scrollLeft + bar.clientWidth) < (bar.scrollWidth - 4);
+      shell.classList.toggle('has-left', canLeft);
+      shell.classList.toggle('has-right', canRight);
+    }
+
+    function scrollTabBarBy(delta) {
+      const bar = document.getElementById('quickTabBar');
+      if (!bar) return;
+      bar.scrollBy({ left: delta, behavior: 'smooth' });
+    }
+
+    window.setMoveTabVisible = function(visible) {
+      window.updateDynamicTabs({ moveSheetVisible: !!visible });
+    };
+
+    function jumpToMonthSheet(clickEvent) {
+      const list = dynamicTabState.monthReportSheets || [];
+      if (list.length === 0) return;
+      const target = (lastActiveMonthSheet && list.includes(lastActiveMonthSheet))
+        ? lastActiveMonthSheet
+        : list[list.length - 1];
+      jumpToSheet(target, clickEvent, true);
+    }
+
+    let currentActiveSheet = '';
+    let currentTheme = '';
+    let themeWaveSeq = 0;
+    let isCheckingSheet = false;
+    let isSwitchingSheet = false;
+    let lastManualSwitchAt = 0;
+    let watcherTimer = null;
+    let lastSwitchTime = Date.now();
+
+    function applyThemeWithRipple(newTheme, sheetName, clickEvent, animate = true) {
+      const targetTheme = THEME_PRIMARY_COLOR[newTheme] ? newTheme : 'purple';
+      const targetColor = THEME_PRIMARY_COLOR[targetTheme];
+      const header = document.getElementById('topHeader');
+      const rippleLayer = document.getElementById('headerRippleLayer');
+      const prevTheme = currentTheme;
+
+      currentTheme = targetTheme;
+      document.documentElement.setAttribute('data-theme', targetTheme);
+
+      if (!header || !rippleLayer) return;
+
+      const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!animate || !prevTheme || reduceMotion) {
+        header.style.setProperty('--header-base-bg', targetColor);
+        rippleLayer.innerHTML = '';
+        return;
+      }
+
+      const headerRect = header.getBoundingClientRect();
+      let originX = headerRect.width / 2;
+      let originY = headerRect.height;
+
+      const hasPointerCoords = clickEvent && typeof clickEvent.clientX === 'number' && typeof clickEvent.clientY === 'number' && (clickEvent.clientX !== 0 || clickEvent.clientY !== 0);
+      if (hasPointerCoords) {
+        originX = clickEvent.clientX - headerRect.left;
+        originY = Math.min(clickEvent.clientY - headerRect.top, headerRect.height);
+      } else {
+        const tabBtn = document.querySelector(`.quick-tab[data-sheet="${sheetName}"]`);
+        if (tabBtn) {
+          const btnRect = tabBtn.getBoundingClientRect();
+          originX = (btnRect.left + btnRect.width / 2) - headerRect.left;
+          originY = headerRect.height;
+        }
+      }
+
+      const distX = Math.max(Math.abs(originX), Math.abs(headerRect.width - originX));
+      const distY = Math.max(Math.abs(originY), Math.abs(headerRect.height - originY));
+      const radius = Math.hypot(distX, distY) + 12;
+
+      const wave = document.createElement('span');
+      wave.style.width = `${radius * 2}px`;
+      wave.style.height = `${radius * 2}px`;
+      wave.style.left = `${originX - radius}px`;
+      wave.style.top = `${originY - radius}px`;
+
+      if (prevTheme === targetTheme) {
+        // 同色系工作表切換（如 🧮統計 ↔ 📋個別）：從按鈕擴散一道柔和光波回饋
+        wave.className = 'header-pulse-wave';
+        rippleLayer.appendChild(wave);
+        void wave.offsetWidth;
+        wave.classList.add('expanding');
+        let cleaned = false;
+        const cleanupPulse = () => {
+          if (cleaned) return;
+          cleaned = true;
+          wave.remove();
+        };
+        wave.addEventListener('transitionend', cleanupPulse, { once: true });
+        setTimeout(cleanupPulse, 560);
+        return;
+      }
+
+      const mySeq = ++themeWaveSeq;
+      wave.className = 'header-theme-wave';
+      wave.style.backgroundColor = targetColor;
+      rippleLayer.appendChild(wave);
+
+      // 強制 reflow 讓瀏覽器從 scale(0) 平滑過渡到 scale(1)
+      void wave.offsetWidth;
+      wave.classList.add('expanding');
+
+      let settled = false;
+      const settleWave = () => {
+        if (settled) return;
+        settled = true;
+        if (mySeq === themeWaveSeq) {
+          header.style.setProperty('--header-base-bg', targetColor);
+          rippleLayer.innerHTML = '';
+        }
+      };
+      wave.addEventListener('transitionend', settleWave, { once: true });
+      setTimeout(settleWave, 600);
+    }
+
+    function applySheetPage(sheetName, clickEvent = null, animateTheme = true, forceIsMonth = false) {
+      if (!sheetName) return;
+      const isMonth = !!forceIsMonth || (dynamicTabState.monthReportSheets || []).includes(sheetName);
+      if (sheetName === currentActiveSheet && (!isMonth || document.getElementById('page-month').classList.contains('active'))) {
+        return;
+      }
+      currentActiveSheet = sheetName;
+
+      document.querySelectorAll('.sheet-page').forEach(el => el.classList.remove('active'));
+      let activeTabBtn = null;
+      document.querySelectorAll('.quick-tab').forEach(btn => {
+        const ds = btn.getAttribute('data-sheet');
+        const active = isMonth ? (ds === '__MONTH__') : (ds === sheetName);
+        btn.classList.toggle('active', active);
+        if (active) activeTabBtn = btn;
+      });
+      if (activeTabBtn && typeof activeTabBtn.scrollIntoView === 'function') {
+        activeTabBtn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+      }
+      requestAnimationFrame(() => updateQuickTabSlider(!animateTheme));
+
+      const cfg = isMonth
+        ? { pageId: 'page-month', title: '月報表小助手', theme: 'teal' }
+        : SHEET_CONFIG[sheetName];
+      const nextTheme = cfg ? cfg.theme : 'purple';
+      applyThemeWithRipple(nextTheme, isMonth ? '__MONTH__' : sheetName, clickEvent, animateTheme);
+
+      if (cfg) {
+        document.getElementById(cfg.pageId).classList.add('active');
+        document.getElementById('headerTitle').innerText = cfg.title;
+        try {
+          if (isMonth) {
+            lastActiveMonthSheet = sheetName;
+            if (typeof onMonthPageActivated === 'function') onMonthPageActivated(sheetName);
+          } else if (sheetName === '🚚搬資料' && typeof onMovePageActivated === 'function') {
+            onMovePageActivated();
+          } else if (sheetName === '⌛填報' && typeof onFillPageActivated === 'function') {
+            onFillPageActivated();
+          } else if (sheetName === '🧮統計' && typeof onStatsPageActivated === 'function') {
+            onStatsPageActivated();
+          } else if (sheetName === '📋個別' && typeof onIndivPageActivated === 'function') {
+            onIndivPageActivated();
+          } else if (sheetName === '✅資料' && typeof onDataPageActivated === 'function') {
+            onDataPageActivated();
+          } else if (sheetName === '📢通知' && typeof onNoticePageActivated === 'function') {
+            onNoticePageActivated();
+          }
+        } catch (err) {
+          console.error('Page activation error:', err);
+        }
+      } else {
+        document.getElementById('page-other').classList.add('active');
+        document.getElementById('headerTitle').innerText = '工作表小助手';
+        document.getElementById('otherSheetBadge').innerText = `目前工作表：${sheetName}`;
+      }
+    }
+
+    function jumpToSheet(sheetName, clickEvent = null, forceIsMonth = false) {
+      isSwitchingSheet = true;
+      lastManualSwitchAt = Date.now();
+      lastSwitchTime = Date.now();
+      applySheetPage(sheetName, clickEvent, true, forceIsMonth); // 0 秒瞬切側邊欄畫面＋同心圓換色動畫
+      scheduleNextWatch();
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          isSwitchingSheet = false;
+          lastSwitchTime = Date.now();
+          if (res && res.error) window.m3Toast(res.error, 'error');
+        })
+        .withFailureHandler(function() {
+          isSwitchingSheet = false;
+        })
+        .activateSheetByName(sheetName);
+    }
+
+    function checkActiveSheetNow() {
+      if (document.visibilityState !== 'visible' || isCheckingSheet || isSwitchingSheet) return;
+      isCheckingSheet = true;
+      const checkStartedAt = Date.now();
+
+      google.script.run
+        .withSuccessHandler(function(hb) {
+          isCheckingSheet = false;
+          if (!hb) return;
+          if (typeof hb === 'object') {
+            window.updateDynamicTabs({
+              moveSheetVisible: hb.moveSheetVisible,
+              noticeSheetVisible: hb.noticeSheetVisible,
+              monthReportSheets: hb.monthReportSheets
+            });
+          }
+          const sheetName = typeof hb === 'string' ? hb : hb.sheetName;
+          const activeIsMonth = (typeof hb === 'object') ? !!hb.activeIsMonthReport : false;
+          // 忽略在手動瞬切途中發出的舊檢查結果，避免畫面閃回
+          if (!isSwitchingSheet && checkStartedAt >= lastManualSwitchAt) {
+            if (sheetName && sheetName !== currentActiveSheet) {
+              lastSwitchTime = Date.now();
+              applySheetPage(sheetName, null, true, activeIsMonth);
+            }
+          }
+          if (typeof hb === 'object') {
+            if (typeof window.onListHeartbeat === 'function') window.onListHeartbeat(hb);
+            if (typeof window.onFillHeartbeat === 'function') window.onFillHeartbeat(hb);
+            if (typeof window.onStatsHeartbeat === 'function') window.onStatsHeartbeat(hb);
+            if (typeof window.onIndivHeartbeat === 'function') window.onIndivHeartbeat(hb);
+            if (typeof window.onMoveHeartbeat === 'function') window.onMoveHeartbeat(hb);
+            if (typeof window.onDataHeartbeat === 'function') window.onDataHeartbeat(hb);
+            if (typeof window.onMonthHeartbeat === 'function') window.onMonthHeartbeat(hb);
+            if (typeof window.onNoticeHeartbeat === 'function') window.onNoticeHeartbeat(hb);
+          }
+        })
+        .withFailureHandler(function() {
+          isCheckingSheet = false;
+        })
+        .getSidebarHeartbeat();
+    }
+
+    function scheduleNextWatch() {
+      clearTimeout(watcherTimer);
+      // 活躍期間每 0.8 秒偵測一次；閒置超過 30 秒降為每 2.5 秒省額度
+      const isHot = (Date.now() - lastSwitchTime) < 30000;
+      const delay = isHot ? 800 : 2500;
+      watcherTimer = setTimeout(function() {
+        checkActiveSheetNow();
+        scheduleNextWatch();
+      }, delay);
+    }
+
+    function startSheetWatcher() {
+      if (window.IS_WEB_APP) return; // 獨立行動／網頁版模式由使用者自由切換分頁，不跟隨桌面作用中工作表
+      scheduleNextWatch();
+      window.addEventListener('blur', function() {
+        lastSwitchTime = Date.now();
+        scheduleNextWatch();
+      });
+      window.addEventListener('focus', function() {
+        lastSwitchTime = Date.now();
+        checkActiveSheetNow();
+      });
+      document.addEventListener('visibilitychange', function() {
+        if (document.visibilityState === 'visible') {
+          lastSwitchTime = Date.now();
+          checkActiveSheetNow();
+        }
+      });
+    }
+
+    /* 智慧判斷跑馬燈是否超過寬度 */
+    function updateMarqueeScroll() {
+      const viewport = document.getElementById('marqueeViewport');
+      const textEl = document.getElementById('marqueeText');
+      if (!viewport || !textEl) return;
+
+      textEl.classList.remove('is-scrolling');
+      requestAnimationFrame(() => {
+        const overflow = textEl.scrollWidth - viewport.clientWidth;
+        if (overflow > 2) {
+          const duration = Math.max(10, Math.round(textEl.scrollWidth / 32));
+          textEl.style.setProperty('--marquee-duration', `${duration}s`);
+          textEl.classList.add('is-scrolling');
+        }
+      });
+    }
+    window.addEventListener('resize', () => {
+      updateMarqueeScroll();
+      updateTabScrollCues();
+      updateQuickTabSlider(true);
+    });
+
+    window.onload = function() {
+      const tabBar = document.getElementById('quickTabBar');
+      if (tabBar) {
+        tabBar.addEventListener('wheel', function(e) {
+          if (tabBar.scrollWidth > tabBar.clientWidth) {
+            e.preventDefault();
+            tabBar.scrollLeft += (Math.abs(e.deltaY) > Math.abs(e.deltaX) ? e.deltaY : e.deltaX);
+          }
+        }, { passive: false });
+        tabBar.addEventListener('scroll', updateTabScrollCues, { passive: true });
+      }
+
+      window.updateDynamicTabs({
+        moveSheetVisible: INITIAL_MOVE_VISIBLE || INITIAL_SHEET_NAME === '🚚搬資料',
+        noticeSheetVisible: INITIAL_NOTICE_VISIBLE || INITIAL_SHEET_NAME === '📢通知',
+        monthReportSheets: INITIAL_MONTH_SHEETS
+      });
+      applySheetPage(INITIAL_SHEET_NAME || '📋列表', null, false, INITIAL_IS_MONTH_REPORT);
+
+      google.script.run
+        .withSuccessHandler(function(sysInfo) {
+          document.getElementById('marqueeText').innerHTML = sysInfo.html || "歡迎使用！";
+          updateMarqueeScroll();
+          if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(() => { updateMarqueeScroll(); updateQuickTabSlider(true); });
+          }
+        })
+        .withFailureHandler(function() {
+          document.getElementById('marqueeText').innerText = "歡迎使用列表小助手！";
+          updateMarqueeScroll();
+        })
+        .getSystemInfo();
+
+      if (typeof initListPage === 'function') {
+        initListPage();
+      }
+
+      if (window.IS_WEB_APP) {
+        document.body.classList.add('is-webapp');
+      }
+
+      startSheetWatcher();
+    };
+
+    /* 📱 獨立行動／平板網頁版（Web App）子視窗與共用名稱轉換工具 */
+    window.IS_WEB_APP = <?!= (typeof isWebApp !== 'undefined' && isWebApp === true) ? 'true' : 'false' ?>;
+    window.WEB_APP_URL = <?!= JSON.stringify(typeof webAppUrl !== 'undefined' ? webAppUrl : '') ?>;
+
+    window.openWebAppSubView = function(view, tab, title) {
+      if (!window.WEB_APP_URL) {
+        window.m3Toast('尚未取得網頁版網址，請確認已部署為網頁應用程式', 'error');
+        return;
+      }
+      var ov = document.getElementById('webappSubOverlay');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'webappSubOverlay';
+        ov.className = 'webapp-overlay';
+        ov.innerHTML =
+          '<div class="webapp-overlay-bar">' +
+            '<span id="webappSubTitle">工作台</span>' +
+            '<button type="button" class="webapp-overlay-close" onclick="window.closeWebAppSubView()">✕ 返回小助手</button>' +
+          '</div>' +
+          '<iframe id="webappSubFrame" class="webapp-overlay-frame"></iframe>';
+        document.body.appendChild(ov);
+      }
+      var sep = window.WEB_APP_URL.indexOf('?') === -1 ? '?' : '&';
+      var url = window.WEB_APP_URL + sep + 'view=' + encodeURIComponent(view) + (tab ? '&tab=' + encodeURIComponent(tab) : '');
+      document.getElementById('webappSubTitle').textContent = title || '工作台';
+      document.getElementById('webappSubFrame').src = url;
+      ov.classList.add('open');
+    };
+    window.closeWebAppSubView = function() {
+      var ov = document.getElementById('webappSubOverlay');
+      if (ov) {
+        ov.classList.remove('open');
+        var fr = document.getElementById('webappSubFrame');
+        if (fr) fr.src = 'about:blank';
+      }
+    };
+
+    window._gconvCache = null;
+    window._gconvOnSaved = null;
+    window.openQuickConvertedNameModal = function(preStudentId, onSavedCb) {
+      window._gconvOnSaved = onSavedCb || null;
+      var bd = document.getElementById('gconvBackdrop');
+      if (!bd) {
+        bd = document.createElement('div');
+        bd.id = 'gconvBackdrop';
+        bd.className = 'gconv-backdrop';
+        bd.onclick = function(e) { if (e.target === bd) bd.classList.remove('open'); };
+        bd.innerHTML =
+          '<div class="gconv-card">' +
+            '<h3 class="gconv-title"><span class="material-symbols-outlined" style="font-size:18px;">sync_alt</span>快速設定名稱轉換（同步 ✅資料）</h3>' +
+            '<div style="font-size:11.5px;color:var(--md-sys-color-on-surface-variant);">直接於此新增或修改對應的「名稱轉換」，自動寫回「✅資料」F 欄。</div>' +
+            '<div id="gconvFilterBar" style="display:flex;gap:5px;flex-wrap:wrap;">' +
+              '<button type="button" class="gconv-btn tonal" style="padding:3px 9px;font-size:11px;" data-f="all" onclick="window._setGconvFilter(\'all\')">全部</button>' +
+              '<button type="button" class="gconv-btn tonal" style="padding:3px 9px;font-size:11px;" data-f="empty" onclick="window._setGconvFilter(\'empty\')">未填名稱</button>' +
+              '<button type="button" class="gconv-btn tonal" style="padding:3px 9px;font-size:11px;" data-f="filled" onclick="window._setGconvFilter(\'filled\')">已填名稱</button>' +
+            '</div>' +
+            '<div><label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px;">學生代號</label><select id="gconvSidSel" class="gconv-inp"></select></div>' +
+            '<div><label style="display:block;font-size:11px;font-weight:700;margin-bottom:4px;">轉換後名稱</label><input type="text" id="gconvConvInp" class="gconv-inp" placeholder="例：302陳小華"></div>' +
+            '<div class="gconv-actions">' +
+              '<button type="button" class="gconv-btn tonal" onclick="document.getElementById(\'gconvBackdrop\').classList.remove(\'open\')">取消</button>' +
+              '<button type="button" class="gconv-btn primary" id="gconvSaveBtn">儲存並同步 ✅資料</button>' +
+            '</div>' +
+          '</div>';
+        document.body.appendChild(bd);
+        window._gconvFilter = 'all';
+        window._setGconvFilter = function(mode, preId) {
+          window._gconvFilter = mode || 'all';
+          var all = window._gconvCache || [];
+          var emptyCnt = all.filter(function(s) { return !s.convertedName || s.convertedName === s.studentId; }).length;
+          var filledCnt = all.length - emptyCnt;
+          var btns = bd.querySelectorAll('#gconvFilterBar button');
+          btns.forEach(function(b) {
+            var active = b.dataset.f === window._gconvFilter;
+            b.className = 'gconv-btn ' + (active ? 'primary' : 'tonal');
+          });
+          if (btns[0]) btns[0].textContent = '全部 (' + all.length + ')';
+          if (btns[1]) btns[1].textContent = '未填名稱 (' + emptyCnt + ')';
+          if (btns[2]) btns[2].textContent = '已填名稱 (' + filledCnt + ')';
+          var filtered = all.filter(function(s) {
+            var has = !!(s.convertedName && s.convertedName !== s.studentId);
+            if (window._gconvFilter === 'empty') return !has;
+            if (window._gconvFilter === 'filled') return has;
+            return true;
+          });
+          var selEl = document.getElementById('gconvSidSel');
+          selEl.innerHTML = filtered.length
+            ? filtered.map(function(s) {
+                var cur = (s.convertedName && s.convertedName !== s.studentId) ? ('（現：' + s.convertedName + '）') : '（未填名稱）';
+                return '<option value="' + String(s.studentId).replace(/"/g, '&quot;') + '">' + String(s.studentId).replace(/</g, '&lt;') + cur + '</option>';
+              }).join('')
+            : '<option value="">此篩選條件下無學生</option>';
+          if (preId) {
+            var exact = filtered.find(function(x) { return x.studentId === preId || x.convertedName === preId; });
+            if (exact) selEl.value = exact.studentId;
+          }
+          selEl.onchange();
+        };
+        document.getElementById('gconvSidSel').onchange = function() {
+          var sid = this.value;
+          var rec = (window._gconvCache || []).find(function(x) { return x.studentId === sid; });
+          document.getElementById('gconvConvInp').value = (rec && rec.convertedName && rec.convertedName !== rec.studentId) ? rec.convertedName : '';
+        };
+        document.getElementById('gconvSaveBtn').onclick = function() {
+          var sid = document.getElementById('gconvSidSel').value;
+          var conv = (document.getElementById('gconvConvInp').value || '').trim();
+          if (!sid) return;
+          var btn = this;
+          btn.disabled = true; btn.textContent = '同步中...';
+          google.script.run
+            .withSuccessHandler(function(res) {
+              btn.disabled = false; btn.textContent = '儲存並同步 ✅資料';
+              if (!res || !res.ok) return window.m3Toast((res && res.error) || '寫入失敗', 'error');
+              var rec = (window._gconvCache || []).find(function(x) { return x.studentId === sid; });
+              if (rec) rec.convertedName = conv || sid;
+              bd.classList.remove('open');
+              window.m3Toast('✓ 已同步更新「✅資料」名稱轉換！', 'success');
+              if (typeof window._gconvOnSaved === 'function') window._gconvOnSaved(sid, conv);
+            })
+            .withFailureHandler(function(err) {
+              btn.disabled = false; btn.textContent = '儲存並同步 ✅資料';
+              window.m3Toast('寫入失敗：' + err.message, 'error');
+            })
+            .upsertStudentConvertedName(sid, conv);
+        };
+      }
+      var sel = document.getElementById('gconvSidSel');
+      sel.innerHTML = '<option value="">載入名單中...</option>';
+      bd.classList.add('open');
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          var list = (res && res.ok && Array.isArray(res.students)) ? res.students : [];
+          window._gconvCache = list;
+          if (typeof window._setGconvFilter === 'function') {
+            window._setGconvFilter('all', preStudentId);
+          }
+        })
+        .getStudentNameDirectory();
+    };
+  </script>
+</body>
+</html>

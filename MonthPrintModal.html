@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <base target="_top">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,500,0,0" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0;
+      font-family: 'Noto Sans TC', sans-serif;
+      background: #e5eff1;
+      color: #111;
+    }
+
+    .toolbar {
+      position: sticky; top: 0; z-index: 30;
+      background: #ffffff;
+      border-bottom: 1px solid #bfc8ca;
+      padding: 10px 18px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .toolbar-left {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      font-size: 12.5px; color: #3f484a;
+    }
+    .toolbar-left label { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; cursor: pointer; }
+    .toolbar-left input { accent-color: #006874; cursor: pointer; }
+    .toolbar-actions { display: flex; gap: 8px; }
+    .btn {
+      height: 36px; padding: 0 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; font-family: inherit;
+      display: inline-flex; align-items: center; gap: 6px;
+      cursor: pointer; border: none;
+    }
+    .btn-primary { background: #006874; color: #ffffff; }
+    .btn-primary:hover { filter: brightness(1.07); }
+    .btn-outlined { background: transparent; border: 1px solid #6f797a; color: #3f484a; }
+    .btn-outlined:hover { background: #ecf5f6; }
+
+    .stage {
+      padding: 18px;
+      display: flex;
+      justify-content: center;
+    }
+    .a4-doc {
+      width: 210mm;
+      min-height: 277mm;
+      background: #ffffff;
+      padding: 12mm 11mm;
+      box-shadow: 0 5px 18px rgba(0, 0, 0, 0.16);
+      border-radius: 4px;
+    }
+
+    .report-title {
+      text-align: center;
+      font-size: 16.5pt;
+      font-weight: 700;
+      letter-spacing: 0.5pt;
+      margin: 0 0 8px 0;
+      color: #000;
+    }
+
+    /* 嚴謹月報表表格（完整對齊 E:L，段與段之間不跨頁切斷） */
+    .mp-section {
+      break-inside: avoid;
+      page-break-inside: avoid;
+      margin-bottom: -1px; /* 讓相鄰區段邊框完美重合 */
+    }
+    .mp-section.allow-break-long {
+      break-inside: auto;
+      page-break-inside: auto;
+    }
+    table.mp-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 9.2pt;
+      color: #111;
+    }
+    .mp-table th, .mp-table td {
+      border: 0.8pt solid #333;
+      padding: 3.5px 5px;
+      text-align: center;
+      vertical-align: middle;
+      word-break: break-word;
+      line-height: 1.35;
+    }
+    .mp-table td.left { text-align: left; }
+    .mp-sec-banner {
+      background: #b7b7b7 !important;
+      color: #000;
+      font-size: 10.5pt;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      padding: 4.5px 6px !important;
+    }
+    .mp-sub-th {
+      background: #e2e2e2 !important;
+      font-weight: 700;
+    }
+    .mp-total-cell {
+      background: #e2e2e2 !important;
+      font-weight: 700;
+      font-size: 10pt;
+    }
+    .mp-cat-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8.2pt;
+    }
+    .mp-cat-table td {
+      border: none;
+      padding: 1.5px 4px;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .mp-cat-table td.cat-val { text-align: right; padding-right: 10px; }
+    .mp-sig-box { height: 52px; }
+
+    @page {
+      size: A4 portrait;
+      margin: 10mm;
+    }
+    @media print {
+      body { background: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .toolbar { display: none !important; }
+      .stage { padding: 0 !important; display: block !important; }
+      .a4-doc {
+        width: 100% !important;
+        min-height: auto !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+      }
+      .mp-section { break-inside: avoid !important; page-break-inside: avoid !important; }
+      tr { break-inside: avoid !important; page-break-inside: avoid !important; }
+      thead { display: table-header-group; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <label><input type="checkbox" id="optShowEmptySecs" onchange="renderMonthPrint()">顯示無資料區段</label>
+      <span style="font-size:11.5px; opacity:0.85;">✨ 已設定完整顯示 E:L 欄位且每區段不被分頁斷開</span>
+    </div>
+    <div class="toolbar-actions">
+      <button type="button" class="btn btn-outlined" onclick="google.script.host.close()">關閉</button>
+      <button type="button" class="btn btn-primary" onclick="window.print()">
+        <span class="material-symbols-outlined" style="font-size:18px;">print</span>
+        立即列印 / 存成 PDF
+      </button>
+    </div>
+  </div>
+
+  <div class="stage">
+    <div class="a4-doc" id="mpRoot"></div>
+  </div>
+
+  <script>
+    const D = <?!= printDataJson ?>;
+
+    function esc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function renderMonthPrint() {
+      const showEmpty = document.getElementById('optShowEmptySecs').checked;
+      const m = D.meta || {};
+      let html = '';
+
+      // 標題與表頭
+      html += `
+        <div class="mp-section">
+          <h1 class="report-title">${esc(D.title)}</h1>
+          <table class="mp-table">
+            <colgroup>
+              <col style="width:12%"><col style="width:14%">
+              <col style="width:12%"><col style="width:13%">
+              <col style="width:13%"><col style="width:12%">
+              <col style="width:12%"><col style="width:12%">
+            </colgroup>
+            <tr>
+              <td class="mp-sub-th">輔導教師</td><td>${esc(m.teacher)}</td>
+              <td class="mp-sub-th">檢核月份</td><td>${esc(m.month)}</td>
+              <td class="mp-sub-th">應檢核日期</td><td>${esc(m.dueDate)}</td>
+              <td class="mp-sub-th">交付日期</td><td>${esc(m.submitDate)}</td>
+            </tr>
+          </table>
+        </div>
+      `;
+
+      // 1. 個別輔導
+      const indivRows = D.indivRows || [];
+      if (indivRows.length > 0 || showEmpty) {
+        const catRowsHtml = (D.catStats || []).map(triple => `
+          <tr>
+            <td>${esc(triple[0].name)}</td><td class="cat-val">${esc(triple[0].val)}</td>
+            <td>${esc(triple[1].name)}</td><td class="cat-val">${esc(triple[1].val)}</td>
+            <td>${esc(triple[2].name)}</td><td class="cat-val">${esc(triple[2].val)}</td>
+          </tr>`).join('');
+
+        html += `
+          <div class="mp-section ${indivRows.length > 18 ? 'allow-break-long' : ''}">
+            <table class="mp-table">
+              <colgroup>
+                <col style="width:14%"><col style="width:10%">
+                <col style="width:38%"><col style="width:38%">
+              </colgroup>
+              <thead>
+                <tr><th colspan="4" class="mp-sec-banner">個別輔導</th></tr>
+                <tr>
+                  <th class="mp-sub-th">個案</th>
+                  <th class="mp-sub-th">人次</th>
+                  <th class="mp-sub-th">個案類別(主)</th>
+                  <th class="mp-sub-th">個案類別(副)</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${indivRows.length ? indivRows.map(r => `
+                  <tr>
+                    <td>${esc(r.student)}</td>
+                    <td>${esc(r.count)}</td>
+                    <td>${esc(r.mainCat)}</td>
+                    <td>${esc(r.subCat)}</td>
+                  </tr>`).join('') : `<tr><td colspan="4" style="color:#777;">（本月無個別輔導紀錄）</td></tr>`}
+                <tr>
+                  <td class="mp-total-cell">總計</td>
+                  <td class="mp-total-cell">${esc(D.indivTotal)}</td>
+                  <td colspan="2" style="padding:3px 5px; background:#ededed;">
+                    <table class="mp-cat-table">${catRowsHtml}</table>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      // 2. 家長及教師諮詢
+      const pRows = D.parentRows || [];
+      const tRows = D.teacherRows || [];
+      const maxC = Math.max(pRows.length, tRows.length);
+      if (maxC > 0 || showEmpty) {
+        const pairRows = [];
+        for (let i = 0; i < Math.max(maxC, 1); i++) {
+          const pr = pRows[i] || { stu: '', date: '', cnt: '', name: '' };
+          const tr = tRows[i] || { stu: '', date: '', cnt: '', name: '' };
+          pairRows.push(`
+            <tr>
+              <td>${esc(pr.stu)}</td><td>${esc(pr.date)}</td><td>${esc(pr.cnt)}</td><td>${esc(pr.name)}</td>
+              <td>${esc(tr.stu)}</td><td>${esc(tr.date)}</td><td>${esc(tr.cnt)}</td><td>${esc(tr.name)}</td>
+            </tr>`);
+        }
+        html += `
+          <div class="mp-section ${maxC > 18 ? 'allow-break-long' : ''}">
+            <table class="mp-table">
+              <colgroup>
+                <col style="width:13%"><col style="width:14%"><col style="width:7%"><col style="width:16%">
+                <col style="width:13%"><col style="width:14%"><col style="width:7%"><col style="width:16%">
+              </colgroup>
+              <thead>
+                <tr><th colspan="8" class="mp-sec-banner">家長及教師輔導與管教相關知能之諮詢服務</th></tr>
+                <tr>
+                  <th colspan="4" class="mp-sub-th">家長諮詢</th>
+                  <th colspan="4" class="mp-sub-th">教師諮詢</th>
+                </tr>
+                <tr>
+                  <th class="mp-sub-th">個案</th><th class="mp-sub-th">日期</th><th class="mp-sub-th">人次</th><th class="mp-sub-th">姓名/關係</th>
+                  <th class="mp-sub-th">個案</th><th class="mp-sub-th">日期</th><th class="mp-sub-th">人次</th><th class="mp-sub-th">姓名</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${pairRows.join('')}
+                <tr>
+                  <td colspan="2" class="mp-total-cell">總計</td>
+                  <td colspan="2" class="mp-total-cell">${esc((D.consultTotals && D.consultTotals.parent) || '0')}</td>
+                  <td colspan="2" class="mp-total-cell">總計</td>
+                  <td colspan="2" class="mp-total-cell">${esc((D.consultTotals && D.consultTotals.teacher) || '0')}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      // 3~11 其他一般區段
+      (D.tableSections || []).forEach(sec => {
+        const rows = sec.rows || [];
+        if (!rows.length && !showEmpty) return;
+        const colgroup = (sec.widths || []).map(w => `<col style="width:${w}">`).join('');
+        const ths = (sec.headers || []).map(h => `<th class="mp-sub-th">${esc(h)}</th>`).join('');
+        const bodyRows = rows.length
+          ? rows.map(arr => `<tr>${arr.map((val, idx) => {
+              const isLongText = (arr.length <= 3 && idx !== 1) || (idx >= arr.length - 2 && String(val).length > 12);
+              return `<td class="${isLongText ? 'left' : ''}">${esc(val).replace(/\n/g, '<br>')}</td>`;
+            }).join('')}</tr>`).join('')
+          : `<tr><td colspan="${sec.headers.length}" style="color:#777;">（無紀錄）</td></tr>`;
+
+        const totalRow = (sec.totalLabel && (rows.length > 0 || showEmpty))
+          ? `<tr><td class="mp-total-cell">${esc(sec.totalLabel)}</td><td colspan="${sec.headers.length - 1}" class="mp-total-cell">${esc(sec.totalVal || '0')}</td></tr>`
+          : '';
+
+        html += `
+          <div class="mp-section ${rows.length > 18 ? 'allow-break-long' : ''}">
+            <table class="mp-table">
+              <colgroup>${colgroup}</colgroup>
+              <thead>
+                <tr><th colspan="${sec.headers.length}" class="mp-sec-banner">${esc(sec.title)}</th></tr>
+                <tr>${ths}</tr>
+              </thead>
+              <tbody>
+                ${bodyRows}
+                ${totalRow}
+              </tbody>
+            </table>
+          </div>
+        `;
+      });
+
+      // 核章欄
+      html += `
+        <div class="mp-section">
+          <table class="mp-table">
+            <colgroup>
+              <col style="width:25%"><col style="width:25%"><col style="width:25%"><col style="width:25%">
+            </colgroup>
+            <tr>
+              <th rowspan="2" class="mp-sec-banner">專任輔導教師</th>
+              <th colspan="3" class="mp-sec-banner">核章</th>
+            </tr>
+            <tr>
+              <th class="mp-sub-th">輔導組長</th>
+              <th class="mp-sub-th">輔導主任</th>
+              <th class="mp-sub-th">校長</th>
+            </tr>
+            <tr class="mp-sig-box">
+              <td></td><td></td><td></td><td></td>
+            </tr>
+          </table>
+        </div>
+      `;
+
+      document.getElementById('mpRoot').innerHTML = html;
+    }
+
+    renderMonthPrint();
+  </script>
+</body>
+</html>

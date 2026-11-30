@@ -1,0 +1,312 @@
+<style>
+  /* 🌟 📄月報表精簡側邊欄（中央彈出式工作台入口，M3 Teal） */
+  #page-month {
+    position: relative;
+    background-color: var(--md-sys-color-surface);
+  }
+  .month-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 12px 18px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-sizing: border-box;
+  }
+  .month-hero-card {
+    background-color: var(--md-sys-color-surface-container-lowest);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 18px;
+    padding: 16px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-sizing: border-box;
+  }
+  .month-hero-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .month-hero-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--md-sys-color-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .month-sheet-sel {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: #ffffff;
+    color: var(--md-sys-color-on-surface);
+    font-size: 12.5px;
+    font-weight: 700;
+    font-family: 'Noto Sans TC', sans-serif;
+  }
+  .month-summary-box {
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .month-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .month-summary-row strong {
+    color: var(--md-sys-color-on-surface);
+    font-size: 12.2px;
+  }
+  .month-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+  }
+  .month-badge.pending { background: #f9dedc; color: #8c1d18; }
+  .month-badge.done { background: #e6f4ea; color: #1e4620; }
+
+  .month-cta-primary {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 999px;
+    border: none;
+    background-color: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    font-size: 13.5px;
+    font-weight: 700;
+    font-family: 'Noto Sans TC', sans-serif;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 104, 116, 0.24);
+    transition: filter 0.15s, transform 0.12s;
+  }
+  .month-cta-primary:hover:not(:disabled) { filter: brightness(1.07); }
+  .month-cta-primary:active:not(:disabled) { transform: scale(0.99); }
+  .month-cta-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .month-cta-tonal {
+    width: 100%;
+    min-height: 36px;
+    border-radius: 999px;
+    border: none;
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font-size: 12.2px;
+    font-weight: 700;
+    font-family: 'Noto Sans TC', sans-serif;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+  }
+  .month-cta-tonal:hover:not(:disabled) { filter: brightness(0.96); }
+  .month-cta-tonal:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .month-chip-refresh {
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+    border-radius: 999px;
+    height: 26px;
+    padding: 0 9px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: 'Noto Sans TC', sans-serif;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .month-chip-refresh:hover { background-color: var(--md-sys-color-secondary-container); border-color: transparent; }
+
+  .month-empty-hint {
+    text-align: center;
+    padding: 20px 12px;
+    font-size: 12.5px;
+    line-height: 1.65;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+</style>
+
+<div class="month-body">
+  <div class="month-hero-card">
+    <div class="month-hero-head">
+      <h3 class="month-hero-title">
+        <span class="material-symbols-outlined" style="font-size:20px;">description</span>
+        月報表工作台
+      </h3>
+      <button type="button" class="month-chip-refresh" onclick="refreshMonthSummary(false)">
+        <span class="material-symbols-outlined" style="font-size:14px;">refresh</span>重整
+      </button>
+    </div>
+
+    <div id="monthEmptyState" class="month-empty-hint" style="display:none;">
+      目前尚未建立工作月報表。<br>請先切至「<strong>✅資料</strong>」頁面建立新的月報表！
+    </div>
+
+    <div id="monthActiveContent" style="display:flex;flex-direction:column;gap:11px;">
+      <div>
+        <select id="monthSidebarSheetSel" class="month-sheet-sel" onchange="onMonthSidebarSheetChange(this.value)"></select>
+      </div>
+
+      <div class="month-summary-box">
+        <div class="month-summary-row">
+          <span>統計區間</span>
+          <strong id="monthSummaryRange">讀取中...</strong>
+        </div>
+        <div class="month-summary-row">
+          <span>顯示名稱</span>
+          <strong id="monthSummaryMode">—</strong>
+        </div>
+        <div class="month-summary-row">
+          <span>填寫進度</span>
+          <span id="monthSummaryBadge" class="month-badge pending">掃描中...</span>
+        </div>
+      </div>
+
+      <button type="button" class="month-cta-primary" id="btnOpenMonthStudio" onclick="launchMonthStudio('')">
+        <span class="material-symbols-outlined" style="font-size:19px;">open_in_new</span>
+        <span id="btnOpenMonthStudioTxt">開啟月報表工作台</span>
+      </button>
+
+      <button type="button" class="month-cta-tonal" id="btnOpenMonthPrint" onclick="launchMonthStudio('print')">
+        <span class="material-symbols-outlined" style="font-size:17px;">print</span>
+        直接預覽與列印（A4 PDF）
+      </button>
+
+      <div style="font-size:11.5px;color:var(--md-sys-color-on-surface-variant);line-height:1.55;">
+        💡 在中央大視窗一次完成「日期與更名 → 左右雙欄分區填寫 → A4 預覽列印」，編輯更寬敞、不需在窄側邊欄反覆捲動！
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let monthCurrentSheetName = '';
+  let monthLastSummary = null;
+
+  function onMonthPageActivated(sheetName) {
+    if (sheetName) monthCurrentSheetName = sheetName;
+    refreshMonthSummary(true);
+  }
+
+  window.onMonthHeartbeat = function(hb) {
+    if (!hb || !hb.activeIsMonthReport) return;
+    if (hb.sheetName && hb.sheetName !== monthCurrentSheetName) {
+      monthCurrentSheetName = hb.sheetName;
+      refreshMonthSummary(true);
+    }
+  };
+
+  function onMonthSidebarSheetChange(targetName) {
+    if (!targetName || targetName === monthCurrentSheetName) return;
+    monthCurrentSheetName = targetName;
+    if (typeof jumpToSheet === 'function') {
+      jumpToSheet(targetName, null, true);
+    } else {
+      refreshMonthSummary(false);
+    }
+  }
+
+  function refreshMonthSummary(silent) {
+    const badge = document.getElementById('monthSummaryBadge');
+    if (!silent && badge) {
+      badge.className = 'month-badge pending';
+      badge.textContent = '更新中...';
+    }
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (!res || res.error || res.noMonthSheet) {
+          document.getElementById('monthEmptyState').style.display = 'block';
+          document.getElementById('monthActiveContent').style.display = 'none';
+          return;
+        }
+        document.getElementById('monthEmptyState').style.display = 'none';
+        document.getElementById('monthActiveContent').style.display = 'flex';
+        monthLastSummary = res;
+        const cfg = res.config || {};
+        monthCurrentSheetName = cfg.sheetName || monthCurrentSheetName;
+
+        const sel = document.getElementById('monthSidebarSheetSel');
+        sel.innerHTML = (res.monthSheets || []).map(function(s) {
+          return '<option value="' + s.replace(/"/g, '&quot;') + '"' + (s === monthCurrentSheetName ? ' selected' : '') + '>📄 ' + s.replace(/</g, '&lt;') + '</option>';
+        }).join('');
+
+        document.getElementById('monthSummaryRange').textContent = (cfg.startDate && cfg.endDate)
+          ? (cfg.startDate + ' ～ ' + cfg.endDate)
+          : '尚未設定日期';
+        document.getElementById('monthSummaryMode').textContent = cfg.displayMode || '🔄️名稱轉換';
+
+        const emp = Number(res.emptyCount || 0);
+        if (emp > 0) {
+          badge.className = 'month-badge pending';
+          badge.textContent = '尚餘 ' + emp + ' 項待填';
+        } else {
+          badge.className = 'month-badge done';
+          badge.textContent = '✓ 已全數填完';
+        }
+
+        if (typeof window.updateDynamicTabs === 'function' && Array.isArray(res.monthSheets)) {
+          window.updateDynamicTabs({ monthReportSheets: res.monthSheets });
+        }
+      })
+      .withFailureHandler(function(err) {
+        if (!silent && typeof window.m3Toast === 'function') {
+          window.m3Toast('讀取月報表摘要失敗：' + err.message, 'error');
+        }
+      })
+      .getMonthPageData(monthCurrentSheetName || '');
+  }
+
+  function launchMonthStudio(initialTab) {
+    if (window.IS_WEB_APP === true && window.WEB_APP_URL && typeof window.openWebAppSubView === 'function') {
+      const sep = window.WEB_APP_URL.indexOf('?') === -1 ? '?' : '&';
+      const q = 'month' + (monthCurrentSheetName ? '&sheet=' + encodeURIComponent(monthCurrentSheetName) : '');
+      window.openWebAppSubView(q, initialTab || '', '📄 月報表工作台');
+      return;
+    }
+
+    const btn = document.getElementById('btnOpenMonthStudio');
+    const txt = document.getElementById('btnOpenMonthStudioTxt');
+    btn.disabled = true;
+    txt.textContent = '開啟工作台中...';
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        txt.textContent = '開啟月報表工作台';
+        if (res && res.error && typeof window.m3Toast === 'function') {
+          window.m3Toast(res.error, 'error');
+        }
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        txt.textContent = '開啟月報表工作台';
+        if (typeof window.m3Toast === 'function') {
+          window.m3Toast('無法開啟月報表工作台：' + err.message, 'error');
+        }
+      })
+      .openMonthStudioModal(monthCurrentSheetName || '', initialTab || '');
+  }
+</script>

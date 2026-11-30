@@ -1,0 +1,644 @@
+<style>
+  /* 🌟 🧮統計小助手專用樣式（全數限定於 #page-stats，M3 葉綠色系） */
+  #page-stats {
+    position: relative;
+    background-color: var(--md-sys-color-surface);
+  }
+
+  .stats-loading-overlay {
+    position: absolute;
+    inset: 0;
+    background: var(--md-sys-color-surface);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    padding: 20px;
+    text-align: center;
+    color: var(--md-sys-color-primary);
+    font-weight: 700;
+    font-size: 13.5px;
+  }
+
+  .stats-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 12px 18px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-sizing: border-box;
+  }
+
+  .stats-card {
+    background-color: var(--md-sys-color-surface-container-lowest);
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 16px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    box-sizing: border-box;
+  }
+
+  .stats-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .stats-card-title {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--md-sys-color-on-surface);
+    margin: 0;
+  }
+
+  .stats-quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .stats-chip-btn {
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+    border-radius: 999px;
+    height: 26px;
+    padding: 0 9px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: 'Noto Sans TC', sans-serif;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+  }
+  .stats-chip-btn:hover {
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    border-color: transparent;
+  }
+
+  .stats-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .stats-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .stats-field label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--md-sys-color-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .stats-field label .field-label-icon {
+    font-size: 14px;
+    line-height: 1;
+    flex-shrink: 0;
+  }
+  .stats-field input,
+  .stats-field select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 9px;
+    border-radius: 10px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: #ffffff;
+    color: var(--md-sys-color-on-surface);
+    font-size: 12.5px;
+    font-family: 'Noto Sans TC', sans-serif;
+  }
+  .stats-field input:focus,
+  .stats-field select:focus {
+    outline: none;
+    border-color: var(--md-sys-color-primary);
+    box-shadow: 0 0 0 1px var(--md-sys-color-primary);
+  }
+
+  /* 關鍵指標快覽 */
+  .stats-kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .stats-kpi-box {
+    background-color: var(--md-sys-color-surface-container);
+    border-radius: 12px;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .stats-kpi-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .stats-kpi-val {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--md-sys-color-primary);
+    line-height: 1.2;
+  }
+  .stats-kpi-sub {
+    font-size: 10.5px;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+
+  .stats-rank-block {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .stats-rank-title {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--md-sys-color-on-surface);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .stats-bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .stats-bar-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .stats-bar-meta strong {
+    color: var(--md-sys-color-on-surface);
+  }
+  .stats-bar-track {
+    height: 6px;
+    border-radius: 999px;
+    background-color: var(--md-sys-color-surface-container-high);
+    overflow: hidden;
+  }
+  .stats-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background-color: var(--md-sys-color-primary);
+    transition: width 0.3s ease;
+  }
+
+  .stats-btn {
+    width: 100%;
+    min-height: 36px;
+    border-radius: 999px;
+    border: none;
+    background-color: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    font-size: 12.5px;
+    font-weight: 700;
+    font-family: 'Noto Sans TC', sans-serif;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: filter 0.15s;
+  }
+  .stats-btn:hover { filter: brightness(0.96); }
+  .stats-btn-primary {
+    background-color: var(--md-sys-color-primary);
+    color: var(--md-sys-color-on-primary);
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .stats-btn-primary:hover:not(:disabled) { filter: brightness(1.07); }
+  .stats-collapse { display: flex; flex-direction: column; gap: 10px; }
+  .stats-collapse.collapsed { display: none; }
+</style>
+
+<div id="statsLoadingOverlay" class="stats-loading-overlay">
+  <span class="material-symbols-outlined" style="font-size:30px;">calculate</span>
+  <div id="statsLoadingMsg">載入統計設定中...</div>
+</div>
+
+<div class="stats-body">
+
+  <!-- 操作選項卡（與 🧮統計!E4:E8 雙向同步，可收合） -->
+  <div class="stats-card">
+    <div class="stats-card-header" style="cursor:pointer; user-select:none;" onclick="toggleStatsSection('Filter')">
+      <h3 class="stats-card-title">
+        <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-primary);">tune</span>
+        統計篩選條件
+      </h3>
+      <div style="display:flex; align-items:center; gap:5px;">
+        <button type="button" class="stats-chip-btn" onclick="event.stopPropagation();refreshStatsPage(false)" title="重新讀取統計">
+          <span class="material-symbols-outlined" style="font-size:14px;">refresh</span>刷新
+        </button>
+        <span class="material-symbols-outlined m3-chevron rotated" id="statsFilterChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
+      </div>
+    </div>
+
+    <div id="statsFilterWrap" class="stats-collapse">
+      <div class="stats-quick-row">
+        <button type="button" class="stats-chip-btn" onclick="setStatsQuickRange('prevMonth')">上個月</button>
+        <button type="button" class="stats-chip-btn" onclick="setStatsQuickRange('thisMonth')">本月</button>
+        <button type="button" class="stats-chip-btn" onclick="setStatsQuickRange('thisSem')">本學期</button>
+        <button type="button" class="stats-chip-btn" onclick="setStatsQuickRange('thisYear')">本學年</button>
+      </div>
+
+      <div class="stats-grid-2">
+        <div class="stats-field">
+          <label><span class="material-symbols-outlined field-label-icon">calendar_today</span>開始日期</label>
+          <input type="date" id="statsStartDate" onchange="scheduleStatsAutoSave(80)">
+        </div>
+        <div class="stats-field">
+          <label><span class="material-symbols-outlined field-label-icon">calendar_today</span>結束日期</label>
+          <input type="date" id="statsEndDate" onchange="scheduleStatsAutoSave(80)">
+        </div>
+      </div>
+
+      <div class="stats-grid-2">
+        <div class="stats-field">
+          <label><span class="material-symbols-outlined field-label-icon">category</span>資料顯示類別</label>
+          <select id="statsDisplayType" onchange="scheduleStatsAutoSave(80)"></select>
+        </div>
+        <div class="stats-field">
+          <label><span class="material-symbols-outlined field-label-icon">wc</span>人次性別</label>
+          <select id="statsGenderMode" onchange="scheduleStatsAutoSave(80)"></select>
+        </div>
+      </div>
+
+      <div class="stats-field">
+        <label><span class="material-symbols-outlined field-label-icon">badge</span>顯示名稱</label>
+        <div id="statsDisplayModePicker"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 關鍵統計快覽 ＋ A4 列印報表 -->
+  <div class="stats-card">
+    <div class="stats-card-header" style="cursor:pointer; user-select:none;" onclick="toggleStatsSection('Summary')">
+      <h3 class="stats-card-title">
+        <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-primary);">insights</span>
+        統計重點快覽與列印
+      </h3>
+      <div style="display:flex; align-items:center; gap:5px;">
+        <span id="statsSyncHint" style="font-size:11px; color:var(--md-sys-color-on-surface-variant);"></span>
+        <span class="material-symbols-outlined m3-chevron rotated" id="statsSummaryChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
+      </div>
+    </div>
+
+    <div id="statsSummaryWrap" class="stats-collapse">
+      <div class="stats-kpi-grid">
+        <div class="stats-kpi-box">
+          <span class="stats-kpi-label">個別輔導總人次</span>
+          <span class="stats-kpi-val" id="statsKpiVisits">-</span>
+          <span class="stats-kpi-sub" id="statsKpiGender">男 - ／ 女 -</span>
+        </div>
+        <div class="stats-kpi-box">
+          <span class="stats-kpi-label">相關服務總計</span>
+          <span class="stats-kpi-val" id="statsKpiSvcVisits">-</span>
+          <span class="stats-kpi-sub" id="statsKpiSvcTimes">共 - 次</span>
+        </div>
+      </div>
+
+      <div class="stats-rank-block" id="statsTopServicesBlock" style="display:none;">
+        <div class="stats-rank-title">
+          <span class="material-symbols-outlined" style="font-size:15px; color:var(--md-sys-color-primary);">checklist</span>
+          相關服務前五項（依人次）
+        </div>
+        <div id="statsTopServicesList" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+
+      <div class="stats-rank-block" id="statsTopCatsBlock" style="display:none;">
+        <div class="stats-rank-title">
+          <span class="material-symbols-outlined" style="font-size:15px; color:var(--md-sys-color-primary);">bookmark</span>
+          個案類別(主) 前五議題
+        </div>
+        <div id="statsTopCatsList" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+
+      <button type="button" class="stats-btn stats-btn-primary" id="btnStatsPrint" onclick="openStatsPrintPreview()">
+        <span class="material-symbols-outlined" style="font-size:18px;">print</span>
+        <span id="btnStatsPrintText">排版列印統計報表（A4）</span>
+      </button>
+
+      <button type="button" class="stats-btn" id="btnCopyStatsText" onclick="copyStatsTextSummary()">
+        <span class="material-symbols-outlined" style="font-size:17px;">content_copy</span>
+        <span id="btnCopyStatsLabel">複製純文字統計摘要</span>
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let statsPageInitialized = false;
+  let statsLastSummary = null;
+  let statsAutoSaveTimer = null;
+  let statsIsSaving = false;
+  let statsQueuedSave = false;
+  let statsIgnoreOwnSaveUntil = 0;
+
+  let statsHbInitialized = false;
+  let statsLastKnownRev = '';
+  let statsLastKnownListRev = '';
+  let statsHbTimer = null;
+
+  let statsDmInited = false;
+
+  function toggleStatsSection(key) {
+    const wrap = document.getElementById('stats' + key + 'Wrap');
+    const ch = document.getElementById('stats' + key + 'Chevron');
+    if (!wrap || !ch) return;
+    const isCollapsed = wrap.classList.toggle('collapsed');
+    ch.classList.toggle('rotated', !isCollapsed);
+  }
+
+  function onStatsPageActivated() {
+    if (!statsPageInitialized) {
+      refreshStatsPage(false);
+    } else if (!statsIsSaving && !statsAutoSaveTimer) {
+      refreshStatsPage(true);
+    }
+  }
+
+  window.onStatsHeartbeat = function(hb) {
+    if (!statsPageInitialized || !hb) return;
+    const nextStatsRev = hb.statsRev || '';
+    const nextListRev = hb.listRev || '';
+    if (!statsHbInitialized) {
+      statsHbInitialized = true;
+      statsLastKnownRev = nextStatsRev;
+      statsLastKnownListRev = nextListRev;
+      return;
+    }
+    const changed = (nextStatsRev !== statsLastKnownRev) || (nextListRev !== statsLastKnownListRev);
+    statsLastKnownRev = nextStatsRev;
+    statsLastKnownListRev = nextListRev;
+
+    const busy = statsIsSaving || !!statsAutoSaveTimer || Date.now() < statsIgnoreOwnSaveUntil;
+    if (changed && hb.sheetName === '🧮統計' && !busy) {
+      clearTimeout(statsHbTimer);
+      statsHbTimer = setTimeout(() => refreshStatsPage(true), 600);
+    }
+  };
+
+  function refreshStatsPage(silent = false) {
+    statsPageInitialized = true;
+    const overlay = document.getElementById('statsLoadingOverlay');
+    const msg = document.getElementById('statsLoadingMsg');
+    if (!silent) {
+      overlay.style.display = 'flex';
+      msg.innerText = '讀取統計設定與數據...';
+    } else {
+      document.getElementById('statsSyncHint').innerText = '同步中...';
+    }
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        document.getElementById('statsSyncHint').innerText = '';
+        if (!res || res.error) {
+          if (!silent) msg.innerHTML = `<span style="color:var(--md-sys-color-error);">❌ ${res ? res.error : '載入失敗'}</span>`;
+          return;
+        }
+        if (res.options) {
+          fillStatsSelect('statsDisplayType', res.options.displayTypes);
+          fillStatsSelect('statsGenderMode', res.options.genderModes);
+          if (!statsDmInited) {
+            statsDmInited = true;
+            window.initDisplayModePicker('statsDisplayModePicker', {
+              options: res.options.displayModes,
+              value: (res.config && res.config.displayMode) || '👶🏻學生代號',
+              onChange: () => scheduleStatsAutoSave(80)
+            });
+          } else {
+            window.setDisplayModePickerValue('statsDisplayModePicker', (res.config && res.config.displayMode) || '👶🏻學生代號', res.options.displayModes);
+          }
+        }
+        applyStatsConfig(res.config);
+        renderStatsSummary(res.summary);
+        overlay.style.display = 'none';
+      })
+      .withFailureHandler(function(err) {
+        document.getElementById('statsSyncHint').innerText = '';
+        if (!silent) msg.innerHTML = `<span style="color:var(--md-sys-color-error);">❌ ${err.message}</span>`;
+      })
+      .getStatsPageData();
+  }
+
+  function fillStatsSelect(id, items) {
+    const el = document.getElementById(id);
+    if (!el || !items) return;
+    el.innerHTML = '';
+    items.forEach(item => el.add(new Option(item, item)));
+  }
+
+  function setStatsSelectSafe(id, val) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (!val) { el.value = ''; return; }
+    let ok = false;
+    for (let i = 0; i < el.options.length; i++) {
+      if (el.options[i].value === val) { ok = true; break; }
+    }
+    if (!ok) el.add(new Option(val, val));
+    el.value = val;
+  }
+
+  function applyStatsConfig(cfg) {
+    if (!cfg) return;
+    document.getElementById('statsStartDate').value = cfg.startDate || '';
+    document.getElementById('statsEndDate').value = cfg.endDate || '';
+    setStatsSelectSafe('statsDisplayType', cfg.displayType);
+    setStatsSelectSafe('statsGenderMode', cfg.genderMode);
+    if (statsDmInited) window.setDisplayModePickerValue('statsDisplayModePicker', cfg.displayMode);
+  }
+
+  function computeSchoolQuickRange(kind) {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth() + 1; // 1..12
+    let start, end;
+    if (kind === 'prevMonth') {
+      start = new Date(y, now.getMonth() - 1, 1);
+      end = new Date(y, now.getMonth(), 0);
+    } else if (kind === 'thisMonth') {
+      start = new Date(y, now.getMonth(), 1);
+      end = new Date(y, now.getMonth() + 1, 0);
+    } else if (kind === 'thisSem') {
+      if (m >= 8) { start = new Date(y, 7, 1); end = new Date(y + 1, 0, 31); }
+      else if (m === 1) { start = new Date(y - 1, 7, 1); end = new Date(y, 0, 31); }
+      else { start = new Date(y, 1, 1); end = new Date(y, 6, 31); }
+    } else { // thisYear (學年 8/1 ~ 隔年 7/31)
+      const ayStartYear = (m >= 8) ? y : (y - 1);
+      start = new Date(ayStartYear, 7, 1);
+      end = new Date(ayStartYear + 1, 6, 31);
+    }
+    const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return { start: fmt(start), end: fmt(end) };
+  }
+
+  function setStatsQuickRange(kind) {
+    const r = computeSchoolQuickRange(kind);
+    document.getElementById('statsStartDate').value = r.start;
+    document.getElementById('statsEndDate').value = r.end;
+    scheduleStatsAutoSave(50);
+  }
+
+  function scheduleStatsAutoSave(delayMs = 150) {
+    document.getElementById('statsSyncHint').innerText = '更新統計中...';
+    clearTimeout(statsAutoSaveTimer);
+    statsAutoSaveTimer = setTimeout(() => {
+      statsAutoSaveTimer = null;
+      flushStatsAutoSave();
+    }, delayMs);
+  }
+
+  function flushStatsAutoSave() {
+    if (statsIsSaving) { statsQueuedSave = true; return; }
+    statsIsSaving = true;
+    statsQueuedSave = false;
+    statsIgnoreOwnSaveUntil = Date.now() + 4000;
+
+    const cfg = {
+      startDate: document.getElementById('statsStartDate').value,
+      endDate: document.getElementById('statsEndDate').value,
+      displayType: document.getElementById('statsDisplayType').value,
+      genderMode: document.getElementById('statsGenderMode').value,
+      displayMode: window.getDisplayModePickerValue('statsDisplayModePicker') || '👶🏻學生代號'
+    };
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        statsIsSaving = false;
+        statsIgnoreOwnSaveUntil = Date.now() + 2500;
+        document.getElementById('statsSyncHint').innerText = '';
+        if (statsQueuedSave) { flushStatsAutoSave(); return; }
+        if (res && res.ok) renderStatsSummary(res.summary);
+      })
+      .withFailureHandler(function(err) {
+        statsIsSaving = false;
+        document.getElementById('statsSyncHint').innerText = '';
+        window.m3Toast('更新統計失敗：' + err.message, 'error');
+      })
+      .saveStatsConfigAndRead(cfg);
+  }
+
+  function openStatsPrintPreview() {
+    const btn = document.getElementById('btnStatsPrint');
+    const txt = document.getElementById('btnStatsPrintText');
+    btn.disabled = true;
+    txt.innerText = '正在產生 A4 統計報表...';
+    google.script.run
+      .withSuccessHandler(function(res) {
+        btn.disabled = false;
+        txt.innerText = '排版列印統計報表（A4）';
+        if (res && res.error) window.m3Toast(res.error, 'error');
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled = false;
+        txt.innerText = '排版列印統計報表（A4）';
+        window.m3Toast('無法開啟列印視窗：' + err.message, 'error');
+      })
+      .openStatsPrintDialog();
+  }
+
+  function renderStatsSummary(sum) {
+    statsLastSummary = sum;
+    if (!sum) return;
+
+    document.getElementById('statsKpiVisits').innerText = `${sum.indivTotalVisits} 人次`;
+    document.getElementById('statsKpiGender').innerText = `共 ${sum.totalCases} 人（男 ${sum.maleCases} ／ 女 ${sum.femaleCases}）`;
+    document.getElementById('statsKpiSvcVisits').innerText = `${sum.totalServiceVisits} 人次`;
+    document.getElementById('statsKpiSvcTimes').innerText = `共 ${sum.totalServiceTimes} 次服務`;
+
+    const svcBlock = document.getElementById('statsTopServicesBlock');
+    const svcList = document.getElementById('statsTopServicesList');
+    const topSvcs = (sum.topServices || []).slice(0, 5);
+    if (topSvcs.length > 0) {
+      const maxVal = Math.max(...topSvcs.map(s => s.visits), 1);
+      svcList.innerHTML = topSvcs.map(s => {
+        const pct = Math.max(8, Math.round((s.visits / maxVal) * 100));
+        return `<div class="stats-bar-row">
+          <div class="stats-bar-meta"><span>${escapeStatsHtml(s.name)}</span><strong>${s.times} 次 / ${s.visits} 人次</strong></div>
+          <div class="stats-bar-track"><div class="stats-bar-fill" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join('');
+      svcBlock.style.display = 'flex';
+    } else {
+      svcBlock.style.display = 'none';
+    }
+
+    const catBlock = document.getElementById('statsTopCatsBlock');
+    const catList = document.getElementById('statsTopCatsList');
+    const topCats = (sum.topMainCats || []).slice(0, 5);
+    if (topCats.length > 0) {
+      const maxP = Math.max(...topCats.map(c => c.people), 1);
+      catList.innerHTML = topCats.map(c => {
+        const pct = Math.max(8, Math.round((c.people / maxP) * 100));
+        return `<div class="stats-bar-row">
+          <div class="stats-bar-meta"><span>${escapeStatsHtml(c.name)}</span><strong>${c.people} 人 / ${c.visits} 人次</strong></div>
+          <div class="stats-bar-track"><div class="stats-bar-fill" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join('');
+      catBlock.style.display = 'flex';
+    } else {
+      catBlock.style.display = 'none';
+    }
+  }
+
+  function copyStatsTextSummary() {
+    if (!statsLastSummary) return;
+    const s = statsLastSummary;
+    const start = document.getElementById('statsStartDate').value || '';
+    const end = document.getElementById('statsEndDate').value || '';
+    const dtype = document.getElementById('statsDisplayType').value || '';
+    const lines = [
+      `【輔導工作統計摘要】${start} ~ ${end}（${dtype}）`,
+      `• 個別輔導：${s.indivTotalVisits} 人次（共 ${s.totalCases} 人：男 ${s.maleCases}、女 ${s.femaleCases}）`,
+      `• 相關服務：共 ${s.totalServiceTimes} 次、${s.totalServiceVisits} 人次`
+    ];
+    if (s.topServices && s.topServices.length > 0) {
+      lines.push('• 主要相關服務：' + s.topServices.slice(0, 5).map(x => `${x.name}(${x.times}次/${x.visits}人次)`).join('、'));
+    }
+    if (s.topMainCats && s.topMainCats.length > 0) {
+      lines.push('• 主要個案類別：' + s.topMainCats.slice(0, 5).map(x => `${x.name}(${x.people}人)`).join('、'));
+    }
+    const text = lines.join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => flashCopyStatsBtn());
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      flashCopyStatsBtn();
+    }
+  }
+
+  function flashCopyStatsBtn() {
+    const lbl = document.getElementById('btnCopyStatsLabel');
+    lbl.innerText = '已複製到剪貼簿！';
+    setTimeout(() => { lbl.innerText = '複製純文字統計摘要'; }, 1800);
+  }
+
+  function escapeStatsHtml(str) {
+    return String(str === null || str === undefined ? '' : str)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+</script>
