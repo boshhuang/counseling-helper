@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  if (!window.google || !google.script || !google.script.run || google.script.run.__isRpcProxy) return;
+  var rawRun = google.script.run;
+  function wrapRunner(r) {
+    return new Proxy(r, {
+      get: function(target, prop) {
+        if (prop === '__isRpcProxy') return true;
+        if (prop === 'withSuccessHandler' || prop === 'withFailureHandler' || prop === 'withUserObject') {
+          return function() { return wrapRunner(target[prop].apply(target, arguments)); };
+        }
+        if (prop === '__rpc') return target.__rpc.bind(target);
+        if (typeof prop === 'symbol') return target[prop];
+        return function() {
+          return target.__rpc(String(prop), Array.prototype.slice.call(arguments));
+        };
+      }
+    });
+  }
+  google.script.run = wrapRunner(rawRun);
+})();
+</script>
+  <meta charset="UTF-8">
+  <base target="_top">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,500,0,0" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0;
+      font-family: 'Noto Sans TC', sans-serif;
+      background-color: #ebf0e5;
+      color: #191d17;
+    }
+    .toolbar {
+      position: sticky; top: 0; z-index: 20;
+      background-color: #ffffff;
+      border-bottom: 1px solid #c3c8bb;
+      padding: 10px 18px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap;
+    }
+    .toolbar-options {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      font-size: 12.5px; color: #43483e;
+    }
+    .toolbar-options label {
+      display: inline-flex; align-items: center; gap: 4px;
+      cursor: pointer; font-weight: 600;
+    }
+    .toolbar-options input { accent-color: #427332; cursor: pointer; }
+    .toolbar-actions { display: flex; gap: 8px; }
+    .btn {
+      height: 36px; padding: 0 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 700; font-family: 'Noto Sans TC', sans-serif;
+      display: inline-flex; align-items: center; gap: 6px;
+      cursor: pointer; border: none;
+    }
+    .btn-primary { background-color: #427332; color: #ffffff; }
+    .btn-primary:hover { filter: brightness(1.07); }
+    .btn-outlined { background-color: transparent; border: 1px solid #73796c; color: #43483e; }
+    .btn-outlined:hover { background-color: #f1f5eb; }
+
+    .sheet-stage { padding: 18px; display: flex; justify-content: center; }
+    .a4-page {
+      width: 210mm; min-height: 270mm;
+      background: #ffffff; padding: 15mm 14mm;
+      border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+    }
+    .doc-header {
+      border-bottom: 2px solid #2b4c20;
+      padding-bottom: 9px; margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: flex-end; gap: 10px;
+    }
+    .doc-header h1 { margin: 0; font-size: 20px; font-weight: 700; color: #191d17; }
+    .doc-meta { font-size: 11.5px; color: #43483e; text-align: right; line-height: 1.5; }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 8px; margin-bottom: 14px;
+    }
+    .kpi-box {
+      border: 1px solid #c3c8bb; background: #f5f8f2;
+      border-radius: 8px; padding: 8px 10px; text-align: center;
+    }
+    .kpi-lbl { font-size: 11px; color: #43483e; font-weight: 600; }
+    .kpi-val { font-size: 18px; color: #2b4c20; font-weight: 700; margin-top: 2px; }
+
+    .print-section {
+      break-inside: avoid; page-break-inside: avoid;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      font-size: 13.5px; font-weight: 700; color: #2b4c20;
+      background-color: #eef5e9; border-left: 4px solid #427332;
+      padding: 5px 10px; margin: 12px 0 7px 0; border-radius: 0 6px 6px 0;
+    }
+    table {
+      width: 100%; border-collapse: collapse; font-size: 11.8px; margin-bottom: 4px;
+    }
+    th, td {
+      border: 1px solid #c3c8bb; padding: 5px 8px;
+      text-align: left; vertical-align: middle;
+    }
+    th { background-color: #f5f8f2; font-weight: 700; color: #2c3329; }
+    .num { text-align: center; white-space: nowrap; }
+    .empty-row { text-align: center; color: #73796c; padding: 10px; }
+
+    .doc-footer {
+      margin-top: 16px; padding-top: 8px; border-top: 1px dashed #c3c8bb;
+      font-size: 10.5px; color: #73796c; display: flex; justify-content: space-between;
+    }
+    @page { size: A4 portrait; margin: 12mm; }
+    @media print {
+      body { background: #ffffff; }
+      .toolbar { display: none !important; }
+      .sheet-stage { padding: 0; }
+      .a4-page { width: auto; min-height: auto; padding: 0; border-radius: 0; box-shadow: none; }
+      tr { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div class="toolbar-options">
+      <label><input type="checkbox" id="optShowSvc" checked onchange="renderStatsDoc()">相關服務統計</label>
+      <label><input type="checkbox" id="optShowGender" checked onchange="renderStatsDoc()">性別統計</label>
+      <label><input type="checkbox" id="optShowCats" checked onchange="renderStatsDoc()">個案類型(主/副)</label>
+      <label><input type="checkbox" id="optHideZero" checked onchange="renderStatsDoc()">隱藏 0 筆項目</label>
+    </div>
+    <div class="toolbar-actions">
+      <button type="button" class="btn btn-outlined" onclick="google.script.host.close()">關閉</button>
+      <button type="button" class="btn btn-primary" onclick="window.print()">
+        <span class="material-symbols-outlined" style="font-size:18px;">print</span>
+        立即列印 / 存成 PDF
+      </button>
+    </div>
+  </div>
+
+  <div class="sheet-stage">
+    <div class="a4-page" id="statsPrintRoot"></div>
+  </div>
+
+  <script>
+    const D = <?!= printDataJson ?>;
+    function esc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function renderStatsDoc() {
+      const showSvc = document.getElementById('optShowSvc').checked;
+      const showGender = document.getElementById('optShowGender').checked;
+      const showCats = document.getElementById('optShowCats').checked;
+      const hideZero = document.getElementById('optHideZero').checked;
+
+      const cfg = D.config || {};
+      const svcs = (D.allServices || []).filter(x => !hideZero || x.times > 0 || x.visits > 0);
+      const cats = (D.allCats || []).filter(x => !hideZero || x.mainPeople > 0 || x.mainVisits > 0 || x.subPeople > 0 || x.subVisits > 0);
+
+      let secIdx = 1;
+      let html = `
+        <div class="doc-header">
+          <div>
+            <h1>輔導工作統計報表（${esc(cfg.displayType || '統計')}）</h1>
+          </div>
+          <div class="doc-meta">
+            <div>統計區間：<strong>${esc(cfg.startDate || '未指定')} ～ ${esc(cfg.endDate || '未指定')}</strong></div>
+            <div>人次條件：${esc(cfg.genderMode || '總人次')} ｜ 列印：${esc(D.printedAt || '')}</div>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-box"><div class="kpi-lbl">個別輔導人次</div><div class="kpi-val">${D.indivTotalVisits || 0}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">個案總人數</div><div class="kpi-val">${D.totalCases || 0}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">相關服務次數</div><div class="kpi-val">${D.totalServiceTimes || 0}</div></div>
+          <div class="kpi-box"><div class="kpi-lbl">相關服務人次</div><div class="kpi-val">${D.totalServiceVisits || 0}</div></div>
+        </div>
+      `;
+
+      if (showGender) {
+        html += `
+          <div class="print-section">
+            <div class="section-title">${secIdx++}、個案性別統計</div>
+            <table>
+              <thead><tr><th>性別</th><th class="num" style="width:120px;">人數</th><th class="num" style="width:120px;">佔比</th></tr></thead>
+              <tbody>
+                <tr><td>生理男</td><td class="num">${D.maleCases || 0}</td><td class="num">${D.totalCases ? Math.round((D.maleCases / D.totalCases) * 100) + '%' : '0%'}</td></tr>
+                <tr><td>生理女</td><td class="num">${D.femaleCases || 0}</td><td class="num">${D.totalCases ? Math.round((D.femaleCases / D.totalCases) * 100) + '%' : '0%'}</td></tr>
+                <tr><th>總計</th><th class="num">${D.totalCases || 0}</th><th class="num">100%</th></tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (showSvc) {
+        html += `
+          <div class="print-section">
+            <div class="section-title">${secIdx++}、相關服務統計明細</div>
+            <table>
+              <thead><tr><th>服務項目</th><th class="num" style="width:100px;">總次數</th><th class="num" style="width:100px;">總人次</th></tr></thead>
+              <tbody>
+                ${svcs.length ? svcs.map(s => `<tr><td>${esc(s.name)}</td><td class="num">${s.times}</td><td class="num">${s.visits}</td></tr>`).join('') : `<tr><td colspan="3" class="empty-row">無相關服務統計資料</td></tr>`}
+                <tr><th>合計</th><th class="num">${D.totalServiceTimes || 0}</th><th class="num">${D.totalServiceVisits || 0}</th></tr>
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (showCats) {
+        html += `
+          <div class="print-section">
+            <div class="section-title">${secIdx++}、個案類型統計（主 / 副）</div>
+            <table>
+              <thead>
+                <tr>
+                  <th>個案類型</th>
+                  <th class="num" style="width:82px;">主類別人數</th>
+                  <th class="num" style="width:82px;">主類別人次</th>
+                  <th class="num" style="width:82px;">副類別人數</th>
+                  <th class="num" style="width:82px;">副類別人次</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${cats.length ? cats.map(c => `
+                  <tr>
+                    <td>${esc(c.name)}</td>
+                    <td class="num">${c.mainPeople}</td>
+                    <td class="num">${c.mainVisits}</td>
+                    <td class="num">${c.subPeople}</td>
+                    <td class="num">${c.subVisits}</td>
+                  </tr>`).join('') : `<tr><td colspan="5" class="empty-row">無個案類型統計資料</td></tr>`}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      html += `
+        <div class="doc-footer">
+          <span>輔導工作統計報表（由輔住你試算表系統產生）</span>
+          <span>篩選條件：${esc(cfg.displayType || '')} / ${esc(cfg.genderMode || '')}</span>
+        </div>
+      `;
+
+      document.getElementById('statsPrintRoot').innerHTML = html;
+    }
+
+    renderStatsDoc();
+  </script>
+</body>
+</html>

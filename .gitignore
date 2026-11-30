@@ -1,5 +1,6 @@
 # Local clasp & OS files
 .clasp.json
+shell/.clasp.json
 node_modules/
 *.log
 .DS_Store

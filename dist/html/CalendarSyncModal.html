@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  if (!window.google || !google.script || !google.script.run || google.script.run.__isRpcProxy) return;
+  var rawRun = google.script.run;
+  function wrapRunner(r) {
+    return new Proxy(r, {
+      get: function(target, prop) {
+        if (prop === '__isRpcProxy') return true;
+        if (prop === 'withSuccessHandler' || prop === 'withFailureHandler' || prop === 'withUserObject') {
+          return function() { return wrapRunner(target[prop].apply(target, arguments)); };
+        }
+        if (prop === '__rpc') return target.__rpc.bind(target);
+        if (typeof prop === 'symbol') return target[prop];
+        return function() {
+          return target.__rpc(String(prop), Array.prototype.slice.call(arguments));
+        };
+      }
+    });
+  }
+  google.script.run = wrapRunner(rawRun);
+})();
+</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <base target="_top">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,500,0,0" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #6750a4;
+      --on-primary: #ffffff;
+      --primary-container: #eaddff;
+      --on-primary-container: #21005d;
+      --secondary-container: #e8def8;
+      --on-secondary-container: #1d192b;
+      --surface: #fef7ff;
+      --surface-card: #ffffff;
+      --surface-low: #f7f2fa;
+      --outline: #cac4d0;
+      --on-surface: #1d1b20;
+      --on-surface-var: #49454f;
+      /* 🎨 與「📋列表」偵測到活動與對象不符時完全一致的 M3 警示紅視覺語言 */
+      --danger: #b3261e;
+      --warn-bg: #f9dedc;
+      --warn-border: #b3261e;
+      --warn-text: #8c1d18;
+      --warn-on-solid: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      font-family: 'Noto Sans TC', sans-serif;
+      background: var(--surface); color: var(--on-surface); overflow: hidden;
+    }
+
+    .hdr {
+      min-height: 54px; padding: 6px 16px; background: var(--primary); color: var(--on-primary);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+    }
+    .hdr-brand { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 700; }
+    .hdr-tabs { position: relative; display: flex; background: rgba(0, 0, 0, 0.2); padding: 3px; border-radius: 999px; gap: 3px; }
+    .hdr-tab-slider {
+      position: absolute; top: 3px; left: 0; height: calc(100% - 6px);
+      border-radius: 999px; background: #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
+      transition: transform 0.28s cubic-bezier(0.32, 1.15, 0.6, 1), width 0.26s cubic-bezier(0.32, 1.15, 0.6, 1);
+      pointer-events: none; z-index: 0; opacity: 0;
+    }
+    .hdr-tab-slider.ready { opacity: 1; }
+    .hdr-tab-slider.no-anim { transition: none !important; }
+    .hdr-tab {
+      position: relative; z-index: 1;
+      border: none; background: transparent; color: rgba(255, 255, 255, 0.9);
+      padding: 6px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      font-family: inherit; display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+      transition: color 0.22s ease;
+    }
+    .hdr-tab.active { color: var(--primary); }
+    .dirty-tab-pill {
+      display: none; font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+      background: var(--danger); color: var(--warn-on-solid);
+    }
+    .dirty-tab-pill.show { display: inline-block; }
+
+    .body-wrap { height: calc(100% - 54px); overflow: hidden; display: flex; flex-direction: column; }
+    .panel { display: none; flex: 1; flex-direction: column; overflow: hidden; padding: 12px 16px; gap: 10px; }
+    .panel.active { display: flex; }
+
+    .bar-card {
+      background: var(--surface-card); border: 1px solid var(--outline);
+      border-radius: 14px; padding: 9px 14px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    .bar-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .inp, .sel {
+      padding: 6px 9px; border-radius: 9px; border: 1px solid var(--outline);
+      font-size: 12.5px; font-family: inherit; background: #fff; color: var(--on-surface);
+    }
+    .inp:focus, .sel:focus { outline: none; border-color: var(--primary); }
+    .chip {
+      border: 1px solid var(--outline); background: var(--surface-low); color: var(--on-surface-var);
+      border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 600; font-family: inherit; cursor: pointer;
+    }
+    .chip:hover { background: var(--secondary-container); color: var(--on-secondary-container); border-color: transparent; }
+    .btn {
+      border: none; border-radius: 999px; padding: 7px 15px;
+      font-size: 12.5px; font-weight: 700; font-family: inherit;
+      display: inline-flex; align-items: center; gap: 5px; cursor: pointer;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.07); }
+    .btn-primary.needs-save {
+      background: var(--danger);
+      box-shadow: 0 0 0 3px rgba(179, 38, 30, 0.24);
+    }
+    .btn-tonal { background: var(--secondary-container); color: var(--on-secondary-container); }
+
+    /* 分區預覽容器（三個區塊全部可點擊收合！） */
+    .preview-scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 2px; }
+    .sec-card {
+      background: var(--surface-card); border: 1px solid var(--outline);
+      border-radius: 14px; overflow: hidden; flex-shrink: 0;
+    }
+    .sec-card.indiv-sec { border-top: 3px solid #4a86e8; }
+    .sec-card.svc-sec { border-top: 3px solid #3c9d6e; }
+    .sec-card.ign-sec { border-top: 3px solid #9e9e9e; }
+    .sec-head {
+      padding: 8px 12px; background: var(--surface-low); border-bottom: 1px solid var(--outline);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      cursor: pointer; user-select: none; list-style: none;
+    }
+    .sec-head::-webkit-details-marker { display: none; }
+    .sec-head:hover { background: #efe8f8; }
+    .sec-head-title { font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+    .sec-count-pill { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--primary-container); color: var(--on-primary-container); }
+    .sec-chev { font-size: 18px; color: var(--on-surface-var); transition: transform 0.2s ease; }
+    details[open] > .sec-head .sec-chev { transform: rotate(180deg); }
+    .sec-table-wrap { overflow-x: auto; }
+
+    table.ev-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .ev-table th {
+      background: #faf7fd; color: var(--on-surface-var); font-weight: 700;
+      padding: 7px 6px; border-bottom: 1px solid var(--outline); text-align: left; white-space: nowrap; font-size: 11.5px;
+    }
+    .ev-table td { padding: 6px 6px; border-bottom: 1px solid #f0eaf7; vertical-align: middle; }
+    .ev-table tr:last-child td { border-bottom: none; }
+    .ev-table tr.is-dim { opacity: 0.5; background: #fafafa; }
+
+    .ev-badge { display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 700; white-space: nowrap; }
+    .ev-badge.cal { background: var(--secondary-container); color: var(--on-secondary-container); }
+    .ev-badge.dup { background: var(--warn-bg); color: var(--warn-text); }
+    .ev-badge.ign { background: #ece6f0; color: #49454f; }
+    .ev-badge.ok  { background: #e8f5e9; color: #1b5e20; }
+    .mini-inp { width: 100%; padding: 5px 7px; border-radius: 7px; border: 1px solid var(--outline); font-size: 11.5px; font-family: inherit; background: #fff; }
+    .mini-inp:focus { outline: none; border-color: var(--primary); }
+    .cnt-inp { width: 50px; text-align: center; padding: 5px 3px; border-radius: 7px; border: 1px solid var(--outline); font-size: 11.5px; }
+
+    /* ✨ M3 打字即時搜尋 Combobox（支援 學生代號／名稱轉換 切換 ＋ 補填寫回 ✅資料） */
+    .stu-combo { position: relative; display: flex; align-items: center; width: 100%; }
+    .stu-combo input { padding-right: 26px !important; }
+    .stu-combo-btn {
+      position: absolute; right: 2px; top: 50%; transform: translateY(-50%);
+      width: 22px; height: 22px; border: none; border-radius: 6px;
+      background: transparent; color: var(--primary); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; padding: 0;
+    }
+    .stu-combo-btn:hover { background: var(--primary-container); }
+    .stu-combo-portal {
+      position: fixed; z-index: 220; background: #ffffff;
+      border: 1px solid var(--outline); border-radius: 13px;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22);
+      display: none; flex-direction: column; overflow: hidden;
+    }
+    .stu-combo-portal.open { display: flex; }
+    .stu-combo-hdr {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 6px 8px; background: var(--surface-low); border-bottom: 1px solid var(--outline);
+      font-size: 10.5px; font-weight: 700; color: var(--on-surface-var);
+    }
+    .stu-mode-btn {
+      border: 1px solid var(--outline); background: #fff; color: var(--on-surface-var);
+      border-radius: 999px; padding: 2px 7px; font-size: 10.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+    }
+    .stu-mode-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .stu-combo-list { max-height: 205px; overflow-y: auto; padding: 4px; }
+    .stu-combo-opt {
+      width: 100%; text-align: left; border: none; background: transparent;
+      padding: 6px 9px; border-radius: 8px; cursor: pointer; font-family: inherit;
+      font-size: 12px; color: var(--on-surface); display: flex; flex-direction: column; gap: 1px;
+    }
+    .stu-combo-opt:hover { background: var(--primary-container); color: var(--on-primary-container); }
+    .stu-combo-sub { font-size: 10.5px; color: var(--on-surface-var); }
+    .stu-combo-ftr { padding: 6px 8px; border-top: 1px solid var(--outline); background: #faf7fd; }
+    .stu-combo-edit-conv {
+      width: 100%; border: 1px dashed var(--primary); background: var(--surface-low); color: var(--primary);
+      border-radius: 8px; padding: 5px 8px; font-size: 11px; font-weight: 700; font-family: inherit;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    }
+    .stu-combo-edit-conv:hover { background: var(--primary-container); }
+
+    /* 設定頁 */
+    .cfg-scroll { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
+    .cfg-card {
+      background: var(--surface-card); border: 1px solid var(--outline);
+      border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px;
+    }
+    .cfg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .cfg-title { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--primary); display: flex; align-items: center; gap: 6px; }
+    .cfg-row {
+      display: grid; gap: 6px; align-items: center;
+      padding: 8px; border-radius: 10px; background: var(--surface-low); border: 1px solid #e6def0;
+    }
+    .cfg-row.cal-row { grid-template-columns: 28px 110px 1.6fr 96px 1fr 96px 28px; }
+    .cfg-row.rule-row { grid-template-columns: 1.8fr 96px 1.05fr 92px 54px 54px 60px 28px; }
+    .cfg-row.map-row { grid-template-columns: 1.2fr 24px 1.2fr 28px; }
+    .cfg-row-hdr { font-size: 10.5px; font-weight: 700; color: var(--on-surface-var); padding: 0 8px; display: grid; gap: 6px; }
+    .cfg-row-hdr.cal-row { grid-template-columns: 28px 110px 1.6fr 96px 1fr 96px 28px; }
+    .cfg-row-hdr.rule-row { grid-template-columns: 1.8fr 96px 1.05fr 92px 54px 54px 60px 28px; }
+    .cfg-row-hdr.map-row { grid-template-columns: 1.2fr 24px 1.2fr 28px; }
+
+    .kw-tags-box { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; background: #ffffff; border: 1px solid var(--outline); border-radius: 8px; padding: 4px 5px; }
+    .kw-chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 999px; background: var(--primary-container); color: var(--on-primary-container); font-size: 11px; font-weight: 700; }
+    .kw-chip button { border: none; background: transparent; color: inherit; cursor: pointer; padding: 0; font-size: 13px; line-height: 1; display: inline-flex; }
+    .kw-add-wrap { display: inline-flex; align-items: center; gap: 3px; flex: 1; min-width: 82px; }
+    .kw-add-inp { border: none; outline: none; font-size: 11.5px; font-family: inherit; width: 100%; min-width: 54px; background: transparent; padding: 2px 3px; }
+    .kw-add-btn { width: 22px; height: 22px; border-radius: 999px; border: none; background: var(--primary); color: #fff; font-size: 14px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .kw-add-btn:hover { filter: brightness(1.1); }
+    .del-icon-btn { border: none; background: transparent; color: var(--danger); cursor: pointer; border-radius: 8px; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; }
+    .del-icon-btn:hover { background: var(--warn-bg); }
+
+    .help-wrap { position: relative; display: inline-flex; align-items: center; gap: 3px; cursor: help; font-size: 11.5px; color: var(--primary); font-weight: 700; }
+    .help-pop { display: none; position: absolute; right: 0; top: calc(100% + 6px); width: 310px; z-index: 60; background: #211a2c; color: #f7f2fa; border-radius: 12px; padding: 10px 12px; font-size: 11.5px; font-weight: 400; line-height: 1.55; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28); pointer-events: none; }
+    .help-pop strong { color: #eaddff; }
+    .help-wrap:hover .help-pop { display: block; }
+
+    .footer-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 14px; background: var(--surface-card); border-top: 1px solid var(--outline); }
+    .unsaved-pill {
+      display: none; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px;
+      background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text);
+      font-size: 12px; font-weight: 700;
+    }
+    .unsaved-pill.show { display: inline-flex; }
+
+    /* M3 對話框 */
+    .m3-dialog-backdrop { position: fixed; inset: 0; background: rgba(20, 15, 30, 0.48); display: none; align-items: center; justify-content: center; z-index: 260; }
+    .m3-dialog-backdrop.open { display: flex; }
+    .m3-dialog-card { width: 400px; max-width: 92vw; background: #ffffff; border-radius: 22px; padding: 20px 22px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28); }
+    .m3-dialog-title { margin: 0 0 8px; font-size: 16px; font-weight: 700; color: var(--danger); display: flex; align-items: center; gap: 7px; }
+    .m3-dialog-body { font-size: 13px; line-height: 1.6; color: var(--on-surface-var); margin-bottom: 18px; }
+    .m3-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+
+    .toast-bar { position: fixed; left: 50%; bottom: 62px; transform: translateX(-50%) translateY(10px); background: #211a2c; color: #fff; padding: 8px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s; z-index: 280; }
+    .toast-bar.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast-bar.err { background: #8c1d18; }
+    .toast-bar.ok { background: #1d5c2e; }
+  </style>
+</head>
+<body>
+  <header class="hdr">
+    <div class="hdr-brand">
+      <span class="material-symbols-outlined">event_repeat</span>
+      <span>從 Google 日曆同步活動到「📋列表」</span>
+    </div>
+    <div class="hdr-tabs" id="hdrTabsBar">
+      <div class="hdr-tab-slider" id="hdrTabSlider"></div>
+      <button type="button" class="hdr-tab active" id="tabSync" onclick="requestSwitchTab('sync')">
+        <span class="material-symbols-outlined" style="font-size:17px;">sync</span>
+        同步與預覽
+      </button>
+      <button type="button" class="hdr-tab" id="tabCfg" onclick="requestSwitchTab('cfg')">
+        <span class="material-symbols-outlined" style="font-size:17px;">tune</span>
+        日曆來源與分類規則
+        <span id="cfgDirtyTabPill" class="dirty-tab-pill">未儲存</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="body-wrap">
+    <!-- Tab 1: 同步與預覽 -->
+    <section id="panelSync" class="panel active">
+      <div class="bar-card">
+        <div class="bar-group">
+          <label style="font-size:12px;font-weight:700;color:var(--primary);">日期區間</label>
+          <input type="date" id="syncStart" class="inp">
+          <span>～</span>
+          <input type="date" id="syncEnd" class="inp">
+          <button type="button" class="chip" onclick="setQuickRange('thisWeek')">本週</button>
+          <button type="button" class="chip" onclick="setQuickRange('lastWeek')">上週</button>
+          <button type="button" class="chip" onclick="setQuickRange('thisMonth')">本月</button>
+          <button type="button" class="chip" onclick="setQuickRange('lastMonth')">上個月</button>
+        </div>
+        <div class="bar-group">
+          <button type="button" class="btn btn-primary" id="btnFetchEvents" onclick="fetchPreviewEvents()">
+            <span class="material-symbols-outlined" style="font-size:17px;">search</span>
+            讀取日曆活動並自動分類
+          </button>
+        </div>
+      </div>
+
+      <div id="syncWarnBar" style="display:none;padding:8px 12px;border-radius:10px;background:var(--warn-bg);border:1px solid var(--warn-border);color:var(--warn-text);font-size:12px;font-weight:600;"></div>
+
+      <div id="previewContainer" class="preview-scroll">
+        <div class="sec-card" style="padding:36px;text-align:center;color:var(--on-surface-var);font-size:13px;">
+          請選擇日期區間後，點擊右上角「<strong>讀取日曆活動並自動分類</strong>」。
+        </div>
+      </div>
+
+      <div class="footer-bar">
+        <span id="previewSummaryTxt" style="font-size:12.5px;font-weight:600;color:var(--on-surface-var);">尚未讀取活動</span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-tonal" onclick="requestCloseModal()">關閉</button>
+          <button type="button" class="btn btn-primary" id="btnImportNow" disabled onclick="runImportChecked()">
+            <span class="material-symbols-outlined" style="font-size:17px;">playlist_add_check</span>
+            <span id="btnImportText">寫入已勾選紀錄到 📋列表</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 2: 跨日曆來源、關鍵字規則、活動名稱→學生代號對照表 -->
+    <section id="panelCfg" class="panel">
+      <div class="cfg-scroll">
+        <div class="cfg-card">
+          <div class="cfg-head">
+            <h3 class="cfg-title">
+              <span class="material-symbols-outlined" style="font-size:19px;">calendar_month</span>
+              跨日曆來源設定（可新增多個日曆）
+            </h3>
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span class="help-wrap">
+                <span class="material-symbols-outlined" style="font-size:16px;">help</span>
+                如何找到日曆 ID？
+                <span class="help-pop">
+                  <strong>🔍 查詢 Google 日曆 ID 步驟：</strong><br>
+                  1. 開啟網頁版 Google 日曆，點左側日曆旁的「<strong>⋮</strong>」→「<strong>設定和共用</strong>」<br>
+                  2. 往下滑到「<strong>整合日曆</strong>」區塊，複製「<strong>日曆 ID</strong>」貼入下方<br>
+                  3. 若要同步您自己預設的主日曆，直接填寫 <strong>primary</strong> 即可！
+                </span>
+              </span>
+              <button type="button" class="btn btn-tonal" style="padding:5px 12px;font-size:12px;" onclick="addCalendarRow()">＋ 新增日曆</button>
+            </div>
+          </div>
+          <div class="cfg-row-hdr cal-row">
+            <span>啟用</span><span>日曆名稱</span><span>Google 日曆 ID</span><span>預設類別</span><span>預設服務項目</span><span>預設對象</span><span></span>
+          </div>
+          <div id="calListContainer" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+
+        <div class="cfg-card">
+          <div class="cfg-head">
+            <h3 class="cfg-title">
+              <span class="material-symbols-outlined" style="font-size:19px;">rule</span>
+              活動名稱關鍵字對應規則（輸入關鍵字按 ＋ 新增）
+            </h3>
+            <button type="button" class="btn btn-tonal" style="padding:5px 12px;font-size:12px;" onclick="addRuleRow()">＋ 新增規則</button>
+          </div>
+          <div class="cfg-row-hdr rule-row">
+            <span>關鍵字標籤</span><span>對應動作</span><span>服務項目</span><span>服務對象</span><span>生理男</span><span>生理女</span><span>其他性別</span><span></span>
+          </div>
+          <div id="ruleListContainer" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+
+        <div class="cfg-card">
+          <div class="cfg-head">
+            <h3 class="cfg-title">
+              <span class="material-symbols-outlined" style="font-size:19px;">badge</span>
+              活動名稱與學生代號對照（自動轉換寫入代號）
+            </h3>
+            <button type="button" class="btn btn-tonal" style="padding:5px 12px;font-size:12px;" onclick="addNameMappingRow()">＋ 新增對照</button>
+          </div>
+          <div style="font-size:11.5px;color:var(--on-surface-var);">
+            若日曆上習慣用暱稱或簡稱（例如日曆寫「小華晤談」），設定後同步時就會自動轉換成正確的學生代號（例如「302陳小華」）。右側支援打字即時搜尋過去資料，也可自行填入。
+          </div>
+          <div class="cfg-row-hdr map-row">
+            <span>當日曆活動名稱包含</span><span></span><span>自動寫入此學生代號（打字即搜尋／自填）</span><span></span>
+          </div>
+          <div id="nameMapContainer" style="display:flex;flex-direction:column;gap:6px;"></div>
+        </div>
+
+        <div class="cfg-card">
+          <div style="display:flex;flex-direction:column;gap:8px;font-size:12.5px;">
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;">
+              <input type="checkbox" id="cfgAutoClean" style="accent-color:var(--primary);" onchange="markConfigDirty(true)">
+              自動從日曆標題抓出「✅資料」裡的學生代號（例：日曆寫「4. #七 302 陳小華」→ 自動只寫入「302陳小華」）
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-weight:600;">
+              <input type="checkbox" id="cfgSkipDup" style="accent-color:var(--primary);" onchange="markConfigDirty(true)">
+              略過已匯入過的活動（若列表裡「同一天已有同一位學生」，預設不勾選以免重複寫入兩次）
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-bar">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span id="cfgUnsavedPill" class="unsaved-pill">
+            <span class="material-symbols-outlined" style="font-size:16px;">warning</span>
+            您有尚未儲存的變更，記得點擊右側「儲存」才會生效！
+          </span>
+          <span id="cfgSavedHint" style="font-size:12px;color:var(--on-surface-var);">修改設定後請點擊右側按鈕儲存</span>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-tonal" onclick="requestCloseModal()">關閉</button>
+          <button type="button" class="btn btn-primary" id="btnSaveCfg" onclick="saveConfigNow()">
+            <span class="material-symbols-outlined" style="font-size:17px;">save</span>
+            儲存日曆設定與規則
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ✨ 浮動學生代號即時搜尋 Combobox Portal（支援代號／名稱轉換切換 ＋ 補填寫回 ✅資料） -->
+  <div id="stuComboPortal" class="stu-combo-portal">
+    <div class="stu-combo-hdr">
+      <span>過去資料選單</span>
+      <div style="display:flex;gap:4px;">
+        <button type="button" class="stu-mode-btn active" id="stuModeIdBtn" onclick="setStuComboMode('studentId')">👶🏻 學生代號</button>
+        <button type="button" class="stu-mode-btn" id="stuModeConvBtn" onclick="setStuComboMode('convertedName')">🔄️ 名稱轉換</button>
+      </div>
+    </div>
+    <div id="stuComboList" class="stu-combo-list"></div>
+    <div class="stu-combo-ftr">
+      <button type="button" class="stu-combo-edit-conv" onclick="openQuickConvModal()">
+        <span class="material-symbols-outlined" style="font-size:14px;">edit_note</span>
+        新增／修改「名稱轉換」（同步寫回 ✅資料）
+      </button>
+    </div>
+  </div>
+
+  <!-- 快速設定名稱轉換彈窗（支援 全部／未填名稱／已填名稱 篩選，z-index 置頂） -->
+  <div id="quickConvBackdrop" class="m3-dialog-backdrop" style="z-index:300;" onclick="if(event.target===this)closeQuickConvModal()">
+    <div class="m3-dialog-card">
+      <h3 class="m3-dialog-title" style="color:var(--primary);">
+        <span class="material-symbols-outlined">sync_alt</span>
+        設定名稱轉換（同步回 ✅資料）
+      </h3>
+      <div class="m3-dialog-body" style="margin-bottom:12px;">
+        <div style="display:flex;gap:5px;margin-bottom:8px;flex-wrap:wrap;" id="qcFilterBar">
+          <button type="button" class="stu-mode-btn active" data-f="all" onclick="setQcFilter('all')">全部</button>
+          <button type="button" class="stu-mode-btn" data-f="empty" onclick="setQcFilter('empty')">未填名稱</button>
+          <button type="button" class="stu-mode-btn" data-f="filled" onclick="setQcFilter('filled')">已填名稱</button>
+        </div>
+        <div style="margin-bottom:9px;">
+          <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px;">學生代號（「✅資料」E 欄）</label>
+          <select id="qcSidSel" class="mini-inp" style="padding:7px 9px;" onchange="onQcSidChanged()"></select>
+        </div>
+        <div>
+          <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px;">轉換後名稱（寫入「✅資料」F 欄）</label>
+          <input type="text" id="qcConvInp" class="mini-inp" style="padding:7px 9px;" placeholder="例：302陳小華">
+        </div>
+      </div>
+      <div class="m3-dialog-actions">
+        <button type="button" class="btn btn-tonal" onclick="closeQuickConvModal()">取消</button>
+        <button type="button" class="btn btn-primary" id="btnQcSave" onclick="saveQuickConvModal()">儲存並同步回 ✅資料</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- M3 未儲存確認視窗（警示紅配色與 📋列表 一致） -->
+  <div id="unsavedBackdrop" class="m3-dialog-backdrop">
+    <div class="m3-dialog-card">
+      <h3 class="m3-dialog-title">
+        <span class="material-symbols-outlined">warning</span>
+        尚未儲存日曆設定與規則
+      </h3>
+      <div class="m3-dialog-body" id="unsavedDialogMsg">
+        您在「日曆來源與分類規則」中的變更尚未儲存，離開後未儲存的修改不會生效。請問要先儲存嗎？
+      </div>
+      <div class="m3-dialog-actions">
+        <button type="button" class="btn btn-tonal" style="background:transparent;color:var(--on-surface-var);" onclick="closeUnsavedDialog()">取消</button>
+        <button type="button" class="btn btn-tonal" onclick="confirmDiscardAndProceed()">放棄變更</button>
+        <button type="button" class="btn btn-primary needs-save" id="btnDialogSaveGo" onclick="confirmSaveAndProceed()">儲存並繼續</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastBar" class="toast-bar"></div>
+
+  <script>
+    const INIT = <?!= initDataJson ?>;
+    let configState = JSON.parse(JSON.stringify(INIT.config || {}));
+    if (!Array.isArray(configState.nameMappings)) configState.nameMappings = [];
+    let savedConfigSnapshot = JSON.stringify(configState);
+    let isConfigDirty = false;
+    let pendingAfterUnsavedAction = null;
+
+    const SERVICE_OPTS = INIT.serviceOptions || [];
+    const TARGET_OPTS = INIT.targetOptions || [];
+    const STUDENT_RECORDS = Array.isArray(INIT.studentRecords) && INIT.studentRecords.length
+      ? INIT.studentRecords
+      : (INIT.studentOptions || []).map(s => ({ studentId: s, convertedName: '', isThisSemester: false }));
+    let previewItems = [];
+    let activeTab = 'sync';
+    let stuComboCtx = null;
+    let stuComboDisplayMode = 'studentId';
+
+    function esc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function showToast(msg, type) {
+      const el = document.getElementById('toastBar');
+      el.textContent = msg;
+      el.className = 'toast-bar show' + (type === 'err' ? ' err' : (type === 'ok' ? ' ok' : ''));
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function markConfigDirty(dirty) {
+      isConfigDirty = !!dirty;
+      document.getElementById('cfgDirtyTabPill').classList.toggle('show', isConfigDirty);
+      document.getElementById('cfgUnsavedPill').classList.toggle('show', isConfigDirty);
+      document.getElementById('cfgSavedHint').style.display = isConfigDirty ? 'none' : 'inline';
+      document.getElementById('btnSaveCfg').classList.toggle('needs-save', isConfigDirty);
+      requestAnimationFrame(() => updateHdrTabSlider(true));
+    }
+
+    function requestSwitchTab(targetTab) {
+      closeStuCombo();
+      if (targetTab === activeTab) return;
+      if (activeTab === 'cfg' && isConfigDirty) {
+        pendingAfterUnsavedAction = { type: 'tab', tab: targetTab };
+        document.getElementById('unsavedDialogMsg').textContent =
+          '您在「日曆來源與分類規則」中的變更尚未儲存，要先儲存設定再切換到「同步與預覽」嗎？';
+        document.getElementById('unsavedBackdrop').classList.add('open');
+        return;
+      }
+      doSwitchTab(targetTab);
+    }
+
+    function requestCloseModal() {
+      closeStuCombo();
+      if (isConfigDirty) {
+        pendingAfterUnsavedAction = { type: 'close' };
+        document.getElementById('unsavedDialogMsg').textContent =
+          '您在「日曆來源與分類規則」中有尚未儲存的修改，確定要在未儲存的情況下關閉視窗嗎？';
+        document.getElementById('unsavedBackdrop').classList.add('open');
+        return;
+      }
+      if (window.parent && window.parent !== window && typeof window.parent.closeWebAppSubView === 'function') {
+        window.parent.closeWebAppSubView();
+      } else {
+        google.script.host.close();
+      }
+    }
+
+    function closeUnsavedDialog() {
+      document.getElementById('unsavedBackdrop').classList.remove('open');
+      pendingAfterUnsavedAction = null;
+    }
+
+    function confirmDiscardAndProceed() {
+      const act = pendingAfterUnsavedAction;
+      closeUnsavedDialog();
+      configState = JSON.parse(savedConfigSnapshot);
+      renderConfigUI();
+      markConfigDirty(false);
+      if (act && act.type === 'tab') doSwitchTab(act.tab);
+      else if (act && act.type === 'close') requestCloseModal();
+    }
+
+    function confirmSaveAndProceed() {
+      const act = pendingAfterUnsavedAction;
+      const btn = document.getElementById('btnDialogSaveGo');
+      btn.disabled = true; btn.textContent = '儲存中...';
+      saveConfigNow(function (ok) {
+        btn.disabled = false; btn.textContent = '儲存並繼續';
+        if (!ok) return;
+        closeUnsavedDialog();
+        if (act && act.type === 'tab') doSwitchTab(act.tab);
+        else if (act && act.type === 'close') requestCloseModal();
+      });
+    }
+
+    function updateHdrTabSlider(immediate) {
+      const bar = document.getElementById('hdrTabsBar');
+      const slider = document.getElementById('hdrTabSlider');
+      if (!bar || !slider) return;
+      const activeBtn = bar.querySelector('.hdr-tab.active');
+      if (!activeBtn) return;
+      if (immediate) slider.classList.add('no-anim');
+      slider.style.width = activeBtn.offsetWidth + 'px';
+      slider.style.transform = 'translateX(' + activeBtn.offsetLeft + 'px)';
+      slider.classList.add('ready');
+      if (immediate) {
+        void slider.offsetWidth;
+        slider.classList.remove('no-anim');
+      }
+    }
+
+    function doSwitchTab(tab, immediate) {
+      activeTab = tab;
+      document.getElementById('tabSync').classList.toggle('active', tab === 'sync');
+      document.getElementById('tabCfg').classList.toggle('active', tab === 'cfg');
+      document.getElementById('panelSync').classList.toggle('active', tab === 'sync');
+      document.getElementById('panelCfg').classList.toggle('active', tab === 'cfg');
+      requestAnimationFrame(() => updateHdrTabSlider(!!immediate));
+    }
+
+    function setQuickRange(kind) {
+      const now = new Date();
+      const y = now.getFullYear(), m = now.getMonth(), d = now.getDate();
+      const jsDay = now.getDay();
+      const toMon = jsDay === 0 ? 6 : (jsDay - 1);
+      let s, e;
+      if (kind === 'thisWeek') { s = new Date(y, m, d - toMon); e = new Date(y, m, d - toMon + 6); }
+      else if (kind === 'lastWeek') { s = new Date(y, m, d - toMon - 7); e = new Date(y, m, d - toMon - 1); }
+      else if (kind === 'thisMonth') { s = new Date(y, m, 1); e = new Date(y, m + 1, 0); }
+      else { s = new Date(y, m - 1, 1); e = new Date(y, m, 0); }
+      const fmt = dt => `${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
+      document.getElementById('syncStart').value = fmt(s);
+      document.getElementById('syncEnd').value = fmt(e);
+    }
+
+    function makeOptionsHtml(list, selected, emptyLabel) {
+      let html = `<option value="">${esc(emptyLabel || '（無）')}</option>`;
+      let found = !selected;
+      list.forEach(item => {
+        if (item === selected) found = true;
+        html += `<option value="${esc(item)}" ${item === selected ? 'selected' : ''}>${esc(item)}</option>`;
+      });
+      if (!found && selected) html += `<option value="${esc(selected)}" selected>${esc(selected)}</option>`;
+      return html;
+    }
+
+    /* ── ✨ 打字即時搜尋 Combobox（支援 學生代號／名稱轉換 切換 ＋ 補填寫回 ✅資料） ── */
+    function setStuComboMode(mode) {
+      stuComboDisplayMode = (mode === 'convertedName') ? 'convertedName' : 'studentId';
+      document.getElementById('stuModeIdBtn').classList.toggle('active', stuComboDisplayMode === 'studentId');
+      document.getElementById('stuModeConvBtn').classList.toggle('active', stuComboDisplayMode === 'convertedName');
+      if (stuComboCtx) renderStuComboList(stuComboCtx.lastQuery || '');
+    }
+
+    function openStuCombo(inputEl, kind, idx, initialFilter, keepOpenIfSame) {
+      if (!inputEl) return;
+      const portal = document.getElementById('stuComboPortal');
+      if (!keepOpenIfSame && stuComboCtx && stuComboCtx.inputEl === inputEl && portal.classList.contains('open')) {
+        closeStuCombo();
+        return;
+      }
+      stuComboCtx = { inputEl, kind, idx, lastQuery: initialFilter || '' };
+      const rect = inputEl.getBoundingClientRect();
+      const width = Math.max(rect.width, 250);
+      const left = Math.min(rect.left, window.innerWidth - width - 10);
+      const spaceBelow = window.innerHeight - rect.bottom - 10;
+      portal.style.width = width + 'px';
+      portal.style.left = Math.max(8, left) + 'px';
+      if (spaceBelow >= 210) {
+        portal.style.top = (rect.bottom + 4) + 'px';
+        portal.style.bottom = 'auto';
+      } else {
+        portal.style.top = 'auto';
+        portal.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
+      }
+      renderStuComboList(initialFilter || '');
+      portal.classList.add('open');
+    }
+
+    function renderStuComboList(filterText) {
+      if (stuComboCtx) stuComboCtx.lastQuery = filterText || '';
+      const listEl = document.getElementById('stuComboList');
+      const q = String(filterText || '').trim().toLowerCase();
+      const matched = STUDENT_RECORDS.filter(r => {
+        if (!q) return true;
+        return String(r.studentId || '').toLowerCase().indexOf(q) !== -1 ||
+          String(r.convertedName || '').toLowerCase().indexOf(q) !== -1;
+      }).slice(0, 80);
+
+      if (!matched.length) {
+        listEl.innerHTML = '<div style="padding:9px;text-align:center;font-size:11.5px;color:var(--on-surface-var);">查無符合的過去資料（可直接手動填入）</div>';
+        return;
+      }
+
+      const showConv = stuComboDisplayMode === 'convertedName';
+      listEl.innerHTML = matched.map(r => {
+        const primary = showConv ? (r.convertedName || r.studentId) : r.studentId;
+        const secondary = showConv
+          ? ('代號：' + r.studentId)
+          : (r.convertedName ? ('名稱轉換：' + r.convertedName) : '尚未設定名稱轉換');
+        return `<button type="button" class="stu-combo-opt" data-val="${esc(r.studentId)}" onclick="chooseStuCombo(this.dataset.val)">
+          <span style="font-weight:700;">${esc(primary)}</span>
+          <span class="stu-combo-sub">${esc(secondary)}</span>
+        </button>`;
+      }).join('');
+    }
+
+    function chooseStuCombo(val) {
+      const ctx = stuComboCtx;
+      closeStuCombo();
+      if (!ctx) return;
+      ctx.inputEl.value = val;
+      if (ctx.kind === 'preview') {
+        previewItems[ctx.idx].studentName = val;
+      } else if (ctx.kind === 'mapping') {
+        configState.nameMappings[ctx.idx].studentId = val;
+        markConfigDirty(true);
+      }
+    }
+
+    function onStuComboInput(inputEl, kind, idx) {
+      if (kind === 'preview') {
+        previewItems[idx].studentName = inputEl.value;
+      } else if (kind === 'mapping') {
+        configState.nameMappings[idx].studentId = inputEl.value;
+        markConfigDirty(true);
+      }
+      // ✨ 打字的同時自動展開浮動選單並即時篩選！
+      openStuCombo(inputEl, kind, idx, inputEl.value, true);
+    }
+
+    function closeStuCombo() {
+      const portal = document.getElementById('stuComboPortal');
+      if (portal) portal.classList.remove('open');
+      stuComboCtx = null;
+    }
+
+    /* ── 快速設定名稱轉換（同步回 ✅資料，支援 未填／已填 篩選） ── */
+    let qcFilterMode = 'all';
+    function setQcFilter(mode, preVal) {
+      qcFilterMode = mode || 'all';
+      document.querySelectorAll('#qcFilterBar .stu-mode-btn').forEach(b => b.classList.toggle('active', b.dataset.f === qcFilterMode));
+      const emptyCnt = STUDENT_RECORDS.filter(r => !r.convertedName || r.convertedName === r.studentId).length;
+      const filledCnt = STUDENT_RECORDS.length - emptyCnt;
+      const btns = document.querySelectorAll('#qcFilterBar .stu-mode-btn');
+      if (btns[0]) btns[0].textContent = `全部 (${STUDENT_RECORDS.length})`;
+      if (btns[1]) btns[1].textContent = `未填名稱 (${emptyCnt})`;
+      if (btns[2]) btns[2].textContent = `已填名稱 (${filledCnt})`;
+
+      const list = STUDENT_RECORDS.filter(r => {
+        const hasConv = !!(r.convertedName && r.convertedName !== r.studentId);
+        if (qcFilterMode === 'empty') return !hasConv;
+        if (qcFilterMode === 'filled') return hasConv;
+        return true;
+      });
+      const sel = document.getElementById('qcSidSel');
+      sel.innerHTML = list.length
+        ? list.map(r => `<option value="${esc(r.studentId)}">${esc(r.studentId)}${r.convertedName && r.convertedName !== r.studentId ? '（現：' + esc(r.convertedName) + '）' : '（未填名稱）'}</option>`).join('')
+        : '<option value="">此篩選條件下無學生</option>';
+      if (preVal && list.some(r => r.studentId === preVal)) sel.value = preVal;
+      onQcSidChanged();
+    }
+    function openQuickConvModal() {
+      const preVal = (stuComboCtx && stuComboCtx.inputEl) ? stuComboCtx.inputEl.value.trim() : '';
+      closeStuCombo();
+      setQcFilter('all', preVal);
+      document.getElementById('quickConvBackdrop').classList.add('open');
+    }
+    function onQcSidChanged() {
+      const sid = document.getElementById('qcSidSel').value;
+      const rec = STUDENT_RECORDS.find(r => r.studentId === sid);
+      document.getElementById('qcConvInp').value = (rec && rec.convertedName) ? rec.convertedName : '';
+    }
+    function closeQuickConvModal() { document.getElementById('quickConvBackdrop').classList.remove('open'); }
+    function saveQuickConvModal() {
+      const sid = document.getElementById('qcSidSel').value;
+      const conv = (document.getElementById('qcConvInp').value || '').trim();
+      if (!sid) return;
+      const btn = document.getElementById('btnQcSave');
+      btn.disabled = true; btn.textContent = '同步中...';
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false; btn.textContent = '儲存並同步回 ✅資料';
+          if (!res || !res.ok) return showToast((res && res.error) || '寫入失敗', 'err');
+          const rec = STUDENT_RECORDS.find(r => r.studentId === sid);
+          if (rec) rec.convertedName = conv;
+          closeQuickConvModal();
+          showToast(`✓ 已將「${sid}」名稱轉換同步回「✅資料」！`, 'ok');
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false; btn.textContent = '儲存並同步回 ✅資料';
+          showToast('寫入失敗：' + err.message, 'err');
+        })
+        .upsertStudentConvertedName(sid, conv);
+    }
+
+    document.addEventListener('mousedown', e => {
+      const portal = document.getElementById('stuComboPortal');
+      if (!portal || !portal.classList.contains('open')) return;
+      if (portal.contains(e.target)) return;
+      if (e.target.closest && e.target.closest('.stu-combo')) return;
+      closeStuCombo();
+    });
+
+    /* ── Tab 2: 設定畫面渲染 ── */
+    function renderConfigUI() {
+      document.getElementById('cfgAutoClean').checked = configState.autoCleanStudentName !== false;
+      document.getElementById('cfgSkipDup').checked = configState.skipDuplicates !== false;
+
+      const calBox = document.getElementById('calListContainer');
+      calBox.innerHTML = (configState.calendars || []).map((c, idx) => {
+        const isSvc = c.defaultOption === '相關服務';
+        return `
+          <div class="cfg-row cal-row">
+            <input type="checkbox" ${c.enabled !== false ? 'checked' : ''} onchange="configState.calendars[${idx}].enabled=this.checked;markConfigDirty(true)" style="accent-color:var(--primary);">
+            <input type="text" class="mini-inp" value="${esc(c.label)}" placeholder="例：個輔日曆" oninput="configState.calendars[${idx}].label=this.value;markConfigDirty(true)">
+            <input type="text" class="mini-inp" value="${esc(c.id)}" placeholder="日曆 ID 或 primary" oninput="configState.calendars[${idx}].id=this.value;markConfigDirty(true)">
+            <select class="mini-inp" onchange="configState.calendars[${idx}].defaultOption=this.value;markConfigDirty(true);renderConfigUI()">
+              <option value="個別輔導" ${!isSvc ? 'selected' : ''}>個別輔導</option>
+              <option value="相關服務" ${isSvc ? 'selected' : ''}>相關服務</option>
+            </select>
+            <select class="mini-inp" ${!isSvc ? 'disabled' : ''} onchange="configState.calendars[${idx}].defaultServiceItem=this.value;markConfigDirty(true)">
+              ${makeOptionsHtml(SERVICE_OPTS, c.defaultServiceItem, '預設服務項目')}
+            </select>
+            <select class="mini-inp" ${!isSvc ? 'disabled' : ''} onchange="configState.calendars[${idx}].defaultTarget=this.value;markConfigDirty(true)">
+              ${makeOptionsHtml(TARGET_OPTS, c.defaultTarget, '預設對象')}
+            </select>
+            <button type="button" class="del-icon-btn" title="移除日曆" onclick="configState.calendars.splice(${idx},1);markConfigDirty(true);renderConfigUI()">
+              <span class="material-symbols-outlined" style="font-size:17px;">delete</span>
+            </button>
+          </div>`;
+      }).join('');
+
+      const ruleBox = document.getElementById('ruleListContainer');
+      ruleBox.innerHTML = (configState.rules || []).map((r, idx) => {
+        if (!Array.isArray(r.keywords)) {
+          r.keywords = String(r.keywords || '').split(/[,，、;；]/).map(x => x.trim()).filter(Boolean);
+        }
+        const isSvc = r.action === 'service';
+        const chipsHtml = r.keywords.map((kw, ki) =>
+          `<span class="kw-chip">${esc(kw)}<button type="button" title="移除關鍵字" onclick="removeRuleKeyword(${idx},${ki})">×</button></span>`
+        ).join('');
+
+        return `
+          <div class="cfg-row rule-row">
+            <div class="kw-tags-box">
+              ${chipsHtml}
+              <span class="kw-add-wrap">
+                <input type="text" id="kwInp-${idx}" class="kw-add-inp" placeholder="輸入關鍵字..." oninput="if(this.value.trim())markConfigDirty(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();addRuleKeyword(${idx});}">
+                <button type="button" class="kw-add-btn" title="新增關鍵字" onclick="addRuleKeyword(${idx})">＋</button>
+              </span>
+            </div>
+            <select class="mini-inp" onchange="configState.rules[${idx}].action=this.value;markConfigDirty(true);renderConfigUI()">
+              <option value="service" ${r.action==='service'?'selected':''}>相關服務</option>
+              <option value="indiv" ${r.action==='indiv'?'selected':''}>個別輔導</option>
+              <option value="ignore" ${r.action==='ignore'?'selected':''}>忽略不匯入</option>
+            </select>
+            <select class="mini-inp" ${!isSvc?'disabled':''} onchange="configState.rules[${idx}].serviceItem=this.value;markConfigDirty(true)">
+              ${makeOptionsHtml(SERVICE_OPTS, r.serviceItem, '服務項目')}
+            </select>
+            <select class="mini-inp" ${!isSvc?'disabled':''} onchange="configState.rules[${idx}].target=this.value;markConfigDirty(true)">
+              ${makeOptionsHtml(TARGET_OPTS, r.target, '服務對象')}
+            </select>
+            <input type="number" min="0" class="mini-inp" style="text-align:center;" ${!isSvc?'disabled':''} value="${Number(r.male)||0}" oninput="configState.rules[${idx}].male=Number(this.value)||0;markConfigDirty(true)">
+            <input type="number" min="0" class="mini-inp" style="text-align:center;" ${!isSvc?'disabled':''} value="${Number(r.female)||0}" oninput="configState.rules[${idx}].female=Number(this.value)||0;markConfigDirty(true)">
+            <input type="number" min="0" class="mini-inp" style="text-align:center;" ${!isSvc?'disabled':''} value="${Number(r.other)||0}" oninput="configState.rules[${idx}].other=Number(this.value)||0;markConfigDirty(true)">
+            <button type="button" class="del-icon-btn" title="刪除規則" onclick="configState.rules.splice(${idx},1);markConfigDirty(true);renderConfigUI()">
+              <span class="material-symbols-outlined" style="font-size:17px;">delete</span>
+            </button>
+          </div>`;
+      }).join('');
+
+      const mapBox = document.getElementById('nameMapContainer');
+      if (!configState.nameMappings.length) {
+        mapBox.innerHTML = '<div style="font-size:11.5px;color:var(--on-surface-var);text-align:center;padding:8px;">尚未新增自訂對照，可點右上角「＋ 新增對照」建立</div>';
+      } else {
+        mapBox.innerHTML = configState.nameMappings.map((m, idx) => `
+          <div class="cfg-row map-row">
+            <input type="text" class="mini-inp" value="${esc(m.eventKeyword)}" placeholder="例：小華晤談" oninput="configState.nameMappings[${idx}].eventKeyword=this.value;markConfigDirty(true)">
+            <span style="text-align:center;font-weight:700;color:var(--primary);">→</span>
+            <div class="stu-combo">
+              <input type="text" class="mini-inp" value="${esc(m.studentId)}" placeholder="打字搜尋過去代號或自填（例：302陳小華）" onfocus="openStuCombo(this, 'mapping', ${idx}, this.value)" oninput="onStuComboInput(this, 'mapping', ${idx})">
+              <button type="button" class="stu-combo-btn" title="展開過去學生代號選單" onclick="openStuCombo(this.previousElementSibling, 'mapping', ${idx}, '')">
+                <span class="material-symbols-outlined" style="font-size:18px;">arrow_drop_down</span>
+              </button>
+            </div>
+            <button type="button" class="del-icon-btn" title="刪除對照" onclick="configState.nameMappings.splice(${idx},1);markConfigDirty(true);renderConfigUI()">
+              <span class="material-symbols-outlined" style="font-size:17px;">delete</span>
+            </button>
+          </div>
+        `).join('');
+      }
+    }
+
+    function addRuleKeyword(ruleIdx) {
+      const inp = document.getElementById('kwInp-' + ruleIdx); if (!inp) return;
+      const val = inp.value.trim(); if (!val) return;
+      const rule = configState.rules[ruleIdx];
+      if (!Array.isArray(rule.keywords)) rule.keywords = [];
+      if (!rule.keywords.includes(val)) rule.keywords.push(val);
+      markConfigDirty(true); renderConfigUI();
+      setTimeout(() => { const el = document.getElementById('kwInp-' + ruleIdx); if (el) el.focus(); }, 20);
+    }
+    function removeRuleKeyword(ruleIdx, kwIdx) { configState.rules[ruleIdx].keywords.splice(kwIdx, 1); markConfigDirty(true); renderConfigUI(); }
+    function addCalendarRow() { configState.calendars.push({ id: '', label: '', defaultOption: '個別輔導', defaultServiceItem: '', defaultTarget: '', enabled: true }); markConfigDirty(true); renderConfigUI(); }
+    function addRuleRow() { configState.rules.push({ keywords: [], action: 'service', serviceItem: SERVICE_OPTS[0] || '', target: TARGET_OPTS[0] || '', male: 0, female: 0, other: 0 }); markConfigDirty(true); renderConfigUI(); }
+    function addNameMappingRow() { configState.nameMappings.push({ eventKeyword: '', studentId: '' }); markConfigDirty(true); renderConfigUI(); }
+
+    function collectConfig() {
+      (configState.rules || []).forEach((r, idx) => {
+        const inp = document.getElementById('kwInp-' + idx);
+        if (inp && inp.value.trim()) {
+          if (!Array.isArray(r.keywords)) r.keywords = [];
+          const v = inp.value.trim();
+          if (!r.keywords.includes(v)) r.keywords.push(v);
+        }
+      });
+      configState.autoCleanStudentName = document.getElementById('cfgAutoClean').checked;
+      configState.skipDuplicates = document.getElementById('cfgSkipDup').checked;
+      return configState;
+    }
+
+    function saveConfigNow(cb) {
+      const btn = document.getElementById('btnSaveCfg');
+      btn.disabled = true;
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          if (res && res.ok) {
+            configState = res.config;
+            savedConfigSnapshot = JSON.stringify(configState);
+            renderConfigUI();
+            markConfigDirty(false);
+            showToast('✓ 已儲存日曆設定與分類規則', 'ok');
+            if (typeof cb === 'function') cb(true);
+          } else {
+            showToast((res && res.error) || '儲存失敗', 'err');
+            if (typeof cb === 'function') cb(false);
+          }
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          showToast('儲存失敗：' + err.message, 'err');
+          if (typeof cb === 'function') cb(false);
+        })
+        .saveListCalendarSyncConfig(collectConfig());
+    }
+
+    /* ── Tab 1: 分區預覽（全部區塊皆支援點擊標題收合！） ── */
+    function fetchPreviewEvents() {
+      closeStuCombo();
+      const start = document.getElementById('syncStart').value;
+      const end = document.getElementById('syncEnd').value;
+      if (!start || !end) return showToast('請先選擇開始與結束日期', 'err');
+
+      const btn = document.getElementById('btnFetchEvents');
+      btn.disabled = true; btn.innerText = '正在讀取日曆活動...';
+
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:17px;">search</span>讀取日曆活動並自動分類';
+          if (!res || !res.ok) return showToast((res && res.error) || '讀取失敗', 'err');
+
+          const warnBar = document.getElementById('syncWarnBar');
+          if (res.calendarErrors && res.calendarErrors.length) {
+            warnBar.innerHTML = '⚠️ 部分日曆讀取提醒：' + res.calendarErrors.map(esc).join('；');
+            warnBar.style.display = 'block';
+          } else {
+            warnBar.style.display = 'none';
+          }
+
+          previewItems = res.items || [];
+          renderPreviewSections();
+          showToast(`讀取完成，共找到 ${previewItems.length} 筆活動`, 'ok');
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:17px;">search</span>讀取日曆活動並自動分類';
+          showToast('讀取失敗：' + err.message, 'err');
+        })
+        .previewListCalendarEvents({ startDate: start, endDate: end, config: collectConfig(), saveConfig: false });
+    }
+
+    function buildBadgeHtml(it) {
+      const badges = [];
+      if (it.mappedByCustom) badges.push('<span class="ev-badge ok">自訂對照</span>');
+      else if (it.cleanedFromData && it.rawTitle !== it.studentName) badges.push('<span class="ev-badge ok">已抓代號</span>');
+      if (it.isDuplicate) badges.push('<span class="ev-badge dup">列表已存在</span>');
+      if (it.ignored) badges.push(`<span class="ev-badge ign">忽略(${esc(it.matchedRuleText)})</span>`);
+      return badges.join('');
+    }
+
+    function renderStudentComboCell(idx, val) {
+      return `
+        <div class="stu-combo">
+          <input type="text" class="mini-inp" value="${esc(val)}" placeholder="打字即時搜尋或自填" onfocus="openStuCombo(this, 'preview', ${idx}, this.value)" oninput="onStuComboInput(this, 'preview', ${idx})">
+          <button type="button" class="stu-combo-btn" title="展開過去學生代號選單" onclick="openStuCombo(this.previousElementSibling, 'preview', ${idx}, '')">
+            <span class="material-symbols-outlined" style="font-size:18px;">arrow_drop_down</span>
+          </button>
+        </div>`;
+    }
+
+    function renderPreviewSections() {
+      closeStuCombo();
+      const wrap = document.getElementById('previewContainer');
+      if (!previewItems.length) {
+        wrap.innerHTML = '<div class="sec-card" style="padding:32px;text-align:center;color:var(--on-surface-var);">此日期區間沒有任何日曆活動</div>';
+        updateImportButtonState();
+        return;
+      }
+
+      const indivList = [], svcList = [], ignList = [];
+      previewItems.forEach((it, idx) => {
+        if (it.ignored && !it.selected) ignList.push({ it, idx });
+        else if (it.option === '相關服務') svcList.push({ it, idx });
+        else indivList.push({ it, idx });
+      });
+
+      let html = '';
+
+      // 區塊一：個別輔導（點擊標題列即可收合）
+      html += `
+        <details open class="sec-card indiv-sec">
+          <summary class="sec-head">
+            <span class="sec-head-title">
+              <span class="material-symbols-outlined" style="font-size:18px;color:#4a86e8;">person</span>
+              個別輔導
+              <span class="sec-count-pill">${indivList.length} 筆</span>
+            </span>
+            <span style="display:inline-flex;align-items:center;gap:10px;">
+              <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-weight:600;" onclick="event.stopPropagation()">
+                <input type="checkbox" style="accent-color:var(--primary);" ${indivList.length && indivList.every(x => x.it.selected) ? 'checked' : ''} onchange="toggleGroupSelect('indiv', this.checked)">
+                全選此區
+              </label>
+              <span class="material-symbols-outlined sec-chev">expand_more</span>
+            </span>
+          </summary>
+          <div class="sec-table-wrap">
+          ${indivList.length ? `
+          <table class="ev-table">
+            <thead>
+              <tr>
+                <th style="width:34px;text-align:center;">選取</th>
+                <th style="width:94px;">日期／時間</th>
+                <th style="width:82px;">來源日曆</th>
+                <th style="width:225px;">學生代號（打字即搜尋／自填）</th>
+                <th style="width:100px;">類別</th>
+                <th>個別輔導備註</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${indivList.map(({ it, idx }) => `
+                <tr class="${!it.selected ? 'is-dim' : ''}" id="evrow-${idx}">
+                  <td style="text-align:center;"><input type="checkbox" ${it.selected ? 'checked' : ''} style="accent-color:var(--primary);" onchange="onToggleItem(${idx}, this.checked)"></td>
+                  <td style="white-space:nowrap;"><div style="font-weight:700;">${esc(it.date)}</div><div style="font-size:10.5px;color:var(--on-surface-var);">${esc(it.time)}</div></td>
+                  <td><span class="ev-badge cal">${esc(it.calendarLabel)}</span></td>
+                  <td>
+                    ${renderStudentComboCell(idx, it.studentName)}
+                    <div style="font-size:10px;color:var(--on-surface-var);margin-top:2px;display:flex;gap:3px;flex-wrap:wrap;align-items:center;">
+                      ${it.rawTitle !== it.studentName ? `<span>原：${esc(it.rawTitle)}</span>` : ''}${buildBadgeHtml(it)}
+                    </div>
+                  </td>
+                  <td>
+                    <select class="mini-inp" onchange="changeItemOption(${idx}, this.value)">
+                      <option value="個別輔導" selected>個別輔導</option>
+                      <option value="相關服務">相關服務</option>
+                    </select>
+                  </td>
+                  <td><input type="text" class="mini-inp" value="${esc(it.note)}" placeholder="個別輔導備註..." oninput="previewItems[${idx}].note=this.value"></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>` : '<div style="padding:14px;text-align:center;font-size:12px;color:var(--on-surface-var);">此區目前無個別輔導活動</div>'}
+          </div>
+        </details>
+      `;
+
+      // 區塊二：相關服務（點擊標題列即可收合）
+      html += `
+        <details open class="sec-card svc-sec">
+          <summary class="sec-head">
+            <span class="sec-head-title">
+              <span class="material-symbols-outlined" style="font-size:18px;color:#3c9d6e;">groups</span>
+              相關服務
+              <span class="sec-count-pill">${svcList.length} 筆</span>
+            </span>
+            <span style="display:inline-flex;align-items:center;gap:10px;">
+              <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-weight:600;" onclick="event.stopPropagation()">
+                <input type="checkbox" style="accent-color:var(--primary);" ${svcList.length && svcList.every(x => x.it.selected) ? 'checked' : ''} onchange="toggleGroupSelect('service', this.checked)">
+                全選此區
+              </label>
+              <span class="material-symbols-outlined sec-chev">expand_more</span>
+            </span>
+          </summary>
+          <div class="sec-table-wrap">
+          ${svcList.length ? `
+          <table class="ev-table">
+            <thead>
+              <tr>
+                <th style="width:34px;text-align:center;">選取</th>
+                <th style="width:92px;">日期／時間</th>
+                <th style="width:74px;">來源</th>
+                <th style="width:160px;">學生代號</th>
+                <th style="width:92px;">類別</th>
+                <th style="width:120px;">服務項目</th>
+                <th style="width:84px;">對象</th>
+                <th style="width:52px;text-align:center;">生理男</th>
+                <th style="width:52px;text-align:center;">生理女</th>
+                <th style="width:58px;text-align:center;">其他性別</th>
+                <th>相關服務備註</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${svcList.map(({ it, idx }) => `
+                <tr class="${!it.selected ? 'is-dim' : ''}" id="evrow-${idx}">
+                  <td style="text-align:center;"><input type="checkbox" ${it.selected ? 'checked' : ''} style="accent-color:var(--primary);" onchange="onToggleItem(${idx}, this.checked)"></td>
+                  <td style="white-space:nowrap;"><div style="font-weight:700;">${esc(it.date)}</div><div style="font-size:10.5px;color:var(--on-surface-var);">${esc(it.time)}</div></td>
+                  <td><span class="ev-badge cal">${esc(it.calendarLabel)}</span></td>
+                  <td>
+                    ${renderStudentComboCell(idx, it.studentName)}
+                    <div style="font-size:10px;color:var(--on-surface-var);margin-top:2px;display:flex;gap:3px;flex-wrap:wrap;align-items:center;">
+                      ${it.rawTitle !== it.studentName ? `<span>原：${esc(it.rawTitle)}</span>` : ''}${buildBadgeHtml(it)}
+                    </div>
+                  </td>
+                  <td>
+                    <select class="mini-inp" onchange="changeItemOption(${idx}, this.value)">
+                      <option value="個別輔導">個別輔導</option>
+                      <option value="相關服務" selected>相關服務</option>
+                    </select>
+                  </td>
+                  <td><select class="mini-inp" onchange="previewItems[${idx}].serviceItem=this.value">${makeOptionsHtml(SERVICE_OPTS, it.serviceItem, '—')}</select></td>
+                  <td><select class="mini-inp" onchange="previewItems[${idx}].target=this.value">${makeOptionsHtml(TARGET_OPTS, it.target, '—')}</select></td>
+                  <td style="text-align:center;"><input type="number" min="0" class="cnt-inp" value="${it.male||0}" oninput="previewItems[${idx}].male=Number(this.value)||0"></td>
+                  <td style="text-align:center;"><input type="number" min="0" class="cnt-inp" value="${it.female||0}" oninput="previewItems[${idx}].female=Number(this.value)||0"></td>
+                  <td style="text-align:center;"><input type="number" min="0" class="cnt-inp" value="${it.other||0}" oninput="previewItems[${idx}].other=Number(this.value)||0"></td>
+                  <td><input type="text" class="mini-inp" value="${esc(it.note)}" placeholder="備註..." oninput="previewItems[${idx}].note=this.value"></td>
+                </tr>`).join('')}
+            </tbody>
+          </table>` : '<div style="padding:14px;text-align:center;font-size:12px;color:var(--on-surface-var);">此區目前無相關服務活動</div>'}
+          </div>
+        </details>
+      `;
+
+      // 區塊三：已忽略（預設收合）
+      if (ignList.length) {
+        html += `
+          <details class="sec-card ign-sec">
+            <summary class="sec-head">
+              <span class="sec-head-title">
+                <span class="material-symbols-outlined" style="font-size:18px;color:#757575;">visibility_off</span>
+                已依規則自動忽略（預設不匯入）
+                <span class="sec-count-pill" style="background:#ece6f0;color:#49454f;">${ignList.length} 筆</span>
+              </span>
+              <span style="display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--on-surface-var);">
+                點開檢視或恢復
+                <span class="material-symbols-outlined sec-chev">expand_more</span>
+              </span>
+            </summary>
+            <table class="ev-table">
+              <tbody>
+                ${ignList.map(({ it, idx }) => `
+                  <tr class="is-dim">
+                    <td style="width:34px;text-align:center;"><input type="checkbox" onchange="previewItems[${idx}].ignored=false;previewItems[${idx}].selected=true;renderPreviewSections()"></td>
+                    <td style="width:100px;">${esc(it.date)} ${esc(it.time)}</td>
+                    <td style="width:90px;"><span class="ev-badge cal">${esc(it.calendarLabel)}</span></td>
+                    <td>${esc(it.rawTitle)} ${buildBadgeHtml(it)}</td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </details>
+        `;
+      }
+
+      wrap.innerHTML = html;
+      updateImportButtonState();
+    }
+
+    function changeItemOption(idx, newOpt) { previewItems[idx].option = newOpt; previewItems[idx].ignored = false; renderPreviewSections(); }
+    function onToggleItem(idx, checked) { previewItems[idx].selected = checked; const tr = document.getElementById('evrow-' + idx); if (tr) tr.classList.toggle('is-dim', !checked); updateImportButtonState(); }
+    function toggleGroupSelect(group, checked) {
+      previewItems.forEach(it => {
+        if (it.ignored && !it.selected) return;
+        if (group === 'indiv' && it.option !== '相關服務') it.selected = checked;
+        if (group === 'service' && it.option === '相關服務') it.selected = checked;
+      });
+      renderPreviewSections();
+    }
+
+    function updateImportButtonState() {
+      const checkedCount = previewItems.filter(it => it.selected).length;
+      const dupCount = previewItems.filter(it => it.isDuplicate).length;
+      const ignCount = previewItems.filter(it => it.ignored && !it.selected).length;
+      document.getElementById('previewSummaryTxt').textContent =
+        `共 ${previewItems.length} 筆活動｜已勾選 ${checkedCount} 筆` +
+        (dupCount ? `｜列表已存在 ${dupCount} 筆` : '') +
+        (ignCount ? `｜已忽略 ${ignCount} 筆` : '');
+      const btn = document.getElementById('btnImportNow');
+      btn.disabled = checkedCount === 0;
+      document.getElementById('btnImportText').textContent = `寫入已勾選的 ${checkedCount} 筆紀錄到 📋列表`;
+    }
+
+    function runImportChecked() {
+      const chosen = previewItems.filter(it => it.selected);
+      if (!chosen.length) return;
+      const btn = document.getElementById('btnImportNow');
+      const txt = document.getElementById('btnImportText');
+      btn.disabled = true; txt.textContent = '正在寫入 📋列表...';
+
+      google.script.run
+        .withSuccessHandler(res => {
+          if (res && res.ok) {
+            showToast(`✅ 成功匯入 ${res.importedCount} 筆活動到「📋列表」！`, 'ok');
+            setTimeout(() => requestCloseModal(), 1200);
+          } else {
+            btn.disabled = false; updateImportButtonState();
+            showToast((res && res.error) || '匯入失敗', 'err');
+          }
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false; updateImportButtonState();
+          showToast('匯入失敗：' + err.message, 'err');
+        })
+        .importListCalendarEvents(chosen);
+    }
+
+    window.addEventListener('resize', () => { closeStuCombo(); updateHdrTabSlider(true); });
+    document.getElementById('syncStart').value = INIT.defaultStart || '';
+    document.getElementById('syncEnd').value = INIT.defaultEnd || '';
+    renderConfigUI();
+    markConfigDirty(false);
+    requestAnimationFrame(() => updateHdrTabSlider(true));
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => updateHdrTabSlider(true));
+    }
+  </script>
+</body>
+</html>
