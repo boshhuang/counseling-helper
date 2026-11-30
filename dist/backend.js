@@ -670,6 +670,9 @@ function openSidebar(skipTriggerEnsure) {
   template.initialMonthSheets = getVisibleMonthReportSheets_(ss, true);
   template.isWebApp = false;
   template.webAppUrl = '';
+  template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
+    ? __getCoreVersionInfo_()
+    : { version: '6.5.0-beta.1', channel: 'local' };
   const html = template.evaluate().setTitle(' ');
   SpreadsheetApp.getUi().showSidebar(html);
 }
@@ -756,6 +759,9 @@ function doGet(e) {
   let webUrl = '';
   try { webUrl = ScriptApp.getService().getUrl() || ''; } catch (_) {}
   template.webAppUrl = webUrl;
+  template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
+    ? __getCoreVersionInfo_()
+    : { version: '6.5.0-beta.1', channel: 'local' };
 
   return template.evaluate()
     .setTitle('輔導工作小助手（行動／網頁版）')

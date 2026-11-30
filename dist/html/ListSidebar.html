@@ -784,19 +784,36 @@
       color: var(--md-sys-color-on-primary);
     }
 
-    /* 🌟 共用無框線底部連結 */
+    /* 🌟 共用無框線底部連結 ＋ 版本資訊列 */
+    .global-footer-wrap {
+      background-color: var(--md-sys-color-surface-container);
+      border-top: 1px solid var(--md-sys-color-outline-variant);
+      flex-shrink: 0;
+      z-index: 50;
+      transition: background-color 0.28s ease, border-color 0.28s ease;
+    }
     .global-footer {
       display: flex;
       justify-content: space-evenly;
       align-items: center;
-      background-color: var(--md-sys-color-surface-container);
-      border-top: 1px solid var(--md-sys-color-outline-variant);
-      height: 48px;
-      padding: 0 6px;
+      height: 38px;
+      padding: 2px 6px 0;
       box-sizing: border-box;
-      flex-shrink: 0;
-      z-index: 50;
-      transition: background-color 0.28s ease, border-color 0.28s ease;
+    }
+    .footer-version-bar {
+      text-align: center;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      color: var(--md-sys-color-on-surface-variant);
+      opacity: 0.8;
+      padding: 0 8px 4px;
+      line-height: 1.3;
+    }
+    .footer-version-bar.is-dev {
+      color: var(--md-sys-color-primary);
+      opacity: 1;
+      font-weight: 700;
     }
     .global-footer a {
       text-decoration: none;
@@ -7327,11 +7344,14 @@
     </div>
   </div>
 
-  <!-- 🌟 共用底部連結 -->
-  <div class="global-footer">
-    <a href="http://bit.ly/GMTrobot" target="_blank">🤖 聯絡我們</a>
-    <a href="http://bit.ly/GMTs_buyuscoffee" target="_blank">☕ 請喝咖啡</a>
-    <a href="http://pse.is/GMTs_ToolQA" target="_blank">🤔 常見QnA</a>
+  <!-- 🌟 共用底部連結與版本號 -->
+  <div class="global-footer-wrap">
+    <div class="global-footer">
+      <a href="http://bit.ly/GMTrobot" target="_blank">🤖 聯絡我們</a>
+      <a href="http://bit.ly/GMTs_buyuscoffee" target="_blank">☕ 請喝咖啡</a>
+      <a href="http://pse.is/GMTs_ToolQA" target="_blank">🤔 常見QnA</a>
+    </div>
+    <div class="footer-version-bar" id="footerVersionBar"></div>
   </div>
 
   <!-- 🌟 全站共用 Material 3 Toast 與 HTML 彈出對話框 -->
@@ -7953,6 +7973,19 @@
     /* 📱 獨立行動／平板網頁版（Web App）子視窗與共用名稱轉換工具 */
     window.IS_WEB_APP = <?!= (typeof isWebApp !== 'undefined' && isWebApp === true) ? 'true' : 'false' ?>;
     window.WEB_APP_URL = <?!= JSON.stringify(typeof webAppUrl !== 'undefined' ? webAppUrl : '') ?>;
+    window.CORE_VERSION_INFO = <?!= JSON.stringify(typeof coreVersionInfo !== 'undefined' ? coreVersionInfo : { version: '', channel: '' }) ?>;
+    (function renderFooterVersion() {
+      var el = document.getElementById('footerVersionBar');
+      if (!el || !window.CORE_VERSION_INFO || !window.CORE_VERSION_INFO.version) return;
+      var v = window.CORE_VERSION_INFO.version;
+      var ch = window.CORE_VERSION_INFO.channel || 'main';
+      if (ch === 'dev') {
+        el.classList.add('is-dev');
+        el.textContent = '🧪 測試頻道 (dev) · v' + v;
+      } else {
+        el.textContent = '版本 v' + v;
+      }
+    })();
 
     window.openWebAppSubView = function(view, tab, title) {
       if (!window.WEB_APP_URL) {
