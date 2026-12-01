@@ -20,13 +20,14 @@
       background-color: #ffffff;
       border-bottom: 1px solid #c3c8bb;
       padding: 10px 16px;
-      display: flex; flex-direction: column; gap: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
     }
-    .toolbar-top {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    .toolbar-left {
+      flex: 1; min-width: 0;
+      display: flex; flex-direction: column; gap: 7px;
     }
     .toolbar-group-row {
-      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
       font-size: 12px; color: #43483e;
     }
     .toolbar-group-lbl {
@@ -38,7 +39,10 @@
       cursor: pointer; font-weight: 600; white-space: nowrap;
     }
     .toolbar-group-row input { accent-color: #427332; cursor: pointer; margin: 0; }
-    .toolbar-actions { display: flex; gap: 7px; align-items: center; flex-shrink: 0; }
+    .toolbar-right {
+      display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0;
+    }
+    .toolbar-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
     .btn {
       height: 34px; padding: 0 14px; border-radius: 999px;
       font-size: 12.5px; font-weight: 700; font-family: 'Noto Sans TC', sans-serif;
@@ -120,7 +124,7 @@
 </head>
 <body>
   <div class="toolbar">
-    <div class="toolbar-top">
+    <div class="toolbar-left">
       <div class="toolbar-group-row">
         <span class="toolbar-group-lbl">顯示區塊</span>
         <label><input type="checkbox" id="optShowKpi" checked onchange="renderStatsDoc()">頂部摘要卡</label>
@@ -130,24 +134,26 @@
         <label><input type="checkbox" id="optShowSubCat" checked onchange="renderStatsDoc()">個案類別(副)</label>
         <label><input type="checkbox" id="optShowSig" onchange="renderStatsDoc()">簽核欄</label>
       </div>
+      <div class="toolbar-group-row">
+        <span class="toolbar-group-lbl">細項控制</span>
+        <label><input type="checkbox" id="optHideZero" checked onchange="renderStatsDoc()">隱藏 0 筆項目</label>
+        <label><input type="checkbox" id="optShowTimesCol" checked onchange="renderStatsDoc()">服務總次數</label>
+        <label><input type="checkbox" id="optShowVisitsCol" checked onchange="renderStatsDoc()">服務總人次</label>
+        <label><input type="checkbox" id="optShowPct" checked onchange="renderStatsDoc()">性別佔比 %</label>
+        <label><input type="checkbox" id="optShowMetaTime" checked onchange="renderStatsDoc()">列印時間</label>
+        <label><input type="checkbox" id="optShowFooter" checked onchange="renderStatsDoc()">頁尾註記</label>
+      </div>
+    </div>
+    <div class="toolbar-right">
       <div class="toolbar-actions">
         <button type="button" class="btn-chip" onclick="applyStatsPreset('all')">全選</button>
         <button type="button" class="btn-chip" onclick="applyStatsPreset('compact')">精簡版</button>
-        <button type="button" class="btn btn-outlined" onclick="google.script.host.close()">關閉</button>
-        <button type="button" class="btn btn-primary" onclick="window.print()">
-          <span class="material-symbols-outlined" style="font-size:17px;">print</span>
-          立即列印 / 存成 PDF
-        </button>
+        <button type="button" class="btn btn-outlined" style="height:28px;padding:0 11px;font-size:12px;" onclick="google.script.host.close()">關閉</button>
       </div>
-    </div>
-    <div class="toolbar-group-row">
-      <span class="toolbar-group-lbl">細項控制</span>
-      <label><input type="checkbox" id="optHideZero" checked onchange="renderStatsDoc()">隱藏 0 筆項目</label>
-      <label><input type="checkbox" id="optShowTimesCol" checked onchange="renderStatsDoc()">服務「總次數」欄</label>
-      <label><input type="checkbox" id="optShowVisitsCol" checked onchange="renderStatsDoc()">服務「總人次」欄</label>
-      <label><input type="checkbox" id="optShowPct" checked onchange="renderStatsDoc()">性別「佔比 %」</label>
-      <label><input type="checkbox" id="optShowMetaTime" checked onchange="renderStatsDoc()">表頭列印時間</label>
-      <label><input type="checkbox" id="optShowFooter" checked onchange="renderStatsDoc()">頁尾註記</label>
+      <button type="button" class="btn btn-primary" onclick="window.print()">
+        <span class="material-symbols-outlined" style="font-size:17px;">print</span>
+        立即列印 / 存成 PDF
+      </button>
     </div>
   </div>
 

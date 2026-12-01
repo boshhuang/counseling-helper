@@ -333,7 +333,7 @@
 
       <button type="button" class="stats-btn stats-btn-primary" id="btnStatsPrint" onclick="openStatsPrintPreview()">
         <span class="material-symbols-outlined" style="font-size:18px;">print</span>
-        <span id="btnStatsPrintText">排版列印統計報表（A4）</span>
+        <span id="btnStatsPrintText">列印報表</span>
       </button>
 
       <button type="button" class="stats-btn" id="btnCopyStatsText" onclick="copyStatsTextSummary()">
@@ -546,12 +546,12 @@
     google.script.run
       .withSuccessHandler(function(res) {
         btn.disabled = false;
-        txt.innerText = '排版列印統計報表（A4）';
+        txt.innerText = '列印報表';
         if (res && res.error) window.m3Toast(res.error, 'error');
       })
       .withFailureHandler(function(err) {
         btn.disabled = false;
-        txt.innerText = '排版列印統計報表（A4）';
+        txt.innerText = '列印報表';
         window.m3Toast('無法開啟列印視窗：' + err.message, 'error');
       })
       .openStatsPrintDialog();

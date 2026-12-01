@@ -515,8 +515,9 @@ function runMonthMacroAction(sheetName, action, silent) {
 function loadMonthHelperLookups_(ss) {
   const timeOptions = [];
   const teacherOptions = [];
+  const studentTeacherMap = {};
   const dataSheet = ss.getSheetByName(DATA_SHEET_NAME);
-  if (!dataSheet) return { timeOptions, teacherOptions };
+  if (!dataSheet) return { timeOptions, teacherOptions, studentTeacherMap };
 
   try {
     // 讀取 ='✅資料'!$B$10:$C$21 課堂時間下拉清單
@@ -534,15 +535,24 @@ function loadMonthHelperLookups_(ss) {
   try {
     const lastR = dataSheet.getLastRow();
     if (lastR >= 26) {
-      const gVals = dataSheet.getRange(26, 7, lastR - 25, 1).getDisplayValues();
-      gVals.forEach(r => {
-        const t = String(r[0] || '').trim();
-        if (t && teacherOptions.indexOf(t) === -1) teacherOptions.push(t);
+      // D=自動編號, E=學生代號, F=名稱轉換, G=導師
+      const defgVals = dataSheet.getRange(26, 4, lastR - 25, 4).getDisplayValues();
+      defgVals.forEach(r => {
+        const autoId = String(r[0] || '').trim();
+        const sid = String(r[1] || '').trim();
+        const disp = String(r[2] || '').trim();
+        const t = String(r[3] || '').trim();
+        if (t) {
+          if (teacherOptions.indexOf(t) === -1) teacherOptions.push(t);
+          if (sid) studentTeacherMap[sid] = t;
+          if (disp) studentTeacherMap[disp] = t;
+          if (autoId) studentTeacherMap[autoId] = t;
+        }
       });
     }
   } catch (_) {}
 
-  return { timeOptions, teacherOptions };
+  return { timeOptions, teacherOptions, studentTeacherMap };
 }
 
 function toInputDateVal_(rawVal, displayVal, tz) {
@@ -619,13 +629,19 @@ function buildMonthPageResponse_(ss, sheet, monthSheets) {
     const tDate = cellD(r, colIdx('J'));
     const tCnt = cellD(r, colIdx('K'));
     if (tStudent || tDate) {
+      let defaultTeacher = (lookups.studentTeacherMap && lookups.studentTeacherMap[tStudent]) || '';
+      if (!defaultTeacher && tStudent && lookups.studentTeacherMap) {
+        // 支援二專以上前綴（如 A115-12 -> 115-12）
+        const stripped = tStudent.replace(/^[A-Za-z]+/, '');
+        if (stripped && lookups.studentTeacherMap[stripped]) defaultTeacher = lookups.studentTeacherMap[stripped];
+      }
       consultCards.push({
         row: r,
         tag: '教師諮詢',
         context: [tStudent, tDate, tCnt ? tCnt + '人次' : ''].filter(Boolean).join(' · '),
         originNote: '',
         fields: [
-          { a1: `L${r}`, label: '諮詢老師姓名', placeholder: '請填入諮詢老師姓名（預設帶入導師）', type: 'teacher', value: cellD(r, colIdx('L')) }
+          { a1: `L${r}`, label: '諮詢老師姓名', placeholder: '請填入諮詢老師姓名', type: 'teacher', value: cellD(r, colIdx('L')), defaultTeacher: defaultTeacher }
         ]
       });
     }

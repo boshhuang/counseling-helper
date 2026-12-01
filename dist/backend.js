@@ -1864,8 +1864,9 @@ function runMonthMacroAction(sheetName, action, silent) {
 function loadMonthHelperLookups_(ss) {
   const timeOptions = [];
   const teacherOptions = [];
+  const studentTeacherMap = {};
   const dataSheet = ss.getSheetByName(DATA_SHEET_NAME);
-  if (!dataSheet) return { timeOptions, teacherOptions };
+  if (!dataSheet) return { timeOptions, teacherOptions, studentTeacherMap };
 
   try {
     // 讀取 ='✅資料'!$B$10:$C$21 課堂時間下拉清單
@@ -1883,15 +1884,24 @@ function loadMonthHelperLookups_(ss) {
   try {
     const lastR = dataSheet.getLastRow();
     if (lastR >= 26) {
-      const gVals = dataSheet.getRange(26, 7, lastR - 25, 1).getDisplayValues();
-      gVals.forEach(r => {
-        const t = String(r[0] || '').trim();
-        if (t && teacherOptions.indexOf(t) === -1) teacherOptions.push(t);
+      // D=自動編號, E=學生代號, F=名稱轉換, G=導師
+      const defgVals = dataSheet.getRange(26, 4, lastR - 25, 4).getDisplayValues();
+      defgVals.forEach(r => {
+        const autoId = String(r[0] || '').trim();
+        const sid = String(r[1] || '').trim();
+        const disp = String(r[2] || '').trim();
+        const t = String(r[3] || '').trim();
+        if (t) {
+          if (teacherOptions.indexOf(t) === -1) teacherOptions.push(t);
+          if (sid) studentTeacherMap[sid] = t;
+          if (disp) studentTeacherMap[disp] = t;
+          if (autoId) studentTeacherMap[autoId] = t;
+        }
       });
     }
   } catch (_) {}
 
-  return { timeOptions, teacherOptions };
+  return { timeOptions, teacherOptions, studentTeacherMap };
 }
 
 function toInputDateVal_(rawVal, displayVal, tz) {
@@ -1968,13 +1978,19 @@ function buildMonthPageResponse_(ss, sheet, monthSheets) {
     const tDate = cellD(r, colIdx('J'));
     const tCnt = cellD(r, colIdx('K'));
     if (tStudent || tDate) {
+      let defaultTeacher = (lookups.studentTeacherMap && lookups.studentTeacherMap[tStudent]) || '';
+      if (!defaultTeacher && tStudent && lookups.studentTeacherMap) {
+        // 支援二專以上前綴（如 A115-12 -> 115-12）
+        const stripped = tStudent.replace(/^[A-Za-z]+/, '');
+        if (stripped && lookups.studentTeacherMap[stripped]) defaultTeacher = lookups.studentTeacherMap[stripped];
+      }
       consultCards.push({
         row: r,
         tag: '教師諮詢',
         context: [tStudent, tDate, tCnt ? tCnt + '人次' : ''].filter(Boolean).join(' · '),
         originNote: '',
         fields: [
-          { a1: `L${r}`, label: '諮詢老師姓名', placeholder: '請填入諮詢老師姓名（預設帶入導師）', type: 'teacher', value: cellD(r, colIdx('L')) }
+          { a1: `L${r}`, label: '諮詢老師姓名', placeholder: '請填入諮詢老師姓名', type: 'teacher', value: cellD(r, colIdx('L')), defaultTeacher: defaultTeacher }
         ]
       });
     }
@@ -5924,6 +5940,18 @@ function mergeNoticeCategories_(rawCats, legacyTemplates, legacyStubs, legacySch
       ? !!c.includeInPrint
       : (li[id] !== undefined ? !!li[id] : true);
 
+    var defMembers = Array.isArray(c.defaultMembers)
+      ? c.defaultMembers.map(function (m) {
+          if (!m || typeof m !== 'object') return null;
+          return {
+            grade: String(m.grade || '').trim(),
+            classNum: String(m.classNum || '').trim(),
+            seat: String(m.seat || '').trim(),
+            name: String(m.name || '').trim()
+          };
+        }).filter(function (m) { return m && (m.name || m.grade || m.classNum); })
+      : [];
+
     out.push({
       id: id,
       name: String(c.name || (isIndiv ? '個別輔導' : '自訂類別')).trim() || '自訂類別',
@@ -5935,6 +5963,11 @@ function mergeNoticeCategories_(rawCats, legacyTemplates, legacyStubs, legacySch
       builtin: isBuiltin,
       keywords: kws,
       includeInPrint: incPrint,
+      defaultRoom: c.defaultRoom !== undefined ? String(c.defaultRoom || '').trim() : '',
+      counselorName: c.counselorName !== undefined ? String(c.counselorName || '').trim() : '',
+      illustrationUrl: c.illustrationUrl !== undefined ? String(c.illustrationUrl || '').trim() : '',
+      customBody: typeof c.customBody === 'string' ? c.customBody : '',
+      defaultMembers: defMembers,
       template: mergedTpl,
       stubs: sanitizeStubList_(srcStubs, tplType)
     });
@@ -5948,6 +5981,11 @@ function mergeNoticeCategories_(rawCats, legacyTemplates, legacyStubs, legacySch
       if (!mergedTpl.title && legacySchool) mergedTpl.title = fallbackTitle;
       out.push(Object.assign({}, defCat, {
         keywords: defCat.keywords.slice(),
+        defaultRoom: '',
+        counselorName: '',
+        illustrationUrl: '',
+        customBody: '',
+        defaultMembers: [],
         template: mergedTpl,
         stubs: sanitizeStubList_(ls[defCat.id], defCat.templateType)
       }));
@@ -6388,6 +6426,22 @@ function saveNoticeSchedule(payload) {
     if (currentPeriods.length > targetPeriods.length) {
       var diff = currentPeriods.length - targetPeriods.length;
       sheet.getRange(6 + targetPeriods.length, 7, diff, 6).clearContent();
+      // 若移除的是第 8 節以上之擴充節次，同步清除「✅資料」對應列時間以免重新開啟時自動復原
+      if (dataSheet) {
+        try {
+          var dispPeriods = dataSheet.getRange('A10:A21').getDisplayValues();
+          for (var rmIdx = targetPeriods.length; rmIdx < currentPeriods.length; rmIdx++) {
+            var rmLbl = normalizeNoticePeriodToken_(currentPeriods[rmIdx]);
+            if (!rmLbl || !/^\d+$/.test(rmLbl) || Number(rmLbl) < 8) continue;
+            for (var dr = 0; dr < dispPeriods.length; dr++) {
+              if (normalizeNoticePeriodToken_(dispPeriods[dr][0]) === rmLbl) {
+                dataSheet.getRange(10 + dr, 4, 1, 2).clearContent();
+                break;
+              }
+            }
+          }
+        } catch (_) {}
+      }
     }
   }
 
@@ -6753,11 +6807,16 @@ function syncNoticeFromCalendar(calendarIdInput) {
           } else if (detectedCat && detectedCat.multiMember) {
             var prevSlot = slotMetaUpdates[slotKey];
             if (!prevSlot || prevSlot.type !== detectedType) {
+              var seededMembers = Array.isArray(detectedCat.defaultMembers) && detectedCat.defaultMembers.length
+                ? detectedCat.defaultMembers.map(function (m) {
+                    return { grade: m.grade || '', classNum: m.classNum || '', seat: m.seat || '', name: m.name || '' };
+                  })
+                : [];
               slotMetaUpdates[slotKey] = {
                 type: detectedType,
                 groupTitle: rawTitle,
-                room: (structured && structured.room) || stored.defaultRoom || '',
-                members: []
+                room: (structured && structured.room) || detectedCat.defaultRoom || stored.defaultRoom || '',
+                members: seededMembers
               };
             }
           } else {

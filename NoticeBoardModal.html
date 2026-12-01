@@ -147,28 +147,108 @@
     .notice-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
     .notice-info-col { display: flex; flex-direction: column; gap: 9px; }
 
-    /* ✨ 樣式預覽：等比例還原實際 A4 單聯（69.75mm × 96mm，約 3:4 直式比例） */
-    .sample-preview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; }
-    .sample-wrap { border: 1px solid var(--outline); border-radius: 13px; padding: 10px 10px 14px; background: #eef1f3; display: flex; flex-direction: column; align-items: center; gap: 9px; }
-    .sample-tag { width: 100%; font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; gap: 5px; }
-    .sample-stub-box {
-      width: 218px; max-width: 100%; aspect-ratio: 69.75 / 96;
-      background: #fff; border: 1pt solid #1a1a1a; padding: 13px 11px 10px 12px;
-      position: relative; display: flex; flex-direction: column; justify-content: flex-start;
-      font-family: var(--notice-font); color: #000; overflow: hidden;
-      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+    /* ✨ 樣式預覽：以實際 A4 單聯（69.75mm × 96mm）等比縮放呈現，與列印 1:1 一致 */
+    .style-toolbar-card {
+      background: var(--surface-low); border: 1px solid #ece3ca; border-radius: 13px;
+      padding: 8px 11px; display: flex; flex-direction: column; gap: 7px;
     }
-    .sample-stub-box .stub-title { font-size: 14.5px; margin: 1px 0 4px 0; line-height: 1.32; }
-    .sample-stub-box .stub-badge-row { margin-bottom: 8px; }
-    .sample-stub-box .stub-badge { font-size: 9px; padding: 2px 9px; border-width: 1px; }
-    .sample-stub-box .stub-class-line { font-size: 13.5px; line-height: 1.95; margin-bottom: 2px; }
-    .sample-stub-box .stub-line { font-size: 13.5px; line-height: 2.25; margin-bottom: 1px; }
-    .sample-stub-box .stub-line.name-line { line-height: 2.05; }
-    .sample-stub-box .stub-val { min-width: 18px; padding: 0 2px; }
-    .sample-stub-box .stub-val.name-val { min-width: 68px; padding-left: 3px; }
-    .sample-stub-box .stub-val.room-val { min-width: 30px; }
-    .sample-stub-box .stub-period-hit { border-width: 1.1px; padding: 0 4px; line-height: 1.25; }
-    .sample-stub-box .stub-counselor { font-size: 10.5px; padding-right: 12px; padding-bottom: 1px; }
+    .sample-preview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(256px, 1fr)); gap: 12px; }
+    .sample-wrap { border: 1px solid var(--outline); border-radius: 13px; padding: 10px 10px 12px; background: #eef1f3; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .sample-tag { width: 100%; font-size: 11.5px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .sample-stub-stage {
+      width: 224px; height: 308px; position: relative; overflow: hidden;
+      background: #fff; border: 1pt solid #1a1a1a; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+      flex-shrink: 0;
+    }
+    .sample-stub-inner {
+      width: 69.75mm; height: 96mm;
+      transform: scale(0.849); transform-origin: top left;
+      font-family: var(--notice-font); color: #000;
+      position: relative;
+    }
+    .sample-stub-inner .notice-stub {
+      width: 100%; height: 100%; border-right: none;
+    }
+    .sample-wrap-actions { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+
+    /* ✨ 類別版型與自由文案編輯器（雙欄即時預覽） */
+    .cat-ed-dialog { width: 850px; max-width: 96vw; max-height: 92vh; overflow-y: auto; }
+    .cat-ed-layout { display: grid; grid-template-columns: 1.32fr 252px; gap: 16px; align-items: start; }
+    @media (max-width: 780px) { .cat-ed-layout { grid-template-columns: 1fr; } }
+    .cat-ed-preview-pane {
+      position: sticky; top: 0; background: #eef1f3; border: 1px solid var(--outline);
+      border-radius: 14px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .cat-ed-sec { border: 1px solid #ece3ca; background: #fffdf7; border-radius: 12px; padding: 9px 11px; margin-bottom: 9px; }
+    .cat-ed-sec-title { font-size: 11.8px; font-weight: 800; color: var(--primary); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .var-chip-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+    .var-chip {
+      border: 1px solid var(--primary); background: #fff9e6; color: var(--primary);
+      border-radius: 999px; padding: 2px 7px; font-size: 10.8px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+    }
+    .var-chip:hover { background: var(--primary); color: #fff; }
+    .cat-body-ta {
+      width: 100%; min-height: 112px; padding: 8px 9px; border-radius: 10px;
+      border: 1px solid var(--outline); font-size: 12.5px; line-height: 1.55;
+      font-family: inherit; background: #fff; color: var(--on-surface); resize: vertical;
+    }
+    .cat-body-ta:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+    .cat-stubs-inline { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .cat-stub-pill-bar { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; width: 100%; }
+    .cat-stub-mini-pill { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #fff; border: 1px solid var(--outline); color: var(--on-surface-var); }
+
+    /* ✨ 批次編輯排課提醒橫幅 */
+    .batch-hint-banner {
+      display: none; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      background: #fff3d6; border: 1.5px solid #d6a93a; border-radius: 13px; padding: 9px 13px;
+      font-size: 12px; font-weight: 700; color: #523800; flex-shrink: 0;
+    }
+    .batch-hint-banner.show { display: flex; }
+
+    /* ✨ M3 互動時鐘選擇器（編輯節次上課時間） */
+    .clk-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .clk-tab {
+      border: 1.5px solid var(--outline); border-radius: 12px; padding: 7px 10px;
+      background: var(--surface-low); cursor: pointer; text-align: center; font-family: inherit;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+    }
+    .clk-tab.active { border-color: var(--primary); background: var(--primary-container); color: var(--on-primary-container); }
+    .clk-tab-lbl { font-size: 10.5px; font-weight: 700; opacity: 0.85; }
+    .clk-tab-val { font-size: 20px; font-weight: 800; letter-spacing: 0.5px; }
+    .clk-mode-row { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 8px; }
+    .clk-mode-btn {
+      border: 1px solid var(--outline); background: #fff; color: var(--on-surface-var);
+      border-radius: 999px; padding: 3px 12px; font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+    }
+    .clk-mode-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .clk-dial-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .clk-dial {
+      width: 224px; height: 224px; border-radius: 50%; background: var(--surface-low);
+      border: 1.5px solid var(--outline); position: relative; user-select: none;
+    }
+    .clk-center-dot {
+      position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; border-radius: 50%;
+      background: var(--primary); transform: translate(-50%, -50%); z-index: 4;
+    }
+    .clk-hand {
+      position: absolute; left: 50%; top: 50%; width: 2px; height: 78px;
+      background: var(--primary); transform-origin: bottom center;
+      transform: translate(-50%, -100%) rotate(0deg); z-index: 2; pointer-events: none;
+      transition: transform 0.14s ease;
+    }
+    .clk-num {
+      position: absolute; width: 32px; height: 32px; border-radius: 50%;
+      border: none; background: transparent; color: var(--on-surface);
+      font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transform: translate(-50%, -50%); z-index: 3; transition: background 0.12s, color 0.12s;
+    }
+    .clk-num:hover { background: var(--secondary-container); }
+    .clk-num.active { background: var(--primary); color: #fff; }
+    .clk-fine-row { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11.5px; }
+    .stub-illus-box.readonly { cursor: default; border-color: transparent !important; background: transparent !important; }
+    .stub-illus-box.readonly .illus-handle-resize, .stub-illus-box.readonly .illus-handle-rotate { display: none !important; }
 
     /* ── Tab 1: 拖拉排課（左側 2 分區：日期與顯示名稱 → 待排學生） ── */
     .board-sidebar {
@@ -460,111 +540,161 @@
   </header>
 
   <main class="studio-body">
-    <!-- Tab 0: 操作方式 ＋ 留存聯自訂 ＋ 三種通知單樣式預覽（全文字可直接編輯） -->
+    <!-- Tab 0: ① 操作與樣式（操作方式 ＋ 活動類別與通知單版型 ＋ 字體/插圖/樣式預覽） -->
     <section id="panelGuide" class="tab-panel guide-panel">
       <div class="st-card">
         <h3 class="st-card-title">
           <span style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded">menu_book</span>操作方式</span>
         </h3>
         <div class="st-steps">
-          <div class="st-step-item"><strong>① 選擇活動類別與樣式</strong>於本頁勾選或新增通知單類別（套用「個人報到型」或「班級通知型」與專屬柔和色），並設定標題、地點與插圖。</div>
-          <div class="st-step-item"><strong>② 排課／日曆同步</strong>於「拖拉排課」拖拉學生進課表或同步日曆（依關鍵字自動對應類別顏色），點擊方塊可切換類別或新增團員。</div>
-          <div class="st-step-item"><strong>③ 清單批次編輯</strong>依已啟用的類別分色呈現，可統一微調年班座號、姓名（打字即時搜尋）與諮商室／教室。</div>
-          <div class="st-step-item"><strong>④ 預覽列印與自訂文案</strong>點擊通知單上的固定文字即可直接修改並同步全聯，再選一起印或分開印輸出 PDF。</div>
+          <div class="st-step-item"><strong>① 選擇活動類別與樣式</strong>於本頁勾選或新增通知單類別（套用「個人報到型」或「班級通知型」），並設定標題、地點與插圖。</div>
+          <div class="st-step-item"><strong>② 排課／日曆同步</strong>於「拖拉排課」拖拉學生進課表或同步日曆，點擊方塊可切換類別或新增成員。</div>
+          <div class="st-step-item"><strong>③ 清單批次編輯</strong>可統一微調年班座號、姓名與諮商室／教室。</div>
+          <div class="st-step-item"><strong>④ 預覽與列印</strong>檢視各類通知單排版，勾選要印的類別並選一起印或分開印輸出 PDF。</div>
         </div>
       </div>
 
-      <!-- ✨ 活動類別與通知單版型管理（2 大核心版型 × 自由增減活動類別與柔和配色） -->
+      <!-- ✨ 活動類別與通知單版型（整合共用資訊、插圖、留存聯與自由複製） -->
       <div class="st-card">
         <h3 class="st-card-title">
-          <span style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded">category</span>活動類別與通知單版型（兩大版型自由配對）</span>
-          <button type="button" class="btn-sm-primary" style="border-radius:999px;padding:0 12px;" onclick="openCategoryEditor('')">＋ 新增通知單類別</button>
+          <span style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded">category</span>活動類別與通知單版型</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn-sm-tonal" onclick="resetDefaultTemplatesAndStubs()">↺ 還原預設樣式</button>
+            <button type="button" class="btn-sm-primary" style="border-radius:999px;padding:0 12px;" onclick="openCategoryEditor('')">＋ 新增通知單類別</button>
+          </div>
         </h3>
-        <div style="font-size:11.8px;color:var(--on-surface-var);">
-          預設開啟「個別輔導」，可自由開關「小團體」「班級輔導」，或新增自訂類別（例：社工訪視、家長晤談、入班觀察）並配對「個人報到型」或「班級通知型」與專屬柔和色。
+
+        <!-- 共用通知單資訊與插圖（可直接套用全類別，亦可在各類別編輯內個別覆寫） -->
+        <div style="background:var(--surface-low);border:1px solid #ece3ca;border-radius:13px;padding:10px 12px;display:flex;flex-direction:column;gap:9px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+            <span style="font-size:12px;font-weight:800;color:var(--primary);display:inline-flex;align-items:center;gap:5px;">
+              <span class="material-symbols-rounded" style="font-size:16px;">tune</span>共用通知單資訊與插圖（各類別可於「編輯版型」中個別微調）
+            </span>
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;cursor:pointer;color:var(--primary);">
+              <input type="checkbox" id="stShareTitleChk" checked style="accent-color:var(--primary);width:14px;height:14px;" onchange="onShareTitleToggle()">
+              所有類別共用同一標題
+            </label>
+          </div>
+
+          <div class="notice-info-grid">
+            <div class="notice-info-col">
+              <div id="stTitleSharedWrap">
+                <label class="side-lbl" for="stTitleSharedInp">通知單完整標題</label>
+                <input type="text" id="stTitleSharedInp" class="board-search" placeholder="XX國小輔導室通知單" oninput="onTitleInput('shared', this.value)">
+              </div>
+              <div id="stTitleSplitWrap" style="display:none;flex-direction:column;gap:6px;"></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div>
+                  <label class="side-lbl" for="stCounselorName">輔導老師</label>
+                  <input type="text" id="stCounselorName" class="board-search" placeholder="例如：王小明" onchange="saveStudioBasicSettings()">
+                </div>
+                <div>
+                  <label class="side-lbl" for="stDefaultRoom">預設地點</label>
+                  <input type="text" id="stDefaultRoom" class="board-search" placeholder="例：諮商室 4 或 輔導室" onchange="saveStudioBasicSettings()">
+                </div>
+              </div>
+            </div>
+
+            <div class="notice-info-col">
+              <div>
+                <label class="side-lbl" for="stIllustrationUrl">右下角小插圖（Google Drive 連結）</label>
+                <input type="text" id="stIllustrationUrl" class="board-search" placeholder="留空則不顯示" onchange="saveStudioBasicSettings()">
+                <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+                  <img id="stIllusThumb" style="width:36px;height:36px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--outline);display:none;" alt="插圖">
+                  <span style="font-size:11px;color:var(--on-surface-var);line-height:1.45;">透明 PNG 1:1 佳，下方預覽可直接拖曳插圖調整位置、縮放與旋轉。</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
+
         <div class="cat-mgr-grid" id="catManagerGrid"></div>
       </div>
 
-      <!-- ✨ 通知單資訊與插圖（寬敞雙欄設計） -->
+      <!-- ✨ 字體、排版、插圖微調與各類別即時單聯樣式預覽（從列印頁整合至此！） -->
       <div class="st-card">
         <h3 class="st-card-title">
-          <span style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded">description</span>通知單資訊與插圖</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded">palette</span>字體、插圖與通知單樣式預覽</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span id="guideFontStatusPill" class="font-status-pill">字體準備中...</span>
+            <button type="button" class="btn-sm-tonal" style="padding:4px 9px;font-size:11px;" onclick="resetDefaultLayout()">↺ 還原字級與插圖</button>
+          </div>
         </h3>
-        <div class="notice-info-grid">
-          <div class="notice-info-col">
-            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;color:var(--primary);">
-              <input type="checkbox" id="stShareTitleChk" checked style="accent-color:var(--primary);width:15px;height:15px;" onchange="onShareTitleToggle()">
-              所有類別共用同一通知單標題
-            </label>
-            <div id="stTitleSharedWrap">
-              <label class="side-lbl" for="stTitleSharedInp">通知單完整標題</label>
-              <input type="text" id="stTitleSharedInp" class="board-search" placeholder="XX國小輔導室通知單" oninput="onTitleInput('shared', this.value)">
+
+        <div class="style-toolbar-card">
+          <div class="print-controls">
+            <div class="ctrl-group">
+              <label for="selFontFamily">字體</label>
+              <select id="selFontFamily" onchange="onTypographyChanged()">
+                <option value="LINE Seed TW">LINE Seed TW</option>
+                <option value="Noto Sans TC">思源黑體</option>
+                <option value="Noto Serif TC">思源宋體</option>
+                <option value="DFKai-SB">標楷體</option>
+              </select>
             </div>
-            <div id="stTitleSplitWrap" style="display:none;flex-direction:column;gap:6px;"></div>
-            <div>
-              <label class="side-lbl" for="stCounselorName">輔導老師</label>
-              <input type="text" id="stCounselorName" class="board-search" placeholder="例如：王小明" onchange="saveStudioBasicSettings()">
+            <div class="ctrl-group">
+              <label for="selTitleWeight">標題重</label>
+              <select id="selTitleWeight" onchange="onTypographyChanged()">
+                <option value="800">ExtraBold</option>
+                <option value="700">Bold</option>
+                <option value="400">Regular</option>
+              </select>
+            </div>
+            <div class="ctrl-group">
+              <label>標題</label>
+              <button type="button" class="stepper-btn" onclick="nudgeLayout('titlePt', -0.5)">-</button>
+              <span class="stepper-val" id="valTitlePt">15pt</span>
+              <button type="button" class="stepper-btn" onclick="nudgeLayout('titlePt', 0.5)">+</button>
+            </div>
+            <div class="ctrl-group">
+              <label>內文</label>
+              <button type="button" class="stepper-btn" onclick="nudgeLayout('bodyPt', -0.5)">-</button>
+              <span class="stepper-val" id="valBodyPt">13.5pt</span>
+              <button type="button" class="stepper-btn" onclick="nudgeLayout('bodyPt', 0.5)">+</button>
+            </div>
+            <div class="ctrl-group">
+              <label>行距</label>
+              <button type="button" class="stepper-btn" onclick="nudgeLayout('linePt', -1)">-</button>
+              <span class="stepper-val" id="valLinePt">28.5</span>
+              <button type="button" class="stepper-btn" onclick="nudgeLayout('linePt', 1)">+</button>
+            </div>
+            <div class="ctrl-group">
+              <label>插圖</label>
+              <button type="button" class="stepper-btn" onclick="nudgeLayout('illusSizeMm', -1)">-</button>
+              <span class="stepper-val" id="valIllusSize">21.4mm</span>
+              <button type="button" class="stepper-btn" onclick="nudgeLayout('illusSizeMm', 1)">+</button>
+            </div>
+            <div class="ctrl-group">
+              <label>旋轉</label>
+              <button type="button" class="stepper-btn" onclick="nudgeLayout('illusRotateDeg', -3)">-</button>
+              <span class="stepper-val" id="valIllusRot">12.7°</span>
+              <button type="button" class="stepper-btn" onclick="nudgeLayout('illusRotateDeg', 3)">+</button>
+            </div>
+            <div class="ctrl-group">
+              <label>透明度</label>
+              <input type="range" id="rngIllusOpacity" min="10" max="100" step="5" value="35" style="width:58px;accent-color:var(--primary);cursor:pointer;" oninput="setIllusOpacity(this.value)">
+              <span class="stepper-val" id="valIllusOpacity">35%</span>
             </div>
           </div>
-
-          <div class="notice-info-col">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-              <div>
-                <label class="side-lbl" for="stRoomPrefixInp">地點前綴（填數字時帶出）</label>
-                <input type="text" id="stRoomPrefixInp" class="board-search" placeholder="諮商室" oninput="onRoomPrefixInput(this.value)">
-              </div>
-              <div>
-                <label class="side-lbl" for="stDefaultRoom">預設室號／完整地點</label>
-                <input type="text" id="stDefaultRoom" class="board-search" placeholder="例：4 或 輔導室" onchange="saveStudioBasicSettings()">
-              </div>
-            </div>
-            <div style="font-size:11px;color:var(--on-surface-var);line-height:1.45;">
-              💡 填純數字（如 <code>4</code>）會印「到諮商室 4 報到」；填完整地點（如 <code>輔導室</code>）則直接印「到 輔導室 報到」。
-            </div>
-            <div>
-              <label class="side-lbl" for="stIllustrationUrl">右下角小插圖（Google Drive 連結）</label>
-              <input type="text" id="stIllustrationUrl" class="board-search" placeholder="留空則不顯示" onchange="saveStudioBasicSettings()">
-              <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
-                <img id="stIllusThumb" style="width:40px;height:40px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--outline);display:none;" alt="插圖">
-                <span style="font-size:11px;color:var(--on-surface-var);line-height:1.45;">透明 PNG 1:1 佳，預覽頁可直接拖曳調整位置與透明度。</span>
-              </div>
-            </div>
+          <div style="font-size:11px;color:var(--on-surface-var);">
+            💡 樣式與文案統一在此設定並自動記憶；點擊下方任一類別的「<strong>編輯版型與文案</strong>」可自由改寫每行文字、插入變數（如 <code>{姓名}</code>、<code>{地點}</code>）及設定留存聯。
           </div>
         </div>
-      </div>
 
-      <!-- ✨ 留存聯設定（僅顯示已啟用類別，並嚴守不跨列） -->
-      <div class="st-card">
-        <h3 class="st-card-title">
-          <span style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded">style</span>留存聯與版面設定（最多 4 聯，系統自動確保同位學生絕不斷行跨列）</span>
-          <button type="button" class="btn-sm-tonal" onclick="resetDefaultTemplatesAndStubs()">↺ 還原預設文字與留存聯</button>
-        </h3>
-        <div style="font-size:11.8px;color:var(--on-surface-var);">
-          勾選要輸出的留存對象，右側文字皆可直接修改（例如把「輔導室留存」改成「輔導處留存」）。勾選 3 聯時每列自動呈現 3 張不跨行；勾選 2 聯時每列並排 2 位。
-        </div>
-        <div class="stubs-config-grid" id="stubsConfigGrid"></div>
-      </div>
-
-      <!-- ✨ 通知單即時樣式預覽（僅顯示已啟用類別，直接點擊文字就能改！） -->
-      <div class="st-card">
-        <h3 class="st-card-title">
-          <span style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded">preview</span>通知單樣式預覽（依已啟用類別顯示，可直接點擊畫底線文字修改，即時同步所有聯！）</span>
-        </h3>
         <div class="sample-preview-grid" id="samplePreviewGrid"></div>
       </div>
     </section>
 
-    <!-- Tab 1: 拖拉排課（左側順序：①日期與顯示名稱 → ②待排學生 → ③通知單資訊與插圖） -->
+    <!-- Tab 1: 拖拉排課（左側順序：①日期與顯示名稱（預設展開） → ②待排學生） -->
     <section id="panelBoard" class="tab-panel active">
       <aside class="board-sidebar">
-        <!-- ① 日期與顯示名稱 -->
+        <!-- ① 日期與顯示名稱（預設展開） -->
         <div class="side-acc">
           <div class="side-acc-head" onclick="toggleSideAcc('Date')">
             <span style="display:inline-flex;align-items:center;gap:5px;"><span class="material-symbols-rounded" style="font-size:16px;">calendar_month</span>日期與顯示名稱</span>
-            <span class="material-symbols-rounded" id="sideAccArrowDate" style="font-size:17px;">expand_more</span>
+            <span class="material-symbols-rounded" id="sideAccArrowDate" style="font-size:17px;">expand_less</span>
           </div>
-          <div id="sideAccBodyDate" class="side-acc-body collapsed">
+          <div id="sideAccBodyDate" class="side-acc-body">
             <div>
               <label class="side-lbl" for="stTargetWeekDate">通知單週次（任選要發通知單那週的一天）</label>
               <div style="display:flex;gap:5px;align-items:center;">
@@ -672,6 +802,18 @@
 
     <!-- Tab 2: 清單批次編輯 -->
     <section id="panelListEdit" class="tab-panel list-edit-panel">
+      <!-- ✨ 新增團體／班輔獨立場次時提醒排入課表（Item 22） -->
+      <div id="batchScheduleHintBanner" class="batch-hint-banner">
+        <span style="display:inline-flex;align-items:center;gap:6px;">
+          <span class="material-symbols-rounded" style="font-size:19px;">event_available</span>
+          <span id="batchScheduleHintTxt">您有獨立新增的場次尚未排入週課表，請按各場次的「排入課表」或返回「② 拖拉排課」安排時段。</span>
+        </span>
+        <button type="button" class="btn-sm-primary" style="min-height:28px;border-radius:999px;padding:0 12px;" onclick="switchStudioTab('board')">
+          <span class="material-symbols-rounded" style="font-size:15px;">arrow_back</span>
+          返回 ② 拖拉排課
+        </button>
+      </div>
+
       <div class="ai-guide-card">
         <div class="ai-guide-head" onclick="toggleAiGuide()">
           <span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--primary);">
@@ -696,7 +838,7 @@
       <div id="dynamicBatchSections" style="display:flex;flex-direction:column;gap:10px;"></div>
     </section>
 
-    <!-- Tab 3: A4 預覽與列印 -->
+    <!-- Tab 3: ④ 預覽與列印（純預覽與列印選項，版面與文字樣式統一於 ① 操作與樣式調整） -->
     <section id="panelPrint" class="tab-panel print-panel">
       <div class="print-toolbar">
         <div class="print-bar-row">
@@ -715,70 +857,15 @@
             <span id="fontStatusPill" class="font-status-pill">字體準備中...</span>
           </div>
 
-          <button type="button" class="btn-print-cta" onclick="triggerPrintPdf()">
-            <span class="material-symbols-rounded" style="font-size:18px;">print</span>
-            列印 / 另存 PDF
-          </button>
-        </div>
-
-        <div class="print-bar-row">
-          <div class="print-controls">
-            <div class="ctrl-group">
-              <label for="selFontFamily">字體</label>
-              <select id="selFontFamily" onchange="onTypographyChanged()">
-                <option value="LINE Seed TW">LINE Seed TW</option>
-                <option value="Noto Sans TC">思源黑體</option>
-                <option value="Noto Serif TC">思源宋體</option>
-                <option value="DFKai-SB">標楷體</option>
-              </select>
-            </div>
-            <div class="ctrl-group">
-              <label for="selTitleWeight">標題重</label>
-              <select id="selTitleWeight" onchange="onTypographyChanged()">
-                <option value="800">ExtraBold</option>
-                <option value="700">Bold</option>
-                <option value="400">Regular</option>
-              </select>
-            </div>
-            <div class="ctrl-group">
-              <label>標題</label>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('titlePt', -0.5)">-</button>
-              <span class="stepper-val" id="valTitlePt">15pt</span>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('titlePt', 0.5)">+</button>
-            </div>
-            <div class="ctrl-group">
-              <label>內文</label>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('bodyPt', -0.5)">-</button>
-              <span class="stepper-val" id="valBodyPt">13.5pt</span>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('bodyPt', 0.5)">+</button>
-            </div>
-            <div class="ctrl-group">
-              <label>行距</label>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('linePt', -1)">-</button>
-              <span class="stepper-val" id="valLinePt">28.5</span>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('linePt', 1)">+</button>
-            </div>
-            <div class="ctrl-group">
-              <label>插圖</label>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('illusSizeMm', -1)">-</button>
-              <span class="stepper-val" id="valIllusSize">21.4mm</span>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('illusSizeMm', 1)">+</button>
-            </div>
-            <div class="ctrl-group">
-              <label>旋轉</label>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('illusRotateDeg', -3)">-</button>
-              <span class="stepper-val" id="valIllusRot">12.7°</span>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('illusRotateDeg', 3)">+</button>
-            </div>
-            <div class="ctrl-group">
-              <label>透明度</label>
-              <input type="range" id="rngIllusOpacity" min="10" max="100" step="5" value="35" style="width:52px;accent-color:var(--primary);cursor:pointer;" oninput="setIllusOpacity(this.value)">
-              <span class="stepper-val" id="valIllusOpacity">35%</span>
-            </div>
-          </div>
           <div style="display:flex;align-items:center;gap:6px;">
-            <span style="font-size:11px;color:var(--on-surface-var);">💡 點擊預覽任一固定文字皆可直接修改並同步全聯</span>
-            <button type="button" class="btn-sm-tonal" style="padding:4px 9px;font-size:11px;" onclick="resetDefaultLayout()">↺ 還原版面</button>
+            <button type="button" class="btn-sm-tonal" style="padding:6px 11px;font-size:11.8px;" onclick="switchStudioTab('guide')">
+              <span class="material-symbols-rounded" style="font-size:15px;">palette</span>
+              調整樣式
+            </button>
+            <button type="button" class="btn-print-cta" onclick="triggerPrintPdf()">
+              <span class="material-symbols-rounded" style="font-size:18px;">print</span>
+              列印 / 另存 PDF
+            </button>
           </div>
         </div>
       </div>
@@ -805,23 +892,54 @@
     </div>
   </div>
 
-  <!-- 編輯節次時間彈窗（z-index: 140） -->
+  <!-- ✨ 編輯節次上課時間彈窗（M3 互動時鐘選擇器 ＋ 最後一節可移除，z-index: 140） -->
   <div id="periodTimeBackdrop" class="edit-backdrop" onclick="if(event.target===this)closePeriodTimeDialog()">
     <div class="edit-dialog" style="width:360px;">
       <h3><span class="material-symbols-rounded">schedule</span>編輯節次上課時間</h3>
-      <div class="edit-sub" id="ptDialogSub">修改後將直接同步回「✅資料」課堂時間表</div>
-      <div class="edit-grid-2" style="grid-template-columns:1fr 1fr;">
-        <div><label class="edit-lbl" for="ptStartInp">開始時間</label><input type="time" id="ptStartInp" class="edit-inp"></div>
-        <div><label class="edit-lbl" for="ptEndInp">結束時間</label><input type="time" id="ptEndInp" class="edit-inp"></div>
+      <div class="edit-sub" id="ptDialogSub">點選時鐘或直接微調時間，儲存後同步回「✅資料」</div>
+
+      <div class="clk-tabs">
+        <button type="button" class="clk-tab active" id="clkTabStart" onclick="setClockField('start')">
+          <span class="clk-tab-lbl">開始時間</span>
+          <span class="clk-tab-val" id="clkStartDisp">08:00</span>
+        </button>
+        <button type="button" class="clk-tab" id="clkTabEnd" onclick="setClockField('end')">
+          <span class="clk-tab-lbl">結束時間</span>
+          <span class="clk-tab-val" id="clkEndDisp">08:40</span>
+        </button>
       </div>
-      <div class="edit-actions">
-        <button type="button" class="btn-sm-tonal" onclick="closePeriodTimeDialog()">取消</button>
-        <button type="button" class="btn-sm-primary" id="btnSavePeriodTime" style="border-radius:999px;padding:7px 16px;" onclick="savePeriodTimeDialog()">同步回 ✅資料</button>
+
+      <div class="clk-mode-row">
+        <button type="button" class="clk-mode-btn active" id="clkModeHour" onclick="setClockMode('hour')">選時（07~18）</button>
+        <button type="button" class="clk-mode-btn" id="clkModeMin" onclick="setClockMode('min')">選分（00~55）</button>
+      </div>
+
+      <div class="clk-dial-wrap">
+        <div class="clk-dial" id="clkDial">
+          <div class="clk-center-dot"></div>
+          <div class="clk-hand" id="clkHand"></div>
+          <div id="clkNumsWrap"></div>
+        </div>
+        <div class="clk-fine-row">
+          <button type="button" class="btn-sm-tonal" style="padding:3px 9px;" onclick="nudgeClockMinutes(-1)">-1 分</button>
+          <input type="text" id="clkManualInp" class="edit-inp" style="width:76px;text-align:center;padding:4px 6px;font-weight:700;" placeholder="HH:MM" onchange="onClockManualInput(this.value)">
+          <button type="button" class="btn-sm-tonal" style="padding:3px 9px;" onclick="nudgeClockMinutes(1)">+1 分</button>
+        </div>
+      </div>
+
+      <div class="edit-actions" style="justify-content:space-between;margin-top:14px;">
+        <button type="button" class="btn-sm-tonal" id="btnRemoveThisPeriod" style="display:none;background:#f9dedc;color:#8c1d18;" onclick="removeCurrentPeriodFromDialog()">
+          <span class="material-symbols-rounded" style="font-size:15px;">delete</span>移除這節課
+        </button>
+        <div style="display:flex;gap:8px;margin-left:auto;">
+          <button type="button" class="btn-sm-tonal" onclick="closePeriodTimeDialog()">取消</button>
+          <button type="button" class="btn-sm-primary" id="btnSavePeriodTime" style="border-radius:999px;padding:7px 16px;" onclick="savePeriodTimeDialog()">同步回 ✅資料</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- ✨ 編輯課表方塊彈窗（支援 3 類型切換：個輔／小團體含新增團員／班級輔導，z-index: 140） -->
+  <!-- ✨ 編輯課表方塊彈窗（支援多類別切換：個輔／小團體含新增成員／班級輔導，z-index: 140） -->
   <div id="editBackdrop" class="edit-backdrop" onclick="if(event.target===this)closeEditDialog()">
     <div class="edit-dialog">
       <h3><span class="material-symbols-rounded">edit_square</span>編輯通知單資訊</h3>
@@ -844,19 +962,19 @@
               <button type="button" class="m3-combo-btn" onclick="openNameCombo(document.getElementById('edName'), {mode:'modal'}, '')"><span class="material-symbols-rounded" style="font-size:18px;">arrow_drop_down</span></button>
             </div>
           </div>
-          <div><label class="edit-lbl" for="edRoom">地點／室號</label><input type="text" id="edRoom" class="edit-inp" placeholder="如 4 或 輔導室"></div>
+          <div><label class="edit-lbl" for="edRoom">地點</label><input type="text" id="edRoom" class="edit-inp" placeholder="例：諮商室 4 或 輔導室"></div>
         </div>
       </div>
 
-      <!-- 小團體表單（可在課表方塊內直接新增多位不同班級團員！） -->
+      <!-- 小團體表單（可在課表方塊內直接新增多位不同班級成員，並自動記憶預設成員！） -->
       <div id="edBodyGroup" style="display:none;">
         <div class="edit-grid-2">
           <div><label class="edit-lbl" for="edGrpTitle">團體名稱（辨識用）</label><input type="text" id="edGrpTitle" class="edit-inp" placeholder="例：人際探索小團體"></div>
-          <div><label class="edit-lbl" for="edGrpRoom">預設地點／室號</label><input type="text" id="edGrpRoom" class="edit-inp" placeholder="如 4 或 團輔室"></div>
+          <div><label class="edit-lbl" for="edGrpRoom">預設地點</label><input type="text" id="edGrpRoom" class="edit-inp" placeholder="例：諮商室 4 或 團輔室"></div>
         </div>
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-          <span class="edit-lbl" style="margin:0;">團體成員名單（每人各印 1 條）</span>
-          <button type="button" class="btn-sm-primary" style="min-height:25px;border-radius:999px;background:#a6607b;font-size:11px;" onclick="addModalGroupMember()">＋ 新增團員</button>
+          <span class="edit-lbl" style="margin:0;">團體成員名單（每人各印 1 條・儲存後自動記憶）</span>
+          <button type="button" class="btn-sm-primary" style="min-height:25px;border-radius:999px;background:#a6607b;font-size:11px;" onclick="addModalGroupMember()">＋ 新增成員</button>
         </div>
         <div id="edGrpMembersWrap" style="display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;"></div>
       </div>
@@ -898,53 +1016,126 @@
     </div>
   </div>
 
-  <!-- ✨ 新增／編輯活動類別彈窗（z-index: 160） -->
+  <!-- ✨ 新增／編輯活動類別與通知單版型彈窗（整合資訊/插圖/留存聯/自由文案編輯器＋即時預覽，z-index: 160） -->
   <div id="catEditorBackdrop" class="edit-backdrop" style="z-index:160;" onclick="if(event.target===this)closeCategoryEditor()">
-    <div class="edit-dialog" style="width:490px;">
+    <div class="edit-dialog cat-ed-dialog">
       <h3 id="catEdHeading"><span class="material-symbols-rounded">category</span>新增通知單類別</h3>
-      <div class="edit-sub">為不同輔導活動配對「個人報到型」或「班級通知型」版型與專屬柔和配色。</div>
+      <div class="edit-sub">可自由設定此類別的版型、通知單資訊、留存聯與內文文案，右側即時預覽成果。</div>
 
-      <div style="margin-bottom:10px;">
-        <label class="edit-lbl" for="catEdName">類別名稱</label>
-        <input type="text" id="catEdName" class="edit-inp" placeholder="例：社工訪視、家長晤談、入班觀察">
-      </div>
+      <div class="cat-ed-layout">
+        <!-- 左欄：完整設定與自由文案 -->
+        <div>
+          <div class="cat-ed-sec">
+            <div class="cat-ed-sec-title">基本資訊與配色</div>
+            <div style="margin-bottom:8px;">
+              <label class="edit-lbl" for="catEdName">類別名稱</label>
+              <input type="text" id="catEdName" class="edit-inp" placeholder="例：社工訪視、家長晤談、入班觀察" oninput="renderCatEditorLivePreview()">
+            </div>
+            <div style="margin-bottom:6px;">
+              <label class="edit-lbl">基礎通知單版型</label>
+              <div class="cat-tpl-radio-grid">
+                <button type="button" class="cat-tpl-radio active" id="catTplPersonBtn" onclick="setCatEditorTemplateType('person', true)">
+                  <strong>📋 個人報到型</strong>
+                  <span>年班號・姓名・日期節次・到指定地點報到</span>
+                </button>
+                <button type="button" class="cat-tpl-radio" id="catTplClassBtn" onclick="setCatEditorTemplateType('class', true)">
+                  <strong>🏫 班級通知型</strong>
+                  <span>老師好・年班・日期節次・原班或指定教室</span>
+                </button>
+              </div>
+            </div>
+            <div id="catEdMultiWrap" style="margin-bottom:8px;">
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;color:var(--on-surface);">
+                <input type="checkbox" id="catEdMultiChk" style="accent-color:var(--primary);width:15px;height:15px;">
+                允許同一節次加入多位不同班級學生（如小團體，每人各印 1 條且自動記憶成員）
+              </label>
+            </div>
+            <div style="margin-bottom:8px;">
+              <label class="edit-lbl">代表柔和配色</label>
+              <div class="cat-swatch-row" id="catEdSwatches" style="margin-bottom:0;"></div>
+            </div>
+            <div>
+              <label class="edit-lbl">日曆同步自動辨識關鍵字（選填）</label>
+              <div class="cat-kw-box" id="catEdKwBox"></div>
+            </div>
+          </div>
 
-      <div style="margin-bottom:6px;">
-        <label class="edit-lbl">選擇套用的通知單版型</label>
-        <div class="cat-tpl-radio-grid">
-          <button type="button" class="cat-tpl-radio active" id="catTplPersonBtn" onclick="setCatEditorTemplateType('person')">
-            <strong>📋 個人報到型</strong>
-            <span>年班號・姓名・日期節次・到指定地點報到（適用個輔／團體／晤談／訪視）</span>
-          </button>
-          <button type="button" class="cat-tpl-radio" id="catTplClassBtn" onclick="setCatEditorTemplateType('class')">
-            <strong>🏫 班級通知型</strong>
-            <span>老師好・年班・日期節次・原班或指定教室進行活動（適用班輔／入班觀察）</span>
-          </button>
+          <div class="cat-ed-sec">
+            <div class="cat-ed-sec-title">
+              <span>通知單資訊與插圖（留空則沿用上方共用設定）</span>
+            </div>
+            <div class="edit-grid-2" style="grid-template-columns:1fr 1fr;margin-bottom:7px;">
+              <div>
+                <label class="edit-lbl" for="catEdTitle">通知單標題</label>
+                <input type="text" id="catEdTitle" class="edit-inp" placeholder="XX國小輔導室通知單" oninput="renderCatEditorLivePreview()">
+              </div>
+              <div>
+                <label class="edit-lbl" for="catEdDefaultRoom">預設地點</label>
+                <input type="text" id="catEdDefaultRoom" class="edit-inp" placeholder="例：諮商室 4 或 輔導室" oninput="renderCatEditorLivePreview()">
+              </div>
+            </div>
+            <div class="edit-grid-2" style="grid-template-columns:1fr 1.4fr;margin-bottom:0;">
+              <div>
+                <label class="edit-lbl" for="catEdCounselor">輔導老師（選填覆寫）</label>
+                <input type="text" id="catEdCounselor" class="edit-inp" placeholder="留空沿用共用設定" oninput="renderCatEditorLivePreview()">
+              </div>
+              <div>
+                <label class="edit-lbl" for="catEdIllusUrl">小插圖連結（選填覆寫）</label>
+                <input type="text" id="catEdIllusUrl" class="edit-inp" placeholder="留空沿用共用插圖" oninput="renderCatEditorLivePreview()">
+              </div>
+            </div>
+          </div>
+
+          <div class="cat-ed-sec">
+            <div class="cat-ed-sec-title">
+              <span>留存聯設定（最多 4 聯，同位學生絕不跨列）</span>
+              <span id="catEdStubCountTxt" style="font-size:11px;color:var(--on-surface-var);">已選 4 聯</span>
+            </div>
+            <div class="cat-stubs-inline" id="catEdStubsWrap"></div>
+          </div>
+
+          <div class="cat-ed-sec" style="margin-bottom:0;">
+            <div class="cat-ed-sec-title">
+              <span>自由文案樣板（每行文字皆可自由修改）</span>
+              <button type="button" class="btn-sm-tonal" style="padding:2px 8px;font-size:10.8px;" onclick="resetCatEditorBodyToDefault()">↺ 恢復版型預設文案</button>
+            </div>
+            <div style="font-size:11px;color:var(--on-surface-var);margin-bottom:5px;">點下方變數標籤即可插入至游標處（列印時自動替換成該筆實際資料）：</div>
+            <div class="var-chip-row">
+              <button type="button" class="var-chip" onclick="insertCatBodyToken('{年級}')">+ {年級}</button>
+              <button type="button" class="var-chip" onclick="insertCatBodyToken('{班級}')">+ {班級}</button>
+              <button type="button" class="var-chip" onclick="insertCatBodyToken('{座號}')">+ {座號}</button>
+              <button type="button" class="var-chip" onclick="insertCatBodyToken('{姓名}')">+ {姓名}</button>
+              <button type="button" class="var-chip" onclick="insertCatBodyToken('{月}')">+ {月}</button>
+              <button type="button" class="var-chip" onclick="insertCatBodyToken('{日}')">+ {日}</button>
+              <button type="button" class="var-chip" onclick="insertCatBodyToken('{星期}')">+ {星期}</button>
+              <button type="button" class="var-chip" onclick="insertCatBodyToken('{節次}')">+ {節次}</button>
+              <button type="button" class="var-chip" onclick="insertCatBodyToken('{地點}')">+ {地點}</button>
+              <button type="button" class="var-chip" onclick="insertCatBodyToken('{輔導老師}')">+ {輔導老師}</button>
+            </div>
+            <textarea id="catEdCustomBody" class="cat-body-ta" oninput="renderCatEditorLivePreview()"></textarea>
+          </div>
         </div>
-      </div>
 
-      <div id="catEdMultiWrap" style="margin-bottom:10px;">
-        <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;color:var(--on-surface);">
-          <input type="checkbox" id="catEdMultiChk" style="accent-color:var(--primary);width:15px;height:15px;">
-          允許同一節次加入多位不同班級學生（如小團體，每人各印 1 條）
-        </label>
-      </div>
-
-      <div style="margin-bottom:10px;">
-        <label class="edit-lbl">選擇代表柔和配色</label>
-        <div class="cat-swatch-row" id="catEdSwatches"></div>
-      </div>
-
-      <div style="margin-bottom:10px;">
-        <label class="edit-lbl">日曆同步自動辨識關鍵字（選填，命中活動標題自動套用此類別）</label>
-        <div class="cat-kw-box" id="catEdKwBox"></div>
+        <!-- 右欄：即時單聯預覽 -->
+        <div class="cat-ed-preview-pane">
+          <div style="font-size:12px;font-weight:800;color:var(--primary);display:flex;align-items:center;gap:4px;">
+            <span class="material-symbols-rounded" style="font-size:16px;">preview</span>即時單聯樣式預覽
+          </div>
+          <div class="sample-stub-stage">
+            <div class="sample-stub-inner" id="catEdPreviewInner"></div>
+          </div>
+          <div class="cat-stub-pill-bar" id="catEdPreviewStubPills"></div>
+          <div style="font-size:10.5px;color:var(--on-surface-var);text-align:center;line-height:1.4;">
+            字體大小、行距與插圖位置請於「① 操作與樣式」調整。
+          </div>
+        </div>
       </div>
 
       <div class="edit-actions" style="justify-content:space-between;">
         <button type="button" class="btn-sm-tonal" id="btnDeleteCat" style="display:none;background:#f9dedc;color:#8c1d18;" onclick="deleteEditingCategory()">刪除類別</button>
         <div style="display:flex;gap:8px;margin-left:auto;">
           <button type="button" class="btn-sm-tonal" onclick="closeCategoryEditor()">取消</button>
-          <button type="button" class="btn-sm-primary" style="border-radius:999px;padding:7px 16px;" onclick="saveCategoryEditor()">儲存類別</button>
+          <button type="button" class="btn-sm-primary" style="border-radius:999px;padding:7px 16px;" onclick="saveCategoryEditor()">儲存類別與版型</button>
         </div>
       </div>
     </div>
@@ -1025,6 +1216,51 @@
       '【格式規則】\n1. 諮商室：填室別編號加句點（例如 4. 或 2.）。\n2. #第幾節：#早、#午、#一～#八（或 #1～#8）。\n3. 年班級：三碼數字（例：302、610）。\n4. 姓名：學生姓名或代號（例：陳小華、王O明）。\n5. 前方可視需要加 1 個 Emoji 空一格。\n\n' +
       '【正確範例】\n- 4. #七 302 陳小華\n- 2. #早 508 林小美\n- 👶🏻 3. #一 105 王O明\n\n請直接輸出整理後的清單：';
 
+    var DEFAULT_PERSON_BODY = '{年級}年{班級}班{座號}號\n姓名：{姓名}\n請於{月}月{日}日 星期{星期}\n{節次}\n到 {地點} 報到';
+    var DEFAULT_CLASS_BODY = '老師好：{年級}年{班級}班\n將於{月}月{日}日 星期{星期}\n{節次}於\n{地點}進行\n班級輔導，敬請協助。';
+
+    function buildNoticeThumbUrlLocal(url) {
+      var s = String(url || '').trim();
+      if (!s) return '';
+      var m = s.match(/\/d\/([a-zA-Z0-9_-]{10,})/) || s.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+      if (m) return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(m[1]) + '&sz=w400';
+      if (/^[a-zA-Z0-9_-]{20,}$/.test(s)) return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(s) + '&sz=w400';
+      if (/^https?:\/\//i.test(s)) return s;
+      return '';
+    }
+
+    function getDefaultBodyForCategory(tplType, tplObj, catName) {
+      var T = tplObj || (tplType === 'class' ? DEFAULT_CLASS_TPL : DEFAULT_PERSON_TPL);
+      if (tplType === 'class') {
+        var ending = T.bodyEnding || ((catName && catName !== '班級輔導') ? (catName + '，敬請協助。') : '班級輔導，敬請協助。');
+        return (T.greetingLabel || '老師好：') + '{年級}年{班級}班\n' +
+          (T.datePrefix || '將於') + '{月}月{日}日 星期{星期}\n' +
+          '{節次}' + (T.periodSuffix || '於') + '\n' +
+          '{地點}進行\n' + ending;
+      }
+      return '{年級}年{班級}班{座號}號\n' +
+        (T.nameLabel || '姓名：') + '{姓名}\n' +
+        (T.datePrefix || '請於') + '{月}月{日}日 星期{星期}\n' +
+        '{節次}\n' +
+        (T.locPrefix || '到') + ' {地點} ' + (T.locSuffix || '報到');
+    }
+
+    function getCategoryBodyText(cat) {
+      if (cat && typeof cat.customBody === 'string' && cat.customBody.trim() !== '') {
+        return cat.customBody;
+      }
+      return getDefaultBodyForCategory(cat && cat.templateType === 'class' ? 'class' : 'person', cat && cat.template, cat && cat.name);
+    }
+
+    function formatLocationDisplay(roomVal, cat) {
+      var r = String(roomVal || '').trim();
+      if (!r && cat && cat.defaultRoom) r = String(cat.defaultRoom).trim();
+      if (!r && state.settings && state.settings.defaultRoom) r = String(state.settings.defaultRoom).trim();
+      if (!r) return '';
+      if (/^\d+$/.test(r)) return '諮商室 ' + r;
+      return r;
+    }
+
     function cloneObj(o) { return JSON.parse(JSON.stringify(o)); }
     function getColorPalette(key) {
       for (var i = 0; i < COLOR_PALETTE.length; i++) if (COLOR_PALETTE[i].key === key) return COLOR_PALETTE[i];
@@ -1071,10 +1307,15 @@
       editingType: 'indiv',
       editingGroupMembers: [],
       editingPeriodLabel: '',
+      clkField: 'start',
+      clkMode: 'hour',
+      clkStart: '08:00',
+      clkEnd: '08:40',
       catEdId: '',
       catEdTemplateType: 'person',
       catEdColorKey: 'green',
       catEdKeywords: [],
+      catEdStubs: [],
       collapsedSections: {},
       saveTimer: null,
       previewScale: 1,
@@ -1209,24 +1450,48 @@
       grid.innerHTML = getCategories().map(function (cat) {
         var pal = getColorPalette(cat.colorKey);
         var tplLbl = cat.templateType === 'class' ? '🏫 班級通知型' : (cat.multiMember ? '📋 個人報到型・多人團體' : '📋 個人報到型・單人');
-        var kwSummary = (cat.keywords && cat.keywords.length) ? ('關鍵字：' + cat.keywords.slice(0, 3).join('、') + (cat.keywords.length > 3 ? '…' : '')) : '無自動關鍵字';
+        var kwSummary = (cat.keywords && cat.keywords.length) ? ('關鍵字：' + cat.keywords.slice(0, 3).join('、') + (cat.keywords.length > 3 ? '…' : '')) : '';
+        var memCnt = (cat.multiMember && Array.isArray(cat.defaultMembers)) ? cat.defaultMembers.length : 0;
+        var locTxt = cat.defaultRoom ? ('地點：' + formatLocationDisplay(cat.defaultRoom, cat)) : '';
         return '<div class="cat-mgr-card ' + (cat.enabled === false ? 'is-off' : '') + '" style="border-top:4px solid ' + pal.border + ';">' +
           '<div class="cat-mgr-top">' +
             '<span class="cat-mgr-name" style="color:' + pal.text + ';"><span class="cat-mgr-dot" style="background:' + pal.bg + ';border:1px solid ' + pal.border + ';"></span>' + esc(cat.name) + '</span>' +
             (cat.locked
-              ? '<span class="cat-meta-pill" style="background:' + pal.bg + ';color:' + pal.text + ';">預設開啟</span>'
+              ? ''
               : '<label class="cat-switch"><input type="checkbox" ' + (cat.enabled !== false ? 'checked' : '') + ' onchange="toggleCategoryEnabled(\'' + esc(cat.id) + '\',this.checked)">' + (cat.enabled !== false ? '已啟用' : '已關閉') + '</label>') +
           '</div>' +
           '<div class="cat-mgr-meta">' +
             '<span class="cat-meta-pill">' + tplLbl + '</span>' +
-            '<span class="cat-meta-pill">' + esc(kwSummary) + '</span>' +
+            (locTxt ? '<span class="cat-meta-pill">' + esc(locTxt) + '</span>' : '') +
+            (kwSummary ? '<span class="cat-meta-pill">' + esc(kwSummary) + '</span>' : '') +
+            (memCnt ? '<span class="cat-meta-pill" style="background:' + pal.bg + ';color:' + pal.text + ';">已記憶成員 ' + memCnt + ' 人</span>' : '') +
           '</div>' +
           '<div class="cat-mgr-foot">' +
             '<span style="font-size:10.8px;color:var(--on-surface-var);">共 ' + getEnabledStubs(cat.id).length + ' 聯</span>' +
-            '<button type="button" class="btn-sm-tonal" style="padding:3px 9px;font-size:11px;" onclick="openCategoryEditor(\'' + esc(cat.id) + '\')">✏️ 編輯類別</button>' +
+            '<div style="display:flex;align-items:center;gap:5px;">' +
+              '<button type="button" class="btn-sm-tonal" style="padding:3px 8px;font-size:11px;" title="複製此活動類別與版型" onclick="duplicateCategory(\'' + esc(cat.id) + '\')">📋 複製</button>' +
+              '<button type="button" class="btn-sm-tonal" style="padding:3px 9px;font-size:11px;" onclick="openCategoryEditor(\'' + esc(cat.id) + '\')">✏️ 編輯版型</button>' +
+            '</div>' +
           '</div>' +
         '</div>';
       }).join('');
+    }
+
+    function duplicateCategory(catId) {
+      var src = getCategoryById(catId);
+      if (!src) return;
+      var copy = cloneObj(src);
+      copy.id = 'cat_' + Date.now();
+      copy.name = (src.name || '通知單類別') + ' (複製)';
+      copy.locked = false;
+      copy.builtin = false;
+      copy.enabled = true;
+      copy.includeInPrint = true;
+      state.settings.categories.push(copy);
+      refreshAllCategoryViews();
+      scheduleAutoSave();
+      document.getElementById('studioStatus').textContent = '✓ 已複製「' + src.name + '」';
+      openCategoryEditor(copy.id);
     }
 
     function toggleCategoryEnabled(catId, checked) {
@@ -1240,7 +1505,6 @@
     function refreshAllCategoryViews() {
       renderCategoryManager();
       renderLeftSettingsControls();
-      renderStubsConfigUI();
       renderSamplePreviews();
       renderBoardLegend();
       renderGrid();
@@ -1252,13 +1516,25 @@
     function openCategoryEditor(catId) {
       var isNew = !catId;
       var cat = isNew ? null : getCategoryById(catId);
+      var sharedTitle = (getIndivCategory().template && getIndivCategory().template.title) || 'XX國小輔導室通知單';
       state.catEdId = isNew ? '' : cat.id;
-      document.getElementById('catEdHeading').innerHTML = '<span class="material-symbols-rounded">category</span>' + (isNew ? '新增通知單類別' : ('編輯類別：' + esc(cat.name)));
+      document.getElementById('catEdHeading').innerHTML = '<span class="material-symbols-rounded">category</span>' + (isNew ? '新增通知單類別與版型' : ('編輯類別與版型：' + esc(cat.name)));
       document.getElementById('catEdName').value = isNew ? '' : cat.name;
       state.catEdTemplateType = isNew ? 'person' : (cat.templateType === 'class' ? 'class' : 'person');
       document.getElementById('catEdMultiChk').checked = isNew ? false : !!cat.multiMember;
       state.catEdColorKey = isNew ? 'green' : (cat.colorKey || 'yellow');
       state.catEdKeywords = isNew ? [] : (cat.keywords || []).slice();
+      state.catEdStubs = isNew
+        ? cloneObj(state.catEdTemplateType === 'class' ? DEFAULT_CLASS_STUBS : DEFAULT_PERSON_STUBS)
+        : cloneObj(Array.isArray(cat.stubs) && cat.stubs.length ? cat.stubs : (state.catEdTemplateType === 'class' ? DEFAULT_CLASS_STUBS : DEFAULT_PERSON_STUBS));
+
+      document.getElementById('catEdTitle').value = isNew ? sharedTitle : ((cat.template && cat.template.title) || sharedTitle);
+      document.getElementById('catEdDefaultRoom').value = isNew ? (state.settings.defaultRoom || '') : (cat.defaultRoom || '');
+      document.getElementById('catEdCounselor').value = isNew ? '' : (cat.counselorName || '');
+      document.getElementById('catEdIllusUrl').value = isNew ? '' : (cat.illustrationUrl || '');
+      document.getElementById('catEdCustomBody').value = isNew
+        ? getDefaultBodyForCategory(state.catEdTemplateType, null, '')
+        : getCategoryBodyText(cat);
 
       // 內建 indiv 不可改版型或刪除
       var isLockedIndiv = !isNew && cat.locked;
@@ -1267,17 +1543,27 @@
       document.getElementById('catEdMultiChk').disabled = isLockedIndiv;
       document.getElementById('btnDeleteCat').style.display = (!isNew && !cat.builtin) ? 'inline-flex' : 'none';
 
-      setCatEditorTemplateType(state.catEdTemplateType);
+      setCatEditorTemplateType(state.catEdTemplateType, false);
       renderCatEditorSwatches();
       renderCatEditorKeywords();
+      renderCatEditorStubs();
+      renderCatEditorLivePreview();
       document.getElementById('catEditorBackdrop').classList.add('open');
     }
     function closeCategoryEditor() { document.getElementById('catEditorBackdrop').classList.remove('open'); }
-    function setCatEditorTemplateType(t) {
+    function setCatEditorTemplateType(t, resetDefaults) {
+      var prev = state.catEdTemplateType;
       state.catEdTemplateType = (t === 'class') ? 'class' : 'person';
       document.getElementById('catTplPersonBtn').classList.toggle('active', state.catEdTemplateType === 'person');
       document.getElementById('catTplClassBtn').classList.toggle('active', state.catEdTemplateType === 'class');
       document.getElementById('catEdMultiWrap').style.display = (state.catEdTemplateType === 'person') ? 'block' : 'none';
+      if (resetDefaults && prev !== state.catEdTemplateType) {
+        var curName = (document.getElementById('catEdName').value || '').trim();
+        document.getElementById('catEdCustomBody').value = getDefaultBodyForCategory(state.catEdTemplateType, null, curName);
+        state.catEdStubs = cloneObj(state.catEdTemplateType === 'class' ? DEFAULT_CLASS_STUBS : DEFAULT_PERSON_STUBS);
+        renderCatEditorStubs();
+      }
+      renderCatEditorLivePreview();
     }
     function renderCatEditorSwatches() {
       var wrap = document.getElementById('catEdSwatches');
@@ -1304,6 +1590,79 @@
       var nextInp = document.getElementById('catEdKwInp');
       if (nextInp) nextInp.focus();
     }
+    function renderCatEditorStubs() {
+      var wrap = document.getElementById('catEdStubsWrap');
+      if (!wrap) return;
+      var activeCnt = state.catEdStubs.filter(function (x) { return x.enabled; }).length;
+      var cntEl = document.getElementById('catEdStubCountTxt');
+      if (cntEl) cntEl.textContent = '已選 ' + activeCnt + ' 聯';
+      wrap.innerHTML = state.catEdStubs.map(function (st, idx) {
+        return '<div class="stub-cfg-row">' +
+          '<input type="checkbox" ' + (st.enabled ? 'checked' : '') + ' onchange="toggleCatEditorStub(' + idx + ',this.checked)">' +
+          '<input type="text" class="edit-inp" style="padding:4px 7px;font-size:11.8px;" value="' + esc(st.label) + '" oninput="renameCatEditorStub(' + idx + ',this.value)">' +
+        '</div>';
+      }).join('');
+    }
+    function toggleCatEditorStub(idx, checked) {
+      var arr = state.catEdStubs;
+      if (!arr || !arr[idx]) return;
+      var cnt = arr.filter(function (x) { return x.enabled; }).length;
+      if (!checked && cnt <= 1) { renderCatEditorStubs(); return; }
+      arr[idx].enabled = !!checked;
+      renderCatEditorStubs();
+      renderCatEditorLivePreview();
+    }
+    function renameCatEditorStub(idx, val) {
+      if (!state.catEdStubs[idx]) return;
+      state.catEdStubs[idx].label = val.trim() || '留存聯';
+      renderCatEditorLivePreview();
+    }
+    function insertCatBodyToken(token) {
+      var ta = document.getElementById('catEdCustomBody');
+      if (!ta) return;
+      var start = ta.selectionStart || 0;
+      var end = ta.selectionEnd || 0;
+      var val = ta.value;
+      ta.value = val.slice(0, start) + token + val.slice(end);
+      ta.focus();
+      ta.selectionStart = ta.selectionEnd = start + token.length;
+      renderCatEditorLivePreview();
+    }
+    function resetCatEditorBodyToDefault() {
+      var curName = (document.getElementById('catEdName').value || '').trim();
+      document.getElementById('catEdCustomBody').value = getDefaultBodyForCategory(state.catEdTemplateType, null, curName);
+      renderCatEditorLivePreview();
+    }
+    function renderCatEditorLivePreview() {
+      var inner = document.getElementById('catEdPreviewInner');
+      var pills = document.getElementById('catEdPreviewStubPills');
+      if (!inner) return;
+      var enabledStubs = state.catEdStubs.filter(function (x) { return x.enabled; });
+      if (!enabledStubs.length) enabledStubs = [{ label: '導師留存', enabled: true }];
+      var draftCat = {
+        id: state.catEdId || '_draft',
+        name: (document.getElementById('catEdName').value || '').trim() || '預覽類別',
+        templateType: state.catEdTemplateType,
+        defaultRoom: (document.getElementById('catEdDefaultRoom').value || '').trim(),
+        counselorName: (document.getElementById('catEdCounselor').value || '').trim(),
+        illustrationUrl: (document.getElementById('catEdIllusUrl').value || '').trim(),
+        customBody: document.getElementById('catEdCustomBody').value,
+        template: Object.assign({}, state.catEdTemplateType === 'class' ? DEFAULT_CLASS_TPL : DEFAULT_PERSON_TPL, {
+          title: (document.getElementById('catEdTitle').value || '').trim() || 'XX國小輔導室通知單'
+        }),
+        stubs: enabledStubs
+      };
+      var sample = state.catEdTemplateType === 'class'
+        ? { grade: '5', classNum: '6', month: '12', day: '9', weekday: '三', period: '5', locationType: 'original', locationName: '' }
+        : { grade: '3', classNum: '2', seat: '15', name: '陳小華', month: '12', day: '8', weekday: '二', period: '3', room: draftCat.defaultRoom || state.settings.defaultRoom || '諮商室 4' };
+      inner.innerHTML = '<div class="notice-stub">' + buildStubInnerHtml(draftCat, sample, enabledStubs[0].label, false) + '</div>';
+      if (pills) {
+        pills.innerHTML = enabledStubs.map(function (st) {
+          return '<span class="cat-stub-mini-pill">' + esc(st.label) + '</span>';
+        }).join('');
+      }
+    }
+
     function saveCategoryEditor() {
       var name = (document.getElementById('catEdName').value || '').trim();
       if (!name) { document.getElementById('catEdName').focus(); return; }
@@ -1312,11 +1671,16 @@
 
       var tplType = state.catEdTemplateType;
       var multi = tplType === 'person' ? document.getElementById('catEdMultiChk').checked : false;
-      var sharedTitle = (getIndivCategory().template && getIndivCategory().template.title) || 'XX國小輔導室通知單';
+      var edTitle = (document.getElementById('catEdTitle').value || '').trim() || 'XX國小輔導室通知單';
+      var edRoom = (document.getElementById('catEdDefaultRoom').value || '').trim();
+      var edCounselor = (document.getElementById('catEdCounselor').value || '').trim();
+      var edIllusUrl = (document.getElementById('catEdIllusUrl').value || '').trim();
+      var edCustomBody = document.getElementById('catEdCustomBody').value;
+      var edStubs = cloneObj(state.catEdStubs);
 
       if (!state.catEdId) {
         var newTpl = cloneObj(tplType === 'class' ? DEFAULT_CLASS_TPL : DEFAULT_PERSON_TPL);
-        newTpl.title = sharedTitle;
+        newTpl.title = edTitle;
         if (tplType === 'class') newTpl.bodyEnding = name + '，敬請協助。';
         state.settings.categories.push({
           id: 'cat_' + Date.now(),
@@ -1329,26 +1693,33 @@
           builtin: false,
           keywords: state.catEdKeywords.slice(),
           includeInPrint: true,
+          defaultRoom: edRoom,
+          counselorName: edCounselor,
+          illustrationUrl: edIllusUrl,
+          customBody: edCustomBody,
+          defaultMembers: [],
           template: newTpl,
-          stubs: cloneObj(tplType === 'class' ? DEFAULT_CLASS_STUBS : DEFAULT_PERSON_STUBS)
+          stubs: edStubs
         });
       } else {
         var cat = getCategoryById(state.catEdId);
-        var prevTplType = cat.templateType;
         cat.name = name;
         if (!cat.locked) {
           cat.templateType = tplType;
           cat.multiMember = multi;
-          if (prevTplType !== tplType) {
-            var switchedTpl = cloneObj(tplType === 'class' ? DEFAULT_CLASS_TPL : DEFAULT_PERSON_TPL);
-            switchedTpl.title = (cat.template && cat.template.title) || sharedTitle;
-            if (tplType === 'class') switchedTpl.bodyEnding = name + '，敬請協助。';
-            cat.template = switchedTpl;
-            cat.stubs = cloneObj(tplType === 'class' ? DEFAULT_CLASS_STUBS : DEFAULT_PERSON_STUBS);
-          }
         }
         cat.colorKey = state.catEdColorKey;
         cat.keywords = state.catEdKeywords.slice();
+        cat.defaultRoom = edRoom;
+        cat.counselorName = edCounselor;
+        cat.illustrationUrl = edIllusUrl;
+        cat.customBody = edCustomBody;
+        cat.stubs = edStubs;
+        if (!cat.template) cat.template = cloneObj(tplType === 'class' ? DEFAULT_CLASS_TPL : DEFAULT_PERSON_TPL);
+        cat.template.title = edTitle;
+        if (state.settings.shareTitle !== false) {
+          getCategories().forEach(function (c) { if (c.template) c.template.title = edTitle; });
+        }
       }
       closeCategoryEditor();
       refreshAllCategoryViews();
@@ -1364,7 +1735,7 @@
       scheduleAutoSave();
     }
 
-    /* ── 日期（直覺通知單週間）與通知單資訊設定 ── */
+    /* ── 日期（直覺通知單週間）與共用通知單資訊設定 ── */
     function renderLeftSettingsControls() {
       var wd = state.weekDates || [];
       if (wd.length === 5) {
@@ -1390,13 +1761,13 @@
         }).join('');
       }
 
-      document.getElementById('stRoomPrefixInp').value = (indivCat.template && indivCat.template.roomPrefix) || '諮商室';
       document.getElementById('stDefaultRoom').value = state.settings.defaultRoom || '';
       document.getElementById('stCounselorName').value = state.settings.counselorName || '';
       document.getElementById('stIllustrationUrl').value = state.settings.illustrationUrl || '';
+      var thumbUrl = state.settings.illustrationThumbUrl || buildNoticeThumbUrlLocal(state.settings.illustrationUrl);
       var thumb = document.getElementById('stIllusThumb');
-      if (state.settings.illustrationThumbUrl) {
-        thumb.src = state.settings.illustrationThumbUrl;
+      if (thumbUrl) {
+        thumb.src = thumbUrl;
         thumb.style.display = 'block';
       } else {
         thumb.style.display = 'none';
@@ -1438,23 +1809,21 @@
       scheduleAutoSave();
     }
 
-    function onRoomPrefixInput(val) {
-      getCategories().forEach(function (c) {
-        if (c.templateType === 'person' && c.template) c.template.roomPrefix = val;
-      });
-      renderSamplePreviews();
-      renderPrintPages();
-      scheduleAutoSave();
-    }
-
     function saveStudioBasicSettings() {
       document.getElementById('studioStatus').textContent = '儲存設定中...';
+      var illusVal = document.getElementById('stIllustrationUrl').value;
+      state.settings.counselorName = document.getElementById('stCounselorName').value;
+      state.settings.defaultRoom = document.getElementById('stDefaultRoom').value;
+      state.settings.illustrationUrl = illusVal;
+      state.settings.illustrationThumbUrl = buildNoticeThumbUrlLocal(illusVal);
+      renderSamplePreviews();
+
       var payload = {
         targetWeekDate: document.getElementById('stTargetWeekDate').value,
         displayMode: state.displayMode,
-        counselorName: document.getElementById('stCounselorName').value,
-        defaultRoom: document.getElementById('stDefaultRoom').value,
-        illustrationUrl: document.getElementById('stIllustrationUrl').value,
+        counselorName: state.settings.counselorName,
+        defaultRoom: state.settings.defaultRoom,
+        illustrationUrl: state.settings.illustrationUrl,
         shareTitle: state.settings.shareTitle,
         categories: state.settings.categories
       };
@@ -1478,56 +1847,11 @@
         .saveNoticeSettings(payload);
     }
 
-    /* ── 留存聯設定與樣式預覽（Tab 0，僅顯示已啟用類別） ── */
-    function renderStubsConfigUI() {
-      var grid = document.getElementById('stubsConfigGrid');
-      grid.innerHTML = getEnabledCategories().map(function (cat) {
-        var pal = getColorPalette(cat.colorKey);
-        var arr = cat.stubs || [];
-        var activeCnt = arr.filter(function (x) { return x.enabled; }).length;
-        return '<div class="stub-cfg-box" style="border-top:3px solid ' + pal.border + ';">' +
-          '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:800;color:' + pal.text + ';">' +
-            '<span style="display:inline-flex;align-items:center;gap:5px;"><span class="cat-mgr-dot" style="background:' + pal.bg + ';border:1px solid ' + pal.border + ';"></span>' + esc(cat.name) + '留存聯</span>' +
-            '<span style="font-size:11px;color:var(--on-surface-var);">已選 ' + activeCnt + ' 聯</span>' +
-          '</div>' +
-          arr.map(function (st, idx) {
-            return '<div class="stub-cfg-row">' +
-              '<input type="checkbox" ' + (st.enabled ? 'checked' : '') + ' onchange="toggleStubEnabled(\'' + esc(cat.id) + '\',' + idx + ',this.checked)">' +
-              '<input type="text" class="board-search" style="padding:4px 8px;font-size:11.8px;" value="' + esc(st.label) + '" oninput="renameStubLabel(\'' + esc(cat.id) + '\',' + idx + ',this.value)">' +
-            '</div>';
-          }).join('') +
-        '</div>';
-      }).join('');
-    }
-
-    function toggleStubEnabled(catId, idx, checked) {
-      var cat = getCategoryById(catId);
-      var arr = cat && cat.stubs;
-      if (!arr || !arr[idx]) return;
-      var enabledCount = arr.filter(function (x) { return x.enabled; }).length;
-      if (!checked && enabledCount <= 1) { renderStubsConfigUI(); return; }
-      arr[idx].enabled = checked;
-      renderCategoryManager();
-      renderStubsConfigUI();
-      renderSamplePreviews();
-      renderPrintPages();
-      scheduleAutoSave();
-    }
-
-    function renameStubLabel(catId, idx, val) {
-      var cat = getCategoryById(catId);
-      var arr = cat && cat.stubs;
-      if (!arr || !arr[idx]) return;
-      arr[idx].label = val.trim() || '留存聯';
-      renderSamplePreviews();
-      renderPrintPages();
-      scheduleAutoSave();
-    }
-
     function resetDefaultTemplatesAndStubs() {
       getCategories().forEach(function (c) {
         c.template = cloneObj(c.templateType === 'class' ? DEFAULT_CLASS_TPL : DEFAULT_PERSON_TPL);
         if (c.templateType === 'class' && c.name && c.name !== '班級輔導') c.template.bodyEnding = c.name + '，敬請協助。';
+        c.customBody = '';
         c.stubs = cloneObj(c.templateType === 'class' ? DEFAULT_CLASS_STUBS : DEFAULT_PERSON_STUBS);
       });
       state.settings.shareTitle = true;
@@ -1535,47 +1859,26 @@
       scheduleAutoSave();
     }
 
-    function edSpan(catId, field, text, extraCls) {
-      return '<span class="tpl-ed ' + (extraCls || '') + '" contenteditable="true" spellcheck="false" ' +
-        'data-t="' + esc(catId) + '" data-f="' + esc(field) + '" onblur="onInlineTplEdit(this)" ' +
-        'onkeydown="if(event.key===\'Enter\'){event.preventDefault();this.blur();}">' + esc(text) + '</span>';
-    }
-
-    function onInlineTplEdit(el) {
-      var catId = el.dataset.t, f = el.dataset.f;
-      var cat = getCategoryById(catId);
-      if (!cat || !f || !cat.template) return;
-      var val = el.textContent;
-      if (f === 'title' && state.settings.shareTitle !== false) {
-        getCategories().forEach(function (c) { c.template.title = val; });
-      } else {
-        cat.template[f] = val;
-      }
-      document.querySelectorAll('.tpl-ed[data-f="' + f + '"]').forEach(function (node) {
-        if (node === el) return;
-        if (f === 'title' && state.settings.shareTitle !== false) node.textContent = val;
-        else if (node.dataset.t === catId) node.textContent = val;
-      });
-      renderLeftSettingsControls();
-      scheduleAutoSave();
-    }
-
     function renderSamplePreviews() {
       var wrap = document.getElementById('samplePreviewGrid');
       if (!wrap) return;
-      var sampleIndiv = { grade: '3', classNum: '2', seat: '15', name: '陳小華', month: '12', day: '8', weekday: '二', period: '3', room: state.settings.defaultRoom || '4' };
-      var sampleClass = { grade: '5', classNum: '6', month: '12', day: '9', weekday: '三', period: '5', locationType: 'original', locationName: '' };
-
       wrap.innerHTML = getEnabledCategories().map(function (cat) {
         var pal = getColorPalette(cat.colorKey);
         var stubs = getEnabledStubs(cat.id);
         var firstLbl = stubs[0] ? stubs[0].label : '導師留存';
-        var innerHtml = (cat.templateType === 'class')
-          ? buildClassStubInnerHtml(cat.id, sampleClass, firstLbl, true)
-          : buildIndivStubInnerHtml(cat.id, sampleIndiv, firstLbl, true);
+        var sample = (cat.templateType === 'class')
+          ? { grade: '5', classNum: '6', month: '12', day: '9', weekday: '三', period: '5', locationType: 'original', locationName: '' }
+          : { grade: '3', classNum: '2', seat: '15', name: '陳小華', month: '12', day: '8', weekday: '二', period: '3', room: cat.defaultRoom || state.settings.defaultRoom || '諮商室 4' };
+        var innerHtml = buildStubInnerHtml(cat, sample, firstLbl, true);
         return '<div class="sample-wrap">' +
-          '<div class="sample-tag" style="color:' + pal.text + ';"><span class="cat-mgr-dot" style="background:' + pal.bg + ';border:1px solid ' + pal.border + ';"></span>' + esc(cat.name) + '單聯樣式（共 ' + stubs.length + ' 聯）</div>' +
-          '<div class="sample-stub-box">' + innerHtml + '</div>' +
+          '<div class="sample-tag" style="color:' + pal.text + ';">' +
+            '<span style="display:inline-flex;align-items:center;gap:5px;"><span class="cat-mgr-dot" style="background:' + pal.bg + ';border:1px solid ' + pal.border + ';"></span>' + esc(cat.name) + '（共 ' + stubs.length + ' 聯）</span>' +
+          '</div>' +
+          '<div class="sample-stub-stage"><div class="sample-stub-inner"><div class="notice-stub">' + innerHtml + '</div></div></div>' +
+          '<div class="sample-wrap-actions">' +
+            '<button type="button" class="btn-sm-tonal" style="padding:4px 9px;font-size:11px;" onclick="openCategoryEditor(\'' + esc(cat.id) + '\')">✏️ 編輯版型與文案</button>' +
+            '<button type="button" class="btn-sm-tonal" style="padding:4px 8px;font-size:11px;" onclick="duplicateCategory(\'' + esc(cat.id) + '\')">📋 複製</button>' +
+          '</div>' +
         '</div>';
       }).join('');
     }
@@ -1667,7 +1970,7 @@
     function renderBoardLegend() {
       var row = document.getElementById('boardLegendRow');
       if (!row) return;
-      row.innerHTML = '<span>點擊課表方塊可切換類別、新增團員或修改地點：</span>' +
+      row.innerHTML = '<span>點擊課表方塊可切換類別、新增成員或修改地點：</span>' +
         getEnabledCategories().map(function (cat) {
           var pal = getColorPalette(cat.colorKey);
           return '<span><span class="leg-dot" style="background:' + pal.bg + ';border:1px solid ' + pal.border + ';"></span>' + esc(cat.name) + '</span>';
@@ -1733,7 +2036,6 @@
       requestAnimationFrame(function () { updateStudioTabSlider(!!immediate); });
       if (tab === 'guide') {
         renderCategoryManager();
-        renderStubsConfigUI();
         renderSamplePreviews();
       } else if (tab === 'listEdit') {
         renderAllBatchSections();
@@ -1866,11 +2168,7 @@
     function onPoolDragStart(ev, name) { state.dragPayload = { type: 'pool', name: name }; ev.dataTransfer.effectAllowed = 'copyMove'; ev.dataTransfer.setData('text/plain', name); }
 
     function formatRoomShort(roomVal) {
-      var r = String(roomVal || '').trim();
-      if (!r) return '';
-      var prefix = (getIndivCategory().template && getIndivCategory().template.roomPrefix) || '諮商室';
-      if (/^\d+$/.test(r)) return prefix + r;
-      return r;
+      return formatLocationDisplay(roomVal, null);
     }
 
     /* ── 右側動態多色週課表 ── */
@@ -1945,18 +2243,125 @@
       document.getElementById('btnAddPeriod').disabled = state.periods.length >= 14;
     }
 
+    function parseHmSafe(str, fallback) {
+      var m = String(str || '').trim().match(/^(\d{1,2}):(\d{1,2})$/);
+      if (!m) return fallback;
+      var hh = Math.min(23, Math.max(0, Number(m[1])));
+      var mm = Math.min(59, Math.max(0, Number(m[2])));
+      return ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2);
+    }
     function openPeriodTimeDialog(pl) {
       state.editingPeriodLabel = pl;
       var pt = state.periodTimes[pl] || {};
       var disp = (pl === '早自修' || pl === '午休') ? pl : ('第 ' + pl + ' 節');
       document.getElementById('ptDialogSub').textContent = '編輯「' + disp + '」時間，儲存後將同步寫回「✅資料」課堂時間表';
-      document.getElementById('ptStartInp').value = pt.start || '';
-      document.getElementById('ptEndInp').value = pt.end || '';
+      state.clkStart = parseHmSafe(pt.start, '08:00');
+      state.clkEnd = parseHmSafe(pt.end, '08:40');
+      state.clkField = 'start';
+      state.clkMode = 'hour';
+      var isLast = state.periods.length > 1 && state.periods[state.periods.length - 1] === pl;
+      document.getElementById('btnRemoveThisPeriod').style.display = isLast ? 'inline-flex' : 'none';
+      renderClockPicker();
       document.getElementById('periodTimeBackdrop').classList.add('open');
     }
     function closePeriodTimeDialog() { document.getElementById('periodTimeBackdrop').classList.remove('open'); }
+    function setClockField(f) {
+      state.clkField = (f === 'end') ? 'end' : 'start';
+      state.clkMode = 'hour';
+      renderClockPicker();
+    }
+    function setClockMode(m) {
+      state.clkMode = (m === 'min') ? 'min' : 'hour';
+      renderClockPicker();
+    }
+    function getCurClkHm() {
+      var cur = state.clkField === 'end' ? state.clkEnd : state.clkStart;
+      var p = parseHmSafe(cur, '08:00').split(':');
+      return { h: Number(p[0]), m: Number(p[1]) };
+    }
+    function setCurClkHm(h, m) {
+      var hh = ((h % 24) + 24) % 24;
+      var mm = ((m % 60) + 60) % 60;
+      var val = ('0' + hh).slice(-2) + ':' + ('0' + mm).slice(-2);
+      if (state.clkField === 'end') state.clkEnd = val; else state.clkStart = val;
+      renderClockPicker();
+    }
+    function renderClockPicker() {
+      document.getElementById('clkStartDisp').textContent = state.clkStart;
+      document.getElementById('clkEndDisp').textContent = state.clkEnd;
+      document.getElementById('clkTabStart').classList.toggle('active', state.clkField === 'start');
+      document.getElementById('clkTabEnd').classList.toggle('active', state.clkField === 'end');
+      document.getElementById('clkModeHour').classList.toggle('active', state.clkMode === 'hour');
+      document.getElementById('clkModeMin').classList.toggle('active', state.clkMode === 'min');
+
+      var cur = getCurClkHm();
+      document.getElementById('clkManualInp').value = state.clkField === 'end' ? state.clkEnd : state.clkStart;
+      var wrap = document.getElementById('clkNumsWrap');
+      var hand = document.getElementById('clkHand');
+      var radius = 84;
+      var cx = 112, cy = 112;
+      var items = [];
+      var activeAngle = 0;
+
+      if (state.clkMode === 'hour') {
+        // 校園上課時段 07~18（12 格完整一圈）
+        var hours = [12, 13, 14, 15, 16, 17, 18, 7, 8, 9, 10, 11];
+        for (var i = 0; i < 12; i++) {
+          var hv = hours[i];
+          var ang = i * 30;
+          var rad = (ang - 90) * Math.PI / 180;
+          var x = cx + radius * Math.cos(rad);
+          var y = cy + radius * Math.sin(rad);
+          var isAct = cur.h === hv;
+          if (isAct) activeAngle = ang;
+          items.push('<button type="button" class="clk-num ' + (isAct ? 'active' : '') + '" style="left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;" onclick="pickClockVal(' + hv + ')">' + ('0' + hv).slice(-2) + '</button>');
+        }
+      } else {
+        for (var j = 0; j < 12; j++) {
+          var mv = j * 5;
+          var angM = j * 30;
+          var radM = (angM - 90) * Math.PI / 180;
+          var xm = cx + radius * Math.cos(radM);
+          var ym = cy + radius * Math.sin(radM);
+          var isActM = cur.m === mv;
+          items.push('<button type="button" class="clk-num ' + (isActM ? 'active' : '') + '" style="left:' + xm.toFixed(1) + 'px;top:' + ym.toFixed(1) + 'px;" onclick="pickClockVal(' + mv + ')">' + ('0' + mv).slice(-2) + '</button>');
+        }
+        activeAngle = cur.m * 6;
+      }
+      wrap.innerHTML = items.join('');
+      hand.style.transform = 'translate(-50%, -100%) rotate(' + activeAngle + 'deg)';
+    }
+    function pickClockVal(v) {
+      var cur = getCurClkHm();
+      if (state.clkMode === 'hour') {
+        setCurClkHm(v, cur.m);
+        state.clkMode = 'min';
+        renderClockPicker();
+      } else {
+        setCurClkHm(cur.h, v);
+      }
+    }
+    function nudgeClockMinutes(delta) {
+      var cur = getCurClkHm();
+      var total = cur.h * 60 + cur.m + delta;
+      if (total < 0) total += 1440;
+      total = total % 1440;
+      setCurClkHm(Math.floor(total / 60), total % 60);
+    }
+    function onClockManualInput(val) {
+      var cleaned = parseHmSafe(val, '');
+      if (!cleaned) { renderClockPicker(); return; }
+      if (state.clkField === 'end') state.clkEnd = cleaned; else state.clkStart = cleaned;
+      renderClockPicker();
+    }
+    function removeCurrentPeriodFromDialog() {
+      var pl = state.editingPeriodLabel;
+      if (state.periods.length <= 1 || state.periods[state.periods.length - 1] !== pl) return;
+      closePeriodTimeDialog();
+      removeLastPeriodRow();
+    }
     function savePeriodTimeDialog() {
-      var pl = state.editingPeriodLabel, sVal = document.getElementById('ptStartInp').value, eVal = document.getElementById('ptEndInp').value;
+      var pl = state.editingPeriodLabel, sVal = state.clkStart, eVal = state.clkEnd;
       var btn = document.getElementById('btnSavePeriodTime');
       btn.disabled = true; btn.textContent = '同步中...';
       google.script.run
@@ -1979,8 +2384,10 @@
       renderGrid(); scheduleAutoSave(true);
     }
     function removeLastPeriodRow() {
-      if (state.periods.length <= 9) return;
+      if (state.periods.length <= 1) return;
+      var rmRow = state.periods.length - 1;
       state.periods.pop(); state.grid.pop();
+      for (var c = 0; c < 5; c++) delete state.slotMetaMap[rmRow + '_' + c];
       renderGrid(); renderPool(); renderAllBatchSections(); scheduleAutoSave(true);
     }
 
@@ -2060,10 +2467,98 @@
       }).join('');
     }
 
+    function updateBatchScheduleHintBanner() {
+      var banner = document.getElementById('batchScheduleHintBanner');
+      var txtEl = document.getElementById('batchScheduleHintTxt');
+      if (!banner) return;
+      var totalExtra = 0;
+      getEnabledCategories().forEach(function (cat) {
+        var arr = state.extraEntriesMap[cat.id];
+        if (Array.isArray(arr)) totalExtra += arr.length;
+      });
+      if (totalExtra > 0) {
+        banner.classList.add('show');
+        if (txtEl) txtEl.textContent = '目前有 ' + totalExtra + ' 筆獨立新增的場次尚未排入週課表！可直接按各場次的「📅 排入課表」，或點擊右側返回「② 拖拉排課」。';
+      } else {
+        banner.classList.remove('show');
+      }
+    }
+
+    function saveCategoryDefaultMembers(catId, members) {
+      var cat = getCategoryById(catId);
+      if (!cat || !cat.multiMember || !Array.isArray(members)) return;
+      var cleaned = members.map(function (m) {
+        return {
+          grade: String((m && m.grade) || '').trim(),
+          classNum: String((m && m.classNum) || '').trim(),
+          seat: String((m && m.seat) || '').trim(),
+          name: String((m && m.name) || '').trim()
+        };
+      }).filter(function (m) { return m.name || m.grade || m.classNum; });
+      if (cleaned.length) {
+        cat.defaultMembers = cleaned;
+        renderCategoryManager();
+      }
+    }
+
+    function placeExtraToGrid(catId, ei) {
+      var cat = getCategoryById(catId);
+      var arr = ensureExtraArr(catId);
+      var item = arr[ei];
+      if (!cat || !item) return;
+
+      var colIdx = -1;
+      for (var c = 0; c < state.weekDates.length; c++) {
+        if (state.weekDates[c] && state.weekDates[c].ymd === item.dateYmd) { colIdx = c; break; }
+      }
+      var rowIdx = state.periods.indexOf(String(item.period || ''));
+      if (colIdx === -1 || rowIdx === -1) {
+        document.getElementById('studioStatus').textContent = '日期不在本週範圍內，請於「② 拖拉排課」調整週次後再排入';
+        switchStudioTab('board');
+        return;
+      }
+
+      if (!state.grid[rowIdx]) state.grid[rowIdx] = ['', '', '', '', ''];
+      var sk = rowIdx + '_' + colIdx;
+
+      if (cat.templateType === 'class') {
+        var clsLabel = (item.grade && item.classNum) ? (item.grade + '年' + item.classNum + '班 ' + cat.name) : cat.name;
+        state.grid[rowIdx][colIdx] = clsLabel;
+        state.slotMetaMap[sk] = {
+          type: cat.id,
+          grade: item.grade || '',
+          classNum: item.classNum || '',
+          locationType: item.locationType || 'original',
+          locationName: item.locationName || ''
+        };
+      } else if (cat.multiMember) {
+        var grpLabel = (item.groupTitle || '').trim() || cat.name;
+        var grpRoom = item.defaultRoom || cat.defaultRoom || state.settings.defaultRoom || '';
+        var mems = (item.members || []).map(function (mb) { return Object.assign({}, mb, { room: mb.room || grpRoom }); });
+        state.grid[rowIdx][colIdx] = grpLabel;
+        state.slotMetaMap[sk] = {
+          type: cat.id,
+          groupTitle: grpLabel,
+          room: grpRoom,
+          members: mems
+        };
+        saveCategoryDefaultMembers(cat.id, mems);
+      }
+
+      arr.splice(ei, 1);
+      renderGrid();
+      renderAllBatchSections();
+      renderPrintPages();
+      scheduleAutoSave();
+      document.getElementById('studioStatus').textContent = '✓ 已排入週課表！';
+      switchStudioTab('board');
+    }
+
     function renderAllBatchSections() {
       var wrap = document.getElementById('dynamicBatchSections');
       if (!wrap) return;
       var all = collectAllNoticeItems();
+      updateBatchScheduleHintBanner();
 
       wrap.innerHTML = getEnabledCategories().map(function (cat) {
         var pal = getColorPalette(cat.colorKey);
@@ -2097,12 +2592,17 @@
               '<td><input type="text" class="batch-inp" value="' + esc(it.classNum) + '" oninput="onExtraClassField(\'' + esc(cat.id) + '\',' + it.ei + ',\'classNum\',this.value)"></td>' +
               '<td><select class="batch-inp" onchange="onExtraClassField(\'' + esc(cat.id) + '\',' + it.ei + ',\'locationType\',this.value)"><option value="original" ' + (isOrig ? 'selected' : '') + '>原班（圈選）</option><option value="custom" ' + (!isOrig ? 'selected' : '') + '>指定教室</option></select></td>' +
               '<td><input type="text" class="batch-inp" ' + (isOrig ? 'disabled style="opacity:0.5;"' : '') + ' value="' + esc(it.locationName) + '" oninput="onExtraClassField(\'' + esc(cat.id) + '\',' + it.ei + ',\'locationName\',this.value)"></td>' +
-              '<td style="text-align:center;"><button type="button" class="placed-del" onclick="removeExtraEntry(\'' + esc(cat.id) + '\',' + it.ei + ')"><span class="material-symbols-rounded" style="font-size:17px;">delete</span></button></td>' +
+              '<td style="text-align:center;white-space:nowrap;">' +
+                '<button type="button" class="btn-sm-tonal" style="padding:3px 7px;font-size:10.8px;margin-right:3px;" title="將此場次排進 ② 拖拉排課週課表" onclick="placeExtraToGrid(\'' + esc(cat.id) + '\',' + it.ei + ')">📅 排入課表</button>' +
+                '<button type="button" class="placed-del" onclick="removeExtraEntry(\'' + esc(cat.id) + '\',' + it.ei + ')"><span class="material-symbols-rounded" style="font-size:17px;">delete</span></button>' +
+              '</td>' +
             '</tr>';
           }).join('') : '<tr><td colspan="7" style="text-align:center;padding:18px;color:var(--on-surface-var);">尚無' + esc(cat.name) + '通知單</td></tr>';
-          bodyHtml = '<table class="batch-table"><thead><tr><th style="width:142px;">日期</th><th style="width:94px;">節次</th><th style="width:70px;">年級</th><th style="width:70px;">班級</th><th style="width:124px;">上課地點</th><th style="width:166px;">指定教室名稱（非原班填）</th><th style="width:48px;text-align:center;">刪除</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>';
+          bodyHtml = '<table class="batch-table"><thead><tr><th style="width:142px;">日期</th><th style="width:94px;">節次</th><th style="width:66px;">年級</th><th style="width:66px;">班級</th><th style="width:120px;">上課地點</th><th style="width:140px;">指定教室名稱（非原班填）</th><th style="width:122px;text-align:center;">操作</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>';
         } else if (cat.multiMember) {
-          actionBtn = '<button type="button" class="btn-sm-primary" style="min-height:27px;border-radius:999px;background:' + pal.accent + ';" onclick="event.stopPropagation();addExtraSession(\'' + esc(cat.id) + '\')">＋ 新增' + esc(cat.name) + '時段</button>';
+          var defMemCnt = Array.isArray(cat.defaultMembers) ? cat.defaultMembers.length : 0;
+          actionBtn = (defMemCnt ? '<span class="cat-meta-pill" style="background:' + pal.bg + ';color:' + pal.text + ';">已記憶預設成員 ' + defMemCnt + ' 人</span>' : '') +
+            '<button type="button" class="btn-sm-primary" style="min-height:27px;border-radius:999px;background:' + pal.accent + ';" onclick="event.stopPropagation();addExtraSession(\'' + esc(cat.id) + '\')">＋ 新增' + esc(cat.name) + '時段</button>';
           bodyHtml = bucket.sessions.length ? bucket.sessions.map(function (gs, idx) {
             var isGrid = gs.source === 'grid';
             var pLabel = (gs.period === '早自修' || gs.period === '午休') ? gs.period : ('第' + gs.period + '節');
@@ -2112,19 +2612,20 @@
                 (isGrid
                   ? '<span class="batch-slot-pill" style="background:' + pal.bg + ';color:' + pal.text + ';">' + esc(gs.month + '/' + gs.day + '（' + gs.weekday + '）' + pLabel) + '</span>' +
                     '<strong style="font-size:12.5px;">' + esc(gs.groupTitle) + '</strong>' +
-                    '<button type="button" class="btn-sm-tonal" style="margin-left:auto;" onclick="openEditDialog(state.grid[' + gs.r + '][' + gs.c + '],{r:' + gs.r + ',c:' + gs.c + '})">編輯團員 / 地點</button>'
+                    '<button type="button" class="btn-sm-tonal" style="margin-left:auto;" onclick="openEditDialog(state.grid[' + gs.r + '][' + gs.c + '],{r:' + gs.r + ',c:' + gs.c + '})">編輯成員 / 地點</button>'
                   : '<input type="text" class="batch-inp" style="width:140px;" value="' + esc(gs.groupTitle) + '" placeholder="活動名稱" oninput="onExtraSessionField(\'' + esc(cat.id) + '\',' + gs.ei + ',\'groupTitle\',this.value)">' +
                     '<input type="date" class="batch-inp" style="width:136px;" value="' + esc(gs.dateYmd) + '" onchange="onExtraSessionField(\'' + esc(cat.id) + '\',' + gs.ei + ',\'dateYmd\',this.value)">' +
                     '<select class="batch-inp" style="width:92px;" onchange="onExtraSessionField(\'' + esc(cat.id) + '\',' + gs.ei + ',\'period\',this.value)">' + makePeriodSelectOptions(gs.period) + '</select>' +
-                    '<input type="text" class="batch-inp" style="width:88px;" value="' + esc(gs.defaultRoom) + '" placeholder="地點/室號" oninput="onExtraSessionField(\'' + esc(cat.id) + '\',' + gs.ei + ',\'defaultRoom\',this.value)">' +
-                    '<button type="button" class="btn-sm-tonal" style="margin-left:auto;" onclick="addExtraSessionMember(\'' + esc(cat.id) + '\',' + gs.ei + ')">＋ 新增成員</button>' +
+                    '<input type="text" class="batch-inp" style="width:96px;" value="' + esc(gs.defaultRoom) + '" placeholder="預設地點" oninput="onExtraSessionField(\'' + esc(cat.id) + '\',' + gs.ei + ',\'defaultRoom\',this.value)">' +
+                    '<button type="button" class="btn-sm-primary" style="margin-left:auto;min-height:26px;border-radius:999px;padding:0 10px;font-size:11px;background:' + pal.accent + ';" onclick="placeExtraToGrid(\'' + esc(cat.id) + '\',' + gs.ei + ')">📅 排入課表</button>' +
+                    '<button type="button" class="btn-sm-tonal" onclick="addExtraSessionMember(\'' + esc(cat.id) + '\',' + gs.ei + ')">＋ 新增成員</button>' +
                     '<button type="button" class="placed-del" onclick="removeExtraEntry(\'' + esc(cat.id) + '\',' + gs.ei + ')"><span class="material-symbols-rounded" style="font-size:17px;">delete</span></button>') +
               '</div>' +
               (isGrid
                 ? '<div style="display:flex;flex-wrap:wrap;gap:6px;">' + (gs.members || []).map(function (mb) {
                     return '<span class="batch-slot-pill" style="background:#fff;border:1px solid ' + pal.border + ';color:' + pal.text + ';">' + esc((mb.grade && mb.classNum ? mb.grade + '年' + mb.classNum + '班 ' : '') + (mb.name || '未填姓名')) + '</span>';
                   }).join('') + '</div>'
-                : '<table class="batch-table" style="min-width:580px;"><thead><tr><th style="width:62px;">年</th><th style="width:62px;">班</th><th style="width:62px;">號</th><th>顯示姓名（打字即搜尋）</th><th style="width:96px;">地點／室號</th><th style="width:42px;text-align:center;">刪</th></tr></thead><tbody>' +
+                : '<table class="batch-table" style="min-width:580px;"><thead><tr><th style="width:62px;">年</th><th style="width:62px;">班</th><th style="width:62px;">號</th><th>顯示姓名（打字即搜尋・自動記憶成員）</th><th style="width:105px;">地點</th><th style="width:42px;text-align:center;">刪</th></tr></thead><tbody>' +
                   (gs.members || []).map(function (mb, mi) {
                     return '<tr>' +
                       '<td><input type="text" class="batch-inp" value="' + esc(mb.grade) + '" oninput="onExtraSessionMemberField(\'' + esc(cat.id) + '\',' + gs.ei + ',' + mi + ',\'grade\',this.value)"></td>' +
@@ -2154,11 +2655,11 @@
                 '<input type="text" class="batch-inp" data-field="name" value="' + esc(s.name) + '" placeholder="輸入即搜尋" onfocus="openNameCombo(this,{mode:\'batch\'},this.value)" oninput="onBatchNameInput(this)">' +
                 '<button type="button" class="m3-combo-btn" onclick="openNameCombo(this.previousElementSibling,{mode:\'batch\'},\'\')"><span class="material-symbols-rounded" style="font-size:18px;">arrow_drop_down</span></button>' +
               '</div></td>' +
-              '<td><input type="text" class="batch-inp" data-field="room" value="' + esc(s.room) + '" placeholder="4 或 輔導室" oninput="onBatchMetaInput(this,\'room\')"></td>' +
+              '<td><input type="text" class="batch-inp" data-field="room" value="' + esc(s.room) + '" placeholder="例：諮商室 4" oninput="onBatchMetaInput(this,\'room\')"></td>' +
               '<td style="text-align:center;"><button type="button" class="placed-del" onclick="removePlaced(' + s.r + ',' + s.c + ')"><span class="material-symbols-rounded" style="font-size:17px;">delete</span></button></td>' +
             '</tr>';
           }).join('') : '<tr><td colspan="8" style="text-align:center;padding:18px;color:var(--on-surface-var);">目前無' + esc(cat.name) + '通知單</td></tr>';
-          bodyHtml = '<table class="batch-table"><thead><tr><th style="width:128px;">日期／節次</th><th style="width:126px;">原始代號</th><th style="width:62px;">年級</th><th style="width:62px;">班級</th><th style="width:62px;">座號</th><th style="width:210px;">通知單顯示姓名（打字即搜尋）</th><th style="width:105px;">地點／室號</th><th style="width:46px;text-align:center;">移除</th></tr></thead><tbody>' + sRows + '</tbody></table>';
+          bodyHtml = '<table class="batch-table"><thead><tr><th style="width:128px;">日期／節次</th><th style="width:126px;">原始代號</th><th style="width:62px;">年級</th><th style="width:62px;">班級</th><th style="width:62px;">座號</th><th style="width:210px;">通知單顯示姓名（打字即搜尋）</th><th style="width:110px;">地點</th><th style="width:46px;text-align:center;">移除</th></tr></thead><tbody>' + sRows + '</tbody></table>';
         }
 
         return '<div class="type-sec-card" style="border-top:4px solid ' + pal.border + ';">' +
@@ -2192,22 +2693,44 @@
       return state.extraEntriesMap[catId];
     }
     function addExtraSession(catId) {
+      var cat = getCategoryById(catId);
       var defDate = (state.weekDates && state.weekDates[0] && state.weekDates[0].ymd) || state.targetWeekDate || '';
       var p = parseYmdParts(defDate);
-      ensureExtraArr(catId).push({ id: 'grp_' + Date.now(), groupTitle: '', dateYmd: defDate, month: p.month, day: p.day, weekday: p.weekday, period: state.periods[1] || '1', defaultRoom: state.settings.defaultRoom || '4', members: [{ grade: '', classNum: '', seat: '', name: '', room: state.settings.defaultRoom || '4' }] });
-      renderAllBatchSections(); scheduleAutoSave();
+      var defRoom = (cat && cat.defaultRoom) || state.settings.defaultRoom || '';
+      var seededMembers = (cat && Array.isArray(cat.defaultMembers) && cat.defaultMembers.length)
+        ? cat.defaultMembers.map(function (m) {
+            return { grade: m.grade || '', classNum: m.classNum || '', seat: m.seat || '', name: m.name || '', room: defRoom };
+          })
+        : [{ grade: '', classNum: '', seat: '', name: '', room: defRoom }];
+      ensureExtraArr(catId).push({
+        id: 'grp_' + Date.now(),
+        groupTitle: (cat && cat.name) || '',
+        dateYmd: defDate, month: p.month, day: p.day, weekday: p.weekday,
+        period: state.periods[1] || '1',
+        defaultRoom: defRoom,
+        members: seededMembers
+      });
+      state.collapsedSections[catId] = false;
+      renderAllBatchSections();
+      scheduleAutoSave();
+      var banner = document.getElementById('batchScheduleHintBanner');
+      if (banner) banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
     function removeExtraEntry(catId, ei) { ensureExtraArr(catId).splice(ei, 1); renderAllBatchSections(); scheduleAutoSave(); }
     function addExtraSessionMember(catId, ei) { var g = ensureExtraArr(catId)[ei]; if (!g) return; (g.members = g.members || []).push({ grade: '', classNum: '', seat: '', name: '', room: g.defaultRoom || '' }); renderAllBatchSections(); scheduleAutoSave(); }
-    function removeExtraSessionMember(catId, ei, mi) { var g = ensureExtraArr(catId)[ei]; if (!g || !g.members) return; g.members.splice(mi, 1); renderAllBatchSections(); scheduleAutoSave(); }
+    function removeExtraSessionMember(catId, ei, mi) { var g = ensureExtraArr(catId)[ei]; if (!g || !g.members) return; g.members.splice(mi, 1); saveCategoryDefaultMembers(catId, g.members); renderAllBatchSections(); scheduleAutoSave(); }
     function onExtraSessionField(catId, ei, field, val) { var g = ensureExtraArr(catId)[ei]; if (!g) return; g[field] = val; if (field === 'dateYmd') { var p = parseYmdParts(val); g.month = p.month; g.day = p.day; g.weekday = p.weekday; } scheduleAutoSave(); }
-    function onExtraSessionMemberField(catId, ei, mi, field, val) { var g = ensureExtraArr(catId)[ei]; if (!g || !g.members || !g.members[mi]) return; g.members[mi][field] = String(val || '').trim(); scheduleAutoSave(); }
+    function onExtraSessionMemberField(catId, ei, mi, field, val) { var g = ensureExtraArr(catId)[ei]; if (!g || !g.members || !g.members[mi]) return; g.members[mi][field] = String(val || '').trim(); saveCategoryDefaultMembers(catId, g.members); scheduleAutoSave(); }
 
     function addExtraClassEntry(catId) {
       var defDate = (state.weekDates && state.weekDates[0] && state.weekDates[0].ymd) || state.targetWeekDate || '';
       var p = parseYmdParts(defDate);
       ensureExtraArr(catId).push({ id: 'cls_' + Date.now(), dateYmd: defDate, month: p.month, day: p.day, weekday: p.weekday, period: state.periods[1] || '1', grade: '', classNum: '', locationType: 'original', locationName: '' });
-      renderAllBatchSections(); scheduleAutoSave();
+      state.collapsedSections[catId] = false;
+      renderAllBatchSections();
+      scheduleAutoSave();
+      var banner = document.getElementById('batchScheduleHintBanner');
+      if (banner) banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
     function onExtraClassField(catId, ei, field, val) { var it = ensureExtraArr(catId)[ei]; if (!it) return; it[field] = val; if (field === 'dateYmd') { var p = parseYmdParts(val); it.month = p.month; it.day = p.day; it.weekday = p.weekday; } if (field === 'locationType') renderAllBatchSections(); scheduleAutoSave(); }
 
@@ -2270,6 +2793,7 @@
         var mb = arr[target.ei] && arr[target.ei].members[target.mi];
         if (!mb) return;
         mb.name = chosenName; if (s.grade) mb.grade = s.grade; if (s.classNum) mb.classNum = s.classNum;
+        saveCategoryDefaultMembers(target.catId, arr[target.ei].members);
         renderAllBatchSections(); scheduleAutoSave();
       } else if (target.mode === 'modalGrp') {
         var mm = state.editingGroupMembers[target.mi];
@@ -2387,7 +2911,17 @@
       document.getElementById('edBodyIndiv').style.display = (!isClass && !isMulti) ? 'block' : 'none';
       document.getElementById('edBodyGroup').style.display = isMulti ? 'block' : 'none';
       document.getElementById('edBodyClass').style.display = isClass ? 'block' : 'none';
-      if (isMulti) renderModalGroupMembers();
+      if (isMulti) {
+        var sm = state.editingSlot ? getSlotMeta(state.editingSlot.r, state.editingSlot.c) : null;
+        var hasExistingMembers = sm && sm.type === cat.id && Array.isArray(sm.members) && sm.members.length > 0;
+        if (!hasExistingMembers && Array.isArray(cat.defaultMembers) && cat.defaultMembers.length) {
+          var rRoom = document.getElementById('edGrpRoom').value || cat.defaultRoom || state.settings.defaultRoom || '';
+          state.editingGroupMembers = cat.defaultMembers.map(function (m) {
+            return { grade: m.grade || '', classNum: m.classNum || '', seat: m.seat || '', name: m.name || '', room: rRoom };
+          });
+        }
+        renderModalGroupMembers();
+      }
     }
 
     function renderModalGroupMembers() {
@@ -2459,12 +2993,14 @@
         };
       } else if (cat.multiMember && state.editingSlot) {
         var rRoom = document.getElementById('edGrpRoom').value.trim();
+        var finalMembers = state.editingGroupMembers.map(function (mb) { return Object.assign({}, mb, { room: mb.room || rRoom }); });
         state.slotMetaMap[state.editingSlot.r + '_' + state.editingSlot.c] = {
           type: cat.id,
           groupTitle: document.getElementById('edGrpTitle').value.trim() || key,
           room: rRoom,
-          members: state.editingGroupMembers.map(function (mb) { return Object.assign({}, mb, { room: mb.room || rRoom }); })
+          members: finalMembers
         };
+        saveCategoryDefaultMembers(cat.id, finalMembers);
       } else {
         state.studentMetaMap[key] = {
           grade: document.getElementById('edGrade').value.trim(),
@@ -2535,13 +3071,15 @@
       ev.preventDefault(); ev.stopPropagation();
       var rect = boxEl.getBoundingClientRect(), cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
       var L = state.settings.layout;
-      illusDrag = { mode: mode, startX: ev.clientX, startY: ev.clientY, cx: cx, cy: cy, startAngle: Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI, origRight: L.illusRightMm, origBottom: L.illusBottomMm, origSize: L.illusSizeMm, origRot: L.illusRotateDeg };
+      var inSample = !!(boxEl.closest && boxEl.closest('.sample-stub-inner'));
+      var dragScale = inSample ? 0.849 : (state.previewScale || 1);
+      illusDrag = { mode: mode, scale: dragScale, startX: ev.clientX, startY: ev.clientY, cx: cx, cy: cy, startAngle: Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI, origRight: L.illusRightMm, origBottom: L.illusBottomMm, origSize: L.illusSizeMm, origRot: L.illusRotateDeg };
       document.body.classList.add('is-editing-illus');
       window.addEventListener('mousemove', onIllusMouseMove); window.addEventListener('mouseup', onIllusMouseUp);
     }
     function onIllusMouseMove(ev) {
       if (!illusDrag) return;
-      var pxPerMm = 3.7795 * (state.previewScale || 1), dxMm = (ev.clientX - illusDrag.startX) / pxPerMm, dyMm = (ev.clientY - illusDrag.startY) / pxPerMm, L = state.settings.layout;
+      var pxPerMm = 3.7795 * (illusDrag.scale || 1), dxMm = (ev.clientX - illusDrag.startX) / pxPerMm, dyMm = (ev.clientY - illusDrag.startY) / pxPerMm, L = state.settings.layout;
       if (illusDrag.mode === 'move') { L.illusRightMm = Math.round(Math.min(55, Math.max(-2, illusDrag.origRight - dxMm)) * 10) / 10; L.illusBottomMm = Math.round(Math.min(75, Math.max(-2, illusDrag.origBottom - dyMm)) * 10) / 10; }
       else if (illusDrag.mode === 'resize') { L.illusSizeMm = Math.round(Math.min(36, Math.max(7, illusDrag.origSize + (dxMm + dyMm) * 0.7)) * 10) / 10; }
       else if (illusDrag.mode === 'rotate') { var nextRot = illusDrag.origRot + (Math.atan2(ev.clientY - illusDrag.cy, ev.clientX - illusDrag.cx) * 180 / Math.PI - illusDrag.startAngle); while (nextRot > 180) nextRot -= 360; while (nextRot < -180) nextRot += 360; L.illusRotateDeg = Math.round(nextRot * 10) / 10; }
@@ -2560,14 +3098,20 @@
     }
     function onTypographyChanged() { state.settings.fontFamily = document.getElementById('selFontFamily').value; state.settings.titleWeight = document.getElementById('selTitleWeight').value; applyTypographyCss(); ensureNeededLineSeedFonts(); scheduleAutoSave(); }
     function updateFontStatusPill() {
-      var pill = document.getElementById('fontStatusPill'); if (!pill) return;
       var fam = state.settings.fontFamily || 'LINE Seed TW';
-      if (fam !== 'LINE Seed TW') { pill.textContent = '字體：' + fam; return; }
-      var needed = [String(state.settings.titleWeight || '700'), String(state.settings.bodyWeight || '400')];
-      if (needed.some(function (w) { return state.loadingLineSeedWeights[w]; })) pill.textContent = '載入 LINE Seed TW...';
-      else if (needed.every(function (w) { return state.loadedLineSeedWeights[w] === 'ok'; })) pill.textContent = '✓ LINE Seed TW 就緒';
-      else if (needed.some(function (w) { return state.loadedLineSeedWeights[w] === 'fail'; })) pill.textContent = '部分改用思源黑體';
-      else pill.textContent = '準備載入字體';
+      var txt = '';
+      if (fam !== 'LINE Seed TW') { txt = '字體：' + fam; }
+      else {
+        var needed = [String(state.settings.titleWeight || '700'), String(state.settings.bodyWeight || '400')];
+        if (needed.some(function (w) { return state.loadingLineSeedWeights[w]; })) txt = '載入 LINE Seed TW...';
+        else if (needed.every(function (w) { return state.loadedLineSeedWeights[w] === 'ok'; })) txt = '✓ LINE Seed TW 就緒';
+        else if (needed.some(function (w) { return state.loadedLineSeedWeights[w] === 'fail'; })) txt = '部分改用思源黑體';
+        else txt = '準備載入字體';
+      }
+      ['fontStatusPill', 'guideFontStatusPill'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.textContent = txt;
+      });
     }
     function ensureNeededLineSeedFonts() {
       if ((state.settings.fontFamily || 'LINE Seed TW') !== 'LINE Seed TW') { updateFontStatusPill(); return; }
@@ -2620,9 +3164,13 @@
       renderPrintPages(); scheduleAutoSave();
     }
 
-    function buildIllusHtml() {
-      var illusUrl = state.settings.illustrationThumbUrl || '';
+    function buildIllusHtml(cat, interactive) {
+      var catIllus = (cat && cat.illustrationUrl) ? buildNoticeThumbUrlLocal(cat.illustrationUrl) : '';
+      var illusUrl = catIllus || state.settings.illustrationThumbUrl || buildNoticeThumbUrlLocal(state.settings.illustrationUrl) || '';
       if (!illusUrl) return '';
+      if (!interactive) {
+        return '<div class="stub-illus-box readonly"><img class="stub-illus-img" src="' + esc(illusUrl) + '" alt="" draggable="false"></div>';
+      }
       return '<div class="stub-illus-box" onmousedown="startIllusInteraction(event, \'move\', this)" title="拖曳移動位置（同步全聯並自動儲存）">' +
         '<img class="stub-illus-img" src="' + esc(illusUrl) + '" alt="" draggable="false">' +
         '<span class="illus-handle-rotate" onmousedown="startIllusInteraction(event, \'rotate\', this.parentElement)"></span>' +
@@ -2637,47 +3185,55 @@
       return morning + ' / 第' + num + '節 / ' + noon + (suffixHtml || '');
     }
 
-    function buildIndivStubInnerHtml(catId, entry, badgeLabel, isMini) {
-      var cat = getCategoryById(catId);
-      var T = (cat && cat.template) || DEFAULT_PERSON_TPL;
-      var counselor = (state.settings.counselorName || '').trim();
+    function buildStubInnerHtml(catObjOrId, entry, badgeLabel, interactiveIllus) {
+      var cat = (typeof catObjOrId === 'string') ? getCategoryById(catObjOrId) : catObjOrId;
+      var isClass = cat && cat.templateType === 'class';
+      var T = (cat && cat.template) || (isClass ? DEFAULT_CLASS_TPL : DEFAULT_PERSON_TPL);
       var e = entry || {};
-      var roomRaw = String(e.room || '').trim();
-      var isNumericRoom = !roomRaw || /^\d+$/.test(roomRaw);
-      var locLine = edSpan(cat.id, 'locPrefix', T.locPrefix) +
-        (isNumericRoom ? edSpan(cat.id, 'roomPrefix', T.roomPrefix) : '') +
-        '<span class="stub-val room-val">' + esc(roomRaw) + '</span>' +
-        edSpan(cat.id, 'locSuffix', T.locSuffix);
+      var effectiveCounselor = ((cat && cat.counselorName) || state.settings.counselorName || '').trim();
+      var titleTxt = (T && T.title) || 'XX國小輔導室通知單';
+      var counselorLabel = (T && T.counselorLabel) || '輔導老師：';
+      var bodyText = getCategoryBodyText(cat);
+      var hasCounselorToken = bodyText.indexOf('{輔導老師}') !== -1;
 
-      return '<div class="stub-title">' + edSpan(cat.id, 'title', T.title) + '</div>' +
+      var isOrig = entry && e.locationType !== 'custom';
+      var locHtml = isClass
+        ? ((isOrig ? '<span class="stub-period-hit">原班</span>' : '原班') + ' / <span class="stub-val" style="min-width:13mm;">' + esc(isOrig ? '' : (e.locationName || '')) + '</span>教室')
+        : ('<span class="stub-val room-val">' + esc(entry ? formatLocationDisplay(e.room, cat) : '') + '</span>');
+
+      var tokenMap = {
+        '{年級}': '<span class="stub-val">' + esc(e.grade) + '</span>',
+        '{班級}': '<span class="stub-val">' + esc(e.classNum) + '</span>',
+        '{座號}': '<span class="stub-val">' + esc(e.seat) + '</span>',
+        '{姓名}': '<span class="stub-val name-val">' + esc(e.name) + '</span>',
+        '{月}': '<span class="stub-val">' + esc(e.month) + '</span>',
+        '{日}': '<span class="stub-val">' + esc(e.day) + '</span>',
+        '{星期}': '<span class="stub-val" style="min-width:6mm;">' + esc(e.weekday) + '</span>',
+        '{節次}': renderPeriodLineHtml(e.period, ''),
+        '{地點}': locHtml,
+        '{輔導老師}': esc(effectiveCounselor)
+      };
+
+      var lines = bodyText.replace(/\r\n/g, '\n').split('\n');
+      var bodyHtml = lines.map(function (rawLine, idx) {
+        var escaped = esc(rawLine);
+        var rendered = escaped.replace(/\{(年級|班級|座號|姓名|月|日|星期|節次|地點|輔導老師)\}/g, function (tok) {
+          return tokenMap[tok] !== undefined ? tokenMap[tok] : tok;
+        });
+        var cls = 'stub-line';
+        if (idx === 0 && !isClass && rawLine.indexOf('{年級}') !== -1 && rawLine.indexOf('{座號}') !== -1) {
+          cls = 'stub-class-line';
+        } else if (rawLine.indexOf('{姓名}') !== -1) {
+          cls = 'stub-line name-line';
+        }
+        return '<div class="' + cls + '">' + (rendered || '&nbsp;') + '</div>';
+      }).join('');
+
+      return '<div class="stub-title">' + esc(titleTxt) + '</div>' +
         '<div class="stub-badge-row"><span class="stub-badge">' + esc(badgeLabel) + '</span></div>' +
-        '<div class="stub-class-line"><span class="stub-val">' + esc(e.grade) + '</span>年<span class="stub-val">' + esc(e.classNum) + '</span>班<span class="stub-val">' + esc(e.seat) + '</span>號</div>' +
-        '<div class="stub-line name-line">' + edSpan(cat.id, 'nameLabel', T.nameLabel) + '<span class="stub-val name-val">' + esc(e.name) + '</span></div>' +
-        '<div class="stub-line">' + edSpan(cat.id, 'datePrefix', T.datePrefix) + '<span class="stub-val">' + esc(e.month) + '</span>月<span class="stub-val">' + esc(e.day) + '</span>日 星期<span class="stub-val" style="min-width:6mm;">' + esc(e.weekday) + '</span></div>' +
-        '<div class="stub-line">' + renderPeriodLineHtml(e.period, '') + '</div>' +
-        '<div class="stub-line">' + locLine + '</div>' +
-        '<div class="stub-counselor">' + edSpan(cat.id, 'counselorLabel', T.counselorLabel) + esc(counselor) + '</div>' +
-        (isMini ? '' : buildIllusHtml());
-    }
-
-    function buildClassStubInnerHtml(catId, item, badgeLabel, isMini) {
-      var cat = getCategoryById(catId);
-      var T = (cat && cat.template) || DEFAULT_CLASS_TPL;
-      var counselor = (state.settings.counselorName || '').trim();
-      var e = item || {};
-      var isOrig = item && e.locationType !== 'custom';
-      var origPart = isOrig ? '<span class="stub-period-hit">' + edSpan(cat.id, 'origLabel', T.origLabel) + '</span>' : edSpan(cat.id, 'origLabel', T.origLabel);
-      var locHtml = origPart + ' / <span class="stub-val" style="min-width:13mm;">' + esc(isOrig ? '' : (e.locationName || '')) + '</span>' + edSpan(cat.id, 'roomSuffix', T.roomSuffix);
-
-      return '<div class="stub-title">' + edSpan(cat.id, 'title', T.title) + '</div>' +
-        '<div class="stub-badge-row"><span class="stub-badge">' + esc(badgeLabel) + '</span></div>' +
-        '<div class="stub-line">' + edSpan(cat.id, 'greetingLabel', T.greetingLabel) + '<span class="stub-val">' + esc(e.grade) + '</span>年<span class="stub-val">' + esc(e.classNum) + '</span>班</div>' +
-        '<div class="stub-line">' + edSpan(cat.id, 'datePrefix', T.datePrefix) + '<span class="stub-val">' + esc(e.month) + '</span>月<span class="stub-val">' + esc(e.day) + '</span>日 星期<span class="stub-val" style="min-width:6mm;">' + esc(e.weekday) + '</span></div>' +
-        '<div class="stub-line">' + renderPeriodLineHtml(e.period, edSpan(cat.id, 'periodSuffix', T.periodSuffix)) + '</div>' +
-        '<div class="stub-line">' + locHtml + '</div>' +
-        '<div class="stub-line">' + edSpan(cat.id, 'bodyEnding', T.bodyEnding) + '</div>' +
-        '<div class="stub-counselor">' + edSpan(cat.id, 'counselorLabel', T.counselorLabel) + esc(counselor) + '</div>' +
-        (isMini ? '' : buildIllusHtml());
+        bodyHtml +
+        (hasCounselorToken ? '' : ('<div class="stub-counselor">' + esc(counselorLabel) + esc(effectiveCounselor) + '</div>')) +
+        buildIllusHtml(cat, !!interactiveIllus);
     }
 
     function buildStripsForCategory(cat, entries, fillOdd) {
@@ -2687,9 +3243,7 @@
       var colsCls = (k === 3) ? ' cols-3' : '';
       var makeOneUnit = function (entry) {
         return stubs.map(function (st) {
-          var inner = (cat.templateType === 'class')
-            ? buildClassStubInnerHtml(cat.id, entry, st.label, false)
-            : buildIndivStubInnerHtml(cat.id, entry, st.label, false);
+          var inner = buildStubInnerHtml(cat, entry, st.label, false);
           return '<div class="notice-stub">' + inner + '</div>';
         }).join('');
       };

@@ -1078,31 +1078,12 @@
       <!-- 權限錯誤卡（若有） -->
       <div id="fillPermErrorBox" class="fill-alert-box error" style="display:none;"></div>
 
-      <!-- 檢核提醒卡（若有） -->
+      <!-- ✨ 整合檢核提醒與必填待補卡（單一面板呈現，點最下方按鈕一次進中央視窗修正並輸出） -->
       <div id="fillWarningBox" class="fill-alert-box warn" style="display:none;"></div>
 
-      <!-- 🛠️ 一鍵整合修正入口（有缺漏學生資訊／提醒／17&19其他說明時顯示） -->
-      <button type="button" class="fill-btn fill-btn-tonal" id="btnOpenFillFixModal" style="display:none;min-height:38px;border:1px solid #e0a96d;" onclick="openFillFixCenter()">
-        <span class="material-symbols-outlined" style="font-size:18px;">build_circle</span>
-        <span id="btnOpenFillFixText">整合修正缺漏資料（彈出視窗）</span>
-      </button>
-
-      <!-- ✨ 必填「17.其他 / 19.其他」說明區（高警示設計語言，未填無法產出） -->
-      <div id="fillOtherNotesPanel" class="fill-other-panel" style="display:none;">
-        <div class="fill-card-header">
-          <span style="font-size:12.5px; font-weight:700; color:#8c1d18; display:flex; align-items:center; gap:5px;" id="fillOtherTitle">
-            <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-error);">error</span>
-            必填：其他說明
-          </span>
-          <span class="fill-badge is-error" id="fillOtherProgressBadge">尚缺 0 筆</span>
-        </div>
-        <p class="fill-other-desc" id="fillOtherDesc">請先補填 17/19 其他說明，填完才能產出 Excel：</p>
-        <div id="fillOtherItemsContainer" style="display:flex; flex-direction:column; gap:7px;"></div>
-      </div>
-
-      <!-- 主要行動按鈕：一鍵填報 -->
-      <button type="button" class="fill-btn fill-btn-filled" id="btnOneClickExport" onclick="runOneClickFillExport()" style="min-height:42px;">
-        <span class="material-symbols-outlined" style="font-size:18px;">rocket_launch</span>
+      <!-- 主要行動按鈕：有待修項目時自動切換為「修正資料並輸出」，全數完成則直接「一鍵填報」 -->
+      <button type="button" class="fill-btn fill-btn-filled" id="btnOneClickExport" onclick="handleFillPrimaryAction()" style="min-height:42px;">
+        <span class="material-symbols-outlined" id="btnOneClickIcon" style="font-size:18px;">rocket_launch</span>
         <span id="btnOneClickText">一鍵填報（產出檔案）</span>
       </button>
     </div>
@@ -1866,14 +1847,12 @@
     const permBox = document.getElementById('fillPermErrorBox');
     const warnBox = document.getElementById('fillWarningBox');
     const breakdownBox = document.getElementById('fillSourceBreakdown');
-    const otherPanel = document.getElementById('fillOtherNotesPanel');
 
     permBox.style.display = 'none';
     warnBox.style.display = 'none';
     breakdownBox.style.display = 'none';
 
     if (!res || !res.ok) {
-      otherPanel.style.display = 'none';
       updateExportButtonBlockState();
       showFillErrorBox((res && res.error) ? res.error : '無法完成預覽檢核', res ? res.permissionErrors : []);
       return;
@@ -1902,32 +1881,49 @@
     breakdownBox.innerHTML = html;
     breakdownBox.style.display = 'block';
 
-    if (res.warnings && res.warnings.length > 0) {
-      const itemsHtml = res.warnings.map(w => `<li><strong>${escapeFillHtml(w.sourceLabel)}</strong>：${escapeFillHtml(w.message)}</li>`).join('');
+    // 整合檢核提醒與 17/19 必填說明至單一面板
+    const otherItems = res.otherNoteItems || [];
+    const warns = res.warnings || [];
+    const listEntries = [];
+    otherItems.forEach(it => {
+      const saved = fillOtherNotesMap.hasOwnProperty(it.key) ? fillOtherNotesMap[it.key] : (it.currentValue || '');
+      fillOtherNotesMap[it.key] = saved;
+      if (!String(saved).trim()) {
+        listEntries.push(`<li style="color:#8c1d18;"><strong>[必填] ${escapeFillHtml(it.title)}</strong>：請補填${escapeFillHtml(it.fieldLabel)}</li>`);
+      }
+    });
+    warns.forEach(w => {
+      listEntries.push(`<li><strong>${escapeFillHtml(w.sourceLabel)}</strong>：${escapeFillHtml(w.message)}</li>`);
+    });
+
+    if (listEntries.length > 0) {
+      const hasRequired = getUnfilledOtherItems().length > 0;
+      warnBox.className = 'fill-alert-box ' + (hasRequired ? 'error' : 'warn');
       warnBox.innerHTML = `
-        <div class="fill-alert-title"><span class="material-symbols-outlined" style="font-size:16px;">warning</span>檢核提醒（${res.warnings.length}）</div>
-        <ul class="fill-alert-list">${itemsHtml}</ul>
+        <div class="fill-alert-title"><span class="material-symbols-outlined" style="font-size:16px;">${hasRequired ? 'error' : 'warning'}</span>檢核與待補項目（${listEntries.length}）</div>
+        <ul class="fill-alert-list">${listEntries.join('')}</ul>
       `;
       warnBox.style.display = 'flex';
     }
 
-    renderOtherNotesPanel(res.otherNoteItems || []);
+    updateExportButtonBlockState();
+  }
 
-    const fixBtn = document.getElementById('btnOpenFillFixModal');
-    const fixTxt = document.getElementById('btnOpenFillFixText');
-    const missStuCnt = (res.missingStudents || []).length;
-    const otherCnt = (res.otherNoteItems || []).length;
-    const hasTeacherIssue = (res.warnings || []).some(w =>
+  function getFixableIssueCount() {
+    if (!fillLastPreview || !fillLastPreview.ok) return 0;
+    const missStuCnt = (fillLastPreview.missingStudents || []).length;
+    const unfilledOtherCnt = getUnfilledOtherItems().length;
+    const hasTeacherIssue = (fillLastPreview.warnings || []).some(w =>
       (w.message && (w.message.indexOf('教師編碼') !== -1 || w.message.indexOf('尚未選擇「身分」') !== -1 || w.sourceLabel === '合併填報提醒'))
     );
-    const totalFixable = missStuCnt + otherCnt + (hasTeacherIssue ? 1 : 0);
-    if (fixBtn) {
-      if (totalFixable > 0) {
-        fixBtn.style.display = 'inline-flex';
-        if (fixTxt) fixTxt.innerText = `整合修正缺漏資料（${totalFixable} 項）並輸出`;
-      } else {
-        fixBtn.style.display = 'none';
-      }
+    return missStuCnt + unfilledOtherCnt + (hasTeacherIssue ? 1 : 0);
+  }
+
+  function handleFillPrimaryAction() {
+    if (getFixableIssueCount() > 0) {
+      openFillFixCenter();
+    } else {
+      runOneClickFillExport();
     }
   }
 
@@ -1944,47 +1940,6 @@
       .openFillFixModal(cfg, fillOtherNotesMap);
   }
 
-  function renderOtherNotesPanel(items) {
-    const panel = document.getElementById('fillOtherNotesPanel');
-    const container = document.getElementById('fillOtherItemsContainer');
-
-    if (!items || items.length === 0) {
-      panel.style.display = 'none';
-      container.innerHTML = '';
-      updateExportButtonBlockState();
-      return;
-    }
-
-    container.innerHTML = '';
-    items.forEach(item => {
-      const savedVal = fillOtherNotesMap.hasOwnProperty(item.key) ? fillOtherNotesMap[item.key] : (item.currentValue || '');
-      fillOtherNotesMap[item.key] = savedVal;
-      const isFilled = String(savedVal).trim() !== '';
-
-      const row = document.createElement('div');
-      row.className = 'fill-other-item';
-      row.innerHTML = `
-        <div class="fill-other-meta">
-          <span>${escapeFillHtml(item.title)}</span>
-          <span class="fill-badge">${escapeFillHtml(item.sourceLabel)}</span>
-        </div>
-        <span class="fill-other-field-tag">${escapeFillHtml(item.fieldLabel)}</span>
-        <input type="text" class="${isFilled ? 'is-filled' : ''}" data-other-key="${escapeFillHtml(item.key)}" value="${escapeFillHtml(savedVal)}" placeholder="必填：請輸入其他說明..." oninput="onOtherNoteInput(this)">
-      `;
-      container.appendChild(row);
-    });
-
-    panel.style.display = 'flex';
-    updateOtherNotesProgress();
-  }
-
-  function onOtherNoteInput(inputEl) {
-    const key = inputEl.getAttribute('data-other-key');
-    fillOtherNotesMap[key] = inputEl.value;
-    inputEl.classList.toggle('is-filled', inputEl.value.trim() !== '');
-    updateOtherNotesProgress();
-  }
-
   function getUnfilledOtherItems() {
     const items = (fillLastPreview && fillLastPreview.otherNoteItems) ? fillLastPreview.otherNoteItems : [];
     return items.filter(it => String(fillOtherNotesMap[it.key] || '').trim() === '');
@@ -1992,50 +1947,21 @@
 
   function updateExportButtonBlockState() {
     const btn = document.getElementById('btnOneClickExport');
+    const icon = document.getElementById('btnOneClickIcon');
     const btnText = document.getElementById('btnOneClickText');
-    const unfilled = getUnfilledOtherItems();
-    if (unfilled.length > 0) {
-      btn.classList.add('is-blocked');
-      btnText.innerText = `請先補填 ${unfilled.length} 筆其他說明`;
+    if (!btn || !btnText) return;
+    const fixCnt = getFixableIssueCount();
+    if (fixCnt > 0) {
+      btn.classList.remove('is-blocked');
+      btn.style.backgroundColor = '#b3261e';
+      if (icon) icon.innerText = 'build_circle';
+      btnText.innerText = `前往修正資料（${fixCnt} 項）並輸出`;
     } else {
       btn.classList.remove('is-blocked');
+      btn.style.backgroundColor = '';
+      if (icon) icon.innerText = 'rocket_launch';
       btnText.innerText = '一鍵填報（產出檔案）';
     }
-  }
-
-  function updateOtherNotesProgress() {
-    const items = (fillLastPreview && fillLastPreview.otherNoteItems) ? fillLastPreview.otherNoteItems : [];
-    const total = items.length;
-    if (total === 0) {
-      updateExportButtonBlockState();
-      return;
-    }
-
-    const unfilledCount = getUnfilledOtherItems().length;
-    const filled = total - unfilledCount;
-
-    const badge = document.getElementById('fillOtherProgressBadge');
-    const panel = document.getElementById('fillOtherNotesPanel');
-    const titleEl = document.getElementById('fillOtherTitle');
-    const descEl = document.getElementById('fillOtherDesc');
-
-    if (unfilledCount === 0) {
-      badge.className = 'fill-badge is-ok';
-      badge.innerText = `已填妥 ${filled} / ${total}`;
-      panel.classList.add('all-filled');
-      titleEl.style.color = '#1b5e20';
-      titleEl.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px; color:#2e7d32;">check_circle</span>其他說明已填妥';
-      descEl.innerText = '已全部補齊，可直接點下方按鈕產出 Excel！';
-    } else {
-      badge.className = 'fill-badge is-error';
-      badge.innerText = `尚缺 ${unfilledCount} 筆`;
-      panel.classList.remove('all-filled');
-      titleEl.style.color = '#8c1d18';
-      titleEl.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-error);">error</span>必填：其他說明';
-      descEl.innerText = '請先補填 17/19 其他說明，填完才能產出 Excel：';
-    }
-
-    updateExportButtonBlockState();
   }
 
   function runOneClickFillExport() {

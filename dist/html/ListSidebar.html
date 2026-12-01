@@ -232,6 +232,30 @@
       --header-link-color: #ffe8a3;
     }
 
+    /* 📄月報表：獨立 M3 湛藍（Indigo）色系 */
+    :root[data-theme="indigo"] {
+      --md-sys-color-primary: #2b5797;
+      --md-sys-color-on-primary: #ffffff;
+      --md-sys-color-primary-container: #d8e5fb;
+      --md-sys-color-on-primary-container: #071e42;
+
+      --md-sys-color-secondary-container: #dfe8f7;
+      --md-sys-color-on-secondary-container: #14243d;
+
+      --md-sys-color-surface: #f5f8fd;
+      --md-sys-color-surface-container-lowest: #ffffff;
+      --md-sys-color-surface-container-low: #edf2fa;
+      --md-sys-color-surface-container: #e6edf7;
+      --md-sys-color-surface-container-high: #dde6f4;
+      --md-sys-color-on-surface: #161b24;
+      --md-sys-color-on-surface-variant: #424a59;
+
+      --md-sys-color-outline: #6d788b;
+      --md-sys-color-outline-variant: #bfc9da;
+
+      --header-link-color: #ffe8a3;
+    }
+
     html, body {
       height: 100%;
       margin: 0;
@@ -874,7 +898,7 @@
       <button class="quick-tab" data-sheet="🧮統計" onclick="jumpToSheet('🧮統計', event)">🧮統計</button>
       <button class="quick-tab" data-sheet="📋個別" onclick="jumpToSheet('📋個別', event)">📋個別</button>
       <button class="quick-tab" data-sheet="✅資料" onclick="jumpToSheet('✅資料', event)">✅資料</button>
-      <button class="quick-tab is-hidden-tab" id="tabMonthSheet" data-sheet="__MONTH__" onclick="jumpToMonthSheet(event)">📄月報表</button>
+      <button class="quick-tab" id="tabMonthSheet" data-sheet="__MONTH__" onclick="jumpToMonthSheet(event)">📄月報表</button>
       <button class="quick-tab is-hidden-tab" id="tabNoticeSheet" data-sheet="📢通知" onclick="jumpToSheet('📢通知', event)">📢通知</button>
     </div>
     <div class="tab-scroll-cue right">
@@ -4158,31 +4182,12 @@
       <!-- 權限錯誤卡（若有） -->
       <div id="fillPermErrorBox" class="fill-alert-box error" style="display:none;"></div>
 
-      <!-- 檢核提醒卡（若有） -->
+      <!-- ✨ 整合檢核提醒與必填待補卡（單一面板呈現，點最下方按鈕一次進中央視窗修正並輸出） -->
       <div id="fillWarningBox" class="fill-alert-box warn" style="display:none;"></div>
 
-      <!-- 🛠️ 一鍵整合修正入口（有缺漏學生資訊／提醒／17&19其他說明時顯示） -->
-      <button type="button" class="fill-btn fill-btn-tonal" id="btnOpenFillFixModal" style="display:none;min-height:38px;border:1px solid #e0a96d;" onclick="openFillFixCenter()">
-        <span class="material-symbols-outlined" style="font-size:18px;">build_circle</span>
-        <span id="btnOpenFillFixText">整合修正缺漏資料（彈出視窗）</span>
-      </button>
-
-      <!-- ✨ 必填「17.其他 / 19.其他」說明區（高警示設計語言，未填無法產出） -->
-      <div id="fillOtherNotesPanel" class="fill-other-panel" style="display:none;">
-        <div class="fill-card-header">
-          <span style="font-size:12.5px; font-weight:700; color:#8c1d18; display:flex; align-items:center; gap:5px;" id="fillOtherTitle">
-            <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-error);">error</span>
-            必填：其他說明
-          </span>
-          <span class="fill-badge is-error" id="fillOtherProgressBadge">尚缺 0 筆</span>
-        </div>
-        <p class="fill-other-desc" id="fillOtherDesc">請先補填 17/19 其他說明，填完才能產出 Excel：</p>
-        <div id="fillOtherItemsContainer" style="display:flex; flex-direction:column; gap:7px;"></div>
-      </div>
-
-      <!-- 主要行動按鈕：一鍵填報 -->
-      <button type="button" class="fill-btn fill-btn-filled" id="btnOneClickExport" onclick="runOneClickFillExport()" style="min-height:42px;">
-        <span class="material-symbols-outlined" style="font-size:18px;">rocket_launch</span>
+      <!-- 主要行動按鈕：有待修項目時自動切換為「修正資料並輸出」，全數完成則直接「一鍵填報」 -->
+      <button type="button" class="fill-btn fill-btn-filled" id="btnOneClickExport" onclick="handleFillPrimaryAction()" style="min-height:42px;">
+        <span class="material-symbols-outlined" id="btnOneClickIcon" style="font-size:18px;">rocket_launch</span>
         <span id="btnOneClickText">一鍵填報（產出檔案）</span>
       </button>
     </div>
@@ -4946,14 +4951,12 @@
     const permBox = document.getElementById('fillPermErrorBox');
     const warnBox = document.getElementById('fillWarningBox');
     const breakdownBox = document.getElementById('fillSourceBreakdown');
-    const otherPanel = document.getElementById('fillOtherNotesPanel');
 
     permBox.style.display = 'none';
     warnBox.style.display = 'none';
     breakdownBox.style.display = 'none';
 
     if (!res || !res.ok) {
-      otherPanel.style.display = 'none';
       updateExportButtonBlockState();
       showFillErrorBox((res && res.error) ? res.error : '無法完成預覽檢核', res ? res.permissionErrors : []);
       return;
@@ -4982,32 +4985,49 @@
     breakdownBox.innerHTML = html;
     breakdownBox.style.display = 'block';
 
-    if (res.warnings && res.warnings.length > 0) {
-      const itemsHtml = res.warnings.map(w => `<li><strong>${escapeFillHtml(w.sourceLabel)}</strong>：${escapeFillHtml(w.message)}</li>`).join('');
+    // 整合檢核提醒與 17/19 必填說明至單一面板
+    const otherItems = res.otherNoteItems || [];
+    const warns = res.warnings || [];
+    const listEntries = [];
+    otherItems.forEach(it => {
+      const saved = fillOtherNotesMap.hasOwnProperty(it.key) ? fillOtherNotesMap[it.key] : (it.currentValue || '');
+      fillOtherNotesMap[it.key] = saved;
+      if (!String(saved).trim()) {
+        listEntries.push(`<li style="color:#8c1d18;"><strong>[必填] ${escapeFillHtml(it.title)}</strong>：請補填${escapeFillHtml(it.fieldLabel)}</li>`);
+      }
+    });
+    warns.forEach(w => {
+      listEntries.push(`<li><strong>${escapeFillHtml(w.sourceLabel)}</strong>：${escapeFillHtml(w.message)}</li>`);
+    });
+
+    if (listEntries.length > 0) {
+      const hasRequired = getUnfilledOtherItems().length > 0;
+      warnBox.className = 'fill-alert-box ' + (hasRequired ? 'error' : 'warn');
       warnBox.innerHTML = `
-        <div class="fill-alert-title"><span class="material-symbols-outlined" style="font-size:16px;">warning</span>檢核提醒（${res.warnings.length}）</div>
-        <ul class="fill-alert-list">${itemsHtml}</ul>
+        <div class="fill-alert-title"><span class="material-symbols-outlined" style="font-size:16px;">${hasRequired ? 'error' : 'warning'}</span>檢核與待補項目（${listEntries.length}）</div>
+        <ul class="fill-alert-list">${listEntries.join('')}</ul>
       `;
       warnBox.style.display = 'flex';
     }
 
-    renderOtherNotesPanel(res.otherNoteItems || []);
+    updateExportButtonBlockState();
+  }
 
-    const fixBtn = document.getElementById('btnOpenFillFixModal');
-    const fixTxt = document.getElementById('btnOpenFillFixText');
-    const missStuCnt = (res.missingStudents || []).length;
-    const otherCnt = (res.otherNoteItems || []).length;
-    const hasTeacherIssue = (res.warnings || []).some(w =>
+  function getFixableIssueCount() {
+    if (!fillLastPreview || !fillLastPreview.ok) return 0;
+    const missStuCnt = (fillLastPreview.missingStudents || []).length;
+    const unfilledOtherCnt = getUnfilledOtherItems().length;
+    const hasTeacherIssue = (fillLastPreview.warnings || []).some(w =>
       (w.message && (w.message.indexOf('教師編碼') !== -1 || w.message.indexOf('尚未選擇「身分」') !== -1 || w.sourceLabel === '合併填報提醒'))
     );
-    const totalFixable = missStuCnt + otherCnt + (hasTeacherIssue ? 1 : 0);
-    if (fixBtn) {
-      if (totalFixable > 0) {
-        fixBtn.style.display = 'inline-flex';
-        if (fixTxt) fixTxt.innerText = `整合修正缺漏資料（${totalFixable} 項）並輸出`;
-      } else {
-        fixBtn.style.display = 'none';
-      }
+    return missStuCnt + unfilledOtherCnt + (hasTeacherIssue ? 1 : 0);
+  }
+
+  function handleFillPrimaryAction() {
+    if (getFixableIssueCount() > 0) {
+      openFillFixCenter();
+    } else {
+      runOneClickFillExport();
     }
   }
 
@@ -5024,47 +5044,6 @@
       .openFillFixModal(cfg, fillOtherNotesMap);
   }
 
-  function renderOtherNotesPanel(items) {
-    const panel = document.getElementById('fillOtherNotesPanel');
-    const container = document.getElementById('fillOtherItemsContainer');
-
-    if (!items || items.length === 0) {
-      panel.style.display = 'none';
-      container.innerHTML = '';
-      updateExportButtonBlockState();
-      return;
-    }
-
-    container.innerHTML = '';
-    items.forEach(item => {
-      const savedVal = fillOtherNotesMap.hasOwnProperty(item.key) ? fillOtherNotesMap[item.key] : (item.currentValue || '');
-      fillOtherNotesMap[item.key] = savedVal;
-      const isFilled = String(savedVal).trim() !== '';
-
-      const row = document.createElement('div');
-      row.className = 'fill-other-item';
-      row.innerHTML = `
-        <div class="fill-other-meta">
-          <span>${escapeFillHtml(item.title)}</span>
-          <span class="fill-badge">${escapeFillHtml(item.sourceLabel)}</span>
-        </div>
-        <span class="fill-other-field-tag">${escapeFillHtml(item.fieldLabel)}</span>
-        <input type="text" class="${isFilled ? 'is-filled' : ''}" data-other-key="${escapeFillHtml(item.key)}" value="${escapeFillHtml(savedVal)}" placeholder="必填：請輸入其他說明..." oninput="onOtherNoteInput(this)">
-      `;
-      container.appendChild(row);
-    });
-
-    panel.style.display = 'flex';
-    updateOtherNotesProgress();
-  }
-
-  function onOtherNoteInput(inputEl) {
-    const key = inputEl.getAttribute('data-other-key');
-    fillOtherNotesMap[key] = inputEl.value;
-    inputEl.classList.toggle('is-filled', inputEl.value.trim() !== '');
-    updateOtherNotesProgress();
-  }
-
   function getUnfilledOtherItems() {
     const items = (fillLastPreview && fillLastPreview.otherNoteItems) ? fillLastPreview.otherNoteItems : [];
     return items.filter(it => String(fillOtherNotesMap[it.key] || '').trim() === '');
@@ -5072,50 +5051,21 @@
 
   function updateExportButtonBlockState() {
     const btn = document.getElementById('btnOneClickExport');
+    const icon = document.getElementById('btnOneClickIcon');
     const btnText = document.getElementById('btnOneClickText');
-    const unfilled = getUnfilledOtherItems();
-    if (unfilled.length > 0) {
-      btn.classList.add('is-blocked');
-      btnText.innerText = `請先補填 ${unfilled.length} 筆其他說明`;
+    if (!btn || !btnText) return;
+    const fixCnt = getFixableIssueCount();
+    if (fixCnt > 0) {
+      btn.classList.remove('is-blocked');
+      btn.style.backgroundColor = '#b3261e';
+      if (icon) icon.innerText = 'build_circle';
+      btnText.innerText = `前往修正資料（${fixCnt} 項）並輸出`;
     } else {
       btn.classList.remove('is-blocked');
+      btn.style.backgroundColor = '';
+      if (icon) icon.innerText = 'rocket_launch';
       btnText.innerText = '一鍵填報（產出檔案）';
     }
-  }
-
-  function updateOtherNotesProgress() {
-    const items = (fillLastPreview && fillLastPreview.otherNoteItems) ? fillLastPreview.otherNoteItems : [];
-    const total = items.length;
-    if (total === 0) {
-      updateExportButtonBlockState();
-      return;
-    }
-
-    const unfilledCount = getUnfilledOtherItems().length;
-    const filled = total - unfilledCount;
-
-    const badge = document.getElementById('fillOtherProgressBadge');
-    const panel = document.getElementById('fillOtherNotesPanel');
-    const titleEl = document.getElementById('fillOtherTitle');
-    const descEl = document.getElementById('fillOtherDesc');
-
-    if (unfilledCount === 0) {
-      badge.className = 'fill-badge is-ok';
-      badge.innerText = `已填妥 ${filled} / ${total}`;
-      panel.classList.add('all-filled');
-      titleEl.style.color = '#1b5e20';
-      titleEl.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px; color:#2e7d32;">check_circle</span>其他說明已填妥';
-      descEl.innerText = '已全部補齊，可直接點下方按鈕產出 Excel！';
-    } else {
-      badge.className = 'fill-badge is-error';
-      badge.innerText = `尚缺 ${unfilledCount} 筆`;
-      panel.classList.remove('all-filled');
-      titleEl.style.color = '#8c1d18';
-      titleEl.innerHTML = '<span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-error);">error</span>必填：其他說明';
-      descEl.innerText = '請先補填 17/19 其他說明，填完才能產出 Excel：';
-    }
-
-    updateExportButtonBlockState();
   }
 
   function runOneClickFillExport() {
@@ -5559,7 +5509,7 @@
 
       <button type="button" class="stats-btn stats-btn-primary" id="btnStatsPrint" onclick="openStatsPrintPreview()">
         <span class="material-symbols-outlined" style="font-size:18px;">print</span>
-        <span id="btnStatsPrintText">排版列印統計報表（A4）</span>
+        <span id="btnStatsPrintText">列印報表</span>
       </button>
 
       <button type="button" class="stats-btn" id="btnCopyStatsText" onclick="copyStatsTextSummary()">
@@ -5772,12 +5722,12 @@
     google.script.run
       .withSuccessHandler(function(res) {
         btn.disabled = false;
-        txt.innerText = '排版列印統計報表（A4）';
+        txt.innerText = '列印報表';
         if (res && res.error) window.m3Toast(res.error, 'error');
       })
       .withFailureHandler(function(err) {
         btn.disabled = false;
-        txt.innerText = '排版列印統計報表（A4）';
+        txt.innerText = '列印報表';
         window.m3Toast('無法開啟列印視窗：' + err.message, 'error');
       })
       .openStatsPrintDialog();
@@ -6202,20 +6152,12 @@
           <span id="indivStudentCountHint" style="font-weight:500; color:var(--md-sys-color-on-surface-variant);"></span>
         </label>
         <input type="hidden" id="indivStudentSelect" value="">
-        <div class="indiv-student-nav">
-          <button type="button" class="indiv-nav-btn" id="btnPrevStudent" onclick="stepIndivStudent(-1)" title="上一位學生">
-            <span class="material-symbols-outlined" style="font-size:18px;">chevron_left</span>
+        <div style="position:relative; width:100%;">
+          <input type="text" id="indivStudentComboInput" style="padding-right:28px;" placeholder="搜尋或點選學生..." onfocus="openIndivStudentCombo(this.value, true)" oninput="openIndivStudentCombo(this.value, false)">
+          <button type="button" onclick="openIndivStudentCombo('', true)" title="展開學生名單" style="position:absolute;right:3px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:var(--md-sys-color-primary);width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;">
+            <span class="material-symbols-outlined" style="font-size:20px;">arrow_drop_down</span>
           </button>
-          <div style="position:relative; flex:1; min-width:0;">
-            <input type="text" id="indivStudentComboInput" style="padding-right:28px;" placeholder="搜尋或點選學生..." onfocus="openIndivStudentCombo(this.value, true)" oninput="openIndivStudentCombo(this.value, false)">
-            <button type="button" onclick="openIndivStudentCombo('', true)" title="展開學生名單" style="position:absolute;right:3px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:var(--md-sys-color-primary);width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;">
-              <span class="material-symbols-outlined" style="font-size:20px;">arrow_drop_down</span>
-            </button>
-            <div id="indivStudentComboBox" style="display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:85;background:#ffffff;border:1px solid var(--md-sys-color-outline-variant);border-radius:12px;box-shadow:0 8px 22px rgba(0,0,0,0.18);overflow:hidden;"></div>
-          </div>
-          <button type="button" class="indiv-nav-btn" id="btnNextStudent" onclick="stepIndivStudent(1)" title="下一位學生">
-            <span class="material-symbols-outlined" style="font-size:18px;">chevron_right</span>
-          </button>
+          <div id="indivStudentComboBox" style="display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:85;background:#ffffff;border:1px solid var(--md-sys-color-outline-variant);border-radius:12px;box-shadow:0 8px 22px rgba(0,0,0,0.18);overflow:hidden;"></div>
         </div>
       </div>
 
@@ -6251,7 +6193,7 @@
 
       <button type="button" class="indiv-btn-primary" id="btnIndivPrint" onclick="openIndivPrintPreview()">
         <span class="material-symbols-outlined" style="font-size:18px;">print</span>
-        <span id="btnIndivPrintText">排版列印個別資料表（A4）</span>
+        <span id="btnIndivPrintText">列印報表</span>
       </button>
     </div>
   </div>
@@ -6456,9 +6398,10 @@
   });
 
   function updateIndivStepButtons() {
-    const curVal = (document.getElementById('indivStudentSelect') && document.getElementById('indivStudentSelect').value) || '';
     const prevBtn = document.getElementById('btnPrevStudent');
     const nextBtn = document.getElementById('btnNextStudent');
+    if (!prevBtn || !nextBtn) return;
+    const curVal = (document.getElementById('indivStudentSelect') && document.getElementById('indivStudentSelect').value) || '';
     const list = indivAllStudentOptions || [];
     const idx = list.findIndex(o => o.display === curVal);
     prevBtn.disabled = list.length <= 0 || idx <= 0;
@@ -6592,12 +6535,12 @@
     google.script.run
       .withSuccessHandler(function(res) {
         btn.disabled = false;
-        txt.innerText = '排版列印個別資料表（A4）';
+        txt.innerText = '列印報表';
         if (res && res.error) window.m3Toast(res.error, 'error');
       })
       .withFailureHandler(function(err) {
         btn.disabled = false;
-        txt.innerText = '排版列印個別資料表（A4）';
+        txt.innerText = '列印報表';
         window.m3Toast('無法開啟列印視窗：' + err.message, 'error');
       })
       .openIndivPrintDialog();
@@ -6830,27 +6773,7 @@
 
 <div class="data-body">
 
-  <!-- 1️⃣ 月報表啟動中心（最上方，預設展開） -->
-  <div class="data-card">
-    <div class="data-card-header clickable" onclick="toggleDataSection('Month')">
-      <h3 class="data-card-title">
-        <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-primary);">calendar_month</span>
-        月報表啟動中心
-      </h3>
-      <div style="display:flex; align-items:center; gap:5px;">
-        <span id="dataMonthCountBadge" style="font-size:11px; font-weight:700; color:var(--md-sys-color-on-surface-variant);"></span>
-        <span class="material-symbols-outlined m3-chevron rotated" id="dataMonthChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
-      </div>
-    </div>
-    <div id="dataMonthWrap" class="data-collapse">
-      <button type="button" class="data-btn data-btn-primary" id="btnLaunchNewMonth" onclick="launchNewMonthClick()">
-        <span class="material-symbols-outlined" style="font-size:18px;">add_circle</span>
-        <span id="btnLaunchNewMonthText">啟動新月報表</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- 2️⃣ 名稱轉換與導師（單一按鈕彈出寬敞中央視窗） -->
+  <!-- 1️⃣ 名稱轉換與導師（單一按鈕彈出寬敞中央視窗） -->
   <div class="data-card">
     <div class="data-card-header">
       <h3 class="data-card-title">
@@ -6985,8 +6908,6 @@
         }
         dataStudents = res.students || [];
         dataPeriods = res.periods || [];
-        const mc = (res.monthSheets || []).length;
-        document.getElementById('dataMonthCountBadge').innerText = mc > 0 ? `已有 ${mc} 份月報表` : '尚未建立月報表';
         const thisSemStus = dataStudents.filter(s => s.semesterTag === '本學期');
         const missCnt = thisSemStus.filter(s => !s.displayName || !s.teacher).length;
         const badgeEl = document.getElementById('dataStudentSummaryBadge');
@@ -7485,6 +7406,21 @@
 </style>
 
 <div class="month-body">
+  <!-- ✨ 月報表啟動中心（常駐於月報表頁最上方） -->
+  <div class="month-hero-card" style="padding:13px 14px;gap:10px;">
+    <div class="month-hero-head">
+      <h3 class="month-hero-title" style="font-size:14px;">
+        <span class="material-symbols-outlined" style="font-size:19px;">calendar_month</span>
+        月報表啟動中心
+      </h3>
+      <span id="monthCountBadge" style="font-size:11px;font-weight:700;color:var(--md-sys-color-on-surface-variant);"></span>
+    </div>
+    <button type="button" class="month-cta-primary" style="min-height:40px;font-size:13px;" id="btnLaunchNewMonthFromMonthPage" onclick="launchNewMonthFromMonthPage()">
+      <span class="material-symbols-outlined" style="font-size:18px;">add_circle</span>
+      <span id="btnLaunchNewMonthFromMonthPageTxt">啟動新月報表</span>
+    </button>
+  </div>
+
   <div class="month-hero-card">
     <div class="month-hero-head">
       <h3 class="month-hero-title">
@@ -7497,7 +7433,7 @@
     </div>
 
     <div id="monthEmptyState" class="month-empty-hint" style="display:none;">
-      目前尚未建立工作月報表。<br>請先切至「<strong>✅資料</strong>」頁面建立新的月報表！
+      目前尚未建立工作月報表。<br>請點上方「<strong>啟動新月報表</strong>」立即建立！
     </div>
 
     <div id="monthActiveContent" style="display:flex;flex-direction:column;gap:11px;">
@@ -7550,6 +7486,33 @@
     }
   };
 
+  function launchNewMonthFromMonthPage() {
+    const btn = document.getElementById('btnLaunchNewMonthFromMonthPage');
+    const txt = document.getElementById('btnLaunchNewMonthFromMonthPageTxt');
+    if (btn) btn.disabled = true;
+    if (txt) txt.innerText = '正在建立新月報表...';
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (btn) btn.disabled = false;
+        if (txt) txt.innerText = '啟動新月報表';
+        if (!res || res.error) return window.m3Toast(res ? res.error : '啟動失敗', 'error');
+        if (typeof window.updateDynamicTabs === 'function') {
+          window.updateDynamicTabs({ monthReportSheets: res.monthSheets || [] });
+        }
+        if (res.createdSheetName) {
+          monthCurrentSheetName = res.createdSheetName;
+          refreshMonthSummary(false);
+        }
+      })
+      .withFailureHandler(function(err) {
+        if (btn) btn.disabled = false;
+        if (txt) txt.innerText = '啟動新月報表';
+        window.m3Toast('啟動失敗：' + err.message, 'error');
+      })
+      .launchNewMonthReportFromSidebar();
+  }
+
   function onMonthSidebarSheetChange(targetName) {
     if (!targetName || targetName === monthCurrentSheetName) return;
     monthCurrentSheetName = targetName;
@@ -7568,11 +7531,15 @@
     }
     google.script.run
       .withSuccessHandler(function(res) {
+        const cntBadge = document.getElementById('monthCountBadge');
         if (!res || res.error || res.noMonthSheet) {
+          if (cntBadge) cntBadge.innerText = '尚未建立';
           document.getElementById('monthEmptyState').style.display = 'block';
           document.getElementById('monthActiveContent').style.display = 'none';
           return;
         }
+        const mLen = (res.monthSheets || []).length;
+        if (cntBadge) cntBadge.innerText = mLen > 0 ? `已有 ${mLen} 份月報表` : '尚未建立';
         document.getElementById('monthEmptyState').style.display = 'none';
         document.getElementById('monthActiveContent').style.display = 'flex';
         monthLastSummary = res;
@@ -7819,10 +7786,6 @@
       </div>
     </div>
 
-    <div style="font-size:11.5px;line-height:1.5;color:var(--md-sys-color-on-surface-variant);background:var(--md-sys-color-surface-container-low);padding:8px 10px;border-radius:10px;">
-      所有日期、插圖設定、操作說明與<strong>個輔／小團體／班輔</strong>通知單皆已整合至「通知單工作台」，點擊下方按鈕即可一次完成。
-    </div>
-
     <button type="button" class="nt-btn-primary" onclick="ntOpenModal('board')">
       <span class="material-symbols-outlined" style="font-size:18px;">campaign</span>
       開啟通知單工作台
@@ -7949,7 +7912,8 @@
       purple: '#6750a4', // 📋列表
       amber:  '#b35c00', // ⌛填報（M3 暖橘）
       green:  '#427332', // 🧮統計、📋個別（M3 葉綠）
-      teal:   '#006874', // ✅資料、📄月報表（M3 青藍）
+      teal:   '#006874', // ✅資料（M3 青藍）
+      indigo: '#2b5797', // 📄月報表（獨立 M3 湛藍）
       red:    '#bd4242'
     };
     const SHEET_CONFIG = {
@@ -8167,17 +8131,14 @@
 
       const showMove = !!dynamicTabState.moveSheetVisible;
       const monthList = dynamicTabState.monthReportSheets || [];
-      const showMonth = monthList.length > 0;
       const showNotice = !!dynamicTabState.noticeSheetVisible;
 
       moveTab.classList.toggle('is-hidden-tab', !showMove);
-      monthTab.classList.toggle('is-hidden-tab', !showMonth);
+      monthTab.classList.remove('is-hidden-tab'); // 📄月報表常駐顯示
       noticeTab.classList.toggle('is-hidden-tab', !showNotice);
 
-      if (showMonth) {
-        monthTab.innerText = monthList.length > 1 ? `📄月報表(${monthList.length})` : '📄月報表';
-        monthTab.title = '月報表：' + monthList.join('、');
-      }
+      monthTab.innerText = monthList.length > 1 ? `📄月報表(${monthList.length})` : '📄月報表';
+      monthTab.title = monthList.length > 0 ? ('月報表：' + monthList.join('、')) : '月報表啟動與工作台';
       requestAnimationFrame(() => {
         updateTabScrollCues();
         updateQuickTabSlider(true);
@@ -8227,7 +8188,10 @@
 
     function jumpToMonthSheet(clickEvent) {
       const list = dynamicTabState.monthReportSheets || [];
-      if (list.length === 0) return;
+      if (list.length === 0) {
+        applySheetPage('__MONTH__', clickEvent, true, true);
+        return;
+      }
       const target = (lastActiveMonthSheet && list.includes(lastActiveMonthSheet))
         ? lastActiveMonthSheet
         : list[list.length - 1];
@@ -8350,7 +8314,7 @@
       requestAnimationFrame(() => updateQuickTabSlider(!animateTheme));
 
       const cfg = isMonth
-        ? { pageId: 'page-month', title: '月報表小助手', theme: 'teal' }
+        ? { pageId: 'page-month', title: '月報表小助手', theme: 'indigo' }
         : SHEET_CONFIG[sheetName];
       const nextTheme = cfg ? cfg.theme : 'purple';
       applyThemeWithRipple(nextTheme, isMonth ? '__MONTH__' : sheetName, clickEvent, animateTheme);
@@ -8360,8 +8324,8 @@
         document.getElementById('headerTitle').innerText = cfg.title;
         try {
           if (isMonth) {
-            lastActiveMonthSheet = sheetName;
-            if (typeof onMonthPageActivated === 'function') onMonthPageActivated(sheetName);
+            if (sheetName !== '__MONTH__') lastActiveMonthSheet = sheetName;
+            if (typeof onMonthPageActivated === 'function') onMonthPageActivated(sheetName === '__MONTH__' ? '' : sheetName);
           } else if (sheetName === '🚚搬資料' && typeof onMovePageActivated === 'function') {
             onMovePageActivated();
           } else if (sheetName === '⌛填報' && typeof onFillPageActivated === 'function') {

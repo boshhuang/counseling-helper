@@ -210,6 +210,30 @@
       --header-link-color: #ffe8a3;
     }
 
+    /* 📄月報表：獨立 M3 湛藍（Indigo）色系 */
+    :root[data-theme="indigo"] {
+      --md-sys-color-primary: #2b5797;
+      --md-sys-color-on-primary: #ffffff;
+      --md-sys-color-primary-container: #d8e5fb;
+      --md-sys-color-on-primary-container: #071e42;
+
+      --md-sys-color-secondary-container: #dfe8f7;
+      --md-sys-color-on-secondary-container: #14243d;
+
+      --md-sys-color-surface: #f5f8fd;
+      --md-sys-color-surface-container-lowest: #ffffff;
+      --md-sys-color-surface-container-low: #edf2fa;
+      --md-sys-color-surface-container: #e6edf7;
+      --md-sys-color-surface-container-high: #dde6f4;
+      --md-sys-color-on-surface: #161b24;
+      --md-sys-color-on-surface-variant: #424a59;
+
+      --md-sys-color-outline: #6d788b;
+      --md-sys-color-outline-variant: #bfc9da;
+
+      --header-link-color: #ffe8a3;
+    }
+
     html, body {
       height: 100%;
       margin: 0;
@@ -852,7 +876,7 @@
       <button class="quick-tab" data-sheet="🧮統計" onclick="jumpToSheet('🧮統計', event)">🧮統計</button>
       <button class="quick-tab" data-sheet="📋個別" onclick="jumpToSheet('📋個別', event)">📋個別</button>
       <button class="quick-tab" data-sheet="✅資料" onclick="jumpToSheet('✅資料', event)">✅資料</button>
-      <button class="quick-tab is-hidden-tab" id="tabMonthSheet" data-sheet="__MONTH__" onclick="jumpToMonthSheet(event)">📄月報表</button>
+      <button class="quick-tab" id="tabMonthSheet" data-sheet="__MONTH__" onclick="jumpToMonthSheet(event)">📄月報表</button>
       <button class="quick-tab is-hidden-tab" id="tabNoticeSheet" data-sheet="📢通知" onclick="jumpToSheet('📢通知', event)">📢通知</button>
     </div>
     <div class="tab-scroll-cue right">
@@ -956,7 +980,8 @@
       purple: '#6750a4', // 📋列表
       amber:  '#b35c00', // ⌛填報（M3 暖橘）
       green:  '#427332', // 🧮統計、📋個別（M3 葉綠）
-      teal:   '#006874', // ✅資料、📄月報表（M3 青藍）
+      teal:   '#006874', // ✅資料（M3 青藍）
+      indigo: '#2b5797', // 📄月報表（獨立 M3 湛藍）
       red:    '#bd4242'
     };
     const SHEET_CONFIG = {
@@ -1174,17 +1199,14 @@
 
       const showMove = !!dynamicTabState.moveSheetVisible;
       const monthList = dynamicTabState.monthReportSheets || [];
-      const showMonth = monthList.length > 0;
       const showNotice = !!dynamicTabState.noticeSheetVisible;
 
       moveTab.classList.toggle('is-hidden-tab', !showMove);
-      monthTab.classList.toggle('is-hidden-tab', !showMonth);
+      monthTab.classList.remove('is-hidden-tab'); // 📄月報表常駐顯示
       noticeTab.classList.toggle('is-hidden-tab', !showNotice);
 
-      if (showMonth) {
-        monthTab.innerText = monthList.length > 1 ? `📄月報表(${monthList.length})` : '📄月報表';
-        monthTab.title = '月報表：' + monthList.join('、');
-      }
+      monthTab.innerText = monthList.length > 1 ? `📄月報表(${monthList.length})` : '📄月報表';
+      monthTab.title = monthList.length > 0 ? ('月報表：' + monthList.join('、')) : '月報表啟動與工作台';
       requestAnimationFrame(() => {
         updateTabScrollCues();
         updateQuickTabSlider(true);
@@ -1234,7 +1256,10 @@
 
     function jumpToMonthSheet(clickEvent) {
       const list = dynamicTabState.monthReportSheets || [];
-      if (list.length === 0) return;
+      if (list.length === 0) {
+        applySheetPage('__MONTH__', clickEvent, true, true);
+        return;
+      }
       const target = (lastActiveMonthSheet && list.includes(lastActiveMonthSheet))
         ? lastActiveMonthSheet
         : list[list.length - 1];
@@ -1357,7 +1382,7 @@
       requestAnimationFrame(() => updateQuickTabSlider(!animateTheme));
 
       const cfg = isMonth
-        ? { pageId: 'page-month', title: '月報表小助手', theme: 'teal' }
+        ? { pageId: 'page-month', title: '月報表小助手', theme: 'indigo' }
         : SHEET_CONFIG[sheetName];
       const nextTheme = cfg ? cfg.theme : 'purple';
       applyThemeWithRipple(nextTheme, isMonth ? '__MONTH__' : sheetName, clickEvent, animateTheme);
@@ -1367,8 +1392,8 @@
         document.getElementById('headerTitle').innerText = cfg.title;
         try {
           if (isMonth) {
-            lastActiveMonthSheet = sheetName;
-            if (typeof onMonthPageActivated === 'function') onMonthPageActivated(sheetName);
+            if (sheetName !== '__MONTH__') lastActiveMonthSheet = sheetName;
+            if (typeof onMonthPageActivated === 'function') onMonthPageActivated(sheetName === '__MONTH__' ? '' : sheetName);
           } else if (sheetName === '🚚搬資料' && typeof onMovePageActivated === 'function') {
             onMovePageActivated();
           } else if (sheetName === '⌛填報' && typeof onFillPageActivated === 'function') {

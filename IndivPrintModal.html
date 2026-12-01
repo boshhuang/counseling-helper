@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-Hant">
 <head>
+  <meta charset="UTF-8">
   <base target="_top">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -9,185 +10,133 @@
   <style>
     * { box-sizing: border-box; }
     body {
-      margin: 0;
-      padding: 0;
+      margin: 0; padding: 0;
       font-family: 'Noto Sans TC', sans-serif;
       background-color: #ebf0e5;
       color: #191d17;
     }
 
-    /* 頂部操作列（列印時自動隱藏） */
     .toolbar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      position: sticky; top: 0; z-index: 20;
       background-color: #ffffff;
       border-bottom: 1px solid #c3c8bb;
-      padding: 10px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
+      padding: 10px 16px;
+      display: flex; align-items: center; justify-content: space-between; gap: 14px;
     }
-    .toolbar-options {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      font-size: 12.5px;
-      color: #43483e;
+    .toolbar-left { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+    .toolbar-group-row {
+      display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+      font-size: 12px; color: #43483e;
     }
-    .toolbar-options label {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      cursor: pointer;
-      font-weight: 600;
+    .toolbar-group-lbl {
+      font-size: 11px; font-weight: 700; color: #2b4c20;
+      background: #eef5e9; padding: 2px 8px; border-radius: 999px; flex-shrink: 0;
     }
-    .toolbar-options input { accent-color: #427332; cursor: pointer; }
-    .toolbar-actions { display: flex; gap: 8px; }
+    .toolbar-group-row label {
+      display: inline-flex; align-items: center; gap: 4px;
+      cursor: pointer; font-weight: 600; white-space: nowrap;
+    }
+    .toolbar-group-row input { accent-color: #427332; cursor: pointer; margin: 0; }
+    .toolbar-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+    .toolbar-actions { display: flex; gap: 6px; align-items: center; }
+
     .btn {
-      height: 36px;
-      padding: 0 16px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      font-family: 'Noto Sans TC', sans-serif;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      border: none;
+      height: 34px; padding: 0 14px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 700; font-family: 'Noto Sans TC', sans-serif;
+      display: inline-flex; align-items: center; gap: 5px;
+      cursor: pointer; border: none;
     }
     .btn-primary { background-color: #427332; color: #ffffff; }
     .btn-primary:hover { filter: brightness(1.07); }
     .btn-outlined { background-color: transparent; border: 1px solid #73796c; color: #43483e; }
     .btn-outlined:hover { background-color: #f1f5eb; }
-
-    /* A4 紙張預覽區 */
-    .sheet-stage {
-      padding: 18px;
-      display: flex;
-      justify-content: center;
+    .btn-chip {
+      height: 24px; padding: 0 9px; border-radius: 999px;
+      border: 1px solid #c3c8bb; background: #f5f8f2; color: #2b4c20;
+      font-size: 11px; font-weight: 700; font-family: inherit; cursor: pointer;
     }
+    .btn-chip:hover { background: #e1eed7; }
+
+    .sheet-stage { padding: 18px; display: flex; justify-content: center; }
     .a4-page {
-      width: 210mm;
-      min-height: 270mm;
-      background: #ffffff;
-      padding: 16mm 15mm;
-      border-radius: 8px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
+      width: 210mm; min-height: 270mm;
+      background: #ffffff; padding: 16mm 15mm;
+      border-radius: 8px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
     }
 
     .doc-header {
       border-bottom: 2px solid #2b4c20;
-      padding-bottom: 10px;
-      margin-bottom: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
+      padding-bottom: 10px; margin-bottom: 14px;
+      display: flex; justify-content: space-between; align-items: flex-end;
     }
-    .doc-header h1 {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 700;
-      color: #191d17;
-    }
-    .doc-meta {
-      font-size: 11.5px;
-      color: #43483e;
-      text-align: right;
-      line-height: 1.5;
-    }
+    .doc-header h1 { margin: 0; font-size: 20px; font-weight: 700; color: #191d17; }
+    .doc-meta { font-size: 11.5px; color: #43483e; text-align: right; line-height: 1.5; }
 
     .section-title {
-      font-size: 13.5px;
-      font-weight: 700;
-      color: #2b4c20;
-      background-color: #eef5e9;
-      border-left: 4px solid #427332;
-      padding: 5px 10px;
-      margin: 14px 0 8px 0;
-      border-radius: 0 6px 6px 0;
+      font-size: 13.5px; font-weight: 700; color: #2b4c20;
+      background-color: #eef5e9; border-left: 4px solid #427332;
+      padding: 5px 10px; margin: 14px 0 8px 0; border-radius: 0 6px 6px 0;
     }
 
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12px;
-      margin-bottom: 6px;
-    }
-    th, td {
-      border: 1px solid #c3c8bb;
-      padding: 6px 8px;
-      text-align: left;
-      vertical-align: top;
-      word-break: break-word;
-    }
-    th {
-      background-color: #f5f8f2;
-      font-weight: 700;
-      color: #2c3329;
-    }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 6px; }
+    th, td { border: 1px solid #c3c8bb; padding: 6px 8px; text-align: left; vertical-align: top; word-break: break-word; }
+    th { background-color: #f5f8f2; font-weight: 700; color: #2c3329; }
     .info-table th { width: 16%; white-space: nowrap; }
     .info-table td { width: 34%; }
     .num-cell { text-align: center; white-space: nowrap; }
     .empty-row { text-align: center; color: #73796c; padding: 12px; }
 
-    .summary-pills {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-    .summary-pill {
-      background-color: #f5f8f2;
-      border: 1px solid #c3c8bb;
-      border-radius: 8px;
-      padding: 5px 10px;
-      font-size: 12px;
-    }
+    .summary-pills { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+    .summary-pill { background-color: #f5f8f2; border: 1px solid #c3c8bb; border-radius: 8px; padding: 5px 10px; font-size: 12px; }
     .summary-pill strong { color: #2b4c20; }
 
+    .sig-table th, .sig-table td { text-align: center; }
+    .sig-table td { height: 52px; }
+
     .doc-footer {
-      margin-top: 18px;
-      padding-top: 8px;
-      border-top: 1px dashed #c3c8bb;
-      font-size: 10.5px;
-      color: #73796c;
-      display: flex;
-      justify-content: space-between;
+      margin-top: 18px; padding-top: 8px; border-top: 1px dashed #c3c8bb;
+      font-size: 10.5px; color: #73796c; display: flex; justify-content: space-between;
     }
 
-    @page {
-      size: A4 portrait;
-      margin: 12mm;
-    }
+    @page { size: A4 portrait; margin: 12mm; }
     @media print {
       body { background: #ffffff; }
       .toolbar { display: none !important; }
       .sheet-stage { padding: 0; }
-      .a4-page {
-        width: auto;
-        min-height: auto;
-        padding: 0;
-        border-radius: 0;
-        box-shadow: none;
-      }
+      .a4-page { width: auto; min-height: auto; padding: 0; border-radius: 0; box-shadow: none; }
       tr { page-break-inside: avoid; }
     }
   </style>
 </head>
 <body>
   <div class="toolbar">
-    <div class="toolbar-options">
-      <label><input type="checkbox" id="optShowNotes" checked onchange="renderPrintDoc()">顯示個別輔導備註</label>
-      <label><input type="checkbox" id="optShowServices" checked onchange="renderPrintDoc()">顯示相關服務明細</label>
+    <div class="toolbar-left">
+      <div class="toolbar-group-row">
+        <span class="toolbar-group-lbl">顯示區塊</span>
+        <label><input type="checkbox" id="optShowProfile" checked onchange="renderPrintDoc()">學生基本資料</label>
+        <label><input type="checkbox" id="optShowSummary" checked onchange="renderPrintDoc()">服務次數摘要</label>
+        <label><input type="checkbox" id="optShowIndivLogs" checked onchange="renderPrintDoc()">個別輔導歷程</label>
+        <label><input type="checkbox" id="optShowServices" checked onchange="renderPrintDoc()">相關服務明細</label>
+        <label><input type="checkbox" id="optShowSig" onchange="renderPrintDoc()">簽核欄</label>
+      </div>
+      <div class="toolbar-group-row">
+        <span class="toolbar-group-lbl">細項控制</span>
+        <label><input type="checkbox" id="optShowAutoId" checked onchange="renderPrintDoc()">自動編號</label>
+        <label><input type="checkbox" id="optShowNotes" checked onchange="renderPrintDoc()">個輔備註</label>
+        <label><input type="checkbox" id="optShowSvcNote" checked onchange="renderPrintDoc()">服務備註</label>
+        <label><input type="checkbox" id="optShowSvcCounts" checked onchange="renderPrintDoc()">服務人次</label>
+        <label><input type="checkbox" id="optShowMetaTime" checked onchange="renderPrintDoc()">列印時間</label>
+        <label><input type="checkbox" id="optShowFooter" checked onchange="renderPrintDoc()">頁尾註記</label>
+      </div>
     </div>
-    <div class="toolbar-actions">
-      <button type="button" class="btn btn-outlined" onclick="google.script.host.close()">關閉</button>
+    <div class="toolbar-right">
+      <div class="toolbar-actions">
+        <button type="button" class="btn-chip" onclick="applyIndivPreset('all')">全選</button>
+        <button type="button" class="btn-chip" onclick="applyIndivPreset('compact')">精簡版</button>
+        <button type="button" class="btn btn-outlined" style="height:28px;padding:0 11px;font-size:12px;" onclick="google.script.host.close()">關閉</button>
+      </div>
       <button type="button" class="btn btn-primary" onclick="window.print()">
-        <span class="material-symbols-outlined" style="font-size:18px;">print</span>
+        <span class="material-symbols-outlined" style="font-size:17px;">print</span>
         立即列印 / 存成 PDF
       </button>
     </div>
@@ -199,117 +148,170 @@
 
   <script>
     const PRINT_DATA = <?!= printDataJson ?>;
+    const CN_NUM = ['一','二','三','四','五','六'];
 
     function esc(s) {
       return String(s === null || s === undefined ? '' : s)
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function applyIndivPreset(kind) {
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.checked = v; };
+      if (kind === 'all') {
+        ['optShowProfile','optShowSummary','optShowIndivLogs','optShowServices','optShowAutoId','optShowNotes','optShowSvcNote','optShowSvcCounts','optShowMetaTime','optShowFooter'].forEach(id => set(id, true));
+      } else {
+        set('optShowProfile', true);
+        set('optShowSummary', true);
+        set('optShowIndivLogs', true);
+        set('optShowServices', true);
+        set('optShowSig', false);
+        set('optShowAutoId', false);
+        set('optShowNotes', false);
+        set('optShowSvcNote', false);
+        set('optShowSvcCounts', true);
+        set('optShowMetaTime', false);
+        set('optShowFooter', false);
+      }
+      renderPrintDoc();
+    }
+
     function renderPrintDoc() {
-      const showNotes = document.getElementById('optShowNotes').checked;
+      const showProfile = document.getElementById('optShowProfile').checked;
+      const showSummary = document.getElementById('optShowSummary').checked;
+      const showIndivLogs = document.getElementById('optShowIndivLogs').checked;
       const showServices = document.getElementById('optShowServices').checked;
+      const showSig = document.getElementById('optShowSig').checked;
+      const showAutoId = document.getElementById('optShowAutoId').checked;
+      const showNotes = document.getElementById('optShowNotes').checked;
+      const showSvcNote = document.getElementById('optShowSvcNote').checked;
+      const showSvcCounts = document.getElementById('optShowSvcCounts').checked;
+      const showMetaTime = document.getElementById('optShowMetaTime').checked;
+      const showFooter = document.getElementById('optShowFooter').checked;
+
       const d = PRINT_DATA || {};
       const p = d.profile || {};
       const cLogs = d.counselingLogs || [];
       const sLogs = d.serviceLogs || [];
+      let secNo = 0;
+      const nextNum = () => CN_NUM[secNo++] || String(secNo);
 
-      const svcPills = [`<div class="summary-pill">個別輔導：<strong>${p.indivCount || cLogs.length} 次</strong></div>`];
-      (p.serviceSummary || []).forEach(item => {
-        svcPills.push(`<div class="summary-pill">${esc(item.name)}：<strong>${item.times} 次</strong>（${esc(d.genderMode || '人次')} ${item.visits}）</div>`);
-      });
-
-      const counselingRowsHtml = cLogs.length > 0
-        ? cLogs.map((log, i) => `
-            <tr>
-              <td class="num-cell" style="width:42px;">${i + 1}</td>
-              <td class="num-cell" style="width:96px;">${esc(log.date)}</td>
-              ${showNotes ? `<td>${esc(log.note || '—').replace(/\n/g, '<br>')}</td>` : ''}
-            </tr>`).join('')
-        : `<tr><td colspan="${showNotes ? 3 : 2}" class="empty-row">此區間無個別輔導紀錄</td></tr>`;
-
-      const serviceSectionHtml = showServices ? `
-        <div class="section-title">四、相關服務歷程明細（共 ${sLogs.length} 筆）</div>
-        <table>
-          <thead>
-            <tr>
-              <th class="num-cell" style="width:38px;">#</th>
-              <th class="num-cell" style="width:88px;">日期</th>
-              <th style="width:110px;">服務項目</th>
-              <th style="width:86px;">對象</th>
-              <th class="num-cell" style="width:74px;">男/女/他</th>
-              <th>備註</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${sLogs.length > 0 ? sLogs.map((s, i) => `
-              <tr>
-                <td class="num-cell">${i + 1}</td>
-                <td class="num-cell">${esc(s.date)}</td>
-                <td>${esc(s.serviceItem)}</td>
-                <td>${esc(s.target)}</td>
-                <td class="num-cell">${s.male}/${s.female}/${s.other}</td>
-                <td>${esc(s.note || '—').replace(/\n/g, '<br>')}</td>
-              </tr>`).join('') : `<tr><td colspan="6" class="empty-row">此區間無相關服務紀錄</td></tr>`}
-          </tbody>
-        </table>
-      ` : '';
-
-      document.getElementById('printRoot').innerHTML = `
+      let html = `
         <div class="doc-header">
           <div>
-            <h1>${esc(d.studentDisplay)} 個別輔導資料表</h1>
+            <h1>${esc(d.studentDisplay || '個別輔導資料表')} 個別輔導資料表</h1>
           </div>
           <div class="doc-meta">
-            <div>統計區間：<strong>${esc(d.startDate)} ～ ${esc(d.endDate)}</strong></div>
-            <div>列印時間：${esc(d.printedAt)}</div>
+            <div>統計區間：<strong>${esc(d.startDate || '未指定')} ～ ${esc(d.endDate || '未指定')}</strong></div>
+            ${showMetaTime ? `<div>列印時間：${esc(d.printedAt || '')}</div>` : ''}
           </div>
         </div>
-
-        <div class="section-title">一、學生基本資料</div>
-        <table class="info-table">
-          <tr>
-            <th>學生代號</th><td>${esc(d.studentDisplay)}</td>
-            <th>自動編號</th><td>${esc(p.autoId || '—')}</td>
-          </tr>
-          <tr>
-            <th>學生年級</th><td>${esc(p.grade || '—')}</td>
-            <th>學生性別</th><td>${esc(p.gender || '—')}</td>
-          </tr>
-          <tr>
-            <th>學生身分</th><td>${esc(p.identity || '—')}</td>
-            <th>個案來源</th><td>${esc(p.source || '—')}</td>
-          </tr>
-          <tr>
-            <th>轉介概況</th><td>${esc(p.referral || '—')}</td>
-            <th>個案類別(主)</th><td>${esc(p.mainCat || '—')}</td>
-          </tr>
-          <tr>
-            <th>個案類別(副)</th><td colspan="3">${esc(p.subCat || '—')}</td>
-          </tr>
-        </table>
-
-        <div class="section-title">二、服務次數統計摘要</div>
-        <div class="summary-pills">${svcPills.join('')}</div>
-
-        <div class="section-title">三、個別輔導歷程明細（共 ${cLogs.length} 次）</div>
-        <table>
-          <thead>
-            <tr>
-              <th class="num-cell" style="width:42px;">#</th>
-              <th class="num-cell" style="width:96px;">日期</th>
-              ${showNotes ? '<th>個別輔導備註</th>' : ''}
-            </tr>
-          </thead>
-          <tbody>${counselingRowsHtml}</tbody>
-        </table>
-
-        ${serviceSectionHtml}
-
-        <div class="doc-footer">
-          <span>輔導工作紀錄表（由輔住你試算表系統產生）</span>
-          <span>機密文件・請妥善保管</span>
-        </div>
       `;
+
+      if (showProfile) {
+        html += `
+          <div class="section-title">${nextNum()}、學生基本資料</div>
+          <table class="info-table">
+            <tbody>
+              <tr>
+                <th>學生代號</th><td${showAutoId ? '' : ' colspan="3"'}>${esc(d.studentDisplay || '—')}</td>
+                ${showAutoId ? `<th>自動編號</th><td>${esc(p.autoId || '—')}</td>` : ''}
+              </tr>
+              <tr><th>學生年級</th><td>${esc(p.grade || '—')}</td><th>學生性別</th><td>${esc(p.gender || '—')}</td></tr>
+              <tr><th>學生身分</th><td>${esc(p.identity || '—')}</td><th>個案來源</th><td>${esc(p.source || '—')}</td></tr>
+              <tr><th>轉介概況</th><td>${esc(p.referral || '—')}</td><th>個案類別(主)</th><td>${esc(p.mainCat || '—')}</td></tr>
+              <tr><th>個案類別(副)</th><td colspan="3">${esc(p.subCat || '—')}</td></tr>
+            </tbody>
+          </table>
+        `;
+      }
+
+      if (showSummary) {
+        const svcPills = [`<div class="summary-pill">個別輔導：<strong>${p.indivCount || cLogs.length} 次</strong></div>`];
+        (p.serviceSummary || []).forEach(item => {
+          svcPills.push(`<div class="summary-pill">${esc(item.name)}：<strong>${item.times} 次</strong>（${esc(d.genderMode || '人次')} ${item.visits}）</div>`);
+        });
+        html += `
+          <div class="section-title">${nextNum()}、服務次數統計摘要</div>
+          <div class="summary-pills">${svcPills.join('')}</div>
+        `;
+      }
+
+      if (showIndivLogs) {
+        const counselingRowsHtml = cLogs.length > 0
+          ? cLogs.map((log, i) => `
+              <tr>
+                <td class="num-cell" style="width:42px;">${i + 1}</td>
+                <td class="num-cell" style="width:96px;">${esc(log.date)}</td>
+                ${showNotes ? `<td>${esc(log.note || '—').replace(/\n/g, '<br>')}</td>` : ''}
+              </tr>`).join('')
+          : `<tr><td colspan="${showNotes ? 3 : 2}" class="empty-row">此區間無個別輔導紀錄</td></tr>`;
+
+        html += `
+          <div class="section-title">${nextNum()}、個別輔導歷程明細（共 ${cLogs.length} 次）</div>
+          <table>
+            <thead>
+              <tr>
+                <th class="num-cell" style="width:42px;">#</th>
+                <th class="num-cell" style="width:96px;">日期</th>
+                ${showNotes ? '<th>個別輔導備註</th>' : ''}
+              </tr>
+            </thead>
+            <tbody>${counselingRowsHtml}</tbody>
+          </table>
+        `;
+      }
+
+      if (showServices) {
+        const svcColCount = 4 + (showSvcCounts ? 1 : 0) + (showSvcNote ? 1 : 0);
+        html += `
+          <div class="section-title">${nextNum()}、相關服務歷程明細（共 ${sLogs.length} 筆）</div>
+          <table>
+            <thead>
+              <tr>
+                <th class="num-cell" style="width:38px;">#</th>
+                <th class="num-cell" style="width:88px;">日期</th>
+                <th style="width:110px;">服務項目</th>
+                <th style="width:86px;">對象</th>
+                ${showSvcCounts ? '<th class="num-cell" style="width:74px;">男/女/他</th>' : ''}
+                ${showSvcNote ? '<th>備註</th>' : ''}
+              </tr>
+            </thead>
+            <tbody>
+              ${sLogs.length > 0 ? sLogs.map((s, i) => `
+                <tr>
+                  <td class="num-cell">${i + 1}</td>
+                  <td class="num-cell">${esc(s.date)}</td>
+                  <td>${esc(s.serviceItem)}</td>
+                  <td>${esc(s.target)}</td>
+                  ${showSvcCounts ? `<td class="num-cell">${s.male}/${s.female}/${s.other}</td>` : ''}
+                  ${showSvcNote ? `<td>${esc(s.note || '—').replace(/\n/g, '<br>')}</td>` : ''}
+                </tr>`).join('') : `<tr><td colspan="${svcColCount}" class="empty-row">此區間無相關服務紀錄</td></tr>`}
+            </tbody>
+          </table>
+        `;
+      }
+
+      if (showSig) {
+        html += `
+          <div style="margin-top:16px;">
+            <table class="sig-table">
+              <thead><tr><th>輔導教師</th><th>輔導組長</th><th>輔導主任</th><th>校長</th></tr></thead>
+              <tbody><tr><td></td><td></td><td></td><td></td></tr></tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      if (showFooter) {
+        html += `
+          <div class="doc-footer">
+            <span>個別輔導資料表（由輔住你試算表系統產生）</span>
+            <span>人次條件：${esc(d.genderMode || '總人次')}</span>
+          </div>
+        `;
+      }
+
+      document.getElementById('printRoot').innerHTML = html;
     }
 
     renderPrintDoc();

@@ -326,20 +326,12 @@
           <span id="indivStudentCountHint" style="font-weight:500; color:var(--md-sys-color-on-surface-variant);"></span>
         </label>
         <input type="hidden" id="indivStudentSelect" value="">
-        <div class="indiv-student-nav">
-          <button type="button" class="indiv-nav-btn" id="btnPrevStudent" onclick="stepIndivStudent(-1)" title="上一位學生">
-            <span class="material-symbols-outlined" style="font-size:18px;">chevron_left</span>
+        <div style="position:relative; width:100%;">
+          <input type="text" id="indivStudentComboInput" style="padding-right:28px;" placeholder="搜尋或點選學生..." onfocus="openIndivStudentCombo(this.value, true)" oninput="openIndivStudentCombo(this.value, false)">
+          <button type="button" onclick="openIndivStudentCombo('', true)" title="展開學生名單" style="position:absolute;right:3px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:var(--md-sys-color-primary);width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;">
+            <span class="material-symbols-outlined" style="font-size:20px;">arrow_drop_down</span>
           </button>
-          <div style="position:relative; flex:1; min-width:0;">
-            <input type="text" id="indivStudentComboInput" style="padding-right:28px;" placeholder="搜尋或點選學生..." onfocus="openIndivStudentCombo(this.value, true)" oninput="openIndivStudentCombo(this.value, false)">
-            <button type="button" onclick="openIndivStudentCombo('', true)" title="展開學生名單" style="position:absolute;right:3px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:var(--md-sys-color-primary);width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;">
-              <span class="material-symbols-outlined" style="font-size:20px;">arrow_drop_down</span>
-            </button>
-            <div id="indivStudentComboBox" style="display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:85;background:#ffffff;border:1px solid var(--md-sys-color-outline-variant);border-radius:12px;box-shadow:0 8px 22px rgba(0,0,0,0.18);overflow:hidden;"></div>
-          </div>
-          <button type="button" class="indiv-nav-btn" id="btnNextStudent" onclick="stepIndivStudent(1)" title="下一位學生">
-            <span class="material-symbols-outlined" style="font-size:18px;">chevron_right</span>
-          </button>
+          <div id="indivStudentComboBox" style="display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:85;background:#ffffff;border:1px solid var(--md-sys-color-outline-variant);border-radius:12px;box-shadow:0 8px 22px rgba(0,0,0,0.18);overflow:hidden;"></div>
         </div>
       </div>
 
@@ -375,7 +367,7 @@
 
       <button type="button" class="indiv-btn-primary" id="btnIndivPrint" onclick="openIndivPrintPreview()">
         <span class="material-symbols-outlined" style="font-size:18px;">print</span>
-        <span id="btnIndivPrintText">排版列印個別資料表（A4）</span>
+        <span id="btnIndivPrintText">列印報表</span>
       </button>
     </div>
   </div>
@@ -580,9 +572,10 @@
   });
 
   function updateIndivStepButtons() {
-    const curVal = (document.getElementById('indivStudentSelect') && document.getElementById('indivStudentSelect').value) || '';
     const prevBtn = document.getElementById('btnPrevStudent');
     const nextBtn = document.getElementById('btnNextStudent');
+    if (!prevBtn || !nextBtn) return;
+    const curVal = (document.getElementById('indivStudentSelect') && document.getElementById('indivStudentSelect').value) || '';
     const list = indivAllStudentOptions || [];
     const idx = list.findIndex(o => o.display === curVal);
     prevBtn.disabled = list.length <= 0 || idx <= 0;
@@ -716,12 +709,12 @@
     google.script.run
       .withSuccessHandler(function(res) {
         btn.disabled = false;
-        txt.innerText = '排版列印個別資料表（A4）';
+        txt.innerText = '列印報表';
         if (res && res.error) window.m3Toast(res.error, 'error');
       })
       .withFailureHandler(function(err) {
         btn.disabled = false;
-        txt.innerText = '排版列印個別資料表（A4）';
+        txt.innerText = '列印報表';
         window.m3Toast('無法開啟列印視窗：' + err.message, 'error');
       })
       .openIndivPrintDialog();

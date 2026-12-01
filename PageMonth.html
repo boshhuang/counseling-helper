@@ -150,6 +150,21 @@
 </style>
 
 <div class="month-body">
+  <!-- ✨ 月報表啟動中心（常駐於月報表頁最上方） -->
+  <div class="month-hero-card" style="padding:13px 14px;gap:10px;">
+    <div class="month-hero-head">
+      <h3 class="month-hero-title" style="font-size:14px;">
+        <span class="material-symbols-outlined" style="font-size:19px;">calendar_month</span>
+        月報表啟動中心
+      </h3>
+      <span id="monthCountBadge" style="font-size:11px;font-weight:700;color:var(--md-sys-color-on-surface-variant);"></span>
+    </div>
+    <button type="button" class="month-cta-primary" style="min-height:40px;font-size:13px;" id="btnLaunchNewMonthFromMonthPage" onclick="launchNewMonthFromMonthPage()">
+      <span class="material-symbols-outlined" style="font-size:18px;">add_circle</span>
+      <span id="btnLaunchNewMonthFromMonthPageTxt">啟動新月報表</span>
+    </button>
+  </div>
+
   <div class="month-hero-card">
     <div class="month-hero-head">
       <h3 class="month-hero-title">
@@ -162,7 +177,7 @@
     </div>
 
     <div id="monthEmptyState" class="month-empty-hint" style="display:none;">
-      目前尚未建立工作月報表。<br>請先切至「<strong>✅資料</strong>」頁面建立新的月報表！
+      目前尚未建立工作月報表。<br>請點上方「<strong>啟動新月報表</strong>」立即建立！
     </div>
 
     <div id="monthActiveContent" style="display:flex;flex-direction:column;gap:11px;">
@@ -215,6 +230,33 @@
     }
   };
 
+  function launchNewMonthFromMonthPage() {
+    const btn = document.getElementById('btnLaunchNewMonthFromMonthPage');
+    const txt = document.getElementById('btnLaunchNewMonthFromMonthPageTxt');
+    if (btn) btn.disabled = true;
+    if (txt) txt.innerText = '正在建立新月報表...';
+
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (btn) btn.disabled = false;
+        if (txt) txt.innerText = '啟動新月報表';
+        if (!res || res.error) return window.m3Toast(res ? res.error : '啟動失敗', 'error');
+        if (typeof window.updateDynamicTabs === 'function') {
+          window.updateDynamicTabs({ monthReportSheets: res.monthSheets || [] });
+        }
+        if (res.createdSheetName) {
+          monthCurrentSheetName = res.createdSheetName;
+          refreshMonthSummary(false);
+        }
+      })
+      .withFailureHandler(function(err) {
+        if (btn) btn.disabled = false;
+        if (txt) txt.innerText = '啟動新月報表';
+        window.m3Toast('啟動失敗：' + err.message, 'error');
+      })
+      .launchNewMonthReportFromSidebar();
+  }
+
   function onMonthSidebarSheetChange(targetName) {
     if (!targetName || targetName === monthCurrentSheetName) return;
     monthCurrentSheetName = targetName;
@@ -233,11 +275,15 @@
     }
     google.script.run
       .withSuccessHandler(function(res) {
+        const cntBadge = document.getElementById('monthCountBadge');
         if (!res || res.error || res.noMonthSheet) {
+          if (cntBadge) cntBadge.innerText = '尚未建立';
           document.getElementById('monthEmptyState').style.display = 'block';
           document.getElementById('monthActiveContent').style.display = 'none';
           return;
         }
+        const mLen = (res.monthSheets || []).length;
+        if (cntBadge) cntBadge.innerText = mLen > 0 ? `已有 ${mLen} 份月報表` : '尚未建立';
         document.getElementById('monthEmptyState').style.display = 'none';
         document.getElementById('monthActiveContent').style.display = 'flex';
         monthLastSummary = res;

@@ -215,27 +215,7 @@
 
 <div class="data-body">
 
-  <!-- 1️⃣ 月報表啟動中心（最上方，預設展開） -->
-  <div class="data-card">
-    <div class="data-card-header clickable" onclick="toggleDataSection('Month')">
-      <h3 class="data-card-title">
-        <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-primary);">calendar_month</span>
-        月報表啟動中心
-      </h3>
-      <div style="display:flex; align-items:center; gap:5px;">
-        <span id="dataMonthCountBadge" style="font-size:11px; font-weight:700; color:var(--md-sys-color-on-surface-variant);"></span>
-        <span class="material-symbols-outlined m3-chevron rotated" id="dataMonthChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
-      </div>
-    </div>
-    <div id="dataMonthWrap" class="data-collapse">
-      <button type="button" class="data-btn data-btn-primary" id="btnLaunchNewMonth" onclick="launchNewMonthClick()">
-        <span class="material-symbols-outlined" style="font-size:18px;">add_circle</span>
-        <span id="btnLaunchNewMonthText">啟動新月報表</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- 2️⃣ 名稱轉換與導師（單一按鈕彈出寬敞中央視窗） -->
+  <!-- 1️⃣ 名稱轉換與導師（單一按鈕彈出寬敞中央視窗） -->
   <div class="data-card">
     <div class="data-card-header">
       <h3 class="data-card-title">
@@ -370,8 +350,6 @@
         }
         dataStudents = res.students || [];
         dataPeriods = res.periods || [];
-        const mc = (res.monthSheets || []).length;
-        document.getElementById('dataMonthCountBadge').innerText = mc > 0 ? `已有 ${mc} 份月報表` : '尚未建立月報表';
         const thisSemStus = dataStudents.filter(s => s.semesterTag === '本學期');
         const missCnt = thisSemStus.filter(s => !s.displayName || !s.teacher).length;
         const badgeEl = document.getElementById('dataStudentSummaryBadge');

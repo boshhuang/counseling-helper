@@ -32,18 +32,18 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" rel="stylesheet">
   <style>
     :root {
-      --primary: #006874;
+      --primary: #2b5797;
       --on-primary: #ffffff;
-      --primary-container: #9eeffd;
-      --on-primary-container: #001f24;
-      --secondary-container: #cde7ec;
-      --on-secondary-container: #051f23;
-      --surface: #f4fafb;
+      --primary-container: #d8e5fb;
+      --on-primary-container: #071e42;
+      --secondary-container: #dfe8f7;
+      --on-secondary-container: #14243d;
+      --surface: #f5f8fd;
       --surface-card: #ffffff;
-      --surface-low: #eaf4f6;
-      --outline: #bfc8ca;
-      --on-surface: #171d1e;
-      --on-surface-var: #3f484a;
+      --surface-low: #edf2fa;
+      --outline: #bfc9da;
+      --on-surface: #161b24;
+      --on-surface-var: #424a59;
       --danger: #b3261e;
       --warn-bg: #f9dedc;
       --warn-text: #8c1d18;
@@ -229,6 +229,55 @@
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
 
+    /* ✨ 高密度緊湊表格 UI（取代佔空間的一張一張卡片，並內建整列複製／貼上／向下套用） */
+    .ms-tbl-wrap {
+      background: var(--surface-card); border: 1px solid var(--outline); border-radius: 14px;
+      overflow-x: auto; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .ms-tbl { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .ms-tbl thead th {
+      position: sticky; top: 0; z-index: 4;
+      background: var(--surface-low); color: var(--primary);
+      font-size: 11.5px; font-weight: 700; text-align: left;
+      padding: 8px 9px; border-bottom: 1px solid var(--outline); white-space: nowrap;
+    }
+    .ms-tbl tbody td {
+      padding: 6px 7px; border-bottom: 1px solid #e4ebf5; vertical-align: middle;
+    }
+    .ms-tbl tbody tr:last-child td { border-bottom: none; }
+    .ms-tbl tbody tr:hover td { background: #f8fbff; }
+    .ms-tbl tbody tr.has-empty td:first-child { box-shadow: inset 3px 0 0 #d98880; }
+    .ms-tbl-inp {
+      width: 100%; min-width: 88px; padding: 5px 8px; border-radius: 8px;
+      border: 1px solid var(--outline); background: #fff; color: var(--on-surface);
+      font-size: 12px; font-family: inherit; outline: none;
+    }
+    .ms-tbl-inp:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+    .ms-tbl-inp.is-empty { border-color: #d98880; background: #fffbfa; }
+    .ms-ctx-cell { min-width: 150px; max-width: 230px; }
+    .ms-ctx-main { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 12px; font-weight: 700; color: var(--on-surface); }
+    .ms-ctx-note {
+      margin-top: 3px; font-size: 10.8px; color: #5c3d00; background: #fff8e1;
+      border: 1px solid #f0d78c; border-radius: 6px; padding: 2px 6px; line-height: 1.35;
+    }
+    .ms-row-acts { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+    .ms-act-btn {
+      width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--outline);
+      background: #fff; color: var(--on-surface-var);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; padding: 0; transition: 0.14s;
+    }
+    .ms-act-btn:hover { background: var(--secondary-container); color: var(--primary); border-color: var(--primary); }
+    .ms-act-btn.danger:hover { background: var(--warn-bg); color: var(--danger); border-color: #e6b8b5; }
+    .ms-teacher-cell { display: flex; align-items: center; gap: 6px; }
+    .ms-homeroom-chk {
+      display: inline-flex; align-items: center; gap: 3px;
+      font-size: 11px; font-weight: 700; color: var(--primary);
+      background: var(--surface-low); border: 1px solid var(--outline);
+      border-radius: 999px; padding: 3px 8px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .ms-homeroom-chk input { accent-color: var(--primary); margin: 0; cursor: pointer; }
+
     /* ── Tab 3: 預覽與列印（完整整合 E:L A4 預覽） ── */
     .print-panel { flex-direction: column; width: 100%; overflow: hidden; }
     .print-toolbar {
@@ -317,10 +366,16 @@
     <section id="panelFill" class="tab-panel fill-panel">
       <aside class="fill-nav">
         <div class="fill-nav-tools">
-          <label class="fill-only-empty">
-            <input type="checkbox" id="chkOnlyEmpty" onchange="renderFillWorkspace()">
-            只顯示待填項目
-          </label>
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <label class="fill-only-empty">
+              <input type="checkbox" id="chkOnlyPendingSecs" onchange="renderFillWorkspace()">
+              只顯示待填區段
+            </label>
+            <label class="fill-only-empty">
+              <input type="checkbox" id="chkOnlyEmpty" onchange="renderFillWorkspace()">
+              只顯示待填項目
+            </label>
+          </div>
           <button type="button" class="btn-outlined" style="width:28px;height:28px;padding:0;justify-content:center;" onclick="reloadMonthData(false)" title="重新載入月報表資料">
             <span class="material-symbols-rounded" style="font-size:16px;">refresh</span>
           </button>
@@ -411,6 +466,7 @@
     var saveTimer = null;
     var pendingDeleteTarget = null;
     var printDirty = false;
+    var copiedRowClipboard = null; // { labels: [...], values: [...] }
 
     function esc(s) {
       return String(s === null || s === undefined ? '' : s)
@@ -645,33 +701,44 @@
         .runMonthMacroAction(msData.config.sheetName, action, true);
     }
 
-    /* ── Tab 2: 左右雙欄分區填寫中心 ── */
+    /* ── Tab 1: 左右雙欄分區填寫中心（緊湊表格 + 整列複製貼上 + 導師勾選） ── */
     function renderFillWorkspace() {
-      var secs = msData.sections || [];
-      if (!secs.length) return;
-      if (!secs.some(function (s) { return s.id === activeSecId; })) activeSecId = secs[0].id;
-      var onlyEmpty = document.getElementById('chkOnlyEmpty').checked;
+      var allSecs = msData.sections || [];
+      if (!allSecs.length) return;
+      var onlyPendingSecs = !!(document.getElementById('chkOnlyPendingSecs') && document.getElementById('chkOnlyPendingSecs').checked);
+      var onlyEmpty = !!(document.getElementById('chkOnlyEmpty') && document.getElementById('chkOnlyEmpty').checked);
+
+      var visibleSecs = onlyPendingSecs
+        ? allSecs.filter(function (s) { return !s.manual && s.emptyCount > 0; })
+        : allSecs;
 
       // 左側導覽
       var navEl = document.getElementById('fillNavList');
-      navEl.innerHTML = secs.map(function (sec, idx) {
-        var isAct = sec.id === activeSecId;
-        var pillHtml = '';
-        if (sec.manual) {
-          pillHtml = '<span class="nav-pill neutral">' + (sec.cards || []).length + ' 筆</span>';
-        } else if (sec.emptyCount > 0) {
-          pillHtml = '<span class="nav-pill pending">' + sec.emptyCount + ' 待填</span>';
-        } else {
-          pillHtml = '<span class="nav-pill done">✓</span>';
-        }
-        return '<button type="button" class="nav-sec-btn ' + (isAct ? 'active' : '') + '" onclick="selectSection(\'' + esc(sec.id) + '\')">' +
-          '<span class="nav-sec-title">' + (idx + 1) + '. ' + esc(sec.title) + '</span>' + pillHtml +
-        '</button>';
-      }).join('');
+      if (!visibleSecs.length) {
+        navEl.innerHTML = '<div style="text-align:center;padding:24px 8px;font-size:12px;color:var(--ok-text);font-weight:700;">🎉 目前沒有待填區段！</div>';
+      } else {
+        if (!visibleSecs.some(function (s) { return s.id === activeSecId; })) activeSecId = visibleSecs[0].id;
+        navEl.innerHTML = visibleSecs.map(function (sec) {
+          var origIdx = allSecs.indexOf(sec);
+          var isAct = sec.id === activeSecId;
+          var pillHtml = '';
+          if (sec.manual) {
+            pillHtml = '<span class="nav-pill neutral">' + (sec.cards || []).length + ' 筆</span>';
+          } else if (sec.emptyCount > 0) {
+            pillHtml = '<span class="nav-pill pending">' + sec.emptyCount + ' 待填</span>';
+          } else {
+            pillHtml = '<span class="nav-pill done">✓</span>';
+          }
+          return '<button type="button" class="nav-sec-btn ' + (isAct ? 'active' : '') + '" onclick="selectSection(\'' + esc(sec.id) + '\')">' +
+            '<span class="nav-sec-title">' + (origIdx + 1) + '. ' + esc(sec.title) + '</span>' + pillHtml +
+          '</button>';
+        }).join('');
+      }
 
       // 右側主編輯區
-      var curIdx = secs.findIndex(function (s) { return s.id === activeSecId; });
-      var sec = secs[curIdx] || secs[0];
+      var curIdx = allSecs.findIndex(function (s) { return s.id === activeSecId; });
+      if (curIdx < 0) curIdx = 0;
+      var sec = allSecs[curIdx];
       document.getElementById('activeSecTitle').textContent = (curIdx + 1) + '. ' + sec.title;
       var badge = document.getElementById('activeSecBadge');
       if (sec.manual) {
@@ -686,22 +753,29 @@
       }
 
       var actWrap = document.getElementById('activeSecActions');
-      actWrap.innerHTML = sec.manual
-        ? '<button type="button" class="btn-primary" style="padding:6px 13px;font-size:12px;" onclick="addManualRow(\'' + esc(sec.id) + '\')">＋ 新增一列</button>'
-        : '';
+      var actHtml = '';
+      if (copiedRowClipboard && sec.id !== 'basic') {
+        actHtml += '<span style="font-size:11px;color:var(--primary);font-weight:700;background:var(--primary-container);padding:3px 9px;border-radius:999px;">📋 已複製 1 列（可點各列貼上）</span>';
+      }
+      if (sec.manual) {
+        actHtml += '<button type="button" class="btn-primary" style="padding:6px 13px;font-size:12px;" onclick="addManualRow(\'' + esc(sec.id) + '\')">＋ 新增一列</button>';
+      }
+      actWrap.innerHTML = actHtml;
 
       document.getElementById('btnPrevSec').disabled = curIdx <= 0;
-      document.getElementById('btnNextSec').disabled = curIdx >= secs.length - 1;
+      document.getElementById('btnNextSec').disabled = curIdx >= allSecs.length - 1;
 
       var cards = (sec.cards || []).filter(function (c) {
         if (!onlyEmpty || sec.manual) return true;
         return (c.fields || []).some(function (f) { return !String(f.value || '').trim(); });
       });
 
-      var cfg = msData.config || {};
-      var basicConfigCardHtml = '';
+      var scrollEl = document.getElementById('fillMainScroll');
+
+      // 1. 基本資料維持雙卡片清晰排版
       if (sec.id === 'basic') {
-        basicConfigCardHtml =
+        var cfg = msData.config || {};
+        var basicConfigCardHtml =
           '<div class="fill-record-card" style="border-left:4px solid var(--primary);">' +
             '<div class="fill-record-top"><span class="fill-record-ctx"><span class="material-symbols-rounded" style="font-size:18px;color:var(--primary);">settings</span><span>命名、日期與顯示名稱</span></span>' +
               '<div style="display:flex;gap:5px;">' +
@@ -734,10 +808,28 @@
               '<div><label class="ms-lbl" for="msEndDate">結束日期</label><input type="date" id="msEndDate" class="ms-inp" value="' + esc(cfg.endDate || '') + '" onchange="saveBasicConfig()"></div>' +
             '</div>' +
           '</div>';
+
+        var metaCardsHtml = cards.map(function (card) {
+          var hasEmpty = (card.fields || []).some(function (f) { return !String(f.value || '').trim(); });
+          return '<div class="fill-record-card ' + (hasEmpty ? 'has-empty' : '') + '">' +
+            '<div class="fill-record-top"><span class="fill-record-ctx"><span>' + esc(card.context || '月報表表頭資訊') + '</span></span></div>' +
+            '<div class="fill-fields-grid">' +
+              (card.fields || []).map(function (f) {
+                var isEmp = !String(f.value || '').trim();
+                return '<div><label class="ms-lbl">' + esc(f.label) + '</label>' +
+                  '<input type="text" class="ms-inp ' + (isEmp ? 'is-empty' : '') + '" data-a1="' + esc(f.a1) + '" data-type="' + esc(f.type || 'text') + '" value="' + esc(f.value || '') + '" placeholder="' + esc(f.placeholder || '') + '" oninput="onFieldInput(this,\'basic\',' + card.row + ',\'' + esc(f.a1) + '\')">' +
+                '</div>';
+              }).join('') +
+            '</div>' +
+          '</div>';
+        }).join('');
+
+        scrollEl.innerHTML = basicConfigCardHtml + metaCardsHtml;
+        renderDmPicker();
+        return;
       }
 
-      var scrollEl = document.getElementById('fillMainScroll');
-      if (!cards.length && !basicConfigCardHtml) {
+      if (!cards.length) {
         scrollEl.innerHTML = '<div style="text-align:center;padding:42px 16px;color:var(--on-surface-var);font-size:13px;">' +
           (sec.manual
             ? '本區目前尚未新增紀錄，可點擊右上角「<strong>＋ 新增一列</strong>」開始填寫。'
@@ -746,37 +838,154 @@
         return;
       }
 
-      scrollEl.innerHTML = basicConfigCardHtml + cards.map(function (card, ci) {
+      // 2~12 區段：高密度緊湊表格 UI（附複製整列／貼上／複製到下一列／導師勾選）
+      var colDefs = (cards[0].fields || []).map(function (f) { return f.label; });
+      if (sec.id === 'consult') colDefs = ['對象姓名／諮詢老師（勾選導師可一鍵帶入）'];
+
+      var theadHtml = '<thead><tr>' +
+        '<th>項目資訊</th>' +
+        colDefs.map(function (lbl) { return '<th>' + esc(lbl) + '</th>'; }).join('') +
+        '<th style="width:106px;text-align:center;">整列操作</th>' +
+      '</tr></thead>';
+
+      var tbodyHtml = cards.map(function (card, ci) {
         var hasEmpty = !sec.manual && (card.fields || []).some(function (f) { return !String(f.value || '').trim(); });
-        var delBtn = sec.manual
-          ? '<button type="button" class="btn-outlined" style="padding:3px 9px;font-size:11px;color:var(--danger);border-color:#e6b8b5;" onclick="askDeleteRow(\'' + esc(sec.id) + '\',' + card.row + ')">刪除</button>'
-          : '';
-        return '<div class="fill-record-card ' + (hasEmpty ? 'has-empty' : '') + '">' +
-          '<div class="fill-record-top">' +
-            '<span class="fill-record-ctx">' +
-              (card.tag ? '<span class="fill-tag-pill">' + esc(card.tag) + '</span>' : '') +
-              '<span>' + esc(card.context || ('第 ' + card.row + ' 列')) + '</span>' +
-            '</span>' +
-            delBtn +
+        var ctxTd = '<td class="ms-ctx-cell">' +
+          '<div class="ms-ctx-main">' +
+            (card.tag ? '<span class="fill-tag-pill">' + esc(card.tag) + '</span>' : '') +
+            '<span>' + esc(card.context || ('第 ' + card.row + ' 列')) + '</span>' +
           '</div>' +
-          (card.originNote ? '<div class="fill-origin-note">📝 原表備註：' + esc(card.originNote) + '</div>' : '') +
-          '<div class="fill-fields-grid">' +
-            (card.fields || []).map(function (f, fi) {
-              var isEmp = !sec.manual && !String(f.value || '').trim();
-              var listAttr = f.type === 'time' ? ' list="dlTimeOpts"' : (f.type === 'teacher' ? ' list="dlTeacherOpts"' : '');
-              var inpType = (f.type === 'date') ? 'date' : (f.type === 'number' ? 'number' : 'text');
-              return '<div>' +
-                '<label class="ms-lbl">' + esc(f.label) + '</label>' +
-                '<input type="' + inpType + '" class="ms-inp ' + (isEmp ? 'is-empty' : '') + '"' + listAttr +
-                ' data-a1="' + esc(f.a1) + '" data-type="' + esc(f.type || 'text') + '" value="' + esc(f.value || '') + '"' +
-                ' placeholder="' + esc(f.placeholder || '') + '"' +
-                ' oninput="onFieldInput(this,\'' + esc(sec.id) + '\',' + card.row + ',\'' + esc(f.a1) + '\')">' +
-              '</div>';
-            }).join('') +
-          '</div>' +
-        '</div>';
+          (card.originNote ? '<div class="ms-ctx-note">📝 ' + esc(card.originNote) + '</div>' : '') +
+        '</td>';
+
+        var fieldTds = (card.fields || []).map(function (f, fi) {
+          var isEmp = !sec.manual && !String(f.value || '').trim();
+          var listAttr = f.type === 'time' ? ' list="dlTimeOpts"' : (f.type === 'teacher' ? ' list="dlTeacherOpts"' : '');
+          var inpType = (f.type === 'date') ? 'date' : (f.type === 'number' ? 'number' : 'text');
+          var inpHtml = '<input type="' + inpType + '" class="ms-tbl-inp ' + (isEmp ? 'is-empty' : '') + '"' + listAttr +
+            ' data-sec="' + esc(sec.id) + '" data-vrow="' + ci + '" data-col="' + fi + '" data-row="' + card.row + '" data-a1="' + esc(f.a1) + '" data-type="' + esc(f.type || 'text') + '" data-def-teacher="' + esc(f.defaultTeacher || '') + '"' +
+            ' value="' + esc(f.value || '') + '" placeholder="' + esc(f.placeholder || '') + '"' +
+            ' oninput="onFieldInput(this,\'' + esc(sec.id) + '\',' + card.row + ',\'' + esc(f.a1) + '\')"' +
+            ' onkeydown="onTableEnterKey(event,' + ci + ',' + fi + ')">';
+
+          if (f.type === 'teacher') {
+            var defT = String(f.defaultTeacher || '').trim();
+            var curV = String(f.value || '').trim();
+            var isHomeroomChecked = defT ? (curV === '' || curV === defT) : (curV === '');
+            return '<td><div class="ms-teacher-cell">' + inpHtml +
+              '<label class="ms-homeroom-chk" title="' + (defT ? ('勾選帶入導師：' + esc(defT)) : '尚未在 ✅資料 設定此生導師') + '">' +
+                '<input type="checkbox" ' + (isHomeroomChecked ? 'checked' : '') + ' onchange="onHomeroomToggle(this,\'' + esc(sec.id) + '\',' + card.row + ',\'' + esc(f.a1) + '\')">導師' +
+              '</label>' +
+            '</div></td>';
+          }
+          return '<td>' + inpHtml + '</td>';
+        }).join('');
+
+        var hasNext = ci < cards.length - 1;
+        var actTd = '<td style="text-align:center;"><div class="ms-row-acts">' +
+          '<button type="button" class="ms-act-btn" title="複製整列欄位" onclick="copyRowFields(\'' + esc(sec.id) + '\',' + card.row + ')"><span class="material-symbols-rounded" style="font-size:15px;">content_copy</span></button>' +
+          '<button type="button" class="ms-act-btn" title="貼上剛複製的整列" onclick="pasteRowFields(\'' + esc(sec.id) + '\',' + card.row + ')"><span class="material-symbols-rounded" style="font-size:15px;">content_paste</span></button>' +
+          (hasNext ? '<button type="button" class="ms-act-btn" title="向下複製到下一列" onclick="copyRowToNext(\'' + esc(sec.id) + '\',' + ci + ')"><span class="material-symbols-rounded" style="font-size:15px;">arrow_downward</span></button>' : '') +
+          (sec.manual ? '<button type="button" class="ms-act-btn danger" title="刪除此列" onclick="askDeleteRow(\'' + esc(sec.id) + '\',' + card.row + ')"><span class="material-symbols-rounded" style="font-size:15px;">delete</span></button>' : '') +
+        '</div></td>';
+
+        return '<tr class="' + (hasEmpty ? 'has-empty' : '') + '">' + ctxTd + fieldTds + actTd + '</tr>';
       }).join('');
-      if (sec.id === 'basic') renderDmPicker();
+
+      scrollEl.innerHTML = '<div class="ms-tbl-wrap"><table class="ms-tbl">' + theadHtml + '<tbody>' + tbodyHtml + '</tbody></table></div>';
+    }
+
+    function onTableEnterKey(e, vrow, colIdx) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      var next = document.querySelector('.ms-tbl-inp[data-vrow="' + (vrow + 1) + '"][data-col="' + colIdx + '"]');
+      if (next) { next.focus(); next.select(); }
+    }
+
+    function onHomeroomToggle(chk, secId, rowNum, a1) {
+      var cell = chk.closest('.ms-teacher-cell');
+      var inp = cell ? cell.querySelector('input.ms-tbl-inp') : null;
+      if (!inp) return;
+      var defTeacher = (inp.getAttribute('data-def-teacher') || '').trim();
+      if (chk.checked) {
+        if (!defTeacher) {
+          showToast('此學生尚未在「✅資料」填寫導師姓名', 'err');
+          chk.checked = false;
+          return;
+        }
+        inp.value = defTeacher;
+        onFieldInput(inp, secId, rowNum, a1);
+        showToast('已帶入導師：' + defTeacher, 'ok');
+      } else {
+        inp.focus();
+        inp.select();
+      }
+    }
+
+    function copyRowFields(secId, rowNum) {
+      var sec = (msData.sections || []).find(function (s) { return s.id === secId; });
+      if (!sec) return;
+      var card = (sec.cards || []).find(function (c) { return c.row === rowNum; });
+      if (!card) return;
+      copiedRowClipboard = {
+        secId: secId,
+        values: (card.fields || []).map(function (f) { return f.value || ''; })
+      };
+      var tsv = copiedRowClipboard.values.join('\t');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(tsv).catch(function () {});
+      }
+      renderFillWorkspace();
+      showToast('📋 已複製此列欄位，可點任意列「貼上」', 'ok');
+    }
+
+    function pasteRowFields(secId, rowNum) {
+      if (!copiedRowClipboard || !copiedRowClipboard.values.length) {
+        showToast('尚未複製任何列，請先點某列的「複製整列」', 'err');
+        return;
+      }
+      var sec = (msData.sections || []).find(function (s) { return s.id === secId; });
+      if (!sec) return;
+      var card = (sec.cards || []).find(function (c) { return c.row === rowNum; });
+      if (!card) return;
+      (card.fields || []).forEach(function (f, idx) {
+        if (idx < copiedRowClipboard.values.length) {
+          f.value = copiedRowClipboard.values[idx];
+          pendingUpdates[f.a1] = { a1: f.a1, value: f.value, type: f.type || 'text' };
+        }
+      });
+      printDirty = true;
+      updateEmptyCounters();
+      renderFillWorkspace();
+      document.getElementById('msStatus').textContent = '儲存中...';
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(flushPendingUpdates, 250);
+      showToast('📥 已貼上整列欄位並自動儲存', 'ok');
+    }
+
+    function copyRowToNext(secId, visibleIdx) {
+      var sec = (msData.sections || []).find(function (s) { return s.id === secId; });
+      if (!sec) return;
+      var onlyEmpty = !!(document.getElementById('chkOnlyEmpty') && document.getElementById('chkOnlyEmpty').checked);
+      var cards = (sec.cards || []).filter(function (c) {
+        if (!onlyEmpty || sec.manual) return true;
+        return (c.fields || []).some(function (f) { return !String(f.value || '').trim(); });
+      });
+      var src = cards[visibleIdx], dst = cards[visibleIdx + 1];
+      if (!src || !dst) return;
+      (dst.fields || []).forEach(function (f, idx) {
+        if (src.fields[idx]) {
+          f.value = src.fields[idx].value || '';
+          pendingUpdates[f.a1] = { a1: f.a1, value: f.value, type: f.type || 'text' };
+        }
+      });
+      printDirty = true;
+      updateEmptyCounters();
+      renderFillWorkspace();
+      document.getElementById('msStatus').textContent = '儲存中...';
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(flushPendingUpdates, 250);
+      showToast('⬇️ 已將此列套用至下一列', 'ok');
     }
 
     function selectSection(id) { activeSecId = id; renderFillWorkspace(); }
@@ -795,6 +1004,13 @@
           if (c.row === rowNum) (c.fields || []).forEach(function (f) { if (f.a1 === a1) f.value = val; });
         });
         inp.classList.toggle('is-empty', !sec.manual && !String(val || '').trim());
+        // 同步導師勾選狀態
+        var tCell = inp.closest('.ms-teacher-cell');
+        if (tCell) {
+          var chk = tCell.querySelector('input[type="checkbox"]');
+          var defT = (inp.getAttribute('data-def-teacher') || '').trim();
+          if (chk) chk.checked = !!(defT && String(val || '').trim() === defT);
+        }
       }
       pendingUpdates[a1] = { a1: a1, value: val, type: inp.dataset.type || 'text' };
       printDirty = true;
