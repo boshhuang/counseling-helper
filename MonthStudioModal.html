@@ -164,9 +164,24 @@
       width: 248px; flex-shrink: 0; background: var(--surface-card); border-right: 1px solid var(--outline);
       display: flex; flex-direction: column; padding: 10px; gap: 8px; overflow: hidden;
     }
-    .fill-nav-tools { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-bottom: 6px; border-bottom: 1px solid #e0ecef; }
-    .fill-only-empty { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--on-surface-var); cursor: pointer; }
-    .fill-only-empty input { accent-color: var(--primary); width: 15px; height: 15px; margin: 0; cursor: pointer; }
+    .fill-nav-tools { display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid #d9e3f2; }
+    .fill-nav-top-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .m3-filter-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+    .m3-filter-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      height: 28px; padding: 0 10px; border-radius: 8px;
+      border: 1px solid var(--outline); background: #ffffff; color: var(--on-surface-var);
+      font-size: 11.5px; font-weight: 700; font-family: inherit;
+      cursor: pointer; transition: background 0.16s, border-color 0.16s, color 0.16s;
+    }
+    .m3-filter-chip:hover { background: var(--surface-low); }
+    .m3-filter-chip.active {
+      background: var(--primary-container); color: var(--on-primary-container);
+      border-color: transparent; padding-left: 7px;
+    }
+    .m3-filter-chip .chip-chk { display: none; font-size: 15px; }
+    .m3-filter-chip.active .chip-chk { display: inline-flex; }
+    .fill-nav-ftr { padding-top: 8px; border-top: 1px solid #d9e3f2; }
     .fill-nav-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 2px; }
     .nav-sec-btn {
       width: 100%; border: 1px solid transparent; background: transparent; border-radius: 11px;
@@ -232,12 +247,23 @@
     }
     .ms-tbl-inp:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
     .ms-tbl-inp.is-empty { border-color: #d98880; background: #fffbfa; }
-    .ms-ctx-cell { min-width: 150px; max-width: 230px; }
-    .ms-ctx-main { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; font-size: 12px; font-weight: 700; color: var(--on-surface); }
+    .ms-ctx-cell { min-width: 196px; max-width: 260px; }
+    .ms-ctx-main { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; font-size: 12.2px; font-weight: 700; color: var(--on-surface); white-space: nowrap; }
+    .ms-ctx-primary { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ms-ctx-cnt { font-size: 10.2px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--secondary-container); color: var(--on-secondary-container); flex-shrink: 0; }
+    .ms-ctx-sub { margin-top: 2px; font-size: 11px; color: var(--on-surface-var); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ms-ctx-note {
-      margin-top: 3px; font-size: 10.8px; color: #5c3d00; background: #fff8e1;
+      margin-top: 3px; font-size: 10.6px; color: #5c3d00; background: #fff8e1;
       border: 1px solid #f0d78c; border-radius: 6px; padding: 2px 6px; line-height: 1.35;
     }
+    .import-row-card {
+      border: 1px solid var(--outline); border-radius: 12px; padding: 8px 10px;
+      background: var(--surface-low); display: flex; align-items: flex-start; gap: 8px;
+      font-size: 12px;
+    }
+    .import-row-card label { display: flex; align-items: flex-start; gap: 8px; flex: 1; cursor: pointer; min-width: 0; }
+    .import-row-fields { display: flex; flex-wrap: wrap; gap: 5px 10px; margin-top: 3px; font-size: 11.5px; color: var(--on-surface-var); }
+    .import-row-fields strong { color: var(--on-surface); }
     .ms-row-acts { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
     .ms-act-btn {
       width: 26px; height: 26px; border-radius: 7px; border: 1px solid var(--outline);
@@ -344,21 +370,30 @@
     <section id="panelFill" class="tab-panel fill-panel">
       <aside class="fill-nav">
         <div class="fill-nav-tools">
-          <div style="display:flex;flex-direction:column;gap:4px;">
-            <label class="fill-only-empty">
-              <input type="checkbox" id="chkOnlyPendingSecs" onchange="renderFillWorkspace()">
-              只顯示待填區段
-            </label>
-            <label class="fill-only-empty">
-              <input type="checkbox" id="chkOnlyEmpty" onchange="renderFillWorkspace()">
-              只顯示待填項目
-            </label>
+          <div class="fill-nav-top-row">
+            <span style="font-size:11.5px;font-weight:700;color:var(--primary);">篩選檢視</span>
+            <button type="button" class="btn-outlined" style="width:28px;height:28px;padding:0;justify-content:center;" onclick="reloadMonthData(false)" title="重新載入月報表資料">
+              <span class="material-symbols-rounded" style="font-size:16px;">refresh</span>
+            </button>
           </div>
-          <button type="button" class="btn-outlined" style="width:28px;height:28px;padding:0;justify-content:center;" onclick="reloadMonthData(false)" title="重新載入月報表資料">
-            <span class="material-symbols-rounded" style="font-size:16px;">refresh</span>
-          </button>
+          <div class="m3-filter-chips">
+            <button type="button" id="chipOnlyPendingSecs" class="m3-filter-chip" aria-pressed="false" onclick="toggleFilterChip('pendingSecs')" title="僅顯示尚有空白欄位的區段">
+              <span class="material-symbols-rounded chip-chk">check</span>
+              <span>待填區段</span>
+            </button>
+            <button type="button" id="chipOnlyEmpty" class="m3-filter-chip" aria-pressed="false" onclick="toggleFilterChip('empty')" title="僅顯示尚未填寫的資料列">
+              <span class="material-symbols-rounded chip-chk">check</span>
+              <span>待填項目</span>
+            </button>
+          </div>
         </div>
         <div id="fillNavList" class="fill-nav-list"></div>
+        <div class="fill-nav-ftr">
+          <button type="button" class="btn-tonal" style="width:100%;font-size:12px;" onclick="openAddServiceDialog()" title="補登漏填的相關服務，將附掛至「📋列表」最底列">
+            <span class="material-symbols-rounded" style="font-size:16px;">add_circle</span>
+            新增相關服務至列表
+          </button>
+        </div>
       </aside>
 
       <div class="fill-main">
@@ -422,6 +457,65 @@
     </div>
   </div>
 
+  <!-- ✨ M3 新增相關服務（補填回 📋列表最底列） -->
+  <div id="addSvcBackdrop" class="m3-backdrop" onclick="if(event.target===this)closeAddServiceDialog()">
+    <div class="m3-dialog" style="width:460px;max-height:90vh;overflow-y:auto;">
+      <h3 style="color:var(--primary);"><span class="material-symbols-rounded">playlist_add</span>新增相關服務至「📋列表」</h3>
+      <p style="margin-bottom:12px;font-size:12px;">補登漏填的相關服務資料，無論日期為何，系統皆會寫入「📋列表」<strong>最底列</strong>並立即更新本月報表。</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:9px;">
+        <div>
+          <label class="ms-lbl" for="addSvcDate">日期（必填）</label>
+          <input type="date" id="addSvcDate" class="ms-inp">
+        </div>
+        <div>
+          <label class="ms-lbl" for="addSvcStudent">學生代號（選填）</label>
+          <input type="text" id="addSvcStudent" class="ms-inp" list="dlAddSvcStudents" placeholder="可搜尋或留空">
+          <datalist id="dlAddSvcStudents"></datalist>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:9px;">
+        <div>
+          <label class="ms-lbl" for="addSvcItem">相關服務項目（必填）</label>
+          <select id="addSvcItem" class="ms-sel"></select>
+        </div>
+        <div>
+          <label class="ms-lbl" for="addSvcTarget">服務對象</label>
+          <select id="addSvcTarget" class="ms-sel"></select>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:9px;">
+        <div><label class="ms-lbl" for="addSvcMale">生理男（人次）</label><input type="number" min="0" id="addSvcMale" class="ms-inp" value="0"></div>
+        <div><label class="ms-lbl" for="addSvcFemale">生理女（人次）</label><input type="number" min="0" id="addSvcFemale" class="ms-inp" value="0"></div>
+        <div><label class="ms-lbl" for="addSvcOther">其他（人次）</label><input type="number" min="0" id="addSvcOther" class="ms-inp" value="0"></div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label class="ms-lbl" for="addSvcNote">備註（選填）</label>
+        <input type="text" id="addSvcNote" class="ms-inp" placeholder="可填入補充說明">
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn-outlined" onclick="closeAddServiceDialog()">取消</button>
+        <button type="button" class="btn-primary" id="btnSubmitAddSvc" onclick="submitAddServiceDialog()">寫入列表並同步</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✨ M3 帶入其他月份資料視窗 -->
+  <div id="importMonthBackdrop" class="m3-backdrop" onclick="if(event.target===this)closeImportMonthDialog()">
+    <div class="m3-dialog" style="width:540px;max-height:88vh;display:flex;flex-direction:column;">
+      <h3 style="color:var(--primary);"><span class="material-symbols-rounded">history</span>從其他月份帶入資料</h3>
+      <p id="importMonthSub" style="margin-bottom:10px;font-size:12px;">選擇來源月份後，勾選要沿用的項目即可直接帶入本區段並調整。</p>
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+        <label class="ms-lbl" for="importMonthSel" style="margin:0;white-space:nowrap;">來源月份</label>
+        <select id="importMonthSel" class="ms-sel" onchange="loadOtherMonthRows()"></select>
+      </div>
+      <div id="importMonthList" style="flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:7px;max-height:310px;padding-right:2px;margin-bottom:12px;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn-outlined" onclick="closeImportMonthDialog()">關閉</button>
+        <button type="button" class="btn-primary" id="btnApplyImportRows" style="display:none;" onclick="applySelectedImportRows()">帶入勾選項目</button>
+      </div>
+    </div>
+  </div>
+
   <div id="msToast" class="m3-toast"></div>
 
   <script>
@@ -444,7 +538,26 @@
     var saveTimer = null;
     var pendingDeleteTarget = null;
     var printDirty = false;
-    var copiedRowClipboard = null; // { labels: [...], values: [...] }
+    var copiedRowClipboard = null; // { secId, values }
+    var filterOnlyPendingSecs = false;
+    var filterOnlyEmpty = false;
+    var quickAddOptsCache = null;
+    var importMonthRowsCache = [];
+    var importTargetSecId = '';
+    var importTargetManual = false;
+
+    function toggleFilterChip(kind) {
+      if (kind === 'pendingSecs') {
+        filterOnlyPendingSecs = !filterOnlyPendingSecs;
+        var el1 = document.getElementById('chipOnlyPendingSecs');
+        if (el1) { el1.classList.toggle('active', filterOnlyPendingSecs); el1.setAttribute('aria-pressed', String(filterOnlyPendingSecs)); }
+      } else {
+        filterOnlyEmpty = !filterOnlyEmpty;
+        var el2 = document.getElementById('chipOnlyEmpty');
+        if (el2) { el2.classList.toggle('active', filterOnlyEmpty); el2.setAttribute('aria-pressed', String(filterOnlyEmpty)); }
+      }
+      renderFillWorkspace();
+    }
 
     function esc(s) {
       return String(s === null || s === undefined ? '' : s)
@@ -679,12 +792,12 @@
         .runMonthMacroAction(msData.config.sheetName, action, true);
     }
 
-    /* ── Tab 1: 左右雙欄分區填寫中心（緊湊表格 + 整列複製貼上 + 導師勾選） ── */
+    /* ── Tab 1: 左右雙欄分區填寫中心（緊湊表格 + 整列複製貼上 + 導師勾選 + 帶入他月資料） ── */
     function renderFillWorkspace() {
       var allSecs = msData.sections || [];
       if (!allSecs.length) return;
-      var onlyPendingSecs = !!(document.getElementById('chkOnlyPendingSecs') && document.getElementById('chkOnlyPendingSecs').checked);
-      var onlyEmpty = !!(document.getElementById('chkOnlyEmpty') && document.getElementById('chkOnlyEmpty').checked);
+      var onlyPendingSecs = !!filterOnlyPendingSecs;
+      var onlyEmpty = !!filterOnlyEmpty;
 
       var visibleSecs = onlyPendingSecs
         ? allSecs.filter(function (s) { return !s.manual && s.emptyCount > 0; })
@@ -693,7 +806,7 @@
       // 左側導覽
       var navEl = document.getElementById('fillNavList');
       if (!visibleSecs.length) {
-        navEl.innerHTML = '<div style="text-align:center;padding:24px 8px;font-size:12px;color:var(--ok-text);font-weight:700;">🎉 目前沒有待填區段！</div>';
+        navEl.innerHTML = '<div style="text-align:center;padding:24px 8px;font-size:12px;color:var(--ok-text);font-weight:700;">目前沒有待填區段</div>';
       } else {
         if (!visibleSecs.some(function (s) { return s.id === activeSecId; })) activeSecId = visibleSecs[0].id;
         navEl.innerHTML = visibleSecs.map(function (sec) {
@@ -733,10 +846,15 @@
       var actWrap = document.getElementById('activeSecActions');
       var actHtml = '';
       if (copiedRowClipboard && sec.id !== 'basic') {
-        actHtml += '<span style="font-size:11px;color:var(--primary);font-weight:700;background:var(--primary-container);padding:3px 9px;border-radius:999px;">📋 已複製 1 列（可點各列貼上）</span>';
+        actHtml += '<span style="font-size:11px;color:var(--primary);font-weight:700;background:var(--primary-container);padding:3px 9px;border-radius:999px;display:inline-flex;align-items:center;gap:3px;"><span class="material-symbols-rounded" style="font-size:14px;">content_paste</span>已複製 1 列</span>';
+      }
+      var otherMonths = (msData.monthSheets || []).filter(function (s) { return msData.config && s !== msData.config.sheetName; });
+      if (otherMonths.length > 0 && sec.id !== 'basic') {
+        actHtml += '<button type="button" class="btn-tonal" style="padding:5px 11px;font-size:11.8px;" onclick="openImportMonthDialog(\'' + esc(sec.id) + '\')" title="從其他月份月報表帶入此區段既有資料">' +
+          '<span class="material-symbols-rounded" style="font-size:15px;">history</span>帶入他月資料</button>';
       }
       if (sec.manual) {
-        actHtml += '<button type="button" class="btn-primary" style="padding:6px 13px;font-size:12px;" onclick="addManualRow(\'' + esc(sec.id) + '\')">＋ 新增一列</button>';
+        actHtml += '<button type="button" class="btn-primary" style="padding:6px 13px;font-size:12px;" onclick="addManualRow(\'' + esc(sec.id) + '\')"><span class="material-symbols-rounded" style="font-size:15px;">add</span>新增一列</button>';
       }
       actWrap.innerHTML = actHtml;
 
@@ -810,30 +928,45 @@
       if (!cards.length) {
         scrollEl.innerHTML = '<div style="text-align:center;padding:42px 16px;color:var(--on-surface-var);font-size:13px;">' +
           (sec.manual
-            ? '本區目前尚未新增紀錄，可點擊右上角「<strong>＋ 新增一列</strong>」開始填寫。'
-            : (onlyEmpty ? '🎉 本區所有項目皆已填寫完畢！' : '本月本區尚無自動帶出的資料。')) +
+            ? '本區目前尚未新增紀錄，可點擊右上角「<strong>＋ 新增一列</strong>」或「<strong>帶入他月資料</strong>」開始填寫。'
+            : (onlyEmpty ? '本區所有項目皆已填寫完畢！' : '本月本區尚無自動帶出的資料；若「📋列表」漏填，可點左側「<strong>新增相關服務至列表</strong>」補登。')) +
         '</div>';
         return;
       }
 
-      // 2~12 區段：高密度緊湊表格 UI（附複製整列／貼上／複製到下一列／導師勾選）
+      // 2~13 區段：高密度緊湊表格 UI（附精簡不換行項目資訊、整列複製／貼上、導師勾選）
       var colDefs = (cards[0].fields || []).map(function (f) { return f.label; });
-      if (sec.id === 'consult') colDefs = ['對象姓名／諮詢老師（勾選導師可一鍵帶入）'];
 
       var theadHtml = '<thead><tr>' +
         '<th>項目資訊</th>' +
         colDefs.map(function (lbl) { return '<th>' + esc(lbl) + '</th>'; }).join('') +
-        '<th style="width:106px;text-align:center;">整列操作</th>' +
+        '<th style="width:86px;text-align:center;">操作</th>' +
       '</tr></thead>';
 
       var tbodyHtml = cards.map(function (card, ci) {
         var hasEmpty = !sec.manual && (card.fields || []).some(function (f) { return !String(f.value || '').trim(); });
+        var ctxPrimary = card.metaPrimary || '';
+        var ctxSub = card.metaSub || '';
+        var ctxCnt = card.metaCount || '';
+        if (!ctxPrimary) {
+          var parts = String(card.context || ('第 ' + card.row + ' 列')).split(' · ');
+          ctxPrimary = parts[0] || ('第 ' + card.row + ' 列');
+          var rest = parts.slice(1);
+          var cntPart = rest.find(function (x) { return /人次$/.test(x); });
+          if (cntPart) {
+            ctxCnt = cntPart;
+            rest = rest.filter(function (x) { return x !== cntPart; });
+          }
+          ctxSub = rest.join(' · ');
+        }
+
         var ctxTd = '<td class="ms-ctx-cell">' +
           '<div class="ms-ctx-main">' +
-            (card.tag ? '<span class="fill-tag-pill">' + esc(card.tag) + '</span>' : '') +
-            '<span>' + esc(card.context || ('第 ' + card.row + ' 列')) + '</span>' +
+            '<span class="ms-ctx-primary" title="' + esc(card.context || ctxPrimary) + '">' + esc(ctxPrimary) + '</span>' +
+            (ctxCnt ? '<span class="ms-ctx-cnt">' + esc(ctxCnt) + '</span>' : '') +
           '</div>' +
-          (card.originNote ? '<div class="ms-ctx-note">📝 ' + esc(card.originNote) + '</div>' : '') +
+          (ctxSub ? '<div class="ms-ctx-sub" title="' + esc(ctxSub) + '">' + esc(ctxSub) + '</div>' : '') +
+          (card.originNote ? '<div class="ms-ctx-note">' + esc(card.originNote) + '</div>' : '') +
         '</td>';
 
         var fieldTds = (card.fields || []).map(function (f, fi) {
@@ -849,9 +982,9 @@
           if (f.type === 'teacher') {
             var defT = String(f.defaultTeacher || '').trim();
             var curV = String(f.value || '').trim();
-            var isHomeroomChecked = defT ? (curV === '' || curV === defT) : (curV === '');
+            var isHomeroomChecked = !!(defT && curV === defT);
             return '<td><div class="ms-teacher-cell">' + inpHtml +
-              '<label class="ms-homeroom-chk" title="' + (defT ? ('勾選帶入導師：' + esc(defT)) : '尚未在 ✅資料 設定此生導師') + '">' +
+              '<label class="ms-homeroom-chk" title="' + (defT ? ('勾選帶入導師：' + esc(defT) + '；取消勾選立即清空') : '尚未在 ✅資料 設定此生導師') + '">' +
                 '<input type="checkbox" ' + (isHomeroomChecked ? 'checked' : '') + ' onchange="onHomeroomToggle(this,\'' + esc(sec.id) + '\',' + card.row + ',\'' + esc(f.a1) + '\')">導師' +
               '</label>' +
             '</div></td>';
@@ -859,11 +992,9 @@
           return '<td>' + inpHtml + '</td>';
         }).join('');
 
-        var hasNext = ci < cards.length - 1;
         var actTd = '<td style="text-align:center;"><div class="ms-row-acts">' +
           '<button type="button" class="ms-act-btn" title="複製整列欄位" onclick="copyRowFields(\'' + esc(sec.id) + '\',' + card.row + ')"><span class="material-symbols-rounded" style="font-size:15px;">content_copy</span></button>' +
           '<button type="button" class="ms-act-btn" title="貼上剛複製的整列" onclick="pasteRowFields(\'' + esc(sec.id) + '\',' + card.row + ')"><span class="material-symbols-rounded" style="font-size:15px;">content_paste</span></button>' +
-          (hasNext ? '<button type="button" class="ms-act-btn" title="向下複製到下一列" onclick="copyRowToNext(\'' + esc(sec.id) + '\',' + ci + ')"><span class="material-symbols-rounded" style="font-size:15px;">arrow_downward</span></button>' : '') +
           (sec.manual ? '<button type="button" class="ms-act-btn danger" title="刪除此列" onclick="askDeleteRow(\'' + esc(sec.id) + '\',' + card.row + ')"><span class="material-symbols-rounded" style="font-size:15px;">delete</span></button>' : '') +
         '</div></td>';
 
@@ -895,8 +1026,9 @@
         onFieldInput(inp, secId, rowNum, a1);
         showToast('已帶入導師：' + defTeacher, 'ok');
       } else {
+        inp.value = '';
+        onFieldInput(inp, secId, rowNum, a1);
         inp.focus();
-        inp.select();
       }
     }
 
@@ -914,7 +1046,7 @@
         navigator.clipboard.writeText(tsv).catch(function () {});
       }
       renderFillWorkspace();
-      showToast('📋 已複製此列欄位，可點任意列「貼上」', 'ok');
+      showToast('已複製此列欄位，可點任意列「貼上」', 'ok');
     }
 
     function pasteRowFields(secId, rowNum) {
@@ -938,32 +1070,196 @@
       document.getElementById('msStatus').textContent = '儲存中...';
       clearTimeout(saveTimer);
       saveTimer = setTimeout(flushPendingUpdates, 250);
-      showToast('📥 已貼上整列欄位並自動儲存', 'ok');
+      showToast('已貼上整列欄位並自動儲存', 'ok');
     }
 
-    function copyRowToNext(secId, visibleIdx) {
+    /* ── ✨ 新增相關服務（補填回 📋列表最底列） ── */
+    function openAddServiceDialog() {
+      var defDate = (msData.config && msData.config.startDate) || new Date().toISOString().slice(0, 10);
+      document.getElementById('addSvcDate').value = defDate;
+      document.getElementById('addSvcStudent').value = '';
+      document.getElementById('addSvcMale').value = '0';
+      document.getElementById('addSvcFemale').value = '0';
+      document.getElementById('addSvcOther').value = '0';
+      document.getElementById('addSvcNote').value = '';
+      document.getElementById('addSvcBackdrop').classList.add('open');
+
+      if (quickAddOptsCache) {
+        populateAddSvcDropdowns(quickAddOptsCache);
+        return;
+      }
+      document.getElementById('addSvcItem').innerHTML = '<option value="">讀取選項中...</option>';
+      document.getElementById('addSvcTarget').innerHTML = '<option value="">讀取中...</option>';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.ok) {
+            quickAddOptsCache = res;
+            populateAddSvcDropdowns(res);
+          } else {
+            showToast((res && res.error) || '讀取選項失敗', 'err');
+          }
+        })
+        .withFailureHandler(function (err) { showToast('讀取選項失敗：' + err.message, 'err'); })
+        .getMonthQuickAddOptions();
+    }
+    function populateAddSvcDropdowns(opts) {
+      var svcSel = document.getElementById('addSvcItem');
+      svcSel.innerHTML = '<option value="">請選擇服務項目</option>' +
+        (opts.services || []).map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('');
+      var tgtSel = document.getElementById('addSvcTarget');
+      tgtSel.innerHTML = '<option value="">（選填）請選擇對象</option>' +
+        (opts.targets || []).map(function (t) { return '<option value="' + esc(t) + '">' + esc(t) + '</option>'; }).join('');
+      var dl = document.getElementById('dlAddSvcStudents');
+      dl.innerHTML = (opts.students || []).map(function (st) {
+        var lbl = (st.convertedName && st.convertedName !== st.studentId) ? (st.studentId + ' (' + st.convertedName + ')') : st.studentId;
+        return '<option value="' + esc(st.studentId) + '" label="' + esc(lbl) + '">';
+      }).join('');
+    }
+    function closeAddServiceDialog() { document.getElementById('addSvcBackdrop').classList.remove('open'); }
+    function submitAddServiceDialog() {
+      var dateVal = document.getElementById('addSvcDate').value;
+      var svcVal = document.getElementById('addSvcItem').value;
+      if (!dateVal) { showToast('請選擇日期', 'err'); return; }
+      if (!svcVal) { showToast('請選擇相關服務項目', 'err'); return; }
+
+      var rawStu = (document.getElementById('addSvcStudent').value || '').trim();
+      if (rawStu && quickAddOptsCache && Array.isArray(quickAddOptsCache.students)) {
+        var hit = quickAddOptsCache.students.find(function (x) { return x.convertedName === rawStu || x.studentId === rawStu; });
+        if (hit) rawStu = hit.studentId;
+      }
+
+      var btn = document.getElementById('btnSubmitAddSvc');
+      btn.disabled = true; btn.textContent = '寫入列表中...';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false; btn.textContent = '寫入列表並同步';
+          if (!res || res.error || res.ok === false) { showToast((res && res.error) || '新增失敗', 'err'); return; }
+          closeAddServiceDialog();
+          if (res.sections) applyAllData(res);
+          printDirty = true;
+          showToast('已新增至「📋列表」最底列並更新本月報表！', 'ok');
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false; btn.textContent = '寫入列表並同步';
+          showToast('新增失敗：' + err.message, 'err');
+        })
+        .appendRelatedServiceFromMonthStudio(msData.config && msData.config.sheetName, {
+          date: dateVal,
+          studentName: rawStu,
+          serviceItem: svcVal,
+          target: document.getElementById('addSvcTarget').value,
+          maleCount: document.getElementById('addSvcMale').value,
+          femaleCount: document.getElementById('addSvcFemale').value,
+          otherCount: document.getElementById('addSvcOther').value,
+          note: document.getElementById('addSvcNote').value
+        });
+    }
+
+    /* ── ✨ 從其他月份帶入既有資料 ── */
+    function openImportMonthDialog(secId) {
+      importTargetSecId = secId;
       var sec = (msData.sections || []).find(function (s) { return s.id === secId; });
-      if (!sec) return;
-      var onlyEmpty = !!(document.getElementById('chkOnlyEmpty') && document.getElementById('chkOnlyEmpty').checked);
-      var cards = (sec.cards || []).filter(function (c) {
-        if (!onlyEmpty || sec.manual) return true;
-        return (c.fields || []).some(function (f) { return !String(f.value || '').trim(); });
-      });
-      var src = cards[visibleIdx], dst = cards[visibleIdx + 1];
-      if (!src || !dst) return;
-      (dst.fields || []).forEach(function (f, idx) {
-        if (src.fields[idx]) {
-          f.value = src.fields[idx].value || '';
-          pendingUpdates[f.a1] = { a1: f.a1, value: f.value, type: f.type || 'text' };
-        }
-      });
-      printDirty = true;
-      updateEmptyCounters();
+      importTargetManual = !!(sec && sec.manual);
+      var others = (msData.monthSheets || []).filter(function (s) { return msData.config && s !== msData.config.sheetName; });
+      if (!others.length) { showToast('目前沒有其他月份的月報表可供帶入', 'err'); return; }
+      var sel = document.getElementById('importMonthSel');
+      sel.innerHTML = others.slice().reverse().map(function (s) { return '<option value="' + esc(s) + '">' + esc(s) + '</option>'; }).join('');
+      document.getElementById('importMonthSub').textContent = '來源區段：「' + (sec ? sec.title : '') + '」— 勾選想沿用的項目即可帶入本月並微調。';
+      document.getElementById('btnApplyImportRows').style.display = importTargetManual ? 'inline-flex' : 'none';
+      document.getElementById('importMonthBackdrop').classList.add('open');
+      loadOtherMonthRows();
+    }
+    function closeImportMonthDialog() { document.getElementById('importMonthBackdrop').classList.remove('open'); }
+    function loadOtherMonthRows() {
+      var srcSheet = document.getElementById('importMonthSel').value;
+      var listEl = document.getElementById('importMonthList');
+      listEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--on-surface-var);font-size:12.5px;">讀取「' + esc(srcSheet) + '」中...</div>';
+      importMonthRowsCache = [];
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (!res || !res.ok) {
+            listEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--danger);font-size:12.5px;">' + esc((res && res.error) || '讀取失敗') + '</div>';
+            return;
+          }
+          importMonthRowsCache = res.rows || [];
+          if (!importMonthRowsCache.length) {
+            listEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--on-surface-var);font-size:12.5px;">「' + esc(srcSheet) + '」在此區段尚無已填資料</div>';
+            return;
+          }
+          listEl.innerHTML = importMonthRowsCache.map(function (r, idx) {
+            var fieldsHtml = (r.fields || []).filter(function (f) { return String(f.value || '').trim() !== ''; }).map(function (f) {
+              return '<span><strong>' + esc(f.label) + '：</strong>' + esc(f.value) + '</span>';
+            }).join('');
+            if (importTargetManual) {
+              return '<div class="import-row-card">' +
+                '<label><input type="checkbox" class="imp-row-chk" value="' + idx + '" style="accent-color:var(--primary);margin-top:2px;">' +
+                  '<div style="min-width:0;flex:1;"><div style="font-weight:700;color:var(--primary);">' + esc(r.context || ('項目 #' + (idx + 1))) + '</div><div class="import-row-fields">' + fieldsHtml + '</div></div>' +
+                '</label>' +
+              '</div>';
+            }
+            return '<div class="import-row-card">' +
+              '<div style="min-width:0;flex:1;"><div style="font-weight:700;color:var(--primary);">' + esc(r.context || ('項目 #' + (idx + 1))) + '</div><div class="import-row-fields">' + fieldsHtml + '</div></div>' +
+              '<button type="button" class="btn-tonal" style="padding:4px 10px;font-size:11.5px;flex-shrink:0;" onclick="copyImportedRowToClipboard(' + idx + ')">複製此列</button>' +
+            '</div>';
+          }).join('');
+        })
+        .withFailureHandler(function (err) {
+          listEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--danger);font-size:12.5px;">讀取失敗：' + esc(err.message) + '</div>';
+        })
+        .getOtherMonthSectionRows(srcSheet, importTargetSecId);
+    }
+    function copyImportedRowToClipboard(idx) {
+      var r = importMonthRowsCache[idx];
+      if (!r) return;
+      copiedRowClipboard = {
+        secId: importTargetSecId,
+        values: (r.fields || []).map(function (f) { return f.value || ''; })
+      };
+      closeImportMonthDialog();
       renderFillWorkspace();
-      document.getElementById('msStatus').textContent = '儲存中...';
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(flushPendingUpdates, 250);
-      showToast('⬇️ 已將此列套用至下一列', 'ok');
+      showToast('已複製他月項目，可點任意列「貼上」套用！', 'ok');
+    }
+    function applySelectedImportRows() {
+      var chks = document.querySelectorAll('#importMonthList .imp-row-chk:checked');
+      if (!chks.length) { showToast('請先勾選至少 1 筆項目', 'err'); return; }
+      var sec = (msData.sections || []).find(function (s) { return s.id === importTargetSecId; });
+      if (!sec || !sec.manual) return;
+
+      var added = 0;
+      chks.forEach(function (chk) {
+        var r = importMonthRowsCache[Number(chk.value)];
+        if (!r) return;
+        var usedRows = {};
+        (sec.cards || []).forEach(function (c) { usedRows[c.row] = true; });
+        var freeRow = null;
+        for (var rowNum = sec.startRow; rowNum <= sec.endRow; rowNum++) { if (!usedRows[rowNum]) { freeRow = rowNum; break; } }
+        if (freeRow === null) return;
+        var newFields = (sec.fieldTemplate || []).map(function (ft, fi) {
+          var v = (r.fields && r.fields[fi]) ? (r.fields[fi].value || '') : '';
+          var a1 = ft.col + freeRow;
+          pendingUpdates[a1] = { a1: a1, value: v, type: ft.type || 'text' };
+          return { a1: a1, label: ft.label, placeholder: ft.placeholder, type: ft.type, value: v };
+        });
+        sec.cards.push({
+          row: freeRow,
+          context: '第 ' + (sec.cards.length + 1) + ' 筆（列 ' + freeRow + '）',
+          originNote: '',
+          fields: newFields
+        });
+        added++;
+      });
+      closeImportMonthDialog();
+      if (added > 0) {
+        printDirty = true;
+        updateEmptyCounters();
+        renderFillWorkspace();
+        document.getElementById('msStatus').textContent = '儲存中...';
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(flushPendingUpdates, 250);
+        showToast('已帶入 ' + added + ' 筆他月資料並自動儲存，可於下方微調日期或內容！', 'ok');
+      } else {
+        showToast('此區段列數已滿，無法再新增', 'err');
+      }
     }
 
     function selectSection(id) { activeSecId = id; renderFillWorkspace(); }

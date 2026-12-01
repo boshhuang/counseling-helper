@@ -148,14 +148,34 @@
     .cat-switch { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; cursor: pointer; color: var(--on-surface-var); }
     .cat-switch input { accent-color: var(--primary); width: 15px; height: 15px; cursor: pointer; margin: 0; }
 
-    .cat-tpl-radio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .cat-tpl-radio-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
     .cat-tpl-radio {
-      border: 1.5px solid var(--outline); border-radius: 12px; padding: 9px 10px; cursor: pointer;
-      background: #fff; text-align: left; font-family: inherit; display: flex; flex-direction: column; gap: 3px;
+      border: 1.5px solid var(--outline); border-radius: 12px; padding: 10px 12px; cursor: pointer;
+      background: #fff; text-align: left; font-family: inherit;
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      font-size: 13px; font-weight: 700; color: var(--on-surface); transition: 0.15s;
     }
-    .cat-tpl-radio.active { border-color: var(--primary); background: var(--surface-low); box-shadow: 0 0 0 1px var(--primary); }
-    .cat-tpl-radio strong { font-size: 12.5px; color: var(--primary); }
-    .cat-tpl-radio span { font-size: 10.8px; color: var(--on-surface-var); line-height: 1.4; }
+    .cat-tpl-radio .material-symbols-rounded { font-size: 19px; color: var(--primary); }
+    .cat-tpl-radio.active { border-color: var(--primary); background: var(--primary-container); color: var(--on-primary-container); box-shadow: 0 0 0 1px var(--primary); }
+    .cat-tpl-radio:disabled {
+      opacity: 0.52; background: #efede6; border-style: dashed; border-color: #b8b2a0;
+      color: #6b6557; cursor: not-allowed; box-shadow: none; filter: grayscale(0.45);
+    }
+    .cat-tpl-radio:disabled .material-symbols-rounded { color: #6b6557; }
+    .cat-lock-pill {
+      display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px;
+      background: #eceae2; color: #5c5649; font-size: 10.5px; font-weight: 700; border: 1px dashed #bdb6a4;
+    }
+    .cat-multi-locked { opacity: 0.55; cursor: not-allowed !important; }
+    .cat-multi-locked input { cursor: not-allowed !important; }
+    .nt-icon-btn {
+      width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--outline);
+      background: #ffffff; color: var(--on-surface-var);
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; padding: 0; transition: 0.14s; flex-shrink: 0;
+    }
+    .nt-icon-btn:hover { background: var(--primary-container); color: var(--on-primary-container); border-color: var(--primary); }
+    .nt-icon-btn.danger:hover { background: #f9dedc; color: #8c1d18; border-color: #e2a4a0; }
     .cat-swatch-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 10px; }
     .cat-swatch {
       display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px;
@@ -193,29 +213,59 @@
     }
     .sample-wrap-actions { width: 100%; display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
 
-    /* ✨ 類別版型與自由文案編輯器（雙欄即時預覽） */
-    .cat-ed-dialog { width: 850px; max-width: 96vw; max-height: 92vh; overflow-y: auto; }
-    .cat-ed-layout { display: grid; grid-template-columns: 1.32fr 252px; gap: 16px; align-items: start; }
-    @media (max-width: 780px) { .cat-ed-layout { grid-template-columns: 1fr; } }
+    /* ✨ 類別版型與自由文案編輯器（寬敞雙欄：左側獨立捲動 ＋ 右側常駐 1:1 即時預覽） */
+    .cat-ed-dialog {
+      width: min(1060px, 97vw); max-width: 97vw; height: min(675px, 93vh); max-height: 93vh;
+      display: flex; flex-direction: column; overflow: hidden; padding: 16px 20px;
+    }
+    .cat-ed-layout {
+      display: grid; grid-template-columns: 1fr 272px; gap: 16px;
+      flex: 1; min-height: 0; overflow: hidden;
+    }
+    .cat-ed-form-scroll { overflow-y: auto; padding-right: 6px; min-height: 0; }
+    @media (max-width: 780px) {
+      .cat-ed-dialog { height: auto; overflow-y: auto; }
+      .cat-ed-layout { grid-template-columns: 1fr; overflow: visible; }
+      .cat-ed-form-scroll { overflow: visible; padding-right: 0; }
+    }
     .cat-ed-preview-pane {
-      position: sticky; top: 0; background: #eef1f3; border: 1px solid var(--outline);
-      border-radius: 14px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+      background: #eef1f3; border: 1px solid var(--outline);
+      border-radius: 14px; padding: 11px 10px; display: flex; flex-direction: column;
+      align-items: center; justify-content: flex-start; gap: 8px; overflow-y: auto;
     }
     .cat-ed-sec { border: 1px solid #ece3ca; background: #fffdf7; border-radius: 12px; padding: 9px 11px; margin-bottom: 9px; }
-    .cat-ed-sec-title { font-size: 11.8px; font-weight: 800; color: var(--primary); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .var-chip-row { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 6px; }
+    .cat-ed-sec-title { font-size: 11.8px; font-weight: 800; color: var(--primary); margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+    .cat-field-hdr { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+    .cat-field-hdr .edit-lbl { margin: 0; }
+    .cat-inherit-chk {
+      display: inline-flex; align-items: center; gap: 3px; font-size: 10.8px; font-weight: 700;
+      color: var(--primary); cursor: pointer; user-select: none;
+    }
+    .cat-inherit-chk input { accent-color: var(--primary); margin: 0; cursor: pointer; }
+    .edit-inp:disabled { background: #f2f0e8; color: #756e5d; cursor: not-allowed; }
+    .var-chip-row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; }
     .var-chip {
       border: 1px solid var(--primary); background: #fff9e6; color: var(--primary);
-      border-radius: 999px; padding: 2px 7px; font-size: 10.8px; font-weight: 700;
-      cursor: pointer; font-family: inherit;
+      border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 700;
+      cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; gap: 2px;
     }
     .var-chip:hover { background: var(--primary); color: #fff; }
-    .cat-body-ta {
-      width: 100%; min-height: 112px; padding: 8px 9px; border-radius: 10px;
-      border: 1px solid var(--outline); font-size: 12.5px; line-height: 1.55;
-      font-family: inherit; background: #fff; color: var(--on-surface); resize: vertical;
+    /* ✨ 膠囊變數方塊自由文案編輯器（整顆刪除不破碎） */
+    .cat-token-editor {
+      width: 100%; min-height: 124px; max-height: 210px; overflow-y: auto;
+      padding: 9px 10px; border-radius: 11px; border: 1.5px solid var(--outline);
+      font-size: 13px; line-height: 2.05; font-family: inherit;
+      background: #ffffff; color: var(--on-surface); white-space: pre-wrap; word-break: break-word;
+      outline: none;
     }
-    .cat-body-ta:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+    .cat-token-editor:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+    .tpl-token-pill {
+      display: inline-flex; align-items: center; gap: 2px;
+      padding: 0 9px; margin: 0 2px; height: 22px; line-height: 20px;
+      border-radius: 999px; background: var(--primary-container); color: var(--on-primary-container);
+      border: 1px solid #d4ae4e; font-size: 11.8px; font-weight: 800;
+      vertical-align: baseline; user-select: none; cursor: default;
+    }
     .cat-stubs-inline { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
     .cat-stub-pill-bar { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; width: 100%; }
     .cat-stub-mini-pill { font-size: 10.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #fff; border: 1px solid var(--outline); color: var(--on-surface-var); }
@@ -228,47 +278,83 @@
     }
     .batch-hint-banner.show { display: flex; }
 
-    /* ✨ M3 互動時鐘選擇器（編輯節次上課時間） */
-    .clk-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-    .clk-tab {
-      border: 1.5px solid var(--outline); border-radius: 12px; padding: 7px 10px;
-      background: var(--surface-low); cursor: pointer; text-align: center; font-family: inherit;
-      display: flex; flex-direction: column; align-items: center; gap: 2px;
+    /* ✨ M3 互動時鐘選擇器（與 ✅資料 側邊欄時鐘 UI 完全一致！） */
+    .m3-clock-card {
+      width: 288px; max-width: 94vw; background: #ffffff; border-radius: 24px; padding: 16px 18px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
     }
-    .clk-tab.active { border-color: var(--primary); background: var(--primary-container); color: var(--on-primary-container); }
-    .clk-tab-lbl { font-size: 10.5px; font-weight: 700; opacity: 0.85; }
-    .clk-tab-val { font-size: 20px; font-weight: 800; letter-spacing: 0.5px; }
-    .clk-mode-row { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 8px; }
-    .clk-mode-btn {
-      border: 1px solid var(--outline); background: #fff; color: var(--on-surface-var);
-      border-radius: 999px; padding: 3px 12px; font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+    .m3-clock-title { width: 100%; font-size: 12px; font-weight: 700; color: var(--on-surface-var); display: flex; justify-content: space-between; align-items: center; }
+    .m3-clock-sw { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+    .m3-clock-sw-btn {
+      border: 1px solid var(--outline); background: var(--surface-low); color: var(--on-surface-var);
+      border-radius: 10px; padding: 5px 8px; font-size: 11.5px; font-weight: 700; font-family: inherit;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px;
     }
-    .clk-mode-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .clk-dial-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-    .clk-dial {
-      width: 224px; height: 224px; border-radius: 50%; background: var(--surface-low);
-      border: 1.5px solid var(--outline); position: relative; user-select: none;
+    .m3-clock-sw-btn.active { background: var(--primary-container); color: var(--on-primary-container); border-color: var(--primary); }
+    .m3-clock-readout { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; }
+    .m3-clock-seg {
+      min-width: 68px; padding: 6px 10px; border-radius: 12px; border: 2px solid transparent;
+      background: var(--surface-low); color: var(--on-surface);
+      font-size: 28px; font-weight: 700; text-align: center; cursor: pointer; font-family: inherit;
     }
-    .clk-center-dot {
-      position: absolute; left: 50%; top: 50%; width: 8px; height: 8px; border-radius: 50%;
-      background: var(--primary); transform: translate(-50%, -50%); z-index: 4;
+    .m3-clock-seg.active {
+      background: var(--primary-container); color: var(--on-primary-container); border-color: var(--primary);
     }
-    .clk-hand {
-      position: absolute; left: 50%; top: 50%; width: 2px; height: 78px;
+    .m3-clock-colon { font-size: 26px; font-weight: 700; color: var(--on-surface-var); }
+    .m3-clock-face {
+      position: relative; width: 204px; height: 204px; border-radius: 50%;
+      background: var(--surface-low); border: 1px solid var(--outline); user-select: none;
+    }
+    .m3-clock-center {
+      position: absolute; left: 50%; top: 50%; width: 8px; height: 8px;
+      border-radius: 50%; background: var(--primary); transform: translate(-50%, -50%); z-index: 3;
+    }
+    .m3-clock-hand {
+      position: absolute; left: 50%; top: 50%; width: 2px; height: 74px;
       background: var(--primary); transform-origin: bottom center;
       transform: translate(-50%, -100%) rotate(0deg); z-index: 2; pointer-events: none;
-      transition: transform 0.14s ease;
+      transition: transform 0.16s ease;
     }
-    .clk-num {
+    .m3-clock-num {
       position: absolute; width: 32px; height: 32px; border-radius: 50%;
       border: none; background: transparent; color: var(--on-surface);
-      font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer;
+      font-size: 12.5px; font-weight: 700; font-family: inherit;
       display: flex; align-items: center; justify-content: center;
-      transform: translate(-50%, -50%); z-index: 3; transition: background 0.12s, color 0.12s;
+      cursor: pointer; transform: translate(-50%, -50%); z-index: 4;
     }
-    .clk-num:hover { background: var(--secondary-container); }
-    .clk-num.active { background: var(--primary); color: #fff; }
-    .clk-fine-row { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11.5px; }
+    .m3-clock-num:hover { background: var(--secondary-container); }
+    .m3-clock-num.selected { background: var(--primary); color: #ffffff; }
+    .m3-clock-fine { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--on-surface-var); }
+    .m3-clock-fine button {
+      border: 1px solid var(--outline); background: #fff; color: var(--primary);
+      border-radius: 8px; padding: 3px 8px; font-size: 11.5px; font-weight: 700; cursor: pointer; font-family: inherit;
+    }
+    .m3-clock-actions { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 2px; }
+
+    /* ✨ M3 上一步復原 Snackbar */
+    .notice-undo-bar {
+      position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(16px);
+      background: #232017; color: #fffdf2; padding: 8px 14px; border-radius: 999px;
+      display: flex; align-items: center; gap: 10px; font-size: 12.2px; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28); z-index: 360;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+    }
+    .notice-undo-bar.show { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+    .notice-undo-btn {
+      border: none; background: #ffe699; color: #2b1d00; border-radius: 999px;
+      padding: 4px 11px; font-size: 11.8px; font-weight: 800; font-family: inherit;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+    }
+    .notice-undo-btn:hover { filter: brightness(1.06); }
+    .hdr-undo-btn {
+      display: none; border: 1px solid rgba(255,255,255,0.45); background: rgba(255,255,255,0.16);
+      color: #ffffff; border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 700;
+      font-family: inherit; cursor: pointer; align-items: center; gap: 3px;
+    }
+    .hdr-undo-btn.show { display: inline-flex; }
+    .hdr-undo-btn:hover { background: rgba(255,255,255,0.26); }
+
     .stub-illus-box.readonly { cursor: default; border-color: transparent !important; background: transparent !important; }
     .stub-illus-box.readonly .illus-handle-resize, .stub-illus-box.readonly .illus-handle-rotate { display: none !important; }
 
@@ -558,7 +644,12 @@
       </button>
     </div>
 
-    <div class="studio-status" id="studioStatus">已同步</div>
+    <div style="display:flex;align-items:center;gap:8px;">
+      <button type="button" id="btnHeaderUndo" class="hdr-undo-btn" onclick="performNoticeUndo()" title="復原上一步刪除操作">
+        <span class="material-symbols-rounded" style="font-size:15px;">undo</span>上一步
+      </button>
+      <div class="studio-status" id="studioStatus">已同步</div>
+    </div>
   </header>
 
   <main class="studio-body">
@@ -581,8 +672,12 @@
         <h3 class="st-card-title">
           <span style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded">category</span>活動類別與通知單版型</span>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn-sm-tonal" onclick="resetDefaultTemplatesAndStubs()">↺ 還原預設樣式</button>
-            <button type="button" class="btn-sm-primary" style="border-radius:999px;padding:0 12px;" onclick="openCategoryEditor('')">＋ 新增通知單類別</button>
+            <button type="button" class="btn-sm-tonal" onclick="resetDefaultTemplatesAndStubs()" title="還原預設文字與留存聯">
+              <span class="material-symbols-rounded" style="font-size:15px;">restart_alt</span>還原預設樣式
+            </button>
+            <button type="button" class="btn-sm-primary" style="border-radius:999px;padding:0 12px;" onclick="openCategoryEditor('')">
+              <span class="material-symbols-rounded" style="font-size:15px;">add</span>新增通知單類別
+            </button>
           </div>
         </h3>
 
@@ -639,7 +734,9 @@
           <span style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded">palette</span>字體、插圖與通知單樣式預覽</span>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span id="guideFontStatusPill" class="font-status-pill">字體準備中...</span>
-            <button type="button" class="btn-sm-tonal" style="padding:4px 9px;font-size:11px;" onclick="resetDefaultLayout()">↺ 還原字級與插圖</button>
+            <button type="button" class="btn-sm-tonal" style="padding:4px 9px;font-size:11px;" onclick="resetDefaultLayout()" title="還原字級、行距與插圖位置為預設值">
+              <span class="material-symbols-rounded" style="font-size:14px;">restart_alt</span>還原字級與插圖
+            </button>
           </div>
         </h3>
 
@@ -840,7 +937,7 @@
         <div class="ai-guide-head" onclick="toggleAiGuide()">
           <span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--primary);">
             <span class="material-symbols-rounded" style="font-size:17px;">auto_awesome</span>
-            日曆活動自動抓取規則：<span class="ai-code-pill">諮商室. #第幾節 年班級 姓名</span>（例：<span class="ai-code-pill">4. #七 302 陳小華</span>）
+            日曆活動自動抓取規則：<span class="ai-code-pill">地點. #第幾節 年班級 姓名</span>（例：<span class="ai-code-pill">4. #七 302 陳小華</span> 或 <span class="ai-code-pill">輔導室. #三 105 林小美</span>）
           </span>
           <div style="display:flex;align-items:center;gap:6px;">
             <button type="button" class="btn-sm-primary" id="btnCopyAiPrompt" style="min-height:26px;border-radius:999px;padding:0 11px;font-size:11.5px;" onclick="event.stopPropagation();copyAiSkillPrompt()">
@@ -914,48 +1011,51 @@
     </div>
   </div>
 
-  <!-- ✨ 編輯節次上課時間彈窗（M3 互動時鐘選擇器 ＋ 最後一節可移除，z-index: 140） -->
+  <!-- ✨ 編輯節次上課時間彈窗（與 ✅資料 側邊欄時鐘 UI 完全一致 ＋ 最後一節可移除，z-index: 140） -->
   <div id="periodTimeBackdrop" class="edit-backdrop" onclick="if(event.target===this)closePeriodTimeDialog()">
-    <div class="edit-dialog" style="width:360px;">
-      <h3><span class="material-symbols-rounded">schedule</span>編輯節次上課時間</h3>
-      <div class="edit-sub" id="ptDialogSub">點選時鐘或直接微調時間，儲存後同步回「✅資料」</div>
+    <div class="m3-clock-card">
+      <div class="m3-clock-title">
+        <span id="ptDialogTitle">編輯上課時間</span>
+        <span id="ptClockModeBadge" style="color:var(--primary);">請選小時</span>
+      </div>
 
-      <div class="clk-tabs">
-        <button type="button" class="clk-tab active" id="clkTabStart" onclick="setClockField('start')">
-          <span class="clk-tab-lbl">開始時間</span>
-          <span class="clk-tab-val" id="clkStartDisp">08:00</span>
+      <div class="m3-clock-sw">
+        <button type="button" class="m3-clock-sw-btn active" id="clkTabStart" onclick="setClockField('start')">
+          <span>開始</span><strong id="clkStartDisp">08:00</strong>
         </button>
-        <button type="button" class="clk-tab" id="clkTabEnd" onclick="setClockField('end')">
-          <span class="clk-tab-lbl">結束時間</span>
-          <span class="clk-tab-val" id="clkEndDisp">08:40</span>
+        <button type="button" class="m3-clock-sw-btn" id="clkTabEnd" onclick="setClockField('end')">
+          <span>結束</span><strong id="clkEndDisp">08:40</strong>
         </button>
       </div>
 
-      <div class="clk-mode-row">
-        <button type="button" class="clk-mode-btn active" id="clkModeHour" onclick="setClockMode('hour')">選時（07~18）</button>
-        <button type="button" class="clk-mode-btn" id="clkModeMin" onclick="setClockMode('min')">選分（00~55）</button>
+      <div class="m3-clock-readout">
+        <button type="button" class="m3-clock-seg active" id="clkHourSegBtn" onclick="setClockMode('hour')">08</button>
+        <span class="m3-clock-colon">:</span>
+        <button type="button" class="m3-clock-seg" id="clkMinSegBtn" onclick="setClockMode('min')">00</button>
       </div>
 
-      <div class="clk-dial-wrap">
-        <div class="clk-dial" id="clkDial">
-          <div class="clk-center-dot"></div>
-          <div class="clk-hand" id="clkHand"></div>
-          <div id="clkNumsWrap"></div>
+      <div class="m3-clock-face" id="clkDial">
+        <div class="m3-clock-center"></div>
+        <div class="m3-clock-hand" id="clkHand"></div>
+        <div id="clkNumsWrap"></div>
+      </div>
+
+      <div class="m3-clock-fine">
+        <span>微調分鐘：</span>
+        <button type="button" onclick="nudgeClockMinutes(-1)">-1 分</button>
+        <button type="button" onclick="nudgeClockMinutes(1)">+1 分</button>
+      </div>
+
+      <div class="m3-clock-actions">
+        <div style="display:flex;gap:4px;">
+          <button type="button" class="btn-sm-tonal" style="padding:4px 9px;font-size:11.2px;" onclick="clearClockCurTime()" title="清空目前所選時間">清空</button>
+          <button type="button" class="btn-sm-tonal" id="btnRemoveThisPeriod" style="display:none;background:#f9dedc;color:#8c1d18;padding:4px 9px;font-size:11.2px;" onclick="removeCurrentPeriodFromDialog()" title="移除這最後一節課（可按上一步復原）">
+            <span class="material-symbols-rounded" style="font-size:14px;">delete</span>移除這節
+          </button>
         </div>
-        <div class="clk-fine-row">
-          <button type="button" class="btn-sm-tonal" style="padding:3px 9px;" onclick="nudgeClockMinutes(-1)">-1 分</button>
-          <input type="text" id="clkManualInp" class="edit-inp" style="width:76px;text-align:center;padding:4px 6px;font-weight:700;" placeholder="HH:MM" onchange="onClockManualInput(this.value)">
-          <button type="button" class="btn-sm-tonal" style="padding:3px 9px;" onclick="nudgeClockMinutes(1)">+1 分</button>
-        </div>
-      </div>
-
-      <div class="edit-actions" style="justify-content:space-between;margin-top:14px;">
-        <button type="button" class="btn-sm-tonal" id="btnRemoveThisPeriod" style="display:none;background:#f9dedc;color:#8c1d18;" onclick="removeCurrentPeriodFromDialog()">
-          <span class="material-symbols-rounded" style="font-size:15px;">delete</span>移除這節課
-        </button>
-        <div style="display:flex;gap:8px;margin-left:auto;">
-          <button type="button" class="btn-sm-tonal" onclick="closePeriodTimeDialog()">取消</button>
-          <button type="button" class="btn-sm-primary" id="btnSavePeriodTime" style="border-radius:999px;padding:7px 16px;" onclick="savePeriodTimeDialog()">同步回 ✅資料</button>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn-sm-tonal" style="padding:5px 10px;" onclick="closePeriodTimeDialog()">取消</button>
+          <button type="button" class="btn-sm-primary" id="btnSavePeriodTime" style="border-radius:999px;padding:5px 13px;font-size:11.8px;" onclick="savePeriodTimeDialog()">套用時間</button>
         </div>
       </div>
     </div>
@@ -981,7 +1081,7 @@
             <label class="edit-lbl" for="edName">顯示姓名（打字即時搜尋）</label>
             <div class="m3-combo">
               <input type="text" id="edName" class="edit-inp" placeholder="輸入或點右側挑選" onfocus="openNameCombo(this, {mode:'modal'}, this.value)" oninput="onModalNameInput(this)">
-              <button type="button" class="m3-combo-btn" onclick="openNameCombo(document.getElementById('edName'), {mode:'modal'}, '')"><span class="material-symbols-rounded" style="font-size:18px;">arrow_drop_down</span></button>
+              <button type="button" class="m3-combo-btn" title="展開學生名單" onclick="openNameCombo(document.getElementById('edName'), {mode:'modal'}, '')"><span class="material-symbols-rounded" style="font-size:18px;">arrow_drop_down</span></button>
             </div>
           </div>
           <div><label class="edit-lbl" for="edRoom">地點</label><input type="text" id="edRoom" class="edit-inp" placeholder="例：諮商室 4 或 輔導室"></div>
@@ -1038,17 +1138,24 @@
     </div>
   </div>
 
-  <!-- ✨ 新增／編輯活動類別與通知單版型彈窗（整合資訊/插圖/留存聯/自由文案編輯器＋即時預覽，z-index: 160） -->
+  <!-- ✨ 新增／編輯活動類別與通知單版型彈窗（寬敞雙欄：左捲動設定＋右常駐單聯預覽＋膠囊變數編輯器，z-index: 160） -->
   <div id="catEditorBackdrop" class="edit-backdrop" style="z-index:160;" onclick="if(event.target===this)closeCategoryEditor()">
     <div class="edit-dialog cat-ed-dialog">
-      <h3 id="catEdHeading"><span class="material-symbols-rounded">category</span>新增通知單類別</h3>
-      <div class="edit-sub">可自由設定此類別的版型、通知單資訊、留存聯與內文文案，右側即時預覽成果。</div>
+      <div style="flex-shrink:0;margin-bottom:8px;">
+        <h3 id="catEdHeading"><span class="material-symbols-rounded">category</span>新增通知單類別</h3>
+        <div class="edit-sub" style="margin-bottom:0;">設定類別版型、通知單資訊、留存聯與自由文案，右側即時呈現單聯預覽。</div>
+      </div>
 
       <div class="cat-ed-layout">
-        <!-- 左欄：完整設定與自由文案 -->
-        <div>
+        <!-- 左欄：完整設定與膠囊變數文案編輯器 -->
+        <div class="cat-ed-form-scroll">
           <div class="cat-ed-sec">
-            <div class="cat-ed-sec-title">基本資訊與配色</div>
+            <div class="cat-ed-sec-title">
+              <span>基本資訊與配色</span>
+              <span id="catEdLockPill" class="cat-lock-pill" style="display:none;">
+                <span class="material-symbols-rounded" style="font-size:13px;">lock</span>內建固定・不可變更版型
+              </span>
+            </div>
             <div style="margin-bottom:8px;">
               <label class="edit-lbl" for="catEdName">類別名稱</label>
               <input type="text" id="catEdName" class="edit-inp" placeholder="例：社工訪視、家長晤談、入班觀察" oninput="renderCatEditorLivePreview()">
@@ -1057,17 +1164,17 @@
               <label class="edit-lbl">基礎通知單版型</label>
               <div class="cat-tpl-radio-grid">
                 <button type="button" class="cat-tpl-radio active" id="catTplPersonBtn" onclick="setCatEditorTemplateType('person', true)">
-                  <strong>📋 個人報到型</strong>
-                  <span>年班號・姓名・日期節次・到指定地點報到</span>
+                  <span class="material-symbols-rounded">person</span>
+                  <span>個人報到型</span>
                 </button>
                 <button type="button" class="cat-tpl-radio" id="catTplClassBtn" onclick="setCatEditorTemplateType('class', true)">
-                  <strong>🏫 班級通知型</strong>
-                  <span>老師好・年班・日期節次・原班或指定教室</span>
+                  <span class="material-symbols-rounded">school</span>
+                  <span>班級通知型</span>
                 </button>
               </div>
             </div>
             <div id="catEdMultiWrap" style="margin-bottom:8px;">
-              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;color:var(--on-surface);">
+              <label id="catEdMultiLbl" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;color:var(--on-surface);">
                 <input type="checkbox" id="catEdMultiChk" style="accent-color:var(--primary);width:15px;height:15px;">
                 允許同一節次加入多位不同班級學生（如小團體，每人各印 1 條且自動記憶成員）
               </label>
@@ -1083,27 +1190,37 @@
           </div>
 
           <div class="cat-ed-sec">
-            <div class="cat-ed-sec-title">
-              <span>通知單資訊與插圖（留空則沿用上方共用設定）</span>
-            </div>
-            <div class="edit-grid-2" style="grid-template-columns:1fr 1fr;margin-bottom:7px;">
+            <div class="cat-ed-sec-title"><span>通知單資訊與插圖</span></div>
+            <div class="edit-grid-2" style="grid-template-columns:1fr 1fr;margin-bottom:8px;">
               <div>
-                <label class="edit-lbl" for="catEdTitle">通知單標題</label>
+                <div class="cat-field-hdr">
+                  <label class="edit-lbl" for="catEdTitle">通知單標題</label>
+                  <label class="cat-inherit-chk"><input type="checkbox" id="catEdInheritTitle" onchange="onCatInheritToggle('title')">沿用預設</label>
+                </div>
                 <input type="text" id="catEdTitle" class="edit-inp" placeholder="XX國小輔導室通知單" oninput="renderCatEditorLivePreview()">
               </div>
               <div>
-                <label class="edit-lbl" for="catEdDefaultRoom">預設地點</label>
+                <div class="cat-field-hdr">
+                  <label class="edit-lbl" for="catEdDefaultRoom">預設地點</label>
+                  <label class="cat-inherit-chk"><input type="checkbox" id="catEdInheritRoom" onchange="onCatInheritToggle('room')">沿用預設</label>
+                </div>
                 <input type="text" id="catEdDefaultRoom" class="edit-inp" placeholder="例：諮商室 4 或 輔導室" oninput="renderCatEditorLivePreview()">
               </div>
             </div>
-            <div class="edit-grid-2" style="grid-template-columns:1fr 1.4fr;margin-bottom:0;">
+            <div class="edit-grid-2" style="grid-template-columns:1fr 1.35fr;margin-bottom:0;">
               <div>
-                <label class="edit-lbl" for="catEdCounselor">輔導老師（選填覆寫）</label>
-                <input type="text" id="catEdCounselor" class="edit-inp" placeholder="留空沿用共用設定" oninput="renderCatEditorLivePreview()">
+                <div class="cat-field-hdr">
+                  <label class="edit-lbl" for="catEdCounselor">輔導老師</label>
+                  <label class="cat-inherit-chk"><input type="checkbox" id="catEdInheritCounselor" onchange="onCatInheritToggle('counselor')">沿用預設</label>
+                </div>
+                <input type="text" id="catEdCounselor" class="edit-inp" placeholder="例如：王小明" oninput="renderCatEditorLivePreview()">
               </div>
               <div>
-                <label class="edit-lbl" for="catEdIllusUrl">小插圖連結（選填覆寫）</label>
-                <input type="text" id="catEdIllusUrl" class="edit-inp" placeholder="留空沿用共用插圖" oninput="renderCatEditorLivePreview()">
+                <div class="cat-field-hdr">
+                  <label class="edit-lbl" for="catEdIllusUrl">小插圖連結</label>
+                  <label class="cat-inherit-chk"><input type="checkbox" id="catEdInheritIllus" onchange="onCatInheritToggle('illus')">沿用預設</label>
+                </div>
+                <input type="text" id="catEdIllusUrl" class="edit-inp" placeholder="貼上 Google Drive 圖片連結" oninput="renderCatEditorLivePreview()">
               </div>
             </div>
           </div>
@@ -1118,27 +1235,28 @@
 
           <div class="cat-ed-sec" style="margin-bottom:0;">
             <div class="cat-ed-sec-title">
-              <span>自由文案樣板（每行文字皆可自由修改）</span>
-              <button type="button" class="btn-sm-tonal" style="padding:2px 8px;font-size:10.8px;" onclick="resetCatEditorBodyToDefault()">↺ 恢復版型預設文案</button>
+              <span>自由文案樣板（點擊下方變數加入膠囊方塊，按刪除鍵可整顆移除）</span>
+              <button type="button" class="btn-sm-tonal" style="padding:3px 9px;font-size:11px;" onclick="resetCatEditorBodyToDefault()" title="恢復此版型的預設文案">
+                <span class="material-symbols-rounded" style="font-size:14px;">restart_alt</span>恢復預設
+              </button>
             </div>
-            <div style="font-size:11px;color:var(--on-surface-var);margin-bottom:5px;">點下方變數標籤即可插入至游標處（列印時自動替換成該筆實際資料）：</div>
             <div class="var-chip-row">
-              <button type="button" class="var-chip" onclick="insertCatBodyToken('{年級}')">+ {年級}</button>
-              <button type="button" class="var-chip" onclick="insertCatBodyToken('{班級}')">+ {班級}</button>
-              <button type="button" class="var-chip" onclick="insertCatBodyToken('{座號}')">+ {座號}</button>
-              <button type="button" class="var-chip" onclick="insertCatBodyToken('{姓名}')">+ {姓名}</button>
-              <button type="button" class="var-chip" onclick="insertCatBodyToken('{月}')">+ {月}</button>
-              <button type="button" class="var-chip" onclick="insertCatBodyToken('{日}')">+ {日}</button>
-              <button type="button" class="var-chip" onclick="insertCatBodyToken('{星期}')">+ {星期}</button>
-              <button type="button" class="var-chip" onclick="insertCatBodyToken('{節次}')">+ {節次}</button>
-              <button type="button" class="var-chip" onclick="insertCatBodyToken('{地點}')">+ {地點}</button>
-              <button type="button" class="var-chip" onclick="insertCatBodyToken('{輔導老師}')">+ {輔導老師}</button>
+              <button type="button" class="var-chip" onmousedown="event.preventDefault()" onclick="insertCatBodyToken('{年級}')">+ 年級</button>
+              <button type="button" class="var-chip" onmousedown="event.preventDefault()" onclick="insertCatBodyToken('{班級}')">+ 班級</button>
+              <button type="button" class="var-chip" onmousedown="event.preventDefault()" onclick="insertCatBodyToken('{座號}')">+ 座號</button>
+              <button type="button" class="var-chip" onmousedown="event.preventDefault()" onclick="insertCatBodyToken('{姓名}')">+ 姓名</button>
+              <button type="button" class="var-chip" onmousedown="event.preventDefault()" onclick="insertCatBodyToken('{月}')">+ 月</button>
+              <button type="button" class="var-chip" onmousedown="event.preventDefault()" onclick="insertCatBodyToken('{日}')">+ 日</button>
+              <button type="button" class="var-chip" onmousedown="event.preventDefault()" onclick="insertCatBodyToken('{星期}')">+ 星期</button>
+              <button type="button" class="var-chip" onmousedown="event.preventDefault()" onclick="insertCatBodyToken('{節次}')">+ 節次</button>
+              <button type="button" class="var-chip" onmousedown="event.preventDefault()" onclick="insertCatBodyToken('{地點}')">+ 地點</button>
+              <button type="button" class="var-chip" onmousedown="event.preventDefault()" onclick="insertCatBodyToken('{輔導老師}')">+ 輔導老師</button>
             </div>
-            <textarea id="catEdCustomBody" class="cat-body-ta" oninput="renderCatEditorLivePreview()"></textarea>
+            <div id="catEdBodyEditor" class="cat-token-editor" contenteditable="true" spellcheck="false" oninput="renderCatEditorLivePreview()" onkeydown="onTokenEditorKeydown(event)"></div>
           </div>
         </div>
 
-        <!-- 右欄：即時單聯預覽 -->
+        <!-- 右欄：常駐即時單聯樣式預覽 -->
         <div class="cat-ed-preview-pane">
           <div style="font-size:12px;font-weight:800;color:var(--primary);display:flex;align-items:center;gap:4px;">
             <span class="material-symbols-rounded" style="font-size:16px;">preview</span>即時單聯樣式預覽
@@ -1147,20 +1265,30 @@
             <div class="sample-stub-inner" id="catEdPreviewInner"></div>
           </div>
           <div class="cat-stub-pill-bar" id="catEdPreviewStubPills"></div>
-          <div style="font-size:10.5px;color:var(--on-surface-var);text-align:center;line-height:1.4;">
+          <div style="font-size:10.5px;color:var(--on-surface-var);text-align:center;line-height:1.45;">
             字體大小、行距與插圖位置請於「① 操作與樣式」調整。
           </div>
         </div>
       </div>
 
-      <div class="edit-actions" style="justify-content:space-between;">
-        <button type="button" class="btn-sm-tonal" id="btnDeleteCat" style="display:none;background:#f9dedc;color:#8c1d18;" onclick="deleteEditingCategory()">刪除類別</button>
+      <div class="edit-actions" style="justify-content:space-between;flex-shrink:0;padding-top:10px;border-top:1px solid #ece3ca;margin-top:10px;">
+        <button type="button" class="btn-sm-tonal" id="btnDeleteCat" style="display:none;background:#f9dedc;color:#8c1d18;" onclick="deleteEditingCategory()">
+          <span class="material-symbols-rounded" style="font-size:15px;">delete</span>刪除類別
+        </button>
         <div style="display:flex;gap:8px;margin-left:auto;">
           <button type="button" class="btn-sm-tonal" onclick="closeCategoryEditor()">取消</button>
           <button type="button" class="btn-sm-primary" style="border-radius:999px;padding:7px 16px;" onclick="saveCategoryEditor()">儲存類別與版型</button>
         </div>
       </div>
     </div>
+  </div>
+
+  <!-- ✨ M3 上一步復原 Snackbar -->
+  <div id="noticeUndoSnackbar" class="notice-undo-bar">
+    <span id="noticeUndoText">已刪除項目</span>
+    <button type="button" class="notice-undo-btn" onclick="performNoticeUndo()">
+      <span class="material-symbols-rounded" style="font-size:15px;">undo</span>上一步
+    </button>
   </div>
 
   <!-- ✨ 快速設定名稱轉換彈窗（z-index: 300 永遠置頂 ＋ 未填／已填篩選） -->
@@ -1234,12 +1362,19 @@
 
     var AI_SKILL_PROMPT =
       '你是一位輔導室排程整理助手。請將我提供的輔導排程文字，逐筆整理成可直接貼進 Google 日曆的標準活動標題。\n\n' +
-      '【活動標題固定格式】\n諮商室. #第幾節 年班級 姓名\n\n' +
-      '【格式規則】\n1. 諮商室：填室別編號加句點（例如 4. 或 2.）。\n2. #第幾節：#早、#午、#一～#八（或 #1～#8）。\n3. 年班級：三碼數字（例：302、610）。\n4. 姓名：學生姓名或代號（例：陳小華、王O明）。\n5. 前方可視需要加 1 個 Emoji 空一格。\n\n' +
-      '【正確範例】\n- 4. #七 302 陳小華\n- 2. #早 508 林小美\n- 👶🏻 3. #一 105 王O明\n\n請直接輸出整理後的清單：';
+      '【活動標題固定格式】\n地點. #第幾節 年班級 姓名\n\n' +
+      '【格式規則】\n1. 地點：填完整地點名稱加句點（例如 輔導室.、團輔室.）；若僅填室別純數字（例如 4. 或 2.），系統會自動轉換為「諮商室 4」「諮商室 2」。\n2. #第幾節：#早、#午、#一～#八（或 #1～#8）。\n3. 年班級：三碼數字（例：302、610）。\n4. 姓名：學生姓名或代號（例：陳小華、王O明）。\n5. 前方可視需要加 1 個 Emoji 空一格。\n\n' +
+      '【正確範例】\n- 4. #七 302 陳小華（自動轉為 諮商室 4）\n- 輔導室. #早 508 林小美\n- 👶🏻 3. #一 105 王O明\n\n請直接輸出整理後的清單：';
 
     var DEFAULT_PERSON_BODY = '{年級}年{班級}班{座號}號\n姓名：{姓名}\n請於{月}月{日}日 星期{星期}\n{節次}\n到 {地點} 報到';
     var DEFAULT_CLASS_BODY = '老師好：{年級}年{班級}班\n將於{月}月{日}日 星期{星期}\n{節次}於\n{地點}進行\n班級輔導，敬請協助。';
+
+    function normalizeLocationValue(val) {
+      var s = String(val || '').trim();
+      if (!s) return '';
+      if (/^\d+$/.test(s)) return '諮商室 ' + s;
+      return s;
+    }
 
     function buildNoticeThumbUrlLocal(url) {
       var s = String(url || '').trim();
@@ -1275,11 +1410,9 @@
     }
 
     function formatLocationDisplay(roomVal, cat) {
-      var r = String(roomVal || '').trim();
-      if (!r && cat && cat.defaultRoom) r = String(cat.defaultRoom).trim();
-      if (!r && state.settings && state.settings.defaultRoom) r = String(state.settings.defaultRoom).trim();
-      if (!r) return '';
-      if (/^\d+$/.test(r)) return '諮商室 ' + r;
+      var r = normalizeLocationValue(roomVal);
+      if (!r && cat && cat.defaultRoom) r = normalizeLocationValue(cat.defaultRoom);
+      if (!r && state.settings && state.settings.defaultRoom) r = normalizeLocationValue(state.settings.defaultRoom);
       return r;
     }
 
@@ -1310,6 +1443,8 @@
       grid: initGrid,
       slotMetaMap: (INITIAL_DATA && INITIAL_DATA.slotMetaMap) || {},
       pool: (INITIAL_DATA && INITIAL_DATA.pool) || [],
+      poolMetaMap: {},
+      undoStack: [],
       extraEntriesMap: initExtraMap,
       allDataStudents: (INITIAL_DATA && INITIAL_DATA.allDataStudents) || [],
       thisSemesterStudents: (INITIAL_DATA && INITIAL_DATA.thisSemesterStudents) || [],
@@ -1361,12 +1496,12 @@
 
     function parseStructuredLocal(raw) {
       var s = String(raw || '').trim();
-      var m = s.match(/(?:^|[^\dA-Za-z])(\d{1,3}|[A-Za-z]\d?)\s*[.．、]\s*[#＃]\s*(早自修|早|午休|午|十一|十二|[一二三四五六七八九十]|\d{1,2})節?\s+(\d{3,4})(?:[-#＃](\d{1,2}))?\s+(.+)$/);
+      var m = s.match(/(?:^|\s)([^\s.．、#＃]{1,12})\s*[.．、]\s*[#＃]\s*(早自修|早|午休|午|十一|十二|[一二三四五六七八九十]|\d{1,2})節?\s+(\d{3,4})(?:[-#＃](\d{1,2}))?\s+(.+)$/);
       if (!m) return null;
       var code = m[3];
       var g = code.length === 4 ? String(Number(code.slice(0, 2))) : code.slice(0, 1);
       var c = code.length === 4 ? String(Number(code.slice(2))) : String(Number(code.slice(1)));
-      return { grade: g, classNum: c, seat: m[4] ? String(Number(m[4])) : '', name: (m[5] || '').trim(), room: (m[1] || '').trim() };
+      return { grade: g, classNum: c, seat: m[4] ? String(Number(m[4])) : '', name: (m[5] || '').trim(), room: normalizeLocationValue(m[1]) };
     }
 
     function autoParseLocal(raw) {
@@ -1466,12 +1601,62 @@
     }
     function getIndivCategory() { return getCategoryById('indiv'); }
 
+    /* ── ✨ M3 上一步復原引擎（支援類別刪除、節次移除、排課與批次刪除復原） ── */
+    function pushNoticeUndo(label, includePeriods) {
+      state.undoStack.push({
+        label: label || '操作',
+        includePeriods: !!includePeriods,
+        categories: cloneObj(state.settings.categories),
+        periods: state.periods.slice(),
+        grid: cloneObj(state.grid),
+        slotMetaMap: cloneObj(state.slotMetaMap),
+        extraEntriesMap: cloneObj(state.extraEntriesMap),
+        pool: state.pool.slice(),
+        poolMetaMap: cloneObj(state.poolMetaMap)
+      });
+      if (state.undoStack.length > 15) state.undoStack.shift();
+      updateUndoUi(label);
+    }
+    function updateUndoUi(snackLabel) {
+      var hdrBtn = document.getElementById('btnHeaderUndo');
+      if (hdrBtn) hdrBtn.classList.toggle('show', state.undoStack.length > 0);
+      if (snackLabel) {
+        var bar = document.getElementById('noticeUndoSnackbar');
+        var txt = document.getElementById('noticeUndoText');
+        if (txt) txt.textContent = snackLabel;
+        if (bar) {
+          bar.classList.add('show');
+          clearTimeout(bar._t);
+          bar._t = setTimeout(function () { bar.classList.remove('show'); }, 9000);
+        }
+      }
+    }
+    function performNoticeUndo() {
+      if (!state.undoStack.length) return;
+      var snap = state.undoStack.pop();
+      state.settings.categories = snap.categories;
+      state.periods = snap.periods;
+      state.grid = snap.grid;
+      state.slotMetaMap = snap.slotMetaMap;
+      state.extraEntriesMap = snap.extraEntriesMap;
+      state.pool = snap.pool;
+      state.poolMetaMap = snap.poolMetaMap || {};
+      var bar = document.getElementById('noticeUndoSnackbar');
+      if (bar) bar.classList.remove('show');
+      updateUndoUi('');
+      renderPool();
+      refreshAllCategoryViews();
+      scheduleAutoSave(!!snap.includePeriods);
+      document.getElementById('studioStatus').textContent = '✓ 已復原：' + snap.label;
+    }
+
     function renderCategoryManager() {
       var grid = document.getElementById('catManagerGrid');
       if (!grid) return;
       grid.innerHTML = getCategories().map(function (cat) {
         var pal = getColorPalette(cat.colorKey);
-        var tplLbl = cat.templateType === 'class' ? '🏫 班級通知型' : (cat.multiMember ? '📋 個人報到型・多人團體' : '📋 個人報到型・單人');
+        var tplIcon = cat.templateType === 'class' ? 'school' : (cat.multiMember ? 'groups' : 'person');
+        var tplLbl = cat.templateType === 'class' ? '班級通知型' : (cat.multiMember ? '個人報到型・多人團體' : '個人報到型・單人');
         var kwSummary = (cat.keywords && cat.keywords.length) ? ('關鍵字：' + cat.keywords.slice(0, 3).join('、') + (cat.keywords.length > 3 ? '…' : '')) : '';
         var memCnt = (cat.multiMember && Array.isArray(cat.defaultMembers)) ? cat.defaultMembers.length : 0;
         var locTxt = cat.defaultRoom ? ('地點：' + formatLocationDisplay(cat.defaultRoom, cat)) : '';
@@ -1483,20 +1668,31 @@
               : '<label class="cat-switch"><input type="checkbox" ' + (cat.enabled !== false ? 'checked' : '') + ' onchange="toggleCategoryEnabled(\'' + esc(cat.id) + '\',this.checked)">' + (cat.enabled !== false ? '已啟用' : '已關閉') + '</label>') +
           '</div>' +
           '<div class="cat-mgr-meta">' +
-            '<span class="cat-meta-pill">' + tplLbl + '</span>' +
+            '<span class="cat-meta-pill" style="display:inline-flex;align-items:center;gap:3px;"><span class="material-symbols-rounded" style="font-size:13px;">' + tplIcon + '</span>' + tplLbl + '</span>' +
             (locTxt ? '<span class="cat-meta-pill">' + esc(locTxt) + '</span>' : '') +
             (kwSummary ? '<span class="cat-meta-pill">' + esc(kwSummary) + '</span>' : '') +
             (memCnt ? '<span class="cat-meta-pill" style="background:' + pal.bg + ';color:' + pal.text + ';">已記憶成員 ' + memCnt + ' 人</span>' : '') +
           '</div>' +
           '<div class="cat-mgr-foot">' +
             '<span style="font-size:10.8px;color:var(--on-surface-var);">共 ' + getEnabledStubs(cat.id).length + ' 聯</span>' +
-            '<div style="display:flex;align-items:center;gap:5px;">' +
-              '<button type="button" class="btn-sm-tonal" style="padding:3px 8px;font-size:11px;" title="複製此活動類別與版型" onclick="duplicateCategory(\'' + esc(cat.id) + '\')">📋 複製</button>' +
-              '<button type="button" class="btn-sm-tonal" style="padding:3px 9px;font-size:11px;" onclick="openCategoryEditor(\'' + esc(cat.id) + '\')">✏️ 編輯版型</button>' +
+            '<div style="display:flex;align-items:center;gap:4px;">' +
+              '<button type="button" class="nt-icon-btn" title="複製此活動類別與版型" onclick="duplicateCategory(\'' + esc(cat.id) + '\')"><span class="material-symbols-rounded" style="font-size:16px;">content_copy</span></button>' +
+              '<button type="button" class="nt-icon-btn" title="編輯此活動類別與版型" onclick="openCategoryEditor(\'' + esc(cat.id) + '\')"><span class="material-symbols-rounded" style="font-size:16px;">edit</span></button>' +
+              (!cat.builtin ? '<button type="button" class="nt-icon-btn danger" title="刪除此活動類別（可上一步復原）" onclick="deleteCategoryById(\'' + esc(cat.id) + '\')"><span class="material-symbols-rounded" style="font-size:16px;">delete</span></button>' : '') +
             '</div>' +
           '</div>' +
         '</div>';
       }).join('');
+    }
+
+    function deleteCategoryById(catId) {
+      var cat = getCategoryById(catId);
+      if (!cat || cat.builtin) return;
+      pushNoticeUndo('已刪除類別「' + cat.name + '」', false);
+      state.settings.categories = state.settings.categories.filter(function (c) { return c.id !== catId || c.builtin; });
+      delete state.extraEntriesMap[catId];
+      refreshAllCategoryViews();
+      scheduleAutoSave();
     }
 
     function duplicateCategory(catId) {
@@ -1535,10 +1731,183 @@
       renderPrintPages();
     }
 
+    /* ── ✨ 膠囊變數方塊編輯器（render / insert / atomic delete / serialize） ── */
+    var TOKEN_LABELS = {
+      '{年級}': '年級', '{班級}': '班級', '{座號}': '座號', '{姓名}': '姓名',
+      '{月}': '月', '{日}': '日', '{星期}': '星期', '{節次}': '節次',
+      '{地點}': '地點', '{輔導老師}': '輔導老師'
+    };
+    function createTokenPillEl(tok) {
+      var sp = document.createElement('span');
+      sp.className = 'tpl-token-pill';
+      sp.setAttribute('contenteditable', 'false');
+      sp.setAttribute('data-token', tok);
+      sp.textContent = TOKEN_LABELS[tok] || tok.replace(/[{}]/g, '');
+      return sp;
+    }
+    function renderTokenEditor(rawText) {
+      var ed = document.getElementById('catEdBodyEditor');
+      if (!ed) return;
+      ed.innerHTML = '';
+      var lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
+      lines.forEach(function (line, li) {
+        if (li > 0) ed.appendChild(document.createElement('br'));
+        var re = /(\{(?:年級|班級|座號|姓名|月|日|星期|節次|地點|輔導老師)\})/g;
+        var lastIdx = 0, m;
+        while ((m = re.exec(line)) !== null) {
+          if (m.index > lastIdx) ed.appendChild(document.createTextNode(line.slice(lastIdx, m.index)));
+          ed.appendChild(createTokenPillEl(m[1]));
+          lastIdx = m.index + m[1].length;
+        }
+        if (lastIdx < line.length) ed.appendChild(document.createTextNode(line.slice(lastIdx)));
+      });
+    }
+    function serializeTokenEditor() {
+      var ed = document.getElementById('catEdBodyEditor');
+      if (!ed) return '';
+      var out = '';
+      function walk(node, isTop) {
+        if (node.nodeType === 3) {
+          out += node.nodeValue.replace(/\u200B/g, '');
+        } else if (node.nodeType === 1) {
+          if (node.classList && node.classList.contains('tpl-token-pill')) {
+            out += node.getAttribute('data-token') || '';
+          } else if (node.tagName === 'BR') {
+            out += '\n';
+          } else {
+            var isBlock = (node.tagName === 'DIV' || node.tagName === 'P');
+            if (isBlock && !isTop && out.length > 0 && out.charAt(out.length - 1) !== '\n') out += '\n';
+            for (var i = 0; i < node.childNodes.length; i++) walk(node.childNodes[i], false);
+          }
+        }
+      }
+      for (var j = 0; j < ed.childNodes.length; j++) walk(ed.childNodes[j], true);
+      return out.replace(/\n+$/, '');
+    }
+    function insertCatBodyToken(tok) {
+      var ed = document.getElementById('catEdBodyEditor');
+      if (!ed) return;
+      ed.focus();
+      var pill = createTokenPillEl(tok);
+      var sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && ed.contains(sel.anchorNode)) {
+        var range = sel.getRangeAt(0);
+        range.deleteContents();
+        range.insertNode(pill);
+        var nextRange = document.createRange();
+        nextRange.setStartAfter(pill);
+        nextRange.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(nextRange);
+      } else {
+        ed.appendChild(pill);
+      }
+      renderCatEditorLivePreview();
+    }
+    function onTokenEditorKeydown(ev) {
+      var ed = document.getElementById('catEdBodyEditor');
+      if (!ed) return;
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        var sel = window.getSelection();
+        if (sel && sel.rangeCount > 0) {
+          var range = sel.getRangeAt(0);
+          range.deleteContents();
+          var br = document.createElement('br');
+          range.insertNode(br);
+          var nr = document.createRange();
+          nr.setStartAfter(br);
+          nr.collapse(true);
+          sel.removeAllRanges();
+          sel.addRange(nr);
+          renderCatEditorLivePreview();
+        }
+        return;
+      }
+      if (ev.key === 'Backspace' || ev.key === 'Delete') {
+        var sel2 = window.getSelection();
+        if (!sel2 || !sel2.rangeCount || !sel2.isCollapsed) return;
+        var rng = sel2.getRangeAt(0);
+        var container = rng.startContainer;
+        var offset = rng.startOffset;
+        if (ev.key === 'Backspace') {
+          var prevPill = null;
+          if (container === ed && offset > 0) {
+            var n1 = ed.childNodes[offset - 1];
+            if (n1 && n1.nodeType === 1 && n1.classList.contains('tpl-token-pill')) prevPill = n1;
+          } else if (container.nodeType === 3 && offset === 0) {
+            var ps = container.previousSibling;
+            if (ps && ps.nodeType === 1 && ps.classList.contains('tpl-token-pill')) prevPill = ps;
+          }
+          if (prevPill) {
+            ev.preventDefault();
+            prevPill.remove();
+            renderCatEditorLivePreview();
+          }
+        } else if (ev.key === 'Delete') {
+          var nextPill = null;
+          if (container === ed && offset < ed.childNodes.length) {
+            var n2 = ed.childNodes[offset];
+            if (n2 && n2.nodeType === 1 && n2.classList.contains('tpl-token-pill')) nextPill = n2;
+          } else if (container.nodeType === 3 && offset === container.nodeValue.length) {
+            var ns = container.nextSibling;
+            if (ns && ns.nodeType === 1 && ns.classList.contains('tpl-token-pill')) nextPill = ns;
+          }
+          if (nextPill) {
+            ev.preventDefault();
+            nextPill.remove();
+            renderCatEditorLivePreview();
+          }
+        }
+      }
+    }
+
+    function onCatInheritToggle(which) {
+      var sharedTitle = (getIndivCategory().template && getIndivCategory().template.title) || 'XX國小輔導室通知單';
+      var sharedRoom = normalizeLocationValue(state.settings.defaultRoom || '');
+      var sharedCounselor = state.settings.counselorName || '';
+      var sharedIllus = state.settings.illustrationUrl || '';
+
+      if (which === 'title' || which === 'all') {
+        var chkT = document.getElementById('catEdInheritTitle');
+        var inpT = document.getElementById('catEdTitle');
+        if (chkT && inpT) {
+          inpT.disabled = chkT.checked;
+          if (chkT.checked) inpT.value = sharedTitle;
+        }
+      }
+      if (which === 'room' || which === 'all') {
+        var chkR = document.getElementById('catEdInheritRoom');
+        var inpR = document.getElementById('catEdDefaultRoom');
+        if (chkR && inpR) {
+          inpR.disabled = chkR.checked;
+          if (chkR.checked) inpR.value = sharedRoom;
+        }
+      }
+      if (which === 'counselor' || which === 'all') {
+        var chkC = document.getElementById('catEdInheritCounselor');
+        var inpC = document.getElementById('catEdCounselor');
+        if (chkC && inpC) {
+          inpC.disabled = chkC.checked;
+          if (chkC.checked) inpC.value = sharedCounselor;
+        }
+      }
+      if (which === 'illus' || which === 'all') {
+        var chkI = document.getElementById('catEdInheritIllus');
+        var inpI = document.getElementById('catEdIllusUrl');
+        if (chkI && inpI) {
+          inpI.disabled = chkI.checked;
+          if (chkI.checked) inpI.value = sharedIllus;
+        }
+      }
+      renderCatEditorLivePreview();
+    }
+
     function openCategoryEditor(catId) {
       var isNew = !catId;
       var cat = isNew ? null : getCategoryById(catId);
       var sharedTitle = (getIndivCategory().template && getIndivCategory().template.title) || 'XX國小輔導室通知單';
+      var sharedRoom = normalizeLocationValue(state.settings.defaultRoom || '');
       state.catEdId = isNew ? '' : cat.id;
       document.getElementById('catEdHeading').innerHTML = '<span class="material-symbols-rounded">category</span>' + (isNew ? '新增通知單類別與版型' : ('編輯類別與版型：' + esc(cat.name)));
       document.getElementById('catEdName').value = isNew ? '' : cat.name;
@@ -1550,22 +1919,35 @@
         ? cloneObj(state.catEdTemplateType === 'class' ? DEFAULT_CLASS_STUBS : DEFAULT_PERSON_STUBS)
         : cloneObj(Array.isArray(cat.stubs) && cat.stubs.length ? cat.stubs : (state.catEdTemplateType === 'class' ? DEFAULT_CLASS_STUBS : DEFAULT_PERSON_STUBS));
 
-      document.getElementById('catEdTitle').value = isNew ? sharedTitle : ((cat.template && cat.template.title) || sharedTitle);
-      document.getElementById('catEdDefaultRoom').value = isNew ? (state.settings.defaultRoom || '') : (cat.defaultRoom || '');
-      document.getElementById('catEdCounselor').value = isNew ? '' : (cat.counselorName || '');
-      document.getElementById('catEdIllusUrl').value = isNew ? '' : (cat.illustrationUrl || '');
-      document.getElementById('catEdCustomBody').value = isNew
-        ? getDefaultBodyForCategory(state.catEdTemplateType, null, '')
-        : getCategoryBodyText(cat);
+      var catTitle = isNew ? '' : ((cat.template && cat.template.title) || '');
+      var inheritTitle = isNew ? true : (!catTitle || (state.settings.shareTitle !== false && catTitle === sharedTitle));
+      var inheritRoom = isNew ? true : !String(cat.defaultRoom || '').trim();
+      var inheritCounselor = isNew ? true : !String(cat.counselorName || '').trim();
+      var inheritIllus = isNew ? true : !String(cat.illustrationUrl || '').trim();
 
-      // 內建 indiv 不可改版型或刪除
+      document.getElementById('catEdInheritTitle').checked = inheritTitle;
+      document.getElementById('catEdInheritRoom').checked = inheritRoom;
+      document.getElementById('catEdInheritCounselor').checked = inheritCounselor;
+      document.getElementById('catEdInheritIllus').checked = inheritIllus;
+
+      document.getElementById('catEdTitle').value = inheritTitle ? sharedTitle : catTitle;
+      document.getElementById('catEdDefaultRoom').value = inheritRoom ? sharedRoom : normalizeLocationValue(cat.defaultRoom);
+      document.getElementById('catEdCounselor').value = inheritCounselor ? (state.settings.counselorName || '') : (cat.counselorName || '');
+      document.getElementById('catEdIllusUrl').value = inheritIllus ? (state.settings.illustrationUrl || '') : (cat.illustrationUrl || '');
+
+      renderTokenEditor(isNew ? getDefaultBodyForCategory(state.catEdTemplateType, null, '') : getCategoryBodyText(cat));
+
+      // 內建 indiv 不可改版型或刪除，視覺明確呈現鎖定狀態
       var isLockedIndiv = !isNew && cat.locked;
       document.getElementById('catTplPersonBtn').disabled = isLockedIndiv;
       document.getElementById('catTplClassBtn').disabled = isLockedIndiv;
       document.getElementById('catEdMultiChk').disabled = isLockedIndiv;
+      document.getElementById('catEdLockPill').style.display = isLockedIndiv ? 'inline-flex' : 'none';
+      document.getElementById('catEdMultiLbl').classList.toggle('cat-multi-locked', isLockedIndiv);
       document.getElementById('btnDeleteCat').style.display = (!isNew && !cat.builtin) ? 'inline-flex' : 'none';
 
       setCatEditorTemplateType(state.catEdTemplateType, false);
+      onCatInheritToggle('all');
       renderCatEditorSwatches();
       renderCatEditorKeywords();
       renderCatEditorStubs();
@@ -1581,7 +1963,7 @@
       document.getElementById('catEdMultiWrap').style.display = (state.catEdTemplateType === 'person') ? 'block' : 'none';
       if (resetDefaults && prev !== state.catEdTemplateType) {
         var curName = (document.getElementById('catEdName').value || '').trim();
-        document.getElementById('catEdCustomBody').value = getDefaultBodyForCategory(state.catEdTemplateType, null, curName);
+        renderTokenEditor(getDefaultBodyForCategory(state.catEdTemplateType, null, curName));
         state.catEdStubs = cloneObj(state.catEdTemplateType === 'class' ? DEFAULT_CLASS_STUBS : DEFAULT_PERSON_STUBS);
         renderCatEditorStubs();
       }
@@ -1598,10 +1980,10 @@
     function renderCatEditorKeywords() {
       var box = document.getElementById('catEdKwBox');
       box.innerHTML = state.catEdKeywords.map(function (kw, i) {
-        return '<span class="cat-kw-chip">' + esc(kw) + '<button type="button" onclick="state.catEdKeywords.splice(' + i + ',1);renderCatEditorKeywords()">×</button></span>';
+        return '<span class="cat-kw-chip">' + esc(kw) + '<button type="button" title="移除關鍵字" onclick="state.catEdKeywords.splice(' + i + ',1);renderCatEditorKeywords()">×</button></span>';
       }).join('') +
       '<input type="text" id="catEdKwInp" style="border:none;outline:none;font-size:12px;font-family:inherit;flex:1;min-width:90px;" placeholder="輸入關鍵字按 Enter 或 +" onkeydown="if(event.key===\'Enter\'){event.preventDefault();addCatEditorKeyword();}">' +
-      '<button type="button" class="btn-sm-primary" style="min-height:22px;padding:0 8px;border-radius:999px;font-size:12px;" onclick="addCatEditorKeyword()">＋</button>';
+      '<button type="button" class="btn-sm-primary" style="min-height:22px;padding:0 8px;border-radius:999px;font-size:12px;" title="新增關鍵字" onclick="addCatEditorKeyword()">＋</button>';
     }
     function addCatEditorKeyword() {
       var inp = document.getElementById('catEdKwInp');
@@ -1639,20 +2021,9 @@
       state.catEdStubs[idx].label = val.trim() || '留存聯';
       renderCatEditorLivePreview();
     }
-    function insertCatBodyToken(token) {
-      var ta = document.getElementById('catEdCustomBody');
-      if (!ta) return;
-      var start = ta.selectionStart || 0;
-      var end = ta.selectionEnd || 0;
-      var val = ta.value;
-      ta.value = val.slice(0, start) + token + val.slice(end);
-      ta.focus();
-      ta.selectionStart = ta.selectionEnd = start + token.length;
-      renderCatEditorLivePreview();
-    }
     function resetCatEditorBodyToDefault() {
       var curName = (document.getElementById('catEdName').value || '').trim();
-      document.getElementById('catEdCustomBody').value = getDefaultBodyForCategory(state.catEdTemplateType, null, curName);
+      renderTokenEditor(getDefaultBodyForCategory(state.catEdTemplateType, null, curName));
       renderCatEditorLivePreview();
     }
     function renderCatEditorLivePreview() {
@@ -1661,22 +2032,33 @@
       if (!inner) return;
       var enabledStubs = state.catEdStubs.filter(function (x) { return x.enabled; });
       if (!enabledStubs.length) enabledStubs = [{ label: '導師留存', enabled: true }];
+      var sharedTitle = (getIndivCategory().template && getIndivCategory().template.title) || 'XX國小輔導室通知單';
+      var useDefTitle = document.getElementById('catEdInheritTitle') && document.getElementById('catEdInheritTitle').checked;
+      var useDefRoom = document.getElementById('catEdInheritRoom') && document.getElementById('catEdInheritRoom').checked;
+      var useDefC = document.getElementById('catEdInheritCounselor') && document.getElementById('catEdInheritCounselor').checked;
+      var useDefI = document.getElementById('catEdInheritIllus') && document.getElementById('catEdInheritIllus').checked;
+
+      var effTitle = useDefTitle ? sharedTitle : ((document.getElementById('catEdTitle').value || '').trim() || sharedTitle);
+      var effRoom = useDefRoom ? normalizeLocationValue(state.settings.defaultRoom) : normalizeLocationValue(document.getElementById('catEdDefaultRoom').value);
+      var effC = useDefC ? (state.settings.counselorName || '') : (document.getElementById('catEdCounselor').value || '').trim();
+      var effI = useDefI ? (state.settings.illustrationUrl || '') : (document.getElementById('catEdIllusUrl').value || '').trim();
+
       var draftCat = {
         id: state.catEdId || '_draft',
         name: (document.getElementById('catEdName').value || '').trim() || '預覽類別',
         templateType: state.catEdTemplateType,
-        defaultRoom: (document.getElementById('catEdDefaultRoom').value || '').trim(),
-        counselorName: (document.getElementById('catEdCounselor').value || '').trim(),
-        illustrationUrl: (document.getElementById('catEdIllusUrl').value || '').trim(),
-        customBody: document.getElementById('catEdCustomBody').value,
+        defaultRoom: effRoom,
+        counselorName: effC,
+        illustrationUrl: effI,
+        customBody: serializeTokenEditor(),
         template: Object.assign({}, state.catEdTemplateType === 'class' ? DEFAULT_CLASS_TPL : DEFAULT_PERSON_TPL, {
-          title: (document.getElementById('catEdTitle').value || '').trim() || 'XX國小輔導室通知單'
+          title: effTitle
         }),
         stubs: enabledStubs
       };
       var sample = state.catEdTemplateType === 'class'
         ? { grade: '5', classNum: '6', month: '12', day: '9', weekday: '三', period: '5', locationType: 'original', locationName: '' }
-        : { grade: '3', classNum: '2', seat: '15', name: '陳小華', month: '12', day: '8', weekday: '二', period: '3', room: draftCat.defaultRoom || state.settings.defaultRoom || '諮商室 4' };
+        : { grade: '3', classNum: '2', seat: '15', name: '陳小華', month: '12', day: '8', weekday: '二', period: '3', room: effRoom || '諮商室 4' };
       inner.innerHTML = '<div class="notice-stub">' + buildStubInnerHtml(draftCat, sample, enabledStubs[0].label, false) + '</div>';
       if (pills) {
         pills.innerHTML = enabledStubs.map(function (st) {
@@ -1693,12 +2075,22 @@
 
       var tplType = state.catEdTemplateType;
       var multi = tplType === 'person' ? document.getElementById('catEdMultiChk').checked : false;
-      var edTitle = (document.getElementById('catEdTitle').value || '').trim() || 'XX國小輔導室通知單';
-      var edRoom = (document.getElementById('catEdDefaultRoom').value || '').trim();
-      var edCounselor = (document.getElementById('catEdCounselor').value || '').trim();
-      var edIllusUrl = (document.getElementById('catEdIllusUrl').value || '').trim();
-      var edCustomBody = document.getElementById('catEdCustomBody').value;
+      var sharedTitle = (getIndivCategory().template && getIndivCategory().template.title) || 'XX國小輔導室通知單';
+      var useDefTitle = document.getElementById('catEdInheritTitle').checked;
+      var useDefRoom = document.getElementById('catEdInheritRoom').checked;
+      var useDefC = document.getElementById('catEdInheritCounselor').checked;
+      var useDefI = document.getElementById('catEdInheritIllus').checked;
+
+      var edTitle = useDefTitle ? sharedTitle : ((document.getElementById('catEdTitle').value || '').trim() || sharedTitle);
+      var edRoom = useDefRoom ? '' : normalizeLocationValue(document.getElementById('catEdDefaultRoom').value);
+      var edCounselor = useDefC ? '' : (document.getElementById('catEdCounselor').value || '').trim();
+      var edIllusUrl = useDefI ? '' : (document.getElementById('catEdIllusUrl').value || '').trim();
+      var edCustomBody = serializeTokenEditor();
       var edStubs = cloneObj(state.catEdStubs);
+
+      if (!useDefTitle && edTitle !== sharedTitle) {
+        state.settings.shareTitle = false;
+      }
 
       if (!state.catEdId) {
         var newTpl = cloneObj(tplType === 'class' ? DEFAULT_CLASS_TPL : DEFAULT_PERSON_TPL);
@@ -1739,9 +2131,6 @@
         cat.stubs = edStubs;
         if (!cat.template) cat.template = cloneObj(tplType === 'class' ? DEFAULT_CLASS_TPL : DEFAULT_PERSON_TPL);
         cat.template.title = edTitle;
-        if (state.settings.shareTitle !== false) {
-          getCategories().forEach(function (c) { if (c.template) c.template.title = edTitle; });
-        }
       }
       closeCategoryEditor();
       refreshAllCategoryViews();
@@ -1750,11 +2139,8 @@
     function deleteEditingCategory() {
       var id = state.catEdId;
       if (!id) return;
-      state.settings.categories = state.settings.categories.filter(function (c) { return c.id !== id || c.builtin; });
-      delete state.extraEntriesMap[id];
       closeCategoryEditor();
-      refreshAllCategoryViews();
-      scheduleAutoSave();
+      deleteCategoryById(id);
     }
 
     /* ── 日期（直覺通知單週間）與共用通知單資訊設定 ── */
@@ -1783,7 +2169,8 @@
         }).join('');
       }
 
-      document.getElementById('stDefaultRoom').value = state.settings.defaultRoom || '';
+      state.settings.defaultRoom = normalizeLocationValue(state.settings.defaultRoom || '');
+      document.getElementById('stDefaultRoom').value = state.settings.defaultRoom;
       document.getElementById('stCounselorName').value = state.settings.counselorName || '';
       document.getElementById('stIllustrationUrl').value = state.settings.illustrationUrl || '';
       var thumbUrl = state.settings.illustrationThumbUrl || buildNoticeThumbUrlLocal(state.settings.illustrationUrl);
@@ -1834,8 +2221,10 @@
     function saveStudioBasicSettings() {
       document.getElementById('studioStatus').textContent = '儲存設定中...';
       var illusVal = document.getElementById('stIllustrationUrl').value;
+      var normRoom = normalizeLocationValue(document.getElementById('stDefaultRoom').value);
+      document.getElementById('stDefaultRoom').value = normRoom;
       state.settings.counselorName = document.getElementById('stCounselorName').value;
-      state.settings.defaultRoom = document.getElementById('stDefaultRoom').value;
+      state.settings.defaultRoom = normRoom;
       state.settings.illustrationUrl = illusVal;
       state.settings.illustrationThumbUrl = buildNoticeThumbUrlLocal(illusVal);
       renderSamplePreviews();
@@ -1890,17 +2279,17 @@
         var firstLbl = stubs[0] ? stubs[0].label : '導師留存';
         var sample = (cat.templateType === 'class')
           ? { grade: '5', classNum: '6', month: '12', day: '9', weekday: '三', period: '5', locationType: 'original', locationName: '' }
-          : { grade: '3', classNum: '2', seat: '15', name: '陳小華', month: '12', day: '8', weekday: '二', period: '3', room: cat.defaultRoom || state.settings.defaultRoom || '諮商室 4' };
+          : { grade: '3', classNum: '2', seat: '15', name: '陳小華', month: '12', day: '8', weekday: '二', period: '3', room: formatLocationDisplay(cat.defaultRoom, cat) || '諮商室 4' };
         var innerHtml = buildStubInnerHtml(cat, sample, firstLbl, true);
         return '<div class="sample-wrap">' +
           '<div class="sample-tag" style="color:' + pal.text + ';">' +
             '<span style="display:inline-flex;align-items:center;gap:5px;"><span class="cat-mgr-dot" style="background:' + pal.bg + ';border:1px solid ' + pal.border + ';"></span>' + esc(cat.name) + '（共 ' + stubs.length + ' 聯）</span>' +
+            '<div style="display:inline-flex;gap:4px;">' +
+              '<button type="button" class="nt-icon-btn" title="複製此版型" onclick="duplicateCategory(\'' + esc(cat.id) + '\')"><span class="material-symbols-rounded" style="font-size:15px;">content_copy</span></button>' +
+              '<button type="button" class="nt-icon-btn" title="編輯版型、留存聯與文案" onclick="openCategoryEditor(\'' + esc(cat.id) + '\')"><span class="material-symbols-rounded" style="font-size:15px;">edit</span></button>' +
+            '</div>' +
           '</div>' +
           '<div class="sample-stub-stage"><div class="sample-stub-inner"><div class="notice-stub">' + innerHtml + '</div></div></div>' +
-          '<div class="sample-wrap-actions">' +
-            '<button type="button" class="btn-sm-tonal" style="padding:4px 9px;font-size:11px;" onclick="openCategoryEditor(\'' + esc(cat.id) + '\')">✏️ 編輯版型與文案</button>' +
-            '<button type="button" class="btn-sm-tonal" style="padding:4px 8px;font-size:11px;" onclick="duplicateCategory(\'' + esc(cat.id) + '\')">📋 複製</button>' +
-          '</div>' +
         '</div>';
       }).join('');
     }
@@ -2168,15 +2557,31 @@
       el.innerHTML = filtered.map(function (name) {
         var cnt = stat.counts[name] || 0;
         var isSel = state.selectedPoolStudent === name;
-        var meta = getStudentMeta(name);
-        var subTitle = (meta.grade && meta.classNum) ? (meta.grade + '年' + meta.classNum + '班') : '';
-        return '<div class="student-tile ' + (isSel ? 'selected' : '') + '" draggable="true" data-student="' + esc(name) + '" ' +
+        var pMeta = state.poolMetaMap[name];
+        var dotHtml = '';
+        var subTitle = '';
+        var tileStyle = '';
+        if (pMeta) {
+          var pCat = getCategoryById(pMeta.catId);
+          var pPal = getColorPalette(pCat.colorKey);
+          dotHtml = '<span class="cat-mgr-dot" style="background:' + pPal.bg + ';border:1px solid ' + pPal.border + ';"></span>';
+          tileStyle = 'border-left:3px solid ' + pPal.border + ';';
+          if (pMeta.templateType === 'class') {
+            subTitle = pCat.name + ' · ' + (pMeta.locationType === 'custom' ? ((pMeta.locationName || '指定') + '教室') : '原班');
+          } else {
+            subTitle = pCat.name + ' · ' + ((pMeta.members || []).length || 1) + '人' + (pMeta.room ? (' · ' + normalizeLocationValue(pMeta.room)) : '');
+          }
+        } else {
+          var meta = getStudentMeta(name);
+          subTitle = (meta.grade && meta.classNum) ? (meta.grade + '年' + meta.classNum + '班') : '';
+        }
+        return '<div class="student-tile ' + (isSel ? 'selected' : '') + '" style="' + tileStyle + '" draggable="true" data-student="' + esc(name) + '" ' +
           'ondragstart="onPoolDragStart(event, this.dataset.student)" onclick="onPoolTileClick(this.dataset.student)">' +
-          '<div class="tile-main"><span class="material-symbols-rounded" style="font-size:14px;opacity:0.65;">drag_indicator</span>' +
+          '<div class="tile-main"><span class="material-symbols-rounded" style="font-size:14px;opacity:0.65;">drag_indicator</span>' + dotHtml +
             '<div style="min-width:0;"><div class="tile-name">' + esc(name) + '</div>' +
             (subTitle ? '<div style="font-size:10px;opacity:0.75;">' + esc(subTitle) + '</div>' : '') + '</div></div>' +
           '<div style="display:flex;align-items:center;gap:3px;">' + (cnt > 0 ? '<span class="tile-badge">已排 ' + cnt + '</span>' : '') +
-            '<button type="button" class="tile-edit-btn" onclick="event.stopPropagation();openEditDialog(this.closest(\'.student-tile\').dataset.student, null)"><span class="material-symbols-rounded" style="font-size:14px;">edit</span></button></div>' +
+            (!pMeta ? '<button type="button" class="tile-edit-btn" title="編輯學生通知單資訊" onclick="event.stopPropagation();openEditDialog(this.closest(\'.student-tile\').dataset.student, null)"><span class="material-symbols-rounded" style="font-size:14px;">edit</span></button>' : '') + '</div>' +
         '</div>';
       }).join('');
     }
@@ -2276,7 +2681,7 @@
       state.editingPeriodLabel = pl;
       var pt = state.periodTimes[pl] || {};
       var disp = (pl === '早自修' || pl === '午休') ? pl : ('第 ' + pl + ' 節');
-      document.getElementById('ptDialogSub').textContent = '編輯「' + disp + '」時間，儲存後將同步寫回「✅資料」課堂時間表';
+      document.getElementById('ptDialogTitle').textContent = disp + '・上課時間';
       state.clkStart = parseHmSafe(pt.start, '08:00');
       state.clkEnd = parseHmSafe(pt.end, '08:40');
       state.clkField = 'start';
@@ -2308,25 +2713,31 @@
       if (state.clkField === 'end') state.clkEnd = val; else state.clkStart = val;
       renderClockPicker();
     }
+    function clearClockCurTime() {
+      if (state.clkField === 'end') state.clkEnd = ''; else state.clkStart = '';
+      renderClockPicker();
+    }
     function renderClockPicker() {
-      document.getElementById('clkStartDisp').textContent = state.clkStart;
-      document.getElementById('clkEndDisp').textContent = state.clkEnd;
+      document.getElementById('clkStartDisp').textContent = state.clkStart || '--:--';
+      document.getElementById('clkEndDisp').textContent = state.clkEnd || '--:--';
       document.getElementById('clkTabStart').classList.toggle('active', state.clkField === 'start');
       document.getElementById('clkTabEnd').classList.toggle('active', state.clkField === 'end');
-      document.getElementById('clkModeHour').classList.toggle('active', state.clkMode === 'hour');
-      document.getElementById('clkModeMin').classList.toggle('active', state.clkMode === 'min');
 
       var cur = getCurClkHm();
-      document.getElementById('clkManualInp').value = state.clkField === 'end' ? state.clkEnd : state.clkStart;
+      document.getElementById('clkHourSegBtn').textContent = ('0' + cur.h).slice(-2);
+      document.getElementById('clkMinSegBtn').textContent = ('0' + cur.m).slice(-2);
+      document.getElementById('clkHourSegBtn').classList.toggle('active', state.clkMode === 'hour');
+      document.getElementById('clkMinSegBtn').classList.toggle('active', state.clkMode === 'min');
+      document.getElementById('ptClockModeBadge').textContent = (state.clkMode === 'hour') ? '請選小時' : '請選分鐘';
+
       var wrap = document.getElementById('clkNumsWrap');
       var hand = document.getElementById('clkHand');
-      var radius = 84;
-      var cx = 112, cy = 112;
+      var radius = 78;
+      var cx = 102, cy = 102;
       var items = [];
       var activeAngle = 0;
 
       if (state.clkMode === 'hour') {
-        // 校園上課時段 07~18（12 格完整一圈）
         var hours = [12, 13, 14, 15, 16, 17, 18, 7, 8, 9, 10, 11];
         for (var i = 0; i < 12; i++) {
           var hv = hours[i];
@@ -2336,7 +2747,7 @@
           var y = cy + radius * Math.sin(rad);
           var isAct = cur.h === hv;
           if (isAct) activeAngle = ang;
-          items.push('<button type="button" class="clk-num ' + (isAct ? 'active' : '') + '" style="left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;" onclick="pickClockVal(' + hv + ')">' + ('0' + hv).slice(-2) + '</button>');
+          items.push('<button type="button" class="m3-clock-num ' + (isAct ? 'selected' : '') + '" style="left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;" onclick="pickClockVal(' + hv + ')">' + ('0' + hv).slice(-2) + '</button>');
         }
       } else {
         for (var j = 0; j < 12; j++) {
@@ -2346,7 +2757,7 @@
           var xm = cx + radius * Math.cos(radM);
           var ym = cy + radius * Math.sin(radM);
           var isActM = cur.m === mv;
-          items.push('<button type="button" class="clk-num ' + (isActM ? 'active' : '') + '" style="left:' + xm.toFixed(1) + 'px;top:' + ym.toFixed(1) + 'px;" onclick="pickClockVal(' + mv + ')">' + ('0' + mv).slice(-2) + '</button>');
+          items.push('<button type="button" class="m3-clock-num ' + (isActM ? 'selected' : '') + '" style="left:' + xm.toFixed(1) + 'px;top:' + ym.toFixed(1) + 'px;" onclick="pickClockVal(' + mv + ')">' + ('0' + mv).slice(-2) + '</button>');
         }
         activeAngle = cur.m * 6;
       }
@@ -2370,12 +2781,6 @@
       total = total % 1440;
       setCurClkHm(Math.floor(total / 60), total % 60);
     }
-    function onClockManualInput(val) {
-      var cleaned = parseHmSafe(val, '');
-      if (!cleaned) { renderClockPicker(); return; }
-      if (state.clkField === 'end') state.clkEnd = cleaned; else state.clkStart = cleaned;
-      renderClockPicker();
-    }
     function removeCurrentPeriodFromDialog() {
       var pl = state.editingPeriodLabel;
       if (state.periods.length <= 1 || state.periods[state.periods.length - 1] !== pl) return;
@@ -2388,19 +2793,19 @@
       btn.disabled = true; btn.textContent = '同步中...';
       google.script.run
         .withSuccessHandler(function (res) {
-          btn.disabled = false; btn.textContent = '同步回 ✅資料';
+          btn.disabled = false; btn.textContent = '套用時間';
           if (!res || !res.ok) { document.getElementById('studioStatus').textContent = (res && res.error) || '更新失敗'; return; }
           state.periodTimes[pl] = { start: sVal, end: eVal };
           closePeriodTimeDialog(); renderGrid();
           document.getElementById('studioStatus').textContent = '✓ 節次時間已同步回 ✅資料';
         })
-        .withFailureHandler(function () { btn.disabled = false; btn.textContent = '同步回 ✅資料'; })
+        .withFailureHandler(function () { btn.disabled = false; btn.textContent = '套用時間'; })
         .updateSingleDataPeriod(pl, sVal, eVal);
     }
 
     function addNextPeriodRow() {
       if (state.periods.length >= 14) return;
-      var maxNum = 7;
+      var maxNum = 0;
       state.periods.forEach(function (p) { if (/^\d+$/.test(String(p))) maxNum = Math.max(maxNum, Number(p)); });
       state.periods.push(String(maxNum + 1)); state.grid.push(['','','','','']);
       renderGrid(); scheduleAutoSave(true);
@@ -2408,9 +2813,44 @@
     function removeLastPeriodRow() {
       if (state.periods.length <= 1) return;
       var rmRow = state.periods.length - 1;
+      var rmLbl = state.periods[rmRow];
+      var dispLbl = (rmLbl === '早自修' || rmLbl === '午休') ? rmLbl : ('第 ' + rmLbl + ' 節');
+      pushNoticeUndo('已移除「' + dispLbl + '」', true);
       state.periods.pop(); state.grid.pop();
       for (var c = 0; c < 5; c++) delete state.slotMetaMap[rmRow + '_' + c];
       renderGrid(); renderPool(); renderAllBatchSections(); scheduleAutoSave(true);
+    }
+
+    function applyPoolItemToCell(name, r, c) {
+      var sk = r + '_' + c;
+      state.grid[r][c] = name;
+      var pMeta = state.poolMetaMap[name];
+      if (pMeta) {
+        if (pMeta.templateType === 'class') {
+          state.slotMetaMap[sk] = {
+            type: pMeta.catId,
+            grade: pMeta.grade || '',
+            classNum: pMeta.classNum || '',
+            locationType: pMeta.locationType || 'original',
+            locationName: pMeta.locationName || ''
+          };
+        } else if (pMeta.multiMember) {
+          var grpRoom = normalizeLocationValue(pMeta.room || state.settings.defaultRoom || '');
+          var mems = cloneObj(pMeta.members || []).map(function (mb) { return Object.assign({}, mb, { room: normalizeLocationValue(mb.room) || grpRoom }); });
+          state.slotMetaMap[sk] = {
+            type: pMeta.catId,
+            groupTitle: pMeta.groupTitle || name,
+            room: grpRoom,
+            members: mems
+          };
+          saveCategoryDefaultMembers(pMeta.catId, mems);
+        } else {
+          state.slotMetaMap[sk] = { type: pMeta.catId || 'indiv' };
+        }
+      } else {
+        delete state.slotMetaMap[sk];
+        getStudentMeta(name);
+      }
     }
 
     function onPlacedDragStart(ev, r, c) { state.dragPayload = { type: 'cell', r: r, c: c, name: state.grid[r][c] }; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', state.grid[r][c]); }
@@ -2429,23 +2869,21 @@
         if (oldMeta) state.slotMetaMap[newSk] = oldMeta; else delete state.slotMetaMap[newSk];
         if (existing && newMeta) state.slotMetaMap[oldSk] = newMeta; else delete state.slotMetaMap[oldSk];
       } else {
-        state.grid[r][c] = payload.name;
-        delete state.slotMetaMap[r + '_' + c];
+        applyPoolItemToCell(payload.name, r, c);
       }
       state.dragPayload = null;
-      getStudentMeta(payload.name);
-      renderGrid(); renderPool(); scheduleAutoSave();
+      renderGrid(); renderPool(); renderAllBatchSections(); scheduleAutoSave();
     }
     function onCellClick(r, c) {
       if (state.selectedPoolStudent) {
-        state.grid[r][c] = state.selectedPoolStudent;
-        delete state.slotMetaMap[r + '_' + c];
-        getStudentMeta(state.selectedPoolStudent);
+        applyPoolItemToCell(state.selectedPoolStudent, r, c);
         state.selectedPoolStudent = '';
-        renderGrid(); renderPool(); scheduleAutoSave();
+        renderGrid(); renderPool(); renderAllBatchSections(); scheduleAutoSave();
       }
     }
     function removePlaced(r, c) {
+      var prevName = state.grid[r] && state.grid[r][c];
+      if (prevName) pushNoticeUndo('已移出「' + prevName + '」', false);
       state.grid[r][c] = '';
       delete state.slotMetaMap[r + '_' + c];
       renderGrid(); renderPool(); renderAllBatchSections(); scheduleAutoSave();
@@ -2500,7 +2938,7 @@
       });
       if (totalExtra > 0) {
         banner.classList.add('show');
-        if (txtEl) txtEl.textContent = '目前有 ' + totalExtra + ' 筆獨立新增的場次尚未排入週課表！可直接按各場次的「📅 排入課表」，或點擊右側返回「② 拖拉排課」。';
+        if (txtEl) txtEl.textContent = '目前有 ' + totalExtra + ' 筆獨立新增的場次尚未排課！點各場次的「排入待排清單」即可送至「② 拖拉排課」左側名單自由拖拉排入課表。';
       } else {
         banner.classList.remove('show');
       }
@@ -2523,31 +2961,22 @@
       }
     }
 
-    function placeExtraToGrid(catId, ei) {
+    // ✨ 依使用者需求：點「排入課表」送進 ② 拖拉排課 左側「待排學生名單」，供自由拖拉排入任意節次！
+    function placeExtraToPool(catId, ei) {
       var cat = getCategoryById(catId);
       var arr = ensureExtraArr(catId);
       var item = arr[ei];
       if (!cat || !item) return;
 
-      var colIdx = -1;
-      for (var c = 0; c < state.weekDates.length; c++) {
-        if (state.weekDates[c] && state.weekDates[c].ymd === item.dateYmd) { colIdx = c; break; }
-      }
-      var rowIdx = state.periods.indexOf(String(item.period || ''));
-      if (colIdx === -1 || rowIdx === -1) {
-        document.getElementById('studioStatus').textContent = '日期不在本週範圍內，請於「② 拖拉排課」調整週次後再排入';
-        switchStudioTab('board');
-        return;
-      }
-
-      if (!state.grid[rowIdx]) state.grid[rowIdx] = ['', '', '', '', ''];
-      var sk = rowIdx + '_' + colIdx;
-
+      var tileKey = '';
       if (cat.templateType === 'class') {
-        var clsLabel = (item.grade && item.classNum) ? (item.grade + '年' + item.classNum + '班 ' + cat.name) : cat.name;
-        state.grid[rowIdx][colIdx] = clsLabel;
-        state.slotMetaMap[sk] = {
-          type: cat.id,
+        tileKey = (item.grade && item.classNum)
+          ? (item.grade + '年' + item.classNum + '班 ' + cat.name)
+          : (cat.name + '（待排）');
+        state.poolMetaMap[tileKey] = {
+          catId: cat.id,
+          templateType: 'class',
+          multiMember: false,
           grade: item.grade || '',
           classNum: item.classNum || '',
           locationType: item.locationType || 'original',
@@ -2555,11 +2984,13 @@
         };
       } else if (cat.multiMember) {
         var grpLabel = (item.groupTitle || '').trim() || cat.name;
-        var grpRoom = item.defaultRoom || cat.defaultRoom || state.settings.defaultRoom || '';
-        var mems = (item.members || []).map(function (mb) { return Object.assign({}, mb, { room: mb.room || grpRoom }); });
-        state.grid[rowIdx][colIdx] = grpLabel;
-        state.slotMetaMap[sk] = {
-          type: cat.id,
+        var grpRoom = normalizeLocationValue(item.defaultRoom || cat.defaultRoom || state.settings.defaultRoom || '');
+        var mems = (item.members || []).map(function (mb) { return Object.assign({}, mb, { room: normalizeLocationValue(mb.room) || grpRoom }); });
+        tileKey = grpLabel;
+        state.poolMetaMap[tileKey] = {
+          catId: cat.id,
+          templateType: 'person',
+          multiMember: true,
           groupTitle: grpLabel,
           room: grpRoom,
           members: mems
@@ -2567,12 +2998,17 @@
         saveCategoryDefaultMembers(cat.id, mems);
       }
 
+      if (!tileKey) return;
+      pushNoticeUndo('已將「' + tileKey + '」移至待排清單', false);
+      if (state.pool.indexOf(tileKey) === -1) state.pool.unshift(tileKey);
+      state.selectedPoolStudent = tileKey;
       arr.splice(ei, 1);
-      renderGrid();
+
+      renderPool();
       renderAllBatchSections();
       renderPrintPages();
       scheduleAutoSave();
-      document.getElementById('studioStatus').textContent = '✓ 已排入週課表！';
+      document.getElementById('studioStatus').textContent = '✓ 已加入待排清單，請拖拉或點選節次排課';
       switchStudioTab('board');
     }
 
@@ -2592,81 +3028,86 @@
         var bodyHtml = '';
 
         if (cat.templateType === 'class') {
-          actionBtn = '<button type="button" class="btn-sm-primary" style="min-height:27px;border-radius:999px;background:' + pal.accent + ';" onclick="event.stopPropagation();addExtraClassEntry(\'' + esc(cat.id) + '\')">＋ 新增' + esc(cat.name) + '場次</button>';
+          actionBtn = '<button type="button" class="btn-sm-primary" style="min-height:27px;border-radius:999px;background:' + pal.accent + ';" onclick="event.stopPropagation();addExtraClassEntry(\'' + esc(cat.id) + '\')"><span class="material-symbols-rounded" style="font-size:15px;">add</span>新增' + esc(cat.name) + '場次</button>';
           var rowsHtml = bucket.classItems.length ? bucket.classItems.map(function (it) {
             var isGrid = it.source === 'grid';
             var isOrig = it.locationType !== 'custom';
             var pLabel = (it.period === '早自修' || it.period === '午休') ? it.period : ('第' + it.period + '節');
             if (isGrid) {
               return '<tr>' +
-                '<td><span class="batch-slot-pill" style="background:' + pal.bg + ';color:' + pal.text + ';">課表 ' + esc(it.month + '/' + it.day + '（' + it.weekday + '）') + '</span></td>' +
-                '<td><strong>' + esc(pLabel) + '</strong></td>' +
+                '<td><span class="batch-slot-pill" style="background:' + pal.bg + ';color:' + pal.text + ';">已排 ' + esc(it.month + '/' + it.day + '（' + it.weekday + '）' + pLabel) + '</span></td>' +
                 '<td>' + esc(it.grade) + '</td><td>' + esc(it.classNum) + '</td>' +
                 '<td>' + (isOrig ? '原班（圈選）' : '指定教室') + '</td>' +
                 '<td>' + esc(isOrig ? '—' : it.locationName) + '</td>' +
-                '<td style="text-align:center;"><button type="button" class="btn-sm-tonal" style="padding:3px 8px;font-size:11px;" onclick="openEditDialog(state.grid[' + it.r + '][' + it.c + '],{r:' + it.r + ',c:' + it.c + '})">編輯</button></td>' +
+                '<td style="text-align:center;"><div style="display:inline-flex;gap:4px;">' +
+                  '<button type="button" class="nt-icon-btn" title="編輯此課表場次" onclick="openEditDialog(state.grid[' + it.r + '][' + it.c + '],{r:' + it.r + ',c:' + it.c + '})"><span class="material-symbols-rounded" style="font-size:16px;">edit</span></button>' +
+                  '<button type="button" class="nt-icon-btn danger" title="從課表移除（可上一步復原）" onclick="removePlaced(' + it.r + ',' + it.c + ')"><span class="material-symbols-rounded" style="font-size:16px;">delete</span></button>' +
+                '</div></td>' +
               '</tr>';
             }
             return '<tr>' +
-              '<td><input type="date" class="batch-inp" value="' + esc(it.dateYmd) + '" onchange="onExtraClassField(\'' + esc(cat.id) + '\',' + it.ei + ',\'dateYmd\',this.value)"></td>' +
-              '<td><select class="batch-inp" onchange="onExtraClassField(\'' + esc(cat.id) + '\',' + it.ei + ',\'period\',this.value)">' + makePeriodSelectOptions(it.period) + '</select></td>' +
-              '<td><input type="text" class="batch-inp" value="' + esc(it.grade) + '" oninput="onExtraClassField(\'' + esc(cat.id) + '\',' + it.ei + ',\'grade\',this.value)"></td>' +
-              '<td><input type="text" class="batch-inp" value="' + esc(it.classNum) + '" oninput="onExtraClassField(\'' + esc(cat.id) + '\',' + it.ei + ',\'classNum\',this.value)"></td>' +
+              '<td><span class="batch-slot-pill" style="background:#fff3d6;color:#734900;border:1px dashed #d6a93a;">待排入課表</span></td>' +
+              '<td><input type="text" class="batch-inp" value="' + esc(it.grade) + '" placeholder="年" oninput="onExtraClassField(\'' + esc(cat.id) + '\',' + it.ei + ',\'grade\',this.value)"></td>' +
+              '<td><input type="text" class="batch-inp" value="' + esc(it.classNum) + '" placeholder="班" oninput="onExtraClassField(\'' + esc(cat.id) + '\',' + it.ei + ',\'classNum\',this.value)"></td>' +
               '<td><select class="batch-inp" onchange="onExtraClassField(\'' + esc(cat.id) + '\',' + it.ei + ',\'locationType\',this.value)"><option value="original" ' + (isOrig ? 'selected' : '') + '>原班（圈選）</option><option value="custom" ' + (!isOrig ? 'selected' : '') + '>指定教室</option></select></td>' +
-              '<td><input type="text" class="batch-inp" ' + (isOrig ? 'disabled style="opacity:0.5;"' : '') + ' value="' + esc(it.locationName) + '" oninput="onExtraClassField(\'' + esc(cat.id) + '\',' + it.ei + ',\'locationName\',this.value)"></td>' +
-              '<td style="text-align:center;white-space:nowrap;">' +
-                '<button type="button" class="btn-sm-tonal" style="padding:3px 7px;font-size:10.8px;margin-right:3px;" title="將此場次排進 ② 拖拉排課週課表" onclick="placeExtraToGrid(\'' + esc(cat.id) + '\',' + it.ei + ')">📅 排入課表</button>' +
-                '<button type="button" class="placed-del" onclick="removeExtraEntry(\'' + esc(cat.id) + '\',' + it.ei + ')"><span class="material-symbols-rounded" style="font-size:17px;">delete</span></button>' +
-              '</td>' +
+              '<td><input type="text" class="batch-inp" ' + (isOrig ? 'disabled style="opacity:0.5;"' : '') + ' value="' + esc(it.locationName) + '" placeholder="指定教室名稱" oninput="onExtraClassField(\'' + esc(cat.id) + '\',' + it.ei + ',\'locationName\',this.value)"></td>' +
+              '<td style="text-align:center;"><div style="display:inline-flex;gap:4px;">' +
+                '<button type="button" class="nt-icon-btn" title="排入課表（加入待排清單以拖拉排課）" onclick="placeExtraToPool(\'' + esc(cat.id) + '\',' + it.ei + ')"><span class="material-symbols-rounded" style="font-size:16px;">playlist_add</span></button>' +
+                '<button type="button" class="nt-icon-btn danger" title="刪除此場次（可上一步復原）" onclick="removeExtraEntry(\'' + esc(cat.id) + '\',' + it.ei + ')"><span class="material-symbols-rounded" style="font-size:16px;">delete</span></button>' +
+              '</div></td>' +
             '</tr>';
-          }).join('') : '<tr><td colspan="7" style="text-align:center;padding:18px;color:var(--on-surface-var);">尚無' + esc(cat.name) + '通知單</td></tr>';
-          bodyHtml = '<table class="batch-table"><thead><tr><th style="width:142px;">日期</th><th style="width:94px;">節次</th><th style="width:66px;">年級</th><th style="width:66px;">班級</th><th style="width:120px;">上課地點</th><th style="width:140px;">指定教室名稱（非原班填）</th><th style="width:122px;text-align:center;">操作</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>';
+          }).join('') : '<tr><td colspan="6" style="text-align:center;padding:18px;color:var(--on-surface-var);">尚無' + esc(cat.name) + '通知單</td></tr>';
+          bodyHtml = '<table class="batch-table"><thead><tr><th style="width:155px;">排課狀態／時段</th><th style="width:72px;">年級</th><th style="width:72px;">班級</th><th style="width:128px;">上課地點</th><th>指定教室名稱（非原班填）</th><th style="width:82px;text-align:center;">操作</th></tr></thead><tbody>' + rowsHtml + '</tbody></table>';
         } else if (cat.multiMember) {
           var defMemCnt = Array.isArray(cat.defaultMembers) ? cat.defaultMembers.length : 0;
-          actionBtn = (defMemCnt ? '<span class="cat-meta-pill" style="background:' + pal.bg + ';color:' + pal.text + ';">已記憶預設成員 ' + defMemCnt + ' 人</span>' : '') +
-            '<button type="button" class="btn-sm-primary" style="min-height:27px;border-radius:999px;background:' + pal.accent + ';" onclick="event.stopPropagation();addExtraSession(\'' + esc(cat.id) + '\')">＋ 新增' + esc(cat.name) + '時段</button>';
+          actionBtn = (defMemCnt ? '<span class="cat-meta-pill" style="background:' + pal.bg + ';color:' + pal.text + ';">已記憶成員 ' + defMemCnt + ' 人</span>' : '') +
+            '<button type="button" class="btn-sm-primary" style="min-height:27px;border-radius:999px;background:' + pal.accent + ';" onclick="event.stopPropagation();addExtraSession(\'' + esc(cat.id) + '\')"><span class="material-symbols-rounded" style="font-size:15px;">add</span>新增' + esc(cat.name) + '場次</button>';
           bodyHtml = bucket.sessions.length ? bucket.sessions.map(function (gs, idx) {
             var isGrid = gs.source === 'grid';
             var pLabel = (gs.period === '早自修' || gs.period === '午休') ? gs.period : ('第' + gs.period + '節');
             return '<div class="grp-session-card" style="border-color:' + pal.border + ';background:' + pal.softBg + ';">' +
               '<div class="grp-session-top">' +
-                '<span style="font-size:12px;font-weight:800;color:' + pal.text + ';">' + (isGrid ? '課表' : '獨立') + esc(cat.name) + ' #' + (idx + 1) + '</span>' +
                 (isGrid
-                  ? '<span class="batch-slot-pill" style="background:' + pal.bg + ';color:' + pal.text + ';">' + esc(gs.month + '/' + gs.day + '（' + gs.weekday + '）' + pLabel) + '</span>' +
-                    '<strong style="font-size:12.5px;">' + esc(gs.groupTitle) + '</strong>' +
-                    '<button type="button" class="btn-sm-tonal" style="margin-left:auto;" onclick="openEditDialog(state.grid[' + gs.r + '][' + gs.c + '],{r:' + gs.r + ',c:' + gs.c + '})">編輯成員 / 地點</button>'
-                  : '<input type="text" class="batch-inp" style="width:140px;" value="' + esc(gs.groupTitle) + '" placeholder="活動名稱" oninput="onExtraSessionField(\'' + esc(cat.id) + '\',' + gs.ei + ',\'groupTitle\',this.value)">' +
-                    '<input type="date" class="batch-inp" style="width:136px;" value="' + esc(gs.dateYmd) + '" onchange="onExtraSessionField(\'' + esc(cat.id) + '\',' + gs.ei + ',\'dateYmd\',this.value)">' +
-                    '<select class="batch-inp" style="width:92px;" onchange="onExtraSessionField(\'' + esc(cat.id) + '\',' + gs.ei + ',\'period\',this.value)">' + makePeriodSelectOptions(gs.period) + '</select>' +
-                    '<input type="text" class="batch-inp" style="width:96px;" value="' + esc(gs.defaultRoom) + '" placeholder="預設地點" oninput="onExtraSessionField(\'' + esc(cat.id) + '\',' + gs.ei + ',\'defaultRoom\',this.value)">' +
-                    '<button type="button" class="btn-sm-primary" style="margin-left:auto;min-height:26px;border-radius:999px;padding:0 10px;font-size:11px;background:' + pal.accent + ';" onclick="placeExtraToGrid(\'' + esc(cat.id) + '\',' + gs.ei + ')">📅 排入課表</button>' +
-                    '<button type="button" class="btn-sm-tonal" onclick="addExtraSessionMember(\'' + esc(cat.id) + '\',' + gs.ei + ')">＋ 新增成員</button>' +
-                    '<button type="button" class="placed-del" onclick="removeExtraEntry(\'' + esc(cat.id) + '\',' + gs.ei + ')"><span class="material-symbols-rounded" style="font-size:17px;">delete</span></button>') +
+                  ? '<span class="batch-slot-pill" style="background:' + pal.bg + ';color:' + pal.text + ';">已排 ' + esc(gs.month + '/' + gs.day + '（' + gs.weekday + '）' + pLabel) + '</span>' +
+                    '<strong style="font-size:12.5px;color:' + pal.text + ';">' + esc(gs.groupTitle) + '</strong>' +
+                    (gs.defaultRoom ? '<span class="cat-meta-pill">' + esc(normalizeLocationValue(gs.defaultRoom)) + '</span>' : '') +
+                    '<div style="display:inline-flex;gap:4px;margin-left:auto;">' +
+                      '<button type="button" class="nt-icon-btn" title="編輯成員與地點" onclick="openEditDialog(state.grid[' + gs.r + '][' + gs.c + '],{r:' + gs.r + ',c:' + gs.c + '})"><span class="material-symbols-rounded" style="font-size:16px;">edit</span></button>' +
+                      '<button type="button" class="nt-icon-btn danger" title="從課表移除（可上一步復原）" onclick="removePlaced(' + gs.r + ',' + gs.c + ')"><span class="material-symbols-rounded" style="font-size:16px;">delete</span></button>' +
+                    '</div>'
+                  : '<span class="batch-slot-pill" style="background:#fff3d6;color:#734900;border:1px dashed #d6a93a;">待排入課表</span>' +
+                    '<input type="text" class="batch-inp" style="width:170px;" value="' + esc(gs.groupTitle) + '" placeholder="團體名稱" oninput="onExtraSessionField(\'' + esc(cat.id) + '\',' + gs.ei + ',\'groupTitle\',this.value)">' +
+                    '<input type="text" class="batch-inp" style="width:130px;" value="' + esc(normalizeLocationValue(gs.defaultRoom)) + '" placeholder="預設地點（例：諮商室 4）" onchange="this.value=normalizeLocationValue(this.value);onExtraSessionField(\'' + esc(cat.id) + '\',' + gs.ei + ',\'defaultRoom\',this.value)">' +
+                    '<div style="display:inline-flex;gap:4px;margin-left:auto;">' +
+                      '<button type="button" class="nt-icon-btn" title="新增一位成員" onclick="addExtraSessionMember(\'' + esc(cat.id) + '\',' + gs.ei + ')"><span class="material-symbols-rounded" style="font-size:16px;">person_add</span></button>' +
+                      '<button type="button" class="nt-icon-btn" title="排入課表（加入待排清單以拖拉排課）" onclick="placeExtraToPool(\'' + esc(cat.id) + '\',' + gs.ei + ')"><span class="material-symbols-rounded" style="font-size:16px;">playlist_add</span></button>' +
+                      '<button type="button" class="nt-icon-btn danger" title="刪除此場次（可上一步復原）" onclick="removeExtraEntry(\'' + esc(cat.id) + '\',' + gs.ei + ')"><span class="material-symbols-rounded" style="font-size:16px;">delete</span></button>' +
+                    '</div>') +
               '</div>' +
               (isGrid
                 ? '<div style="display:flex;flex-wrap:wrap;gap:6px;">' + (gs.members || []).map(function (mb) {
                     return '<span class="batch-slot-pill" style="background:#fff;border:1px solid ' + pal.border + ';color:' + pal.text + ';">' + esc((mb.grade && mb.classNum ? mb.grade + '年' + mb.classNum + '班 ' : '') + (mb.name || '未填姓名')) + '</span>';
                   }).join('') + '</div>'
-                : '<table class="batch-table" style="min-width:580px;"><thead><tr><th style="width:62px;">年</th><th style="width:62px;">班</th><th style="width:62px;">號</th><th>顯示姓名（打字即搜尋・自動記憶成員）</th><th style="width:105px;">地點</th><th style="width:42px;text-align:center;">刪</th></tr></thead><tbody>' +
+                : '<table class="batch-table" style="min-width:580px;"><thead><tr><th style="width:62px;">年</th><th style="width:62px;">班</th><th style="width:62px;">號</th><th>顯示姓名（打字即搜尋・自動記憶成員）</th><th style="width:118px;">地點</th><th style="width:44px;text-align:center;">刪除</th></tr></thead><tbody>' +
                   (gs.members || []).map(function (mb, mi) {
                     return '<tr>' +
                       '<td><input type="text" class="batch-inp" value="' + esc(mb.grade) + '" oninput="onExtraSessionMemberField(\'' + esc(cat.id) + '\',' + gs.ei + ',' + mi + ',\'grade\',this.value)"></td>' +
                       '<td><input type="text" class="batch-inp" value="' + esc(mb.classNum) + '" oninput="onExtraSessionMemberField(\'' + esc(cat.id) + '\',' + gs.ei + ',' + mi + ',\'classNum\',this.value)"></td>' +
                       '<td><input type="text" class="batch-inp" value="' + esc(mb.seat) + '" oninput="onExtraSessionMemberField(\'' + esc(cat.id) + '\',' + gs.ei + ',' + mi + ',\'seat\',this.value)"></td>' +
-                      '<td><div class="m3-combo"><input type="text" class="batch-inp" value="' + esc(mb.name) + '" placeholder="輸入即搜尋" onfocus="openNameCombo(this,{mode:\'extraGrp\',catId:\'' + esc(cat.id) + '\',ei:' + gs.ei + ',mi:' + mi + '},this.value)" oninput="onExtraSessionMemberField(\'' + esc(cat.id) + '\',' + gs.ei + ',' + mi + ',\'name\',this.value);openNameCombo(this,{mode:\'extraGrp\',catId:\'' + esc(cat.id) + '\',ei:' + gs.ei + ',mi:' + mi + '},this.value,true)"><button type="button" class="m3-combo-btn" onclick="openNameCombo(this.previousElementSibling,{mode:\'extraGrp\',catId:\'' + esc(cat.id) + '\',ei:' + gs.ei + ',mi:' + mi + '},\'\')"><span class="material-symbols-rounded" style="font-size:18px;">arrow_drop_down</span></button></div></td>' +
-                      '<td><input type="text" class="batch-inp" value="' + esc(mb.room || gs.defaultRoom || '') + '" oninput="onExtraSessionMemberField(\'' + esc(cat.id) + '\',' + gs.ei + ',' + mi + ',\'room\',this.value)"></td>' +
-                      '<td style="text-align:center;"><button type="button" class="placed-del" onclick="removeExtraSessionMember(\'' + esc(cat.id) + '\',' + gs.ei + ',' + mi + ')"><span class="material-symbols-rounded" style="font-size:16px;">close</span></button></td>' +
+                      '<td><div class="m3-combo"><input type="text" class="batch-inp" value="' + esc(mb.name) + '" placeholder="輸入即搜尋" onfocus="openNameCombo(this,{mode:\'extraGrp\',catId:\'' + esc(cat.id) + '\',ei:' + gs.ei + ',mi:' + mi + '},this.value)" oninput="onExtraSessionMemberField(\'' + esc(cat.id) + '\',' + gs.ei + ',' + mi + ',\'name\',this.value);openNameCombo(this,{mode:\'extraGrp\',catId:\'' + esc(cat.id) + '\',ei:' + gs.ei + ',mi:' + mi + '},this.value,true)"><button type="button" class="m3-combo-btn" title="展開學生名單" onclick="openNameCombo(this.previousElementSibling,{mode:\'extraGrp\',catId:\'' + esc(cat.id) + '\',ei:' + gs.ei + ',mi:' + mi + '},\'\')"><span class="material-symbols-rounded" style="font-size:18px;">arrow_drop_down</span></button></div></td>' +
+                      '<td><input type="text" class="batch-inp" value="' + esc(normalizeLocationValue(mb.room || gs.defaultRoom || '')) + '" onchange="this.value=normalizeLocationValue(this.value);onExtraSessionMemberField(\'' + esc(cat.id) + '\',' + gs.ei + ',' + mi + ',\'room\',this.value)"></td>' +
+                      '<td style="text-align:center;"><button type="button" class="nt-icon-btn danger" title="移除此成員（可上一步復原）" onclick="removeExtraSessionMember(\'' + esc(cat.id) + '\',' + gs.ei + ',' + mi + ')"><span class="material-symbols-rounded" style="font-size:15px;">close</span></button></td>' +
                     '</tr>';
                   }).join('') + '</tbody></table>') +
             '</div>';
-          }).join('') : '<div style="text-align:center;padding:16px;font-size:12px;color:var(--on-surface-var);">尚無' + esc(cat.name) + '通知單，可點課表方塊切換或點右上角新增時段。</div>';
+          }).join('') : '<div style="text-align:center;padding:16px;font-size:12px;color:var(--on-surface-var);">尚無' + esc(cat.name) + '通知單，可點課表方塊切換或點右上角新增場次。</div>';
         } else {
           if (cat.id === 'indiv') {
             actionBtn = '<button type="button" class="btn-sm-tonal" style="padding:4px 10px;font-size:11.5px;" onclick="event.stopPropagation();applyDefaultRoomToAllEmpty()">空白地點套用預設值</button>';
           }
           var sRows = bucket.singleItems.length ? bucket.singleItems.map(function (s) {
             var pLabel = (s.period === '早自修' || s.period === '午休') ? s.period : ('第' + s.period + '節');
-            var slotTxt = s.month + '/' + s.day + '（' + s.weekday + '）' + pLabel;
+            var slotTxt = '已排 ' + s.month + '/' + s.day + '（' + s.weekday + '）' + pLabel;
             return '<tr data-key="' + esc(s.key) + '">' +
               '<td><span class="batch-slot-pill" style="background:' + pal.bg + ';color:' + pal.text + ';">' + esc(slotTxt) + '</span></td>' +
               '<td style="font-weight:700;color:var(--on-surface-var);word-break:break-all;">' + esc(s.key) + '</td>' +
@@ -2675,13 +3116,13 @@
               '<td><input type="text" class="batch-inp" data-field="seat" value="' + esc(s.seat) + '" oninput="onBatchMetaInput(this,\'seat\')"></td>' +
               '<td><div class="m3-combo">' +
                 '<input type="text" class="batch-inp" data-field="name" value="' + esc(s.name) + '" placeholder="輸入即搜尋" onfocus="openNameCombo(this,{mode:\'batch\'},this.value)" oninput="onBatchNameInput(this)">' +
-                '<button type="button" class="m3-combo-btn" onclick="openNameCombo(this.previousElementSibling,{mode:\'batch\'},\'\')"><span class="material-symbols-rounded" style="font-size:18px;">arrow_drop_down</span></button>' +
+                '<button type="button" class="m3-combo-btn" title="展開學生名單" onclick="openNameCombo(this.previousElementSibling,{mode:\'batch\'},\'\')"><span class="material-symbols-rounded" style="font-size:18px;">arrow_drop_down</span></button>' +
               '</div></td>' +
-              '<td><input type="text" class="batch-inp" data-field="room" value="' + esc(s.room) + '" placeholder="例：諮商室 4" oninput="onBatchMetaInput(this,\'room\')"></td>' +
-              '<td style="text-align:center;"><button type="button" class="placed-del" onclick="removePlaced(' + s.r + ',' + s.c + ')"><span class="material-symbols-rounded" style="font-size:17px;">delete</span></button></td>' +
+              '<td><input type="text" class="batch-inp" data-field="room" value="' + esc(normalizeLocationValue(s.room)) + '" placeholder="例：諮商室 4" onchange="this.value=normalizeLocationValue(this.value);onBatchMetaInput(this,\'room\')"></td>' +
+              '<td style="text-align:center;"><button type="button" class="nt-icon-btn danger" title="從課表移除（可上一步復原）" onclick="removePlaced(' + s.r + ',' + s.c + ')"><span class="material-symbols-rounded" style="font-size:16px;">delete</span></button></td>' +
             '</tr>';
           }).join('') : '<tr><td colspan="8" style="text-align:center;padding:18px;color:var(--on-surface-var);">目前無' + esc(cat.name) + '通知單</td></tr>';
-          bodyHtml = '<table class="batch-table"><thead><tr><th style="width:128px;">日期／節次</th><th style="width:126px;">原始代號</th><th style="width:62px;">年級</th><th style="width:62px;">班級</th><th style="width:62px;">座號</th><th style="width:210px;">通知單顯示姓名（打字即搜尋）</th><th style="width:110px;">地點</th><th style="width:46px;text-align:center;">移除</th></tr></thead><tbody>' + sRows + '</tbody></table>';
+          bodyHtml = '<table class="batch-table"><thead><tr><th style="width:142px;">排課狀態／時段</th><th style="width:120px;">原始代號</th><th style="width:60px;">年級</th><th style="width:60px;">班級</th><th style="width:60px;">座號</th><th style="width:205px;">通知單顯示姓名（打字即搜尋）</th><th style="width:116px;">地點</th><th style="width:48px;text-align:center;">操作</th></tr></thead><tbody>' + sRows + '</tbody></table>';
         }
 
         return '<div class="type-sec-card" style="border-top:4px solid ' + pal.border + ';">' +
@@ -2705,7 +3146,9 @@
 
     function onBatchMetaInput(inpEl, field) {
       var tr = inpEl.closest('tr'); if (!tr) return;
-      getStudentMeta(tr.dataset.key)[field] = inpEl.value.trim();
+      var val = inpEl.value.trim();
+      if (field === 'room') val = normalizeLocationValue(val);
+      getStudentMeta(tr.dataset.key)[field] = val;
       renderGrid(); scheduleAutoSave();
     }
     function onBatchNameInput(inpEl) { onBatchMetaInput(inpEl, 'name'); openNameCombo(inpEl, { mode: 'batch' }, inpEl.value, true); }
@@ -2718,7 +3161,7 @@
       var cat = getCategoryById(catId);
       var defDate = (state.weekDates && state.weekDates[0] && state.weekDates[0].ymd) || state.targetWeekDate || '';
       var p = parseYmdParts(defDate);
-      var defRoom = (cat && cat.defaultRoom) || state.settings.defaultRoom || '';
+      var defRoom = normalizeLocationValue((cat && cat.defaultRoom) || state.settings.defaultRoom || '');
       var seededMembers = (cat && Array.isArray(cat.defaultMembers) && cat.defaultMembers.length)
         ? cat.defaultMembers.map(function (m) {
             return { grade: m.grade || '', classNum: m.classNum || '', seat: m.seat || '', name: m.name || '', room: defRoom };
@@ -2738,11 +3181,24 @@
       var banner = document.getElementById('batchScheduleHintBanner');
       if (banner) banner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
-    function removeExtraEntry(catId, ei) { ensureExtraArr(catId).splice(ei, 1); renderAllBatchSections(); scheduleAutoSave(); }
+    function removeExtraEntry(catId, ei) {
+      var cat = getCategoryById(catId);
+      pushNoticeUndo('已刪除「' + ((cat && cat.name) || '場次') + '」項目', false);
+      ensureExtraArr(catId).splice(ei, 1);
+      renderAllBatchSections();
+      scheduleAutoSave();
+    }
     function addExtraSessionMember(catId, ei) { var g = ensureExtraArr(catId)[ei]; if (!g) return; (g.members = g.members || []).push({ grade: '', classNum: '', seat: '', name: '', room: g.defaultRoom || '' }); renderAllBatchSections(); scheduleAutoSave(); }
-    function removeExtraSessionMember(catId, ei, mi) { var g = ensureExtraArr(catId)[ei]; if (!g || !g.members) return; g.members.splice(mi, 1); saveCategoryDefaultMembers(catId, g.members); renderAllBatchSections(); scheduleAutoSave(); }
-    function onExtraSessionField(catId, ei, field, val) { var g = ensureExtraArr(catId)[ei]; if (!g) return; g[field] = val; if (field === 'dateYmd') { var p = parseYmdParts(val); g.month = p.month; g.day = p.day; g.weekday = p.weekday; } scheduleAutoSave(); }
-    function onExtraSessionMemberField(catId, ei, mi, field, val) { var g = ensureExtraArr(catId)[ei]; if (!g || !g.members || !g.members[mi]) return; g.members[mi][field] = String(val || '').trim(); saveCategoryDefaultMembers(catId, g.members); scheduleAutoSave(); }
+    function removeExtraSessionMember(catId, ei, mi) {
+      var g = ensureExtraArr(catId)[ei]; if (!g || !g.members) return;
+      pushNoticeUndo('已移除成員「' + ((g.members[mi] && g.members[mi].name) || '未填') + '」', false);
+      g.members.splice(mi, 1);
+      saveCategoryDefaultMembers(catId, g.members);
+      renderAllBatchSections();
+      scheduleAutoSave();
+    }
+    function onExtraSessionField(catId, ei, field, val) { var g = ensureExtraArr(catId)[ei]; if (!g) return; g[field] = (field === 'defaultRoom') ? normalizeLocationValue(val) : val; if (field === 'dateYmd') { var p = parseYmdParts(val); g.month = p.month; g.day = p.day; g.weekday = p.weekday; } scheduleAutoSave(); }
+    function onExtraSessionMemberField(catId, ei, mi, field, val) { var g = ensureExtraArr(catId)[ei]; if (!g || !g.members || !g.members[mi]) return; g.members[mi][field] = (field === 'room') ? normalizeLocationValue(val) : String(val || '').trim(); saveCategoryDefaultMembers(catId, g.members); scheduleAutoSave(); }
 
     function addExtraClassEntry(catId) {
       var defDate = (state.weekDates && state.weekDates[0] && state.weekDates[0].ymd) || state.targetWeekDate || '';
@@ -2956,8 +3412,8 @@
           '<input type="text" class="edit-inp" style="padding:5px;" value="' + esc(mb.grade) + '" placeholder="年" oninput="state.editingGroupMembers[' + mi + '].grade=this.value.trim()">' +
           '<input type="text" class="edit-inp" style="padding:5px;" value="' + esc(mb.classNum) + '" placeholder="班" oninput="state.editingGroupMembers[' + mi + '].classNum=this.value.trim()">' +
           '<input type="text" class="edit-inp" style="padding:5px;" value="' + esc(mb.seat) + '" placeholder="號" oninput="state.editingGroupMembers[' + mi + '].seat=this.value.trim()">' +
-          '<div class="m3-combo"><input type="text" class="edit-inp" style="padding:5px 24px 5px 7px;" value="' + esc(mb.name) + '" placeholder="姓名（打字即搜）" onfocus="openNameCombo(this,{mode:\'modalGrp\',mi:' + mi + '},this.value)" oninput="state.editingGroupMembers[' + mi + '].name=this.value.trim();openNameCombo(this,{mode:\'modalGrp\',mi:' + mi + '},this.value,true)"><button type="button" class="m3-combo-btn" onclick="openNameCombo(this.previousElementSibling,{mode:\'modalGrp\',mi:' + mi + '},\'\')"><span class="material-symbols-rounded" style="font-size:17px;">arrow_drop_down</span></button></div>' +
-          '<button type="button" class="placed-del" onclick="state.editingGroupMembers.splice(' + mi + ',1);renderModalGroupMembers()"><span class="material-symbols-rounded" style="font-size:16px;">close</span></button>' +
+          '<div class="m3-combo"><input type="text" class="edit-inp" style="padding:5px 24px 5px 7px;" value="' + esc(mb.name) + '" placeholder="姓名（打字即搜）" onfocus="openNameCombo(this,{mode:\'modalGrp\',mi:' + mi + '},this.value)" oninput="state.editingGroupMembers[' + mi + '].name=this.value.trim();openNameCombo(this,{mode:\'modalGrp\',mi:' + mi + '},this.value,true)"><button type="button" class="m3-combo-btn" title="展開學生名單" onclick="openNameCombo(this.previousElementSibling,{mode:\'modalGrp\',mi:' + mi + '},\'\')"><span class="material-symbols-rounded" style="font-size:17px;">arrow_drop_down</span></button></div>' +
+          '<button type="button" class="placed-del" title="移除此成員" onclick="state.editingGroupMembers.splice(' + mi + ',1);renderModalGroupMembers()"><span class="material-symbols-rounded" style="font-size:16px;">close</span></button>' +
         '</div>';
       }).join('');
     }
@@ -2982,11 +3438,11 @@
       document.getElementById('edClass').value = meta.classNum || '';
       document.getElementById('edSeat').value = meta.seat || '';
       document.getElementById('edName').value = meta.name || '';
-      document.getElementById('edRoom').value = meta.room || state.settings.defaultRoom || '';
+      document.getElementById('edRoom').value = normalizeLocationValue(meta.room || state.settings.defaultRoom || '');
 
       // 團體欄位
       document.getElementById('edGrpTitle').value = sm.groupTitle || key;
-      document.getElementById('edGrpRoom').value = sm.room || meta.room || state.settings.defaultRoom || '';
+      document.getElementById('edGrpRoom').value = normalizeLocationValue(sm.room || meta.room || state.settings.defaultRoom || '');
       state.editingGroupMembers = (Array.isArray(sm.members) && sm.members.length)
         ? cloneObj(sm.members)
         : [{ grade: meta.grade || '', classNum: meta.classNum || '', seat: meta.seat || '', name: meta.name || '', room: meta.room || state.settings.defaultRoom || '' }];
@@ -3014,8 +3470,8 @@
           locationName: document.getElementById('edClsLocName').value.trim()
         };
       } else if (cat.multiMember && state.editingSlot) {
-        var rRoom = document.getElementById('edGrpRoom').value.trim();
-        var finalMembers = state.editingGroupMembers.map(function (mb) { return Object.assign({}, mb, { room: mb.room || rRoom }); });
+        var rRoom = normalizeLocationValue(document.getElementById('edGrpRoom').value);
+        var finalMembers = state.editingGroupMembers.map(function (mb) { return Object.assign({}, mb, { room: normalizeLocationValue(mb.room) || rRoom }); });
         state.slotMetaMap[state.editingSlot.r + '_' + state.editingSlot.c] = {
           type: cat.id,
           groupTitle: document.getElementById('edGrpTitle').value.trim() || key,
@@ -3029,7 +3485,7 @@
           classNum: document.getElementById('edClass').value.trim(),
           seat: document.getElementById('edSeat').value.trim(),
           name: document.getElementById('edName').value.trim(),
-          room: document.getElementById('edRoom').value.trim()
+          room: normalizeLocationValue(document.getElementById('edRoom').value)
         };
         if (state.editingSlot) state.slotMetaMap[state.editingSlot.r + '_' + state.editingSlot.c] = { type: cat.id };
       }

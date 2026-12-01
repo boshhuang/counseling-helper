@@ -206,8 +206,8 @@
       </button>
 
       <button type="button" class="month-cta-tonal" id="btnOpenMonthPrint" onclick="launchMonthStudio('print')">
-        <span class="material-symbols-outlined" style="font-size:17px;">print</span>
-        直接預覽與列印（A4 PDF）
+        <span class="material-symbols-outlined" id="btnOpenMonthPrintIcon" style="font-size:17px;">print</span>
+        <span id="btnOpenMonthPrintTxt">直接預覽與列印（A4 PDF）</span>
       </button>
     </div>
   </div>
@@ -329,22 +329,38 @@
       return;
     }
 
-    const btn = document.getElementById('btnOpenMonthStudio');
-    const txt = document.getElementById('btnOpenMonthStudioTxt');
-    btn.disabled = true;
-    txt.textContent = '開啟工作台中...';
+    const isPrint = initialTab === 'print';
+    const btnMain = document.getElementById('btnOpenMonthStudio');
+    const txtMain = document.getElementById('btnOpenMonthStudioTxt');
+    const btnPrint = document.getElementById('btnOpenMonthPrint');
+    const txtPrint = document.getElementById('btnOpenMonthPrintTxt');
+    const iconPrint = document.getElementById('btnOpenMonthPrintIcon');
+    if (btnMain) btnMain.disabled = true;
+    if (btnPrint) btnPrint.disabled = true;
+    if (isPrint) {
+      if (iconPrint) iconPrint.textContent = 'hourglass_top';
+      if (txtPrint) txtPrint.textContent = '正在啟動列印預覽...';
+    } else {
+      if (txtMain) txtMain.textContent = '正在啟動工作台...';
+    }
+
+    const restoreBtns = function() {
+      if (btnMain) btnMain.disabled = false;
+      if (btnPrint) btnPrint.disabled = false;
+      if (txtMain) txtMain.textContent = '開啟月報表工作台';
+      if (iconPrint) iconPrint.textContent = 'print';
+      if (txtPrint) txtPrint.textContent = '直接預覽與列印（A4 PDF）';
+    };
 
     google.script.run
       .withSuccessHandler(function(res) {
-        btn.disabled = false;
-        txt.textContent = '開啟月報表工作台';
+        restoreBtns();
         if (res && res.error && typeof window.m3Toast === 'function') {
           window.m3Toast(res.error, 'error');
         }
       })
       .withFailureHandler(function(err) {
-        btn.disabled = false;
-        txt.textContent = '開啟月報表工作台';
+        restoreBtns();
         if (typeof window.m3Toast === 'function') {
           window.m3Toast('無法開啟月報表工作台：' + err.message, 'error');
         }

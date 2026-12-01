@@ -144,23 +144,30 @@ function normalizeNoticePeriodToken_(token) {
   return t;
 }
 
+function normalizeNoticeLocation_(val) {
+  var s = String(val || '').trim();
+  if (!s) return '';
+  if (/^\d+$/.test(s)) return '諮商室 ' + s;
+  return s;
+}
+
 /**
- * 🌟 解析結構化日曆活動格式：「諮商室. #第幾節 年班級 姓名」
- * 支援前綴 Emoji、句點前後有無空白、全形句點、座號選填
+ * 🌟 解析結構化日曆活動格式：「地點. #第幾節 年班級 姓名」
+ * 支援前綴 Emoji、完整地點名稱（如 輔導室.）或純數字室號（如 4. 自動轉為 諮商室 4）、座號選填
  * 虛構範例：
- *   "4. #七 302 陳小華"
- *   "👶🏻 4.#三 105 林小美"
- *   "2. #早 508 王大明"
+ *   "4. #七 302 陳小華" -> room: "諮商室 4"
+ *   "輔導室. #三 105 林小美" -> room: "輔導室"
+ *   "👶🏻 2. #早 508 王大明" -> room: "諮商室 2"
  */
 function parseStructuredCounselingEvent_(rawTitle) {
   var raw = String(rawTitle || '').trim();
   if (!raw) return null;
 
-  var re = /(?:^|[^\dA-Za-z])(\d{1,3}|[A-Za-z]\d?)\s*[.．、]\s*[#＃]\s*(早自修|早|午休|午|十一|十二|[一二三四五六七八九十]|\d{1,2})節?\s+(\d{3,4})(?:[-#＃](\d{1,2}))?\s+(.+)$/;
+  var re = /(?:^|\s)([^\s.．、#＃]{1,12})\s*[.．、]\s*[#＃]\s*(早自修|早|午休|午|十一|十二|[一二三四五六七八九十]|\d{1,2})節?\s+(\d{3,4})(?:[-#＃](\d{1,2}))?\s+(.+)$/;
   var m = raw.match(re);
   if (!m) return null;
 
-  var room = String(m[1] || '').trim();
+  var room = normalizeNoticeLocation_(m[1]);
   var periodLabel = normalizeNoticePeriodToken_(m[2]);
   var classCode = String(m[3] || '').trim();
   var seat = m[4] ? String(Number(m[4])) : '';
@@ -519,7 +526,7 @@ function mergeNoticeCategories_(rawCats, legacyTemplates, legacyStubs, legacySch
       builtin: isBuiltin,
       keywords: kws,
       includeInPrint: incPrint,
-      defaultRoom: c.defaultRoom !== undefined ? String(c.defaultRoom || '').trim() : '',
+      defaultRoom: c.defaultRoom !== undefined ? normalizeNoticeLocation_(c.defaultRoom) : '',
       counselorName: c.counselorName !== undefined ? String(c.counselorName || '').trim() : '',
       illustrationUrl: c.illustrationUrl !== undefined ? String(c.illustrationUrl || '').trim() : '',
       customBody: typeof c.customBody === 'string' ? c.customBody : '',
@@ -561,7 +568,7 @@ function loadNoticeStoredState_() {
   var defaults = {
     schoolName: '',
     counselorName: '',
-    defaultRoom: '4',
+    defaultRoom: '諮商室 4',
     illustrationUrl: NOTICE_DEFAULT_ILLUSTRATION_URL,
     noticeCalendarId: '',
     fontFamily: 'LINE Seed TW',
@@ -594,7 +601,7 @@ function loadNoticeStoredState_() {
   return {
     schoolName: legacySchool,
     counselorName: s.counselorName !== undefined ? String(s.counselorName) : defaults.counselorName,
-    defaultRoom: s.defaultRoom !== undefined ? String(s.defaultRoom) : defaults.defaultRoom,
+    defaultRoom: normalizeNoticeLocation_(s.defaultRoom !== undefined ? String(s.defaultRoom) : defaults.defaultRoom),
     illustrationUrl: s.illustrationUrl !== undefined ? String(s.illustrationUrl) : defaults.illustrationUrl,
     noticeCalendarId: s.noticeCalendarId !== undefined ? String(s.noticeCalendarId) : defaults.noticeCalendarId,
     fontFamily: s.fontFamily || defaults.fontFamily,
@@ -1424,8 +1431,8 @@ function openNoticeBoardModal(initialTab) {
   var allowed = ['settings', 'board', 'listEdit', 'print'];
   tmpl.initialTab = allowed.indexOf(initialTab) !== -1 ? initialTab : 'board';
   var html = tmpl.evaluate()
-    .setWidth(1120)
-    .setHeight(710)
+    .setWidth(1160)
+    .setHeight(730)
     .setTitle('📢 通知單排課與列印工作台');
   SpreadsheetApp.getUi().showModalDialog(html, '📢 通知單排課與列印工作台');
   return { ok: true };

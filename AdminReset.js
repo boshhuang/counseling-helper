@@ -158,6 +158,7 @@ function adminResetAllDataForDistribution() {
     if (typeof deleteSysConfigKey_ === 'function') {
       if (deleteSysConfigKey_('notice_student_meta')) sysCleaned.push('通知學生記憶');
       if (deleteSysConfigKey_('notice_slot_meta')) sysCleaned.push('課表通知單類型與團體名單');
+      if (deleteSysConfigKey_('notice_extra_entries')) sysCleaned.push('獨立新增場次清單');
       if (deleteSysConfigKey_('notice_group_entries')) sysCleaned.push('小團體通知單清單');
       if (deleteSysConfigKey_('notice_class_entries')) sysCleaned.push('班級輔導通知單清單');
       if (deleteSysConfigKey_('list_calendar_sync')) sysCleaned.push('列表日曆來源與規則');
@@ -175,8 +176,19 @@ function adminResetAllDataForDistribution() {
           if (ns.templates.group) ns.templates.group.title = 'XX國小輔導室通知單';
           if (ns.templates.class) ns.templates.class.title = 'XX國小輔導室通知單';
         }
+        if (Array.isArray(ns.categories)) {
+          ns.categories.forEach(cat => {
+            if (!cat || typeof cat !== 'object') return;
+            cat.defaultMembers = [];
+            cat.counselorName = '';
+            cat.illustrationUrl = '';
+            if (cat.template && typeof cat.template === 'object') {
+              cat.template.title = 'XX國小輔導室通知單';
+            }
+          });
+        }
         writeSysConfigJson_('notice_settings', '📢通知單基本設定與預設版面樣式', ns);
-        sysCleaned.push('通知標題/老師姓名/插圖/日曆ID（保留字級與排版預設）');
+        sysCleaned.push('通知標題/老師姓名/插圖/日曆ID/記憶成員名單（保留字級與排版預設）');
       }
     }
     const props = PropertiesService.getDocumentProperties();

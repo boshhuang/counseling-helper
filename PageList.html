@@ -294,9 +294,9 @@
         批次修改代號
       </button>
     </div>
-    <button class="bulk-btn btn-cal-sync" style="width:100%;margin-top:7px;background:linear-gradient(135deg,#5a3fa3,#7a59c9);color:#ffffff;box-shadow:0 2px 8px rgba(103,80,164,0.28);min-height:36px;" onclick="openListCalendarSync()">
-      <span class="material-symbols-outlined" style="font-size:18px;">event_repeat</span>
-      從日曆同步活動到列表
+    <button id="btnOpenListCalSync" class="bulk-btn btn-cal-sync" style="width:100%;margin-top:7px;background:linear-gradient(135deg,#5a3fa3,#7a59c9);color:#ffffff;box-shadow:0 2px 8px rgba(103,80,164,0.28);min-height:36px;" onclick="openListCalendarSync()">
+      <span class="material-symbols-outlined" id="btnOpenListCalSyncIcon" style="font-size:18px;">event_repeat</span>
+      <span id="btnOpenListCalSyncTxt">從日曆同步活動到列表</span>
     </button>
 
     <div class="notion-toolbar">
@@ -1421,12 +1421,23 @@
       window.openWebAppSubView('calsync', '', '📅 從 Google 日曆同步活動到列表');
       return;
     }
-    window.m3Toast('正在開啟跨日曆同步工作台...', 'info', 1800);
+    var btn = document.getElementById('btnOpenListCalSync');
+    var icon = document.getElementById('btnOpenListCalSyncIcon');
+    var txt = document.getElementById('btnOpenListCalSyncTxt');
+    if (btn) btn.disabled = true;
+    if (icon) icon.textContent = 'hourglass_top';
+    if (txt) txt.textContent = '正在啟動日曆同步...';
     google.script.run
       .withSuccessHandler(function(res) {
+        if (btn) btn.disabled = false;
+        if (icon) icon.textContent = 'event_repeat';
+        if (txt) txt.textContent = '從日曆同步活動到列表';
         if (res && res.error) window.m3Toast(res.error, 'error');
       })
       .withFailureHandler(function(err) {
+        if (btn) btn.disabled = false;
+        if (icon) icon.textContent = 'event_repeat';
+        if (txt) txt.textContent = '從日曆同步活動到列表';
         window.m3Toast('開啟日曆同步失敗：' + err.message, 'error');
       })
       .openListCalendarSyncModal();

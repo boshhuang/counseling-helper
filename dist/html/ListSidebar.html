@@ -1931,9 +1931,9 @@
         批次修改代號
       </button>
     </div>
-    <button class="bulk-btn btn-cal-sync" style="width:100%;margin-top:7px;background:linear-gradient(135deg,#5a3fa3,#7a59c9);color:#ffffff;box-shadow:0 2px 8px rgba(103,80,164,0.28);min-height:36px;" onclick="openListCalendarSync()">
-      <span class="material-symbols-outlined" style="font-size:18px;">event_repeat</span>
-      從日曆同步活動到列表
+    <button id="btnOpenListCalSync" class="bulk-btn btn-cal-sync" style="width:100%;margin-top:7px;background:linear-gradient(135deg,#5a3fa3,#7a59c9);color:#ffffff;box-shadow:0 2px 8px rgba(103,80,164,0.28);min-height:36px;" onclick="openListCalendarSync()">
+      <span class="material-symbols-outlined" id="btnOpenListCalSyncIcon" style="font-size:18px;">event_repeat</span>
+      <span id="btnOpenListCalSyncTxt">從日曆同步活動到列表</span>
     </button>
 
     <div class="notion-toolbar">
@@ -3058,12 +3058,23 @@
       window.openWebAppSubView('calsync', '', '📅 從 Google 日曆同步活動到列表');
       return;
     }
-    window.m3Toast('正在開啟跨日曆同步工作台...', 'info', 1800);
+    var btn = document.getElementById('btnOpenListCalSync');
+    var icon = document.getElementById('btnOpenListCalSyncIcon');
+    var txt = document.getElementById('btnOpenListCalSyncTxt');
+    if (btn) btn.disabled = true;
+    if (icon) icon.textContent = 'hourglass_top';
+    if (txt) txt.textContent = '正在啟動日曆同步...';
     google.script.run
       .withSuccessHandler(function(res) {
+        if (btn) btn.disabled = false;
+        if (icon) icon.textContent = 'event_repeat';
+        if (txt) txt.textContent = '從日曆同步活動到列表';
         if (res && res.error) window.m3Toast(res.error, 'error');
       })
       .withFailureHandler(function(err) {
+        if (btn) btn.disabled = false;
+        if (icon) icon.textContent = 'event_repeat';
+        if (txt) txt.textContent = '從日曆同步活動到列表';
         window.m3Toast('開啟日曆同步失敗：' + err.message, 'error');
       })
       .openListCalendarSyncModal();
@@ -4985,30 +4996,13 @@
     breakdownBox.innerHTML = html;
     breakdownBox.style.display = 'block';
 
-    // 整合檢核提醒與 17/19 必填說明至單一面板
+    // 依使用者指示：檢核與待補清單不於側邊欄外層展開，統一由底部按鈕開啟中央修正視窗檢視與補填
     const otherItems = res.otherNoteItems || [];
-    const warns = res.warnings || [];
-    const listEntries = [];
     otherItems.forEach(it => {
       const saved = fillOtherNotesMap.hasOwnProperty(it.key) ? fillOtherNotesMap[it.key] : (it.currentValue || '');
       fillOtherNotesMap[it.key] = saved;
-      if (!String(saved).trim()) {
-        listEntries.push(`<li style="color:#8c1d18;"><strong>[必填] ${escapeFillHtml(it.title)}</strong>：請補填${escapeFillHtml(it.fieldLabel)}</li>`);
-      }
     });
-    warns.forEach(w => {
-      listEntries.push(`<li><strong>${escapeFillHtml(w.sourceLabel)}</strong>：${escapeFillHtml(w.message)}</li>`);
-    });
-
-    if (listEntries.length > 0) {
-      const hasRequired = getUnfilledOtherItems().length > 0;
-      warnBox.className = 'fill-alert-box ' + (hasRequired ? 'error' : 'warn');
-      warnBox.innerHTML = `
-        <div class="fill-alert-title"><span class="material-symbols-outlined" style="font-size:16px;">${hasRequired ? 'error' : 'warning'}</span>檢核與待補項目（${listEntries.length}）</div>
-        <ul class="fill-alert-list">${listEntries.join('')}</ul>
-      `;
-      warnBox.style.display = 'flex';
-    }
+    warnBox.style.display = 'none';
 
     updateExportButtonBlockState();
   }
@@ -5033,12 +5027,21 @@
 
   function openFillFixCenter() {
     const cfg = collectFillConfigFromUI();
-    window.m3Toast('正在開啟整合修正視窗...', 'info', 1800);
+    const btn = document.getElementById('btnOneClickExport');
+    const icon = document.getElementById('btnOneClickIcon');
+    const txt = document.getElementById('btnOneClickText');
+    if (btn) btn.disabled = true;
+    if (icon) icon.innerText = 'hourglass_top';
+    if (txt) txt.innerText = '正在啟動修正視窗...';
     google.script.run
       .withSuccessHandler(function(res) {
+        if (btn) btn.disabled = false;
+        updateExportButtonBlockState();
         if (res && !res.ok && res.error) window.m3Toast(res.error, 'error');
       })
       .withFailureHandler(function(err) {
+        if (btn) btn.disabled = false;
+        updateExportButtonBlockState();
         window.m3Toast('開啟修正視窗失敗：' + err.message, 'error');
       })
       .openFillFixModal(cfg, fillOtherNotesMap);
@@ -6782,9 +6785,9 @@
       </h3>
       <span id="dataStudentSummaryBadge" style="font-size:11px; font-weight:700; color:var(--md-sys-color-on-surface-variant);"></span>
     </div>
-    <button type="button" class="data-btn data-btn-tonal" style="min-height:38px;font-size:12.8px;" onclick="openStudentDataModalFromSidebar()">
-      <span class="material-symbols-outlined" style="font-size:18px;">open_in_new</span>
-      編輯名稱轉換與導師
+    <button type="button" id="btnOpenStudentDataModal" class="data-btn data-btn-tonal" style="min-height:38px;font-size:12.8px;" onclick="openStudentDataModalFromSidebar()">
+      <span class="material-symbols-outlined" id="btnOpenStudentDataModalIcon" style="font-size:18px;">open_in_new</span>
+      <span id="btnOpenStudentDataModalTxt">編輯名稱轉換與導師</span>
     </button>
   </div>
 
@@ -7207,12 +7210,23 @@
   }
 
   function openStudentDataModalFromSidebar() {
-    window.m3Toast('正在開啟名稱轉換與導師管理視窗...', 'info', 1600);
+    const btn = document.getElementById('btnOpenStudentDataModal');
+    const icon = document.getElementById('btnOpenStudentDataModalIcon');
+    const txt = document.getElementById('btnOpenStudentDataModalTxt');
+    if (btn) btn.disabled = true;
+    if (icon) icon.innerText = 'hourglass_top';
+    if (txt) txt.innerText = '正在啟動視窗...';
     google.script.run
       .withSuccessHandler(function(res) {
+        if (btn) btn.disabled = false;
+        if (icon) icon.innerText = 'open_in_new';
+        if (txt) txt.innerText = '編輯名稱轉換與導師';
         if (res && res.error) window.m3Toast(res.error, 'error');
       })
       .withFailureHandler(function(err) {
+        if (btn) btn.disabled = false;
+        if (icon) icon.innerText = 'open_in_new';
+        if (txt) txt.innerText = '編輯名稱轉換與導師';
         window.m3Toast('開啟視窗失敗：' + err.message, 'error');
       })
       .openStudentDataModal();
@@ -7462,8 +7476,8 @@
       </button>
 
       <button type="button" class="month-cta-tonal" id="btnOpenMonthPrint" onclick="launchMonthStudio('print')">
-        <span class="material-symbols-outlined" style="font-size:17px;">print</span>
-        直接預覽與列印（A4 PDF）
+        <span class="material-symbols-outlined" id="btnOpenMonthPrintIcon" style="font-size:17px;">print</span>
+        <span id="btnOpenMonthPrintTxt">直接預覽與列印（A4 PDF）</span>
       </button>
     </div>
   </div>
@@ -7585,22 +7599,38 @@
       return;
     }
 
-    const btn = document.getElementById('btnOpenMonthStudio');
-    const txt = document.getElementById('btnOpenMonthStudioTxt');
-    btn.disabled = true;
-    txt.textContent = '開啟工作台中...';
+    const isPrint = initialTab === 'print';
+    const btnMain = document.getElementById('btnOpenMonthStudio');
+    const txtMain = document.getElementById('btnOpenMonthStudioTxt');
+    const btnPrint = document.getElementById('btnOpenMonthPrint');
+    const txtPrint = document.getElementById('btnOpenMonthPrintTxt');
+    const iconPrint = document.getElementById('btnOpenMonthPrintIcon');
+    if (btnMain) btnMain.disabled = true;
+    if (btnPrint) btnPrint.disabled = true;
+    if (isPrint) {
+      if (iconPrint) iconPrint.textContent = 'hourglass_top';
+      if (txtPrint) txtPrint.textContent = '正在啟動列印預覽...';
+    } else {
+      if (txtMain) txtMain.textContent = '正在啟動工作台...';
+    }
+
+    const restoreBtns = function() {
+      if (btnMain) btnMain.disabled = false;
+      if (btnPrint) btnPrint.disabled = false;
+      if (txtMain) txtMain.textContent = '開啟月報表工作台';
+      if (iconPrint) iconPrint.textContent = 'print';
+      if (txtPrint) txtPrint.textContent = '直接預覽與列印（A4 PDF）';
+    };
 
     google.script.run
       .withSuccessHandler(function(res) {
-        btn.disabled = false;
-        txt.textContent = '開啟月報表工作台';
+        restoreBtns();
         if (res && res.error && typeof window.m3Toast === 'function') {
           window.m3Toast(res.error, 'error');
         }
       })
       .withFailureHandler(function(err) {
-        btn.disabled = false;
-        txt.textContent = '開啟月報表工作台';
+        restoreBtns();
         if (typeof window.m3Toast === 'function') {
           window.m3Toast('無法開啟月報表工作台：' + err.message, 'error');
         }
@@ -7786,9 +7816,9 @@
       </div>
     </div>
 
-    <button type="button" class="nt-btn-primary" onclick="ntOpenModal('board')">
-      <span class="material-symbols-outlined" style="font-size:18px;">campaign</span>
-      開啟通知單工作台
+    <button type="button" id="btnNtOpenModal" class="nt-btn-primary" onclick="ntOpenModal('board')">
+      <span class="material-symbols-outlined" id="btnNtOpenModalIcon" style="font-size:18px;">campaign</span>
+      <span id="btnNtOpenModalTxt">開啟通知單工作台</span>
     </button>
   </div>
 </div>
@@ -7847,9 +7877,23 @@
       window.openWebAppSubView('notice', tab || 'board', '📢 通知單排課與列印工作台');
       return;
     }
-    window.m3Toast('正在開啟通知單工作台...', 'info', 1600);
+    var btn = document.getElementById('btnNtOpenModal');
+    var icon = document.getElementById('btnNtOpenModalIcon');
+    var txt = document.getElementById('btnNtOpenModalTxt');
+    if (btn) btn.disabled = true;
+    if (icon) icon.textContent = 'hourglass_top';
+    if (txt) txt.textContent = '正在啟動通知單工作台...';
     google.script.run
+      .withSuccessHandler(function (res) {
+        if (btn) btn.disabled = false;
+        if (icon) icon.textContent = 'campaign';
+        if (txt) txt.textContent = '開啟通知單工作台';
+        if (res && res.error) window.m3Toast(res.error, 'error');
+      })
       .withFailureHandler(function (err) {
+        if (btn) btn.disabled = false;
+        if (icon) icon.textContent = 'campaign';
+        if (txt) txt.textContent = '開啟通知單工作台';
         window.m3Toast('開啟失敗：' + (err && err.message ? err.message : err), 'error');
       })
       .openNoticeBoardModal(tab || 'board');
@@ -8186,12 +8230,20 @@
       window.updateDynamicTabs({ moveSheetVisible: !!visible });
     };
 
+    let pinnedEmptyMonthTab = false;
+    let pinnedMonthFromSheet = '';
+    let lastObservedRealSheet = '';
+
     function jumpToMonthSheet(clickEvent) {
       const list = dynamicTabState.monthReportSheets || [];
       if (list.length === 0) {
+        pinnedEmptyMonthTab = true;
+        pinnedMonthFromSheet = lastObservedRealSheet || (currentActiveSheet !== '__MONTH__' ? currentActiveSheet : '');
+        lastManualSwitchAt = Date.now();
         applySheetPage('__MONTH__', clickEvent, true, true);
         return;
       }
+      pinnedEmptyMonthTab = false;
       const target = (lastActiveMonthSheet && list.includes(lastActiveMonthSheet))
         ? lastActiveMonthSheet
         : list[list.length - 1];
@@ -8350,6 +8402,7 @@
     }
 
     function jumpToSheet(sheetName, clickEvent = null, forceIsMonth = false) {
+      pinnedEmptyMonthTab = false;
       isSwitchingSheet = true;
       lastManualSwitchAt = Date.now();
       lastSwitchTime = Date.now();
@@ -8386,8 +8439,21 @@
           }
           const sheetName = typeof hb === 'string' ? hb : hb.sheetName;
           const activeIsMonth = (typeof hb === 'object') ? !!hb.activeIsMonthReport : false;
+          if (sheetName) lastObservedRealSheet = sheetName;
+          // ✨ 例外：當底下目前沒有任何月報表工作表時，停留在 📄月報表 側邊欄不自動跳回原工作表
+          const hasAnyMonthSheets = (dynamicTabState.monthReportSheets || []).length > 0;
+          if (pinnedEmptyMonthTab) {
+            if (hasAnyMonthSheets) {
+              pinnedEmptyMonthTab = false;
+            } else if (!sheetName || sheetName === pinnedMonthFromSheet) {
+              // 停留在月報表頁不跳回
+            } else {
+              // 使用者在試算表底部手動切往其他工作表時解除釘選並跟隨
+              pinnedEmptyMonthTab = false;
+            }
+          }
           // 忽略在手動瞬切途中發出的舊檢查結果，避免畫面閃回
-          if (!isSwitchingSheet && checkStartedAt >= lastManualSwitchAt) {
+          if (!pinnedEmptyMonthTab && !isSwitchingSheet && checkStartedAt >= lastManualSwitchAt) {
             if (sheetName && sheetName !== currentActiveSheet) {
               lastSwitchTime = Date.now();
               applySheetPage(sheetName, null, true, activeIsMonth);

@@ -607,17 +607,20 @@ function buildMonthPageResponse_(ss, sheet, monthSheets) {
     }]
   });
 
-  // 1. 家長及教師輔導與管教相關知能之諮詢服務（H46:H95 / L46:L95）
-  const consultCards = [];
+  // 1a & 1b. 家長諮詢與教師諮詢分別獨立成區段（H46:H95 / L46:L95）
+  const parentConsultCards = [];
+  const teacherConsultCards = [];
   for (let r = 46; r <= 95 && r <= maxR; r++) {
     if (!isActiveA(r)) continue;
     const pStudent = cellD(r, colIdx('E'));
     const pDate = cellD(r, colIdx('F'));
     const pCnt = cellD(r, colIdx('G'));
     if (pStudent || pDate) {
-      consultCards.push({
+      parentConsultCards.push({
         row: r,
-        tag: '家長諮詢',
+        metaPrimary: pStudent || '未填個案',
+        metaSub: pDate,
+        metaCount: pCnt ? (pCnt + '人次') : '',
         context: [pStudent, pDate, pCnt ? pCnt + '人次' : ''].filter(Boolean).join(' · '),
         originNote: '',
         fields: [
@@ -631,13 +634,14 @@ function buildMonthPageResponse_(ss, sheet, monthSheets) {
     if (tStudent || tDate) {
       let defaultTeacher = (lookups.studentTeacherMap && lookups.studentTeacherMap[tStudent]) || '';
       if (!defaultTeacher && tStudent && lookups.studentTeacherMap) {
-        // 支援二專以上前綴（如 A115-12 -> 115-12）
         const stripped = tStudent.replace(/^[A-Za-z]+/, '');
         if (stripped && lookups.studentTeacherMap[stripped]) defaultTeacher = lookups.studentTeacherMap[stripped];
       }
-      consultCards.push({
+      teacherConsultCards.push({
         row: r,
-        tag: '教師諮詢',
+        metaPrimary: tStudent || '未填個案',
+        metaSub: tDate,
+        metaCount: tCnt ? (tCnt + '人次') : '',
         context: [tStudent, tDate, tCnt ? tCnt + '人次' : ''].filter(Boolean).join(' · '),
         originNote: '',
         fields: [
@@ -647,10 +651,16 @@ function buildMonthPageResponse_(ss, sheet, monthSheets) {
     }
   }
   sections.push({
-    id: 'consult',
-    title: '家長及教師輔導與管教相關知能之諮詢服務',
+    id: 'consult_parent',
+    title: '家長諮詢服務',
     manual: false,
-    cards: consultCards
+    cards: parentConsultCards
+  });
+  sections.push({
+    id: 'consult_teacher',
+    title: '教師諮詢服務',
+    manual: false,
+    cards: teacherConsultCards
   });
 
   // 2. 外部資源連結（I99:K149，M99:M149 原表備註唯讀顯示）
@@ -1044,4 +1054,102 @@ function parseHmToTimeSerial_(hmStr) {
   const h = Number(m[1]), min = Number(m[2]);
   if (isNaN(h) || isNaN(min)) return null;
   return (h * 60 + min) / (24 * 60);
+}
+
+/**
+ * 🌟 月報表工作台：取得新增相關服務所需的下拉選單（服務項目、對象、學生清單）
+ */
+function getMonthQuickAddOptions() {
+  try {
+    const dd = (typeof getDropdownOptions === 'function') ? getDropdownOptions() : {};
+    const stuDir = (typeof getStudentNameDirectory === 'function') ? getStudentNameDirectory() : { students: [] };
+    return {
+      ok: true,
+      services: (dd && Array.isArray(dd.service)) ? dd.service : [],
+      targets: (dd && Array.isArray(dd.target)) ? dd.target : [],
+      students: (stuDir && Array.isArray(stuDir.students)) ? stuDir.students : []
+    };
+  } catch (e) {
+    return { ok: false, error: '讀取選項失敗：' + e.message };
+  }
+}
+
+/**
+ * 🌟 月報表工作台：新增一筆「相關服務」並嚴格附掛於「📋列表」最底列（不論日期），完成後回傳最新月報表資料
+ */
+function appendRelatedServiceFromMonthStudio(sheetName, rec) {
+  try {
+    const r = rec || {};
+    if (!r.date) return { ok: false, error: '請選擇日期' };
+    if (!r.serviceItem) return { ok: false, error: '請選擇相關服務項目' };
+    if (typeof addRecord !== 'function') return { ok: false, error: '找不到列表新增函式' };
+
+    const payload = {
+      date: String(r.date).trim(),
+      studentName: String(r.studentName || '').trim(),
+      optionType: '相關服務',
+      serviceItem: String(r.serviceItem || '').trim(),
+      target: String(r.target || '').trim(),
+      maleCount: r.maleCount !== undefined && r.maleCount !== '' ? Number(r.maleCount) : 0,
+      femaleCount: r.femaleCount !== undefined && r.femaleCount !== '' ? Number(r.femaleCount) : 0,
+      otherCount: r.otherCount !== undefined && r.otherCount !== '' ? Number(r.otherCount) : 0,
+      note: String(r.note || '').trim()
+    };
+    addRecord(payload);
+    SpreadsheetApp.flush();
+    try {
+      PropertiesService.getDocumentProperties().setProperty('rev_list', String(Date.now()));
+    } catch (_) {}
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = sheetName ? ss.getSheetByName(sheetName) : ss.getActiveSheet();
+    const monthSheets = getVisibleMonthReportSheets_(ss, false);
+    if (sheet && isMonthReportSheet_(sheet)) {
+      const fresh = buildMonthPageResponse_(ss, sheet, monthSheets);
+      fresh.addedToList = true;
+      return fresh;
+    }
+    return { ok: true, addedToList: true };
+  } catch (e) {
+    return { ok: false, error: '新增相關服務失敗：' + e.message };
+  }
+}
+
+/**
+ * 🌟 月報表工作台：讀取其他月份月報表中指定區段的已填資料，供使用者快速挑選帶入
+ */
+function getOtherMonthSectionRows(otherSheetName, secId) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(otherSheetName);
+    if (!sheet || !isMonthReportSheet_(sheet)) {
+      return { ok: false, error: '找不到指定的月報表「' + otherSheetName + '」' };
+    }
+    const monthSheets = getVisibleMonthReportSheets_(ss, false);
+    const data = buildMonthPageResponse_(ss, sheet, monthSheets);
+    const sec = (data.sections || []).find(s => s.id === secId);
+    if (!sec) return { ok: true, rows: [], sectionTitle: '' };
+
+    const rows = (sec.cards || [])
+      .filter(c => (c.fields || []).some(f => String(f.value || '').trim() !== ''))
+      .map(c => ({
+        row: c.row,
+        context: c.context || '',
+        fields: (c.fields || []).map(f => ({
+          label: f.label,
+          value: f.value || '',
+          type: f.type || 'text'
+        }))
+      }));
+
+    return {
+      ok: true,
+      sheetName: otherSheetName,
+      sectionTitle: sec.title,
+      manual: !!sec.manual,
+      rows: rows
+    };
+  } catch (e) {
+    return { ok: false, error: '讀取其他月份資料失敗：' + e.message };
+  }
 }

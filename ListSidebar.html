@@ -1254,12 +1254,20 @@
       window.updateDynamicTabs({ moveSheetVisible: !!visible });
     };
 
+    let pinnedEmptyMonthTab = false;
+    let pinnedMonthFromSheet = '';
+    let lastObservedRealSheet = '';
+
     function jumpToMonthSheet(clickEvent) {
       const list = dynamicTabState.monthReportSheets || [];
       if (list.length === 0) {
+        pinnedEmptyMonthTab = true;
+        pinnedMonthFromSheet = lastObservedRealSheet || (currentActiveSheet !== '__MONTH__' ? currentActiveSheet : '');
+        lastManualSwitchAt = Date.now();
         applySheetPage('__MONTH__', clickEvent, true, true);
         return;
       }
+      pinnedEmptyMonthTab = false;
       const target = (lastActiveMonthSheet && list.includes(lastActiveMonthSheet))
         ? lastActiveMonthSheet
         : list[list.length - 1];
@@ -1418,6 +1426,7 @@
     }
 
     function jumpToSheet(sheetName, clickEvent = null, forceIsMonth = false) {
+      pinnedEmptyMonthTab = false;
       isSwitchingSheet = true;
       lastManualSwitchAt = Date.now();
       lastSwitchTime = Date.now();
@@ -1454,8 +1463,21 @@
           }
           const sheetName = typeof hb === 'string' ? hb : hb.sheetName;
           const activeIsMonth = (typeof hb === 'object') ? !!hb.activeIsMonthReport : false;
+          if (sheetName) lastObservedRealSheet = sheetName;
+          // ✨ 例外：當底下目前沒有任何月報表工作表時，停留在 📄月報表 側邊欄不自動跳回原工作表
+          const hasAnyMonthSheets = (dynamicTabState.monthReportSheets || []).length > 0;
+          if (pinnedEmptyMonthTab) {
+            if (hasAnyMonthSheets) {
+              pinnedEmptyMonthTab = false;
+            } else if (!sheetName || sheetName === pinnedMonthFromSheet) {
+              // 停留在月報表頁不跳回
+            } else {
+              // 使用者在試算表底部手動切往其他工作表時解除釘選並跟隨
+              pinnedEmptyMonthTab = false;
+            }
+          }
           // 忽略在手動瞬切途中發出的舊檢查結果，避免畫面閃回
-          if (!isSwitchingSheet && checkStartedAt >= lastManualSwitchAt) {
+          if (!pinnedEmptyMonthTab && !isSwitchingSheet && checkStartedAt >= lastManualSwitchAt) {
             if (sheetName && sheetName !== currentActiveSheet) {
               lastSwitchTime = Date.now();
               applySheetPage(sheetName, null, true, activeIsMonth);

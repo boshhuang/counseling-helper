@@ -1881,30 +1881,13 @@
     breakdownBox.innerHTML = html;
     breakdownBox.style.display = 'block';
 
-    // 整合檢核提醒與 17/19 必填說明至單一面板
+    // 依使用者指示：檢核與待補清單不於側邊欄外層展開，統一由底部按鈕開啟中央修正視窗檢視與補填
     const otherItems = res.otherNoteItems || [];
-    const warns = res.warnings || [];
-    const listEntries = [];
     otherItems.forEach(it => {
       const saved = fillOtherNotesMap.hasOwnProperty(it.key) ? fillOtherNotesMap[it.key] : (it.currentValue || '');
       fillOtherNotesMap[it.key] = saved;
-      if (!String(saved).trim()) {
-        listEntries.push(`<li style="color:#8c1d18;"><strong>[必填] ${escapeFillHtml(it.title)}</strong>：請補填${escapeFillHtml(it.fieldLabel)}</li>`);
-      }
     });
-    warns.forEach(w => {
-      listEntries.push(`<li><strong>${escapeFillHtml(w.sourceLabel)}</strong>：${escapeFillHtml(w.message)}</li>`);
-    });
-
-    if (listEntries.length > 0) {
-      const hasRequired = getUnfilledOtherItems().length > 0;
-      warnBox.className = 'fill-alert-box ' + (hasRequired ? 'error' : 'warn');
-      warnBox.innerHTML = `
-        <div class="fill-alert-title"><span class="material-symbols-outlined" style="font-size:16px;">${hasRequired ? 'error' : 'warning'}</span>檢核與待補項目（${listEntries.length}）</div>
-        <ul class="fill-alert-list">${listEntries.join('')}</ul>
-      `;
-      warnBox.style.display = 'flex';
-    }
+    warnBox.style.display = 'none';
 
     updateExportButtonBlockState();
   }
@@ -1929,12 +1912,21 @@
 
   function openFillFixCenter() {
     const cfg = collectFillConfigFromUI();
-    window.m3Toast('正在開啟整合修正視窗...', 'info', 1800);
+    const btn = document.getElementById('btnOneClickExport');
+    const icon = document.getElementById('btnOneClickIcon');
+    const txt = document.getElementById('btnOneClickText');
+    if (btn) btn.disabled = true;
+    if (icon) icon.innerText = 'hourglass_top';
+    if (txt) txt.innerText = '正在啟動修正視窗...';
     google.script.run
       .withSuccessHandler(function(res) {
+        if (btn) btn.disabled = false;
+        updateExportButtonBlockState();
         if (res && !res.ok && res.error) window.m3Toast(res.error, 'error');
       })
       .withFailureHandler(function(err) {
+        if (btn) btn.disabled = false;
+        updateExportButtonBlockState();
         window.m3Toast('開啟修正視窗失敗：' + err.message, 'error');
       })
       .openFillFixModal(cfg, fillOtherNotesMap);

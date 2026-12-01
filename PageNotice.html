@@ -171,9 +171,9 @@
       </div>
     </div>
 
-    <button type="button" class="nt-btn-primary" onclick="ntOpenModal('board')">
-      <span class="material-symbols-outlined" style="font-size:18px;">campaign</span>
-      開啟通知單工作台
+    <button type="button" id="btnNtOpenModal" class="nt-btn-primary" onclick="ntOpenModal('board')">
+      <span class="material-symbols-outlined" id="btnNtOpenModalIcon" style="font-size:18px;">campaign</span>
+      <span id="btnNtOpenModalTxt">開啟通知單工作台</span>
     </button>
   </div>
 </div>
@@ -232,9 +232,23 @@
       window.openWebAppSubView('notice', tab || 'board', '📢 通知單排課與列印工作台');
       return;
     }
-    window.m3Toast('正在開啟通知單工作台...', 'info', 1600);
+    var btn = document.getElementById('btnNtOpenModal');
+    var icon = document.getElementById('btnNtOpenModalIcon');
+    var txt = document.getElementById('btnNtOpenModalTxt');
+    if (btn) btn.disabled = true;
+    if (icon) icon.textContent = 'hourglass_top';
+    if (txt) txt.textContent = '正在啟動通知單工作台...';
     google.script.run
+      .withSuccessHandler(function (res) {
+        if (btn) btn.disabled = false;
+        if (icon) icon.textContent = 'campaign';
+        if (txt) txt.textContent = '開啟通知單工作台';
+        if (res && res.error) window.m3Toast(res.error, 'error');
+      })
       .withFailureHandler(function (err) {
+        if (btn) btn.disabled = false;
+        if (icon) icon.textContent = 'campaign';
+        if (txt) txt.textContent = '開啟通知單工作台';
         window.m3Toast('開啟失敗：' + (err && err.message ? err.message : err), 'error');
       })
       .openNoticeBoardModal(tab || 'board');
