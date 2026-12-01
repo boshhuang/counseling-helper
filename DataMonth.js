@@ -282,6 +282,23 @@ function launchNewMonthReportFromSidebar() {
   }
 }
 
+// 🌟 開啟「名稱轉換與導師管理」寬敞中央視窗
+function openStudentDataModal() {
+  try {
+    const info = getDataPageInfo();
+    if (!info || info.error) {
+      return { error: (info && info.error) || '讀取「✅資料」失敗' };
+    }
+    const tpl = HtmlService.createTemplateFromFile('StudentDataModal');
+    tpl.initialStudentsJson = JSON.stringify(info.students || []);
+    const html = tpl.evaluate().setWidth(920).setHeight(640);
+    SpreadsheetApp.getUi().showModalDialog(html, '👥 名稱轉換與導師管理');
+    return { ok: true };
+  } catch (e) {
+    return { error: '開啟名稱轉換與導師視窗失敗：' + e.message };
+  }
+}
+
 // =========================================================================
 // 2. 📄月報表 側邊欄 API（11+1 段落結構化待填與手動增刪）
 // =========================================================================
@@ -948,10 +965,8 @@ function openMonthStudioModal(sheetName, initialTab) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName(data.config.sheetName);
     const printData = sheet ? buildMonthPrintData_(sheet) : null;
-    const allowed = ['setup', 'fill', 'print'];
-    const startTab = allowed.indexOf(initialTab) !== -1
-      ? initialTab
-      : (data.isFillStarted ? 'fill' : 'setup');
+    const allowed = ['fill', 'print'];
+    const startTab = allowed.indexOf(initialTab) !== -1 ? initialTab : 'fill';
 
     const tpl = HtmlService.createTemplateFromFile('MonthStudioModal');
     tpl.initialDataJson = JSON.stringify(data);

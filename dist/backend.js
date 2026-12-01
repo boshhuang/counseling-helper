@@ -708,9 +708,7 @@ function doGet(e) {
     const tmpl = __createRemoteTemplate_('MonthStudioModal');
     tmpl.initialDataJson = JSON.stringify(data || {});
     tmpl.initialPrintJson = JSON.stringify(printData || {});
-    tmpl.initialTab = ['setup', 'fill', 'print'].indexOf(tabParam) !== -1
-      ? tabParam
-      : ((data && data.isFillStarted) ? 'fill' : 'setup');
+    tmpl.initialTab = ['fill', 'print'].indexOf(tabParam) !== -1 ? tabParam : 'fill';
     return tmpl.evaluate()
       .setTitle('📄 月報表工作台')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
@@ -1076,6 +1074,15 @@ function getListData() {
   }
 }
 
+// 🌟 列表寫入／修改統一套用字體 Noto Sans TC 與水平垂直置中
+function formatListRowRange_(range) {
+  try {
+    range.setFontFamily('Noto Sans TC')
+      .setHorizontalAlignment('center')
+      .setVerticalAlignment('middle');
+  } catch (_) {}
+}
+
 function addRecord(data) {
   ensureFormSubmitTrigger_();
   const lock = LockService.getScriptLock();
@@ -1105,15 +1112,17 @@ function addRecord(data) {
       sheet.insertRowAfter(sheet.getMaxRows());
     }
     
+    const targetRange = sheet.getRange(targetRow, 1, 1, lastCol);
     if (lastDataRow >= 3) {
       sheet.getRange(lastDataRow, 1, 1, lastCol).copyTo(
-        sheet.getRange(targetRow, 1, 1, lastCol),
+        targetRange,
         SpreadsheetApp.CopyPasteType.PASTE_FORMAT,
         false
       );
     }
     
-    sheet.getRange(targetRow, 1, 1, lastCol).setValues([newRowData]);
+    targetRange.setValues([newRowData]);
+    formatListRowRange_(targetRange);
     return "新增成功";
   } finally {
     lock.releaseLock();
@@ -1127,9 +1136,10 @@ function updateRecord(rowIndex, data) {
   const targetRow = Number(rowIndex);
   const lastCol = sheet.getLastColumn();
   const headerMap = getHeaderIndexMap_(sheet);
+  const targetRange = sheet.getRange(targetRow, 1, 1, lastCol);
   
-  const existingValues = sheet.getRange(targetRow, 1, 1, lastCol).getValues()[0];
-  const existingFormulas = sheet.getRange(targetRow, 1, 1, lastCol).getFormulas()[0];
+  const existingValues = targetRange.getValues()[0];
+  const existingFormulas = targetRange.getFormulas()[0];
   
   for (let key in data) {
     let colIndex = findColumnIndex_(key, headerMap);
@@ -1140,7 +1150,8 @@ function updateRecord(rowIndex, data) {
     }
   }
   
-  sheet.getRange(targetRow, 1, 1, lastCol).setValues([existingValues]);
+  targetRange.setValues([existingValues]);
+  formatListRowRange_(targetRange);
   return "更新成功";
 }
 
@@ -1206,7 +1217,9 @@ function restoreDeletedRecord(rowIndex, snapshot) {
       if (item.t === 'date') return new Date(item.v);
       return item.v;
     });
-    sheet.getRange(targetRow, 1, 1, numCols).setValues([restoredRow]);
+    const restoredRange = sheet.getRange(targetRow, 1, 1, numCols);
+    restoredRange.setValues([restoredRow]);
+    formatListRowRange_(restoredRange);
     return { ok: true, restoredRowIndex: targetRow };
   } finally {
     lock.releaseLock();
@@ -1229,6 +1242,7 @@ function duplicateRecord(rowIndex) {
     const sourceRange = sheet.getRange(targetRow + 1, 1, 1, lastCol);
     const destRange = sheet.getRange(targetRow, 1, 1, lastCol);
     sourceRange.copyTo(destRange, SpreadsheetApp.CopyPasteType.PASTE_NORMAL, false);
+    formatListRowRange_(destRange);
 
     return { ok: true, insertedRowIndex: targetRow };
   } finally {
@@ -1259,6 +1273,7 @@ function bulkUpdateStudentName(oldName, newName) {
   
   if (count > 0) {
     nameRange.setValues(nameValues);
+    formatListRowRange_(nameRange);
     return { count: count, message: `成功將 ${count} 筆「${oldName}」修改為「${newName}」！` };
   } else {
     return { count: 0, message: `找不到任何代號為「${oldName}」的紀錄。` };
@@ -1613,6 +1628,23 @@ function launchNewMonthReportFromSidebar() {
     return { ok: true, createdSheetName: activeName, monthSheets: monthSheets };
   } catch (e) {
     return { error: '啟動月報表失敗：' + e.message };
+  }
+}
+
+// 🌟 開啟「名稱轉換與導師管理」寬敞中央視窗
+function openStudentDataModal() {
+  try {
+    const info = getDataPageInfo();
+    if (!info || info.error) {
+      return { error: (info && info.error) || '讀取「✅資料」失敗' };
+    }
+    const tpl = __createRemoteTemplate_('StudentDataModal');
+    tpl.initialStudentsJson = JSON.stringify(info.students || []);
+    const html = tpl.evaluate().setWidth(920).setHeight(640);
+    SpreadsheetApp.getUi().showModalDialog(html, '👥 名稱轉換與導師管理');
+    return { ok: true };
+  } catch (e) {
+    return { error: '開啟名稱轉換與導師視窗失敗：' + e.message };
   }
 }
 
@@ -2282,10 +2314,8 @@ function openMonthStudioModal(sheetName, initialTab) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName(data.config.sheetName);
     const printData = sheet ? buildMonthPrintData_(sheet) : null;
-    const allowed = ['setup', 'fill', 'print'];
-    const startTab = allowed.indexOf(initialTab) !== -1
-      ? initialTab
-      : (data.isFillStarted ? 'fill' : 'setup');
+    const allowed = ['fill', 'print'];
+    const startTab = allowed.indexOf(initialTab) !== -1 ? initialTab : 'fill';
 
     const tpl = __createRemoteTemplate_('MonthStudioModal');
     tpl.initialDataJson = JSON.stringify(data);
@@ -2671,6 +2701,8 @@ function buildMultiMonthFillReport_(mainSS, config, otherNotes) {
   const allOtherNoteItems = [];
   const combinedWarnings = [];
   const seenGlobalWarn = {};
+  const missingStudentMap = {};
+  const combinedMissingStudents = [];
   let totalServices = 0;
   let totalCases = 0;
   let totalUnfilled = 0;
@@ -2726,6 +2758,19 @@ function buildMultiMonthFillReport_(mainSS, config, otherNotes) {
       if (!cloned.currentValue) totalUnfilled++;
     });
 
+    (calc.missingStudents || []).forEach(ms => {
+      if (!missingStudentMap[ms.studentId]) {
+        missingStudentMap[ms.studentId] = Object.assign({}, ms, { missingFields: (ms.missingFields || []).slice() });
+        combinedMissingStudents.push(missingStudentMap[ms.studentId]);
+      } else {
+        (ms.missingFields || []).forEach(f => {
+          if (missingStudentMap[ms.studentId].missingFields.indexOf(f) === -1) {
+            missingStudentMap[ms.studentId].missingFields.push(f);
+          }
+        });
+      }
+    });
+
     (calc.warnings || []).forEach(w => {
       const isGlobal = w.sourceLabel === '合併填報提醒' ||
         (w.message && (w.message.indexOf('教師編碼') !== -1 || w.message.indexOf('尚未選擇「身分」') !== -1));
@@ -2760,6 +2805,7 @@ function buildMultiMonthFillReport_(mainSS, config, otherNotes) {
     otherNoteItems: allOtherNoteItems,
     unfilledOtherCount: totalUnfilled,
     warnings: combinedWarnings,
+    missingStudents: combinedMissingStudents,
     permissionErrors: []
   };
 
@@ -2773,7 +2819,7 @@ function buildMultiMonthFillReport_(mainSS, config, otherNotes) {
   };
 }
 
-function executeOneClickReport(payload) {
+function executeOneClickReport(payload, suppressModal) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const config = payload && payload.config ? payload.config : null;
@@ -2866,15 +2912,122 @@ function executeOneClickReport(payload) {
     };
 
     // 同步彈出 Material 3 完成視窗（側邊欄仍會同時顯示所有月份連結）
-    try {
-      showFillResultModal_(result);
-    } catch (modalErr) {
-      Logger.log('顯示完成彈窗失敗（不影響側邊欄結果）：' + modalErr.message);
+    if (!suppressModal) {
+      try {
+        showFillResultModal_(result);
+      } catch (modalErr) {
+        Logger.log('顯示完成彈窗失敗（不影響側邊欄結果）：' + modalErr.message);
+      }
     }
 
     return result;
   } catch (e) {
     return { ok: false, error: '一鍵填報執行失敗：' + e.message };
+  }
+}
+
+// 🌟 一鍵整合修正視窗：彙整「缺漏學生資訊 + 輔導老師設定缺漏 + 必填 17/19 其他說明」，修完即可直接輸出
+function openFillFixModal(config, otherNotes) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const multi = buildMultiMonthFillReport_(ss, config, otherNotes || {});
+    if (!multi.ok) {
+      return { ok: false, error: multi.error || '無法讀取待修正資料' };
+    }
+    const dd = (typeof getDropdownOptions === 'function') ? getDropdownOptions() : {};
+    const refData = loadRefMaps_(ss);
+    const preview = multi.previewResponse || {};
+
+    const initData = {
+      config: config,
+      otherNotes: otherNotes || {},
+      suggestedFileName: preview.suggestedFileName || '',
+      isMultiMonth: !!preview.isMultiMonth,
+      monthCount: preview.monthCount || 1,
+      missingStudents: preview.missingStudents || [],
+      otherNoteItems: preview.otherNoteItems || [],
+      warnings: preview.warnings || [],
+      options: {
+        grade: dd.grade || [],
+        studentId: dd.studentId || [],
+        source: dd.source || [],
+        referral: dd.referral || [],
+        mainCategory: dd.mainCategory || [],
+        subCategory: dd.subCategory || [],
+        teacherRoles: refData.teacherRoles || [],
+        displayModes: FILL_DISPLAY_MODES
+      }
+    };
+
+    const tpl = __createRemoteTemplate_('FillFixModal');
+    tpl.initDataJson = JSON.stringify(initData);
+    const html = tpl.evaluate().setWidth(940).setHeight(660);
+    SpreadsheetApp.getUi().showModalDialog(html, '🛠️ 填報資料整合修正中心');
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: '開啟整合修正視窗失敗：' + e.message };
+  }
+}
+
+function applyFillFixesAndExport(payload) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const cfg = payload && payload.config ? payload.config : null;
+    const otherNotes = payload && payload.otherNotes ? payload.otherNotes : {};
+    const studentFixes = Array.isArray(payload && payload.studentFixes) ? payload.studentFixes : [];
+    const alsoExport = !!(payload && payload.alsoExport);
+    if (!cfg) return { ok: false, error: '缺少填報設定' };
+
+    // 1. 補建或更新「📋列表」的「填寫學生資訊」列
+    let savedStudentsCount = 0;
+    const defaultDate = cfg.startDate || Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone() || 'Asia/Taipei', 'yyyy-MM-dd');
+    studentFixes.forEach(fix => {
+      if (!fix || !fix.studentId) return;
+      const rec = {
+        date: defaultDate,
+        studentName: String(fix.studentId).trim(),
+        optionType: '填寫學生資訊',
+        grade: String(fix.grade || '').trim(),
+        gender: String(fix.gender || '').trim(),
+        identity: String(fix.identity || '').trim(),
+        source: String(fix.source || '').trim(),
+        referral: String(fix.referral || '').trim(),
+        mainCat: String(fix.mainCat || '').trim(),
+        subCat: String(fix.subCat || '').trim()
+      };
+      if (fix.existingInfoRowIndex && Number(fix.existingInfoRowIndex) >= 3) {
+        updateRecord(Number(fix.existingInfoRowIndex), rec);
+      } else {
+        addRecord(rec);
+      }
+      savedStudentsCount++;
+    });
+
+    // 2. 儲存更新後的填報設定（教師編碼 / 身分 / 顯示名稱等）
+    const saveRes = saveFillConfig(cfg);
+    if (saveRes && saveRes.error) return { ok: false, error: saveRes.error };
+
+    SpreadsheetApp.flush();
+    if (typeof bumpSheetRevision_ === 'function') {
+      bumpSheetRevision_('rev_list');
+      bumpSheetRevision_('rev_fill');
+      bumpSheetRevision_('rev_data');
+    }
+
+    if (!alsoExport) {
+      return { ok: true, savedStudentsCount: savedStudentsCount };
+    }
+
+    // 3. 若勾選直接輸出，緊接著產出檔案並回傳下載連結至修正視窗內
+    const exportResult = executeOneClickReport({ config: cfg, otherNotes: otherNotes }, true);
+    return {
+      ok: !!(exportResult && exportResult.ok),
+      error: (exportResult && exportResult.error) || '',
+      savedStudentsCount: savedStudentsCount,
+      exportResult: exportResult
+    };
+  } catch (e) {
+    return { ok: false, error: '套用修正失敗：' + e.message };
   }
 }
 
@@ -3030,11 +3183,13 @@ function buildCombinedFillReport_(mainSS, config, otherNotes) {
 
   // --- 3. 逐一計算各試算表之相關服務與當月個案 ---
   let unfilledOtherCount = 0;
+  const missingStudents = [];
 
   sources.forEach(src => {
     const res = computeSingleSpreadsheetReport_(src.ss, {
       sourceKey: src.sourceKey,
       sourceLabel: src.label,
+      isPartner: !!src.isPartner,
       startDate: startDateObj,
       endDate: endDateObj,
       teacherCode: src.teacherCode,
@@ -3047,6 +3202,7 @@ function buildCombinedFillReport_(mainSS, config, otherNotes) {
     res.serviceRows.forEach(r => allServiceRows.push(r));
     res.caseRows.forEach(r => allCaseRows.push(r));
     res.warnings.forEach(w => warnings.push(w));
+    (res.missingStudents || []).forEach(ms => missingStudents.push(ms));
     res.otherNoteItems.forEach(item => {
       otherNoteItems.push(item);
       if (!item.currentValue) unfilledOtherCount++;
@@ -3083,6 +3239,7 @@ function buildCombinedFillReport_(mainSS, config, otherNotes) {
     otherNoteItems: otherNoteItems,
     unfilledOtherCount: unfilledOtherCount,
     warnings: warnings,
+    missingStudents: missingStudents,
     permissionErrors: []
   };
 
@@ -3095,6 +3252,7 @@ function buildCombinedFillReport_(mainSS, config, otherNotes) {
     otherNoteItems: otherNoteItems,
     unfilledOtherCount: unfilledOtherCount,
     warnings: warnings,
+    missingStudents: missingStudents,
     previewResponse: previewResponse
   };
 }
@@ -3260,11 +3418,13 @@ function computeSingleSpreadsheetReport_(ss, opts) {
   }
 
   let newCaseCountThisSource = 0;
+  const missingStudents = [];
   uniqueCaseStudents.forEach(studentId => {
     const history = studentHistory[studentId] || [];
 
     const displayId = resolveDisplayName_(displayMode, studentId, teacherCode, dataMaps);
-    if (!displayId || String(displayId).indexOf('未填學生資訊') !== -1) {
+    const missingAutoId = !displayId || String(displayId).indexOf('未填學生資訊') !== -1;
+    if (missingAutoId) {
       warnings.push({
         sourceLabel: opts.sourceLabel,
         message: `學生「${studentId}」尚無有效自動編號（常見問題 Q8：使用「自動編號 / 二專以上」前，需先於「📋列表」新增該生的「填寫學生資訊」）。`
@@ -3305,6 +3465,35 @@ function computeSingleSpreadsheetReport_(ss, opts) {
       warnings.push({
         sourceLabel: opts.sourceLabel,
         message: `個案「${studentId}」缺少：${missingFields.join('、')}`
+      });
+    }
+
+    if (!opts.isPartner && (missingAutoId || missingFields.length > 0)) {
+      const reasons = missingFields.slice();
+      if (missingAutoId) reasons.unshift('自動編號（缺少學生資訊列）');
+      let latestInfoRow = null;
+      for (let j = history.length - 1; j >= 0; j--) {
+        if (history[j].option === '填寫學生資訊' || history[j].option === '學生資訊') {
+          latestInfoRow = history[j];
+          break;
+        }
+      }
+      let normGender = computeLatestInfo_(history, 'gender');
+      if (normGender === '男') normGender = '生理男';
+      else if (normGender === '女') normGender = '生理女';
+      missingStudents.push({
+        studentId: studentId,
+        missingFields: reasons,
+        existingInfoRowIndex: latestInfoRow ? latestInfoRow.rowNum : 0,
+        existing: {
+          grade: computeLatestInfo_(history, 'grade'),
+          gender: normGender,
+          identity: computeLatestInfo_(history, 'identity'),
+          source: computeLatestInfo_(history, 'source'),
+          referral: computeLatestInfo_(history, 'referral'),
+          mainCat: computeLatestInfo_(history, 'mainCat'),
+          subCat: computeLatestInfo_(history, 'subCat')
+        }
       });
     }
 
@@ -3374,7 +3563,8 @@ function computeSingleSpreadsheetReport_(ss, opts) {
     serviceRows: serviceRows,
     caseRows: caseRows,
     otherNoteItems: otherNoteItems,
-    warnings: warnings
+    warnings: warnings,
+    missingStudents: missingStudents
   };
 }
 
@@ -5201,15 +5391,19 @@ function importListCalendarEvents(selectedItems) {
       sheet.insertRowsAfter(sheet.getMaxRows(), neededRows - sheet.getMaxRows());
     }
 
+    const targetRange = sheet.getRange(startRow, 1, rowsToWrite.length, lastCol);
     if (lastDataRow >= 3) {
       sheet.getRange(lastDataRow, 1, 1, lastCol).copyTo(
-        sheet.getRange(startRow, 1, rowsToWrite.length, lastCol),
+        targetRange,
         SpreadsheetApp.CopyPasteType.PASTE_FORMAT,
         false
       );
     }
 
-    sheet.getRange(startRow, 1, rowsToWrite.length, lastCol).setValues(rowsToWrite);
+    targetRange.setValues(rowsToWrite);
+    if (typeof formatListRowRange_ === 'function') {
+      formatListRowRange_(targetRange);
+    }
     SpreadsheetApp.flush();
 
     if (typeof bumpSheetRevision_ === 'function') {
@@ -6752,52 +6946,15 @@ function newmonth() {
   try {
     newLOCK();
     Logger.log("已在工作表 '" + actualNewSheetName + "' 上執行 newLOCK 保護設定。");
-    SpreadsheetApp.getActiveSpreadsheet().toast('保護設定完成', '進度', 2);
   } catch(e) {
     Logger.log("在工作表 '" + actualNewSheetName + "' 上執行 newLOCK() 時發生錯誤: " + e.message);
-    showM3Modal_({ tone: 'error', icon: 'warning', title: '保護設定錯誤', message: '在新工作表上設定保護時發生問題：' + e.message });
   }
 
-  try {
-    addInteractiveImages();
-    Logger.log("已在工作表 '" + actualNewSheetName + "' 上嘗試新增互動圖片。");
-  } catch(e) {
-    Logger.log("執行 addInteractiveImages() 時發生錯誤: " + e.message);
-    showM3Modal_({ tone: 'error', icon: 'warning', title: '圖片新增錯誤', message: '新增圖片按鈕時發生問題：' + e.message });
-  }
-
-  try {
-    SpreadsheetApp.getActiveSpreadsheet().toast('正在設定條件格式...', '進度', 2);
-    var rangesToFormatA1 = [
-      'F8','L8','H46:H95','L46:L95','I99:K149','E153:F183',
-      'H153:I183','K153:L183','F186:G216','J186:K216','G219:L248',
-      'G251:L280','E283:L312','J315:L346','E349:L368','E371:L390',
-      'E393:L412'
-    ];
-
-    if (rangesToFormatA1.length > 0) {
-      var rangeObjects = rangesToFormatA1.map(function(a1) {
-        try { return newSheet.getRange(a1); }
-        catch (err) { Logger.log("無法取得條件格式範圍 '" + a1 + "': " + err.message); return null; }
-      }).filter(function(r) { return r !== null; });
-
-      if (rangeObjects.length > 0) {
-        var rule = SpreadsheetApp.newConditionalFormatRule().whenCellEmpty().setBackground("#f4cccc").setRanges(rangeObjects).build();
-        var rules = newSheet.getConditionalFormatRules();
-        rules.push(rule);
-        newSheet.setConditionalFormatRules(rules);
-      }
-    }
-    SpreadsheetApp.flush();
-    SpreadsheetApp.getActiveSpreadsheet().toast('條件格式設定完成', '進度', 2);
-  } catch(e) {
-    Logger.log("設定條件格式時發生錯誤: " + e.message + "\n" + e.stack);
-    showM3Modal_({ tone: 'error', icon: 'warning', title: '條件格式錯誤', message: '設定條件格式時發生問題：' + e.message });
-  }
+  SpreadsheetApp.flush();
 
   var tpl = __createRemoteTemplate_('MonthStartModal');
   tpl.sheetName = actualNewSheetName;
-  var htmlOutput = tpl.evaluate().setWidth(440).setHeight(425);
+  var htmlOutput = tpl.evaluate().setWidth(440).setHeight(390);
   SpreadsheetApp.getUi().showModalDialog(htmlOutput, ' ');
 }
 
@@ -8270,6 +8427,7 @@ return {
   "adminResetAllDataForDistribution": (typeof adminResetAllDataForDistribution === 'function' ? adminResetAllDataForDistribution : undefined),
   "appendValues_AU": (typeof appendValues_AU === 'function' ? appendValues_AU : undefined),
   "applyDataSheetSemesterFilter": (typeof applyDataSheetSemesterFilter === 'function' ? applyDataSheetSemesterFilter : undefined),
+  "applyFillFixesAndExport": (typeof applyFillFixesAndExport === 'function' ? applyFillFixesAndExport : undefined),
   "buildCombinedFillReport_": (typeof buildCombinedFillReport_ === 'function' ? buildCombinedFillReport_ : undefined),
   "buildIndivResponse_": (typeof buildIndivResponse_ === 'function' ? buildIndivResponse_ : undefined),
   "buildManualSectionObj_": (typeof buildManualSectionObj_ === 'function' ? buildManualSectionObj_ : undefined),
@@ -8319,6 +8477,7 @@ return {
   "findListCol_": (typeof findListCol_ === 'function' ? findListCol_ : undefined),
   "findValueInColumnE": (typeof findValueInColumnE === 'function' ? findValueInColumnE : undefined),
   "formatDateYmd_": (typeof formatDateYmd_ === 'function' ? formatDateYmd_ : undefined),
+  "formatListRowRange_": (typeof formatListRowRange_ === 'function' ? formatListRowRange_ : undefined),
   "formatNoticeYmd_": (typeof formatNoticeYmd_ === 'function' ? formatNoticeYmd_ : undefined),
   "formatTimeHm_": (typeof formatTimeHm_ === 'function' ? formatTimeHm_ : undefined),
   "getActiveSheetName": (typeof getActiveSheetName === 'function' ? getActiveSheetName : undefined),
@@ -8378,6 +8537,7 @@ return {
   "onFormSubmit": (typeof onFormSubmit === 'function' ? onFormSubmit : undefined),
   "onOpen": (typeof onOpen === 'function' ? onOpen : undefined),
   "onSpreadsheetOpenTrigger_": (typeof onSpreadsheetOpenTrigger_ === 'function' ? onSpreadsheetOpenTrigger_ : undefined),
+  "openFillFixModal": (typeof openFillFixModal === 'function' ? openFillFixModal : undefined),
   "openIndivPrintDialog": (typeof openIndivPrintDialog === 'function' ? openIndivPrintDialog : undefined),
   "openListCalendarSyncModal": (typeof openListCalendarSyncModal === 'function' ? openListCalendarSyncModal : undefined),
   "openMonthPrintDialog": (typeof openMonthPrintDialog === 'function' ? openMonthPrintDialog : undefined),
@@ -8385,6 +8545,7 @@ return {
   "openNoticeBoardModal": (typeof openNoticeBoardModal === 'function' ? openNoticeBoardModal : undefined),
   "openSidebar": (typeof openSidebar === 'function' ? openSidebar : undefined),
   "openStatsPrintDialog": (typeof openStatsPrintDialog === 'function' ? openStatsPrintDialog : undefined),
+  "openStudentDataModal": (typeof openStudentDataModal === 'function' ? openStudentDataModal : undefined),
   "openWelcomeSetupModal_": (typeof openWelcomeSetupModal_ === 'function' ? openWelcomeSetupModal_ : undefined),
   "parseCalYmd_": (typeof parseCalYmd_ === 'function' ? parseCalYmd_ : undefined),
   "parseHmToTimeSerial_": (typeof parseHmToTimeSerial_ === 'function' ? parseHmToTimeSerial_ : undefined),

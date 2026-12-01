@@ -439,15 +439,19 @@ function importListCalendarEvents(selectedItems) {
       sheet.insertRowsAfter(sheet.getMaxRows(), neededRows - sheet.getMaxRows());
     }
 
+    const targetRange = sheet.getRange(startRow, 1, rowsToWrite.length, lastCol);
     if (lastDataRow >= 3) {
       sheet.getRange(lastDataRow, 1, 1, lastCol).copyTo(
-        sheet.getRange(startRow, 1, rowsToWrite.length, lastCol),
+        targetRange,
         SpreadsheetApp.CopyPasteType.PASTE_FORMAT,
         false
       );
     }
 
-    sheet.getRange(startRow, 1, rowsToWrite.length, lastCol).setValues(rowsToWrite);
+    targetRange.setValues(rowsToWrite);
+    if (typeof formatListRowRange_ === 'function') {
+      formatListRowRange_(targetRange);
+    }
     SpreadsheetApp.flush();
 
     if (typeof bumpSheetRevision_ === 'function') {

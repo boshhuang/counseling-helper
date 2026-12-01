@@ -280,9 +280,7 @@ function doGet(e) {
     const tmpl = HtmlService.createTemplateFromFile('MonthStudioModal');
     tmpl.initialDataJson = JSON.stringify(data || {});
     tmpl.initialPrintJson = JSON.stringify(printData || {});
-    tmpl.initialTab = ['setup', 'fill', 'print'].indexOf(tabParam) !== -1
-      ? tabParam
-      : ((data && data.isFillStarted) ? 'fill' : 'setup');
+    tmpl.initialTab = ['fill', 'print'].indexOf(tabParam) !== -1 ? tabParam : 'fill';
     return tmpl.evaluate()
       .setTitle('📄 月報表工作台')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1')
@@ -648,6 +646,15 @@ function getListData() {
   }
 }
 
+// 🌟 列表寫入／修改統一套用字體 Noto Sans TC 與水平垂直置中
+function formatListRowRange_(range) {
+  try {
+    range.setFontFamily('Noto Sans TC')
+      .setHorizontalAlignment('center')
+      .setVerticalAlignment('middle');
+  } catch (_) {}
+}
+
 function addRecord(data) {
   ensureFormSubmitTrigger_();
   const lock = LockService.getScriptLock();
@@ -677,15 +684,17 @@ function addRecord(data) {
       sheet.insertRowAfter(sheet.getMaxRows());
     }
     
+    const targetRange = sheet.getRange(targetRow, 1, 1, lastCol);
     if (lastDataRow >= 3) {
       sheet.getRange(lastDataRow, 1, 1, lastCol).copyTo(
-        sheet.getRange(targetRow, 1, 1, lastCol),
+        targetRange,
         SpreadsheetApp.CopyPasteType.PASTE_FORMAT,
         false
       );
     }
     
-    sheet.getRange(targetRow, 1, 1, lastCol).setValues([newRowData]);
+    targetRange.setValues([newRowData]);
+    formatListRowRange_(targetRange);
     return "新增成功";
   } finally {
     lock.releaseLock();
@@ -699,9 +708,10 @@ function updateRecord(rowIndex, data) {
   const targetRow = Number(rowIndex);
   const lastCol = sheet.getLastColumn();
   const headerMap = getHeaderIndexMap_(sheet);
+  const targetRange = sheet.getRange(targetRow, 1, 1, lastCol);
   
-  const existingValues = sheet.getRange(targetRow, 1, 1, lastCol).getValues()[0];
-  const existingFormulas = sheet.getRange(targetRow, 1, 1, lastCol).getFormulas()[0];
+  const existingValues = targetRange.getValues()[0];
+  const existingFormulas = targetRange.getFormulas()[0];
   
   for (let key in data) {
     let colIndex = findColumnIndex_(key, headerMap);
@@ -712,7 +722,8 @@ function updateRecord(rowIndex, data) {
     }
   }
   
-  sheet.getRange(targetRow, 1, 1, lastCol).setValues([existingValues]);
+  targetRange.setValues([existingValues]);
+  formatListRowRange_(targetRange);
   return "更新成功";
 }
 
@@ -778,7 +789,9 @@ function restoreDeletedRecord(rowIndex, snapshot) {
       if (item.t === 'date') return new Date(item.v);
       return item.v;
     });
-    sheet.getRange(targetRow, 1, 1, numCols).setValues([restoredRow]);
+    const restoredRange = sheet.getRange(targetRow, 1, 1, numCols);
+    restoredRange.setValues([restoredRow]);
+    formatListRowRange_(restoredRange);
     return { ok: true, restoredRowIndex: targetRow };
   } finally {
     lock.releaseLock();
@@ -801,6 +814,7 @@ function duplicateRecord(rowIndex) {
     const sourceRange = sheet.getRange(targetRow + 1, 1, 1, lastCol);
     const destRange = sheet.getRange(targetRow, 1, 1, lastCol);
     sourceRange.copyTo(destRange, SpreadsheetApp.CopyPasteType.PASTE_NORMAL, false);
+    formatListRowRange_(destRange);
 
     return { ok: true, insertedRowIndex: targetRow };
   } finally {
@@ -831,6 +845,7 @@ function bulkUpdateStudentName(oldName, newName) {
   
   if (count > 0) {
     nameRange.setValues(nameValues);
+    formatListRowRange_(nameRange);
     return { count: count, message: `成功將 ${count} 筆「${oldName}」修改為「${newName}」！` };
   } else {
     return { count: 0, message: `找不到任何代號為「${oldName}」的紀錄。` };

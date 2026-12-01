@@ -288,8 +288,8 @@
         個別查詢條件
       </h3>
       <div style="display:flex; align-items:center; gap:5px;">
-        <button type="button" class="indiv-chip-btn" onclick="event.stopPropagation();refreshIndivPage(false)">
-          <span class="material-symbols-outlined" style="font-size:14px;">refresh</span>刷新
+        <button type="button" class="indiv-chip-btn" style="width:28px;height:28px;padding:0;justify-content:center;" onclick="event.stopPropagation();refreshIndivPage(false)" title="刷新個別資料">
+          <span class="material-symbols-outlined" style="font-size:16px;">refresh</span>
         </button>
         <span class="material-symbols-outlined m3-chevron" id="indivFilterChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
       </div>
@@ -297,7 +297,7 @@
 
     <div id="indivFilterWrap" class="indiv-collapse collapsed">
       <div class="indiv-field">
-        <label><span class="material-symbols-outlined field-label-icon">badge</span>① 顯示名稱</label>
+        <label><span class="material-symbols-outlined field-label-icon">badge</span>顯示名稱</label>
         <div id="indivDisplayModePicker"></div>
       </div>
 
@@ -310,7 +310,7 @@
 
       <div class="indiv-grid-2">
         <div class="indiv-field">
-          <label><span class="material-symbols-outlined field-label-icon">calendar_today</span>② 開始日期</label>
+          <label><span class="material-symbols-outlined field-label-icon">calendar_today</span>開始日期</label>
           <input type="date" id="indivStartDate" onchange="scheduleIndivAutoSave(60)">
         </div>
         <div class="indiv-field">
@@ -320,20 +320,23 @@
       </div>
 
       <div class="indiv-field">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-          <label style="white-space:nowrap;min-width:0;">
-            <span class="material-symbols-outlined field-label-icon">badge</span>
-            ③ 學生
-            <span id="indivStudentCountHint" style="font-weight:500; color:var(--md-sys-color-on-surface-variant);"></span>
-          </label>
-          <button type="button" onclick="openIndivQuickConv()" style="border:1px dashed var(--md-sys-color-primary);background:transparent;color:var(--md-sys-color-primary);border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;flex-shrink:0;">✏️ 名稱轉換</button>
-        </div>
-        <input type="text" id="indivStudentSearch" class="indiv-search-input" placeholder="🔍 輸入關鍵字快速篩選學生..." oninput="filterIndivStudentSelect()">
+        <label style="white-space:nowrap;min-width:0;">
+          <span class="material-symbols-outlined field-label-icon">badge</span>
+          學生
+          <span id="indivStudentCountHint" style="font-weight:500; color:var(--md-sys-color-on-surface-variant);"></span>
+        </label>
+        <input type="hidden" id="indivStudentSelect" value="">
         <div class="indiv-student-nav">
           <button type="button" class="indiv-nav-btn" id="btnPrevStudent" onclick="stepIndivStudent(-1)" title="上一位學生">
             <span class="material-symbols-outlined" style="font-size:18px;">chevron_left</span>
           </button>
-          <select id="indivStudentSelect" onchange="scheduleIndivAutoSave(60)"></select>
+          <div style="position:relative; flex:1; min-width:0;">
+            <input type="text" id="indivStudentComboInput" style="padding-right:28px;" placeholder="搜尋或點選學生..." onfocus="openIndivStudentCombo(this.value, true)" oninput="openIndivStudentCombo(this.value, false)">
+            <button type="button" onclick="openIndivStudentCombo('', true)" title="展開學生名單" style="position:absolute;right:3px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:var(--md-sys-color-primary);width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;">
+              <span class="material-symbols-outlined" style="font-size:20px;">arrow_drop_down</span>
+            </button>
+            <div id="indivStudentComboBox" style="display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:85;background:#ffffff;border:1px solid var(--md-sys-color-outline-variant);border-radius:12px;box-shadow:0 8px 22px rgba(0,0,0,0.18);overflow:hidden;"></div>
+          </div>
           <button type="button" class="indiv-nav-btn" id="btnNextStudent" onclick="stepIndivStudent(1)" title="下一位學生">
             <span class="material-symbols-outlined" style="font-size:18px;">chevron_right</span>
           </button>
@@ -341,7 +344,7 @@
       </div>
 
       <div class="indiv-field">
-        <label><span class="material-symbols-outlined field-label-icon">wc</span>④ 人次性別</label>
+        <label><span class="material-symbols-outlined field-label-icon">wc</span>人次性別</label>
         <select id="indivGenderMode" onchange="scheduleIndivAutoSave(60)"></select>
       </div>
 
@@ -512,40 +515,84 @@
     el.value = val;
   }
 
+  function formatIndivStudentLabel(opt) {
+    if (!opt) return '';
+    return (opt.display !== opt.raw) ? `${opt.display}（${opt.raw}）` : opt.display;
+  }
+
   function filterIndivStudentSelect(preferredVal) {
-    const sel = document.getElementById('indivStudentSelect');
-    const keyword = (document.getElementById('indivStudentSearch').value || '').trim().toLowerCase();
-    const keepVal = (preferredVal !== undefined) ? preferredVal : sel.value;
-
-    const filtered = indivAllStudentOptions.filter(opt => {
-      if (!keyword) return true;
-      return opt.display.toLowerCase().includes(keyword) || opt.raw.toLowerCase().includes(keyword);
-    });
-
-    sel.innerHTML = '<option value="">請選擇學生</option>';
-    filtered.forEach(opt => {
-      const label = (opt.display !== opt.raw) ? `${opt.display}（${opt.raw}）` : opt.display;
-      sel.add(new Option(label, opt.display));
-    });
-
-    if (keepVal) {
-      setIndivSelectSafe('indivStudentSelect', keepVal);
-    }
+    const hiddenEl = document.getElementById('indivStudentSelect');
+    const inp = document.getElementById('indivStudentComboInput');
+    const keepVal = (preferredVal !== undefined) ? preferredVal : (hiddenEl ? hiddenEl.value : '');
+    if (hiddenEl) hiddenEl.value = keepVal || '';
+    const hit = (indivAllStudentOptions || []).find(o => o.display === keepVal);
+    if (inp) inp.value = hit ? formatIndivStudentLabel(hit) : (keepVal || '');
     updateIndivStepButtons();
   }
 
+  function openIndivStudentCombo(query, showAll) {
+    const box = document.getElementById('indivStudentComboBox');
+    if (!box) return;
+    const kw = showAll ? '' : String(query || '').trim().toLowerCase();
+    const curVal = (document.getElementById('indivStudentSelect') && document.getElementById('indivStudentSelect').value) || '';
+    const hits = (indivAllStudentOptions || []).filter(opt => {
+      if (!kw) return true;
+      return opt.display.toLowerCase().includes(kw) || opt.raw.toLowerCase().includes(kw);
+    });
+
+    const listHtml = hits.length
+      ? hits.map(opt => {
+          const active = opt.display === curVal;
+          const sub = (opt.display !== opt.raw) ? opt.raw : '';
+          return `<button type="button" data-val="${escapeIndivHtml(opt.display)}" onmousedown="event.preventDefault()" onclick="pickIndivStudentCombo(this.dataset.val)" style="width:100%;text-align:left;border:none;background:${active ? 'var(--md-sys-color-primary-container)' : 'transparent'};padding:6px 8px;border-radius:7px;cursor:pointer;font-family:inherit;display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;">
+            <span style="font-weight:700;color:var(--md-sys-color-on-surface);">${escapeIndivHtml(opt.display)}</span>
+            ${sub ? `<span style="font-size:10.5px;color:var(--md-sys-color-on-surface-variant);white-space:nowrap;">${escapeIndivHtml(sub)}</span>` : ''}
+          </button>`;
+        }).join('')
+      : '<div style="padding:10px 8px;text-align:center;font-size:11.5px;color:var(--md-sys-color-on-surface-variant);">此日期區間查無相符學生</div>';
+
+    const ftrHtml = `<div style="padding:6px 8px;border-top:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-low);">
+      <button type="button" onmousedown="event.preventDefault()" onclick="openIndivQuickConv()" style="width:100%;border:1px dashed var(--md-sys-color-primary);background:#ffffff;color:var(--md-sys-color-primary);border-radius:8px;padding:5px 8px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;">✏️ 編輯名稱轉換（同步 ✅資料）</button>
+    </div>`;
+
+    box.innerHTML = `<div style="max-height:190px;overflow-y:auto;padding:4px;">${listHtml}</div>${ftrHtml}`;
+    box.style.display = 'block';
+  }
+
+  function pickIndivStudentCombo(displayVal) {
+    const hiddenEl = document.getElementById('indivStudentSelect');
+    const inp = document.getElementById('indivStudentComboInput');
+    const box = document.getElementById('indivStudentComboBox');
+    if (hiddenEl) hiddenEl.value = displayVal;
+    const hit = (indivAllStudentOptions || []).find(o => o.display === displayVal);
+    if (inp) inp.value = hit ? formatIndivStudentLabel(hit) : displayVal;
+    if (box) box.style.display = 'none';
+    updateIndivStepButtons();
+    scheduleIndivAutoSave(50);
+  }
+
+  document.addEventListener('mousedown', function(e) {
+    const box = document.getElementById('indivStudentComboBox');
+    const inp = document.getElementById('indivStudentComboInput');
+    if (!box || box.style.display === 'none') return;
+    if (box.contains(e.target) || e.target === inp) return;
+    box.style.display = 'none';
+  });
+
   function updateIndivStepButtons() {
-    const sel = document.getElementById('indivStudentSelect');
+    const curVal = (document.getElementById('indivStudentSelect') && document.getElementById('indivStudentSelect').value) || '';
     const prevBtn = document.getElementById('btnPrevStudent');
     const nextBtn = document.getElementById('btnNextStudent');
-    const totalValid = sel.options.length - 1; // 扣掉「請選擇學生」
-    prevBtn.disabled = totalValid <= 0 || sel.selectedIndex <= 1;
-    nextBtn.disabled = totalValid <= 0 || sel.selectedIndex >= sel.options.length - 1;
+    const list = indivAllStudentOptions || [];
+    const idx = list.findIndex(o => o.display === curVal);
+    prevBtn.disabled = list.length <= 0 || idx <= 0;
+    nextBtn.disabled = list.length <= 0 || (idx >= 0 && idx >= list.length - 1);
   }
 
   function openIndivQuickConv() {
-    const sel = document.getElementById('indivStudentSelect');
-    const curVal = sel ? sel.value : '';
+    const box = document.getElementById('indivStudentComboBox');
+    if (box) box.style.display = 'none';
+    const curVal = (document.getElementById('indivStudentSelect') && document.getElementById('indivStudentSelect').value) || '';
     const hit = (indivAllStudentOptions || []).find(o => o.display === curVal || o.raw === curVal);
     if (typeof window.openQuickConvertedNameModal === 'function') {
       window.openQuickConvertedNameModal(hit ? hit.raw : curVal, function() {
@@ -555,15 +602,14 @@
   }
 
   function stepIndivStudent(delta) {
-    const sel = document.getElementById('indivStudentSelect');
-    if (sel.options.length <= 1) return;
-    let nextIdx = sel.selectedIndex + delta;
-    if (sel.selectedIndex <= 0) nextIdx = 1;
-    if (nextIdx < 1) nextIdx = 1;
-    if (nextIdx >= sel.options.length) nextIdx = sel.options.length - 1;
-    sel.selectedIndex = nextIdx;
-    updateIndivStepButtons();
-    scheduleIndivAutoSave(50);
+    const list = indivAllStudentOptions || [];
+    if (list.length <= 0) return;
+    const curVal = (document.getElementById('indivStudentSelect') && document.getElementById('indivStudentSelect').value) || '';
+    let idx = list.findIndex(o => o.display === curVal);
+    let nextIdx = idx < 0 ? 0 : idx + delta;
+    if (nextIdx < 0) nextIdx = 0;
+    if (nextIdx >= list.length) nextIdx = list.length - 1;
+    pickIndivStudentCombo(list[nextIdx].display);
   }
 
   function setIndivQuickRange(kind) {

@@ -127,6 +127,52 @@
     border: 1px solid var(--md-sys-color-outline);
     color: var(--md-sys-color-primary) !important;
   }
+
+  /* 🌟 可點選＋可輸入的 M3 月份選擇器 */
+  .fill-month-wrap { position: relative; display: flex; align-items: center; }
+  .fill-month-wrap input { padding-right: 30px !important; }
+  .fill-month-btn {
+    position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+    width: 24px; height: 24px; border: none; border-radius: 7px;
+    background: transparent; color: var(--md-sys-color-primary);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+  }
+  .fill-month-btn:hover { background: var(--md-sys-color-primary-container); }
+  .fill-month-popover {
+    display: none; position: fixed; z-index: 220; width: 228px;
+    background: #ffffff; border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: 16px; padding: 10px; box-shadow: 0 10px 26px rgba(33, 26, 20, 0.2);
+  }
+  .fill-month-popover.open { display: block; }
+  .fill-mp-head {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+  }
+  .fill-mp-year { font-size: 12.5px; font-weight: 700; color: var(--md-sys-color-primary); }
+  .fill-mp-nav {
+    width: 26px; height: 26px; border-radius: 999px; border: 1px solid var(--md-sys-color-outline-variant);
+    background: var(--md-sys-color-surface-container-low); color: var(--md-sys-color-on-surface);
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+  }
+  .fill-mp-nav:hover { background: var(--md-sys-color-primary-container); }
+  .fill-mp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+  .fill-mp-cell {
+    height: 30px; border-radius: 9px; border: 1px solid transparent;
+    background: var(--md-sys-color-surface-container-low); color: var(--md-sys-color-on-surface);
+    font-size: 12px; font-weight: 600; font-family: inherit; cursor: pointer;
+  }
+  .fill-mp-cell:hover { background: var(--md-sys-color-secondary-container); }
+  .fill-mp-cell.in-range { background: var(--md-sys-color-primary-container); color: var(--md-sys-color-on-primary-container); }
+  .fill-mp-cell.selected { background: var(--md-sys-color-primary); color: #ffffff; font-weight: 700; }
+
+  .fill-icon-refresh {
+    width: 28px; height: 28px; border-radius: 999px;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    background-color: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; padding: 0; flex-shrink: 0;
+  }
+  .fill-icon-refresh:hover { background-color: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); border-color: transparent; }
   .fill-card-header.clickable {
     cursor: pointer;
     user-select: none;
@@ -918,11 +964,21 @@
       <div class="fill-grid-2">
         <div class="fill-field">
           <label><span class="material-symbols-outlined field-label-icon">calendar_today</span>起始月份</label>
-          <input type="month" id="fillStartMonth" onchange="onFillMonthChanged('start')">
+          <div class="fill-month-wrap">
+            <input type="text" id="fillStartMonth" placeholder="2026-09 或 115.09" onfocus="openFillMonthPopover('start', this)" onchange="onFillMonthTyped('start')" onkeydown="if(event.key==='Enter'){this.blur();}">
+            <button type="button" class="fill-month-btn" title="點選月份" onclick="openFillMonthPopover('start', document.getElementById('fillStartMonth'))">
+              <span class="material-symbols-outlined" style="font-size:17px;">calendar_month</span>
+            </button>
+          </div>
         </div>
         <div class="fill-field">
           <label><span class="material-symbols-outlined field-label-icon">calendar_today</span>結束月份</label>
-          <input type="month" id="fillEndMonth" onchange="onFillMonthChanged('end')">
+          <div class="fill-month-wrap">
+            <input type="text" id="fillEndMonth" placeholder="2026-11 或 115.11" onfocus="openFillMonthPopover('end', this)" onchange="onFillMonthTyped('end')" onkeydown="if(event.key==='Enter'){this.blur();}">
+            <button type="button" class="fill-month-btn" title="點選月份" onclick="openFillMonthPopover('end', document.getElementById('fillEndMonth'))">
+              <span class="material-symbols-outlined" style="font-size:17px;">calendar_month</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1009,8 +1065,8 @@
         <h3>檢核與一鍵填報</h3>
       </div>
       <div style="display:flex; align-items:center; gap:4px;">
-        <button type="button" class="fill-chip-btn" id="btnPreviewFill" onclick="event.stopPropagation();runFillPreviewOnly()">
-          <span class="material-symbols-outlined" style="font-size:14px;">refresh</span>重新檢核
+        <button type="button" class="fill-icon-refresh" id="btnPreviewFill" onclick="event.stopPropagation();runFillPreviewOnly()" title="重新檢核">
+          <span class="material-symbols-outlined" style="font-size:16px;">refresh</span>
         </button>
         <span class="material-symbols-outlined" id="fillStep3Chevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
       </div>
@@ -1024,6 +1080,12 @@
 
       <!-- 檢核提醒卡（若有） -->
       <div id="fillWarningBox" class="fill-alert-box warn" style="display:none;"></div>
+
+      <!-- 🛠️ 一鍵整合修正入口（有缺漏學生資訊／提醒／17&19其他說明時顯示） -->
+      <button type="button" class="fill-btn fill-btn-tonal" id="btnOpenFillFixModal" style="display:none;min-height:38px;border:1px solid #e0a96d;" onclick="openFillFixCenter()">
+        <span class="material-symbols-outlined" style="font-size:18px;">build_circle</span>
+        <span id="btnOpenFillFixText">整合修正缺漏資料（彈出視窗）</span>
+      </button>
 
       <!-- ✨ 必填「17.其他 / 19.其他」說明區（高警示設計語言，未填無法產出） -->
       <div id="fillOtherNotesPanel" class="fill-other-panel" style="display:none;">
@@ -1074,6 +1136,20 @@
     </a>
   </div>
 
+</div>
+
+<!-- 📆 M3 可點選月份選擇彈窗 -->
+<div id="fillMonthPopover" class="fill-month-popover" onmousedown="event.stopPropagation()">
+  <div class="fill-mp-head">
+    <button type="button" class="fill-mp-nav" onclick="shiftFillMonthPopYear(-1)" title="前一年">
+      <span class="material-symbols-outlined" style="font-size:16px;">chevron_left</span>
+    </button>
+    <span class="fill-mp-year" id="fillMpYearLabel">民國 115 年 (2026)</span>
+    <button type="button" class="fill-mp-nav" onclick="shiftFillMonthPopYear(1)" title="後一年">
+      <span class="material-symbols-outlined" style="font-size:16px;">chevron_right</span>
+    </button>
+  </div>
+  <div class="fill-mp-grid" id="fillMpGrid"></div>
 </div>
 
 <script>
@@ -1210,22 +1286,121 @@
   function updateFillMonthBadge() {
     const badge = document.getElementById('fillMonthRangeBadge');
     if (!badge) return;
-    const sYm = document.getElementById('fillStartMonth').value;
-    const eYm = document.getElementById('fillEndMonth').value || sYm;
+    const sYm = parseFlexibleYm(document.getElementById('fillStartMonth').value);
+    const eYm = parseFlexibleYm(document.getElementById('fillEndMonth').value) || sYm;
     if (!sYm) {
       badge.className = 'fill-badge';
       badge.innerText = '選擇月份';
+      badge.title = '';
       return;
     }
     const span = countYmSpan(sYm, eYm);
     if (span <= 1) {
       badge.className = 'fill-badge is-ok';
       badge.innerText = formatYmRoc(sYm);
+      badge.title = formatYmRoc(sYm);
     } else {
       badge.className = 'fill-badge is-warn';
-      badge.innerText = `${formatYmRoc(sYm)}～${formatYmRoc(eYm)}（${span}個月）`;
+      badge.innerText = `共 ${span} 個月`;
+      badge.title = `${formatYmRoc(sYm)}～${formatYmRoc(eYm)}（共 ${span} 個月）`;
     }
   }
+
+  function parseFlexibleYm(raw) {
+    const s = String(raw || '').trim();
+    if (!s) return '';
+    let m = s.match(/^(\d{4})[-\/\.](\d{1,2})/);
+    if (m) {
+      const y = Number(m[1]), mo = Number(m[2]);
+      if (mo >= 1 && mo <= 12) return `${y}-${String(mo).padStart(2, '0')}`;
+    }
+    m = s.match(/^(\d{2,3})[-\/\.](\d{1,2})/);
+    if (m) {
+      const y = Number(m[1]) + 1911, mo = Number(m[2]);
+      if (mo >= 1 && mo <= 12) return `${y}-${String(mo).padStart(2, '0')}`;
+    }
+    return '';
+  }
+
+  let fillMpTarget = 'start';
+  let fillMpViewYear = new Date().getFullYear();
+
+  function openFillMonthPopover(which, anchorEl) {
+    fillMpTarget = which;
+    const curYm = parseFlexibleYm(anchorEl ? anchorEl.value : '');
+    if (curYm) fillMpViewYear = Number(curYm.slice(0, 4));
+    else fillMpViewYear = new Date().getFullYear();
+
+    renderFillMonthPopover();
+    const pop = document.getElementById('fillMonthPopover');
+    if (!pop || !anchorEl) return;
+    const rect = anchorEl.getBoundingClientRect();
+    const popW = 228;
+    let left = rect.left;
+    if (left + popW > window.innerWidth - 8) left = Math.max(8, window.innerWidth - popW - 8);
+    let top = rect.bottom + 5;
+    if (top + 175 > window.innerHeight - 8) top = Math.max(8, rect.top - 175);
+    pop.style.left = left + 'px';
+    pop.style.top = top + 'px';
+    pop.classList.add('open');
+  }
+
+  function closeFillMonthPopover() {
+    const pop = document.getElementById('fillMonthPopover');
+    if (pop) pop.classList.remove('open');
+  }
+
+  function shiftFillMonthPopYear(delta) {
+    fillMpViewYear += delta;
+    renderFillMonthPopover();
+  }
+
+  function renderFillMonthPopover() {
+    const lbl = document.getElementById('fillMpYearLabel');
+    const grid = document.getElementById('fillMpGrid');
+    if (!lbl || !grid) return;
+    lbl.innerText = `民國 ${fillMpViewYear - 1911} 年 (${fillMpViewYear})`;
+
+    const sYm = parseFlexibleYm(document.getElementById('fillStartMonth').value);
+    const eYm = parseFlexibleYm(document.getElementById('fillEndMonth').value) || sYm;
+    const curYm = fillMpTarget === 'start' ? sYm : eYm;
+
+    let html = '';
+    for (let m = 1; m <= 12; m++) {
+      const ym = `${fillMpViewYear}-${String(m).padStart(2, '0')}`;
+      const isSel = ym === curYm;
+      const inRange = !isSel && sYm && eYm && ym >= sYm && ym <= eYm;
+      html += `<button type="button" class="fill-mp-cell ${isSel ? 'selected' : (inRange ? 'in-range' : '')}" onclick="pickFillPopoverMonth('${ym}')">${m}月</button>`;
+    }
+    grid.innerHTML = html;
+  }
+
+  function pickFillPopoverMonth(ym) {
+    const id = fillMpTarget === 'start' ? 'fillStartMonth' : 'fillEndMonth';
+    document.getElementById(id).value = ym;
+    closeFillMonthPopover();
+    onFillMonthChanged(fillMpTarget);
+  }
+
+  function onFillMonthTyped(which) {
+    const id = which === 'start' ? 'fillStartMonth' : 'fillEndMonth';
+    const el = document.getElementById(id);
+    const parsed = parseFlexibleYm(el.value);
+    if (parsed) {
+      el.value = parsed;
+      onFillMonthChanged(which);
+    } else if (el.value.trim()) {
+      window.m3Toast('月份格式請輸入如 2026-09 或 115.09，或直接點日曆圖示選擇', 'error');
+    }
+  }
+
+  document.addEventListener('mousedown', function(e) {
+    const pop = document.getElementById('fillMonthPopover');
+    if (!pop || !pop.classList.contains('open')) return;
+    if (pop.contains(e.target)) return;
+    if (e.target.closest && e.target.closest('.fill-month-wrap')) return;
+    closeFillMonthPopover();
+  });
 
   function onFillMonthChanged(which) {
     const sEl = document.getElementById('fillStartMonth');
@@ -1737,6 +1912,36 @@
     }
 
     renderOtherNotesPanel(res.otherNoteItems || []);
+
+    const fixBtn = document.getElementById('btnOpenFillFixModal');
+    const fixTxt = document.getElementById('btnOpenFillFixText');
+    const missStuCnt = (res.missingStudents || []).length;
+    const otherCnt = (res.otherNoteItems || []).length;
+    const hasTeacherIssue = (res.warnings || []).some(w =>
+      (w.message && (w.message.indexOf('教師編碼') !== -1 || w.message.indexOf('尚未選擇「身分」') !== -1 || w.sourceLabel === '合併填報提醒'))
+    );
+    const totalFixable = missStuCnt + otherCnt + (hasTeacherIssue ? 1 : 0);
+    if (fixBtn) {
+      if (totalFixable > 0) {
+        fixBtn.style.display = 'inline-flex';
+        if (fixTxt) fixTxt.innerText = `整合修正缺漏資料（${totalFixable} 項）並輸出`;
+      } else {
+        fixBtn.style.display = 'none';
+      }
+    }
+  }
+
+  function openFillFixCenter() {
+    const cfg = collectFillConfigFromUI();
+    window.m3Toast('正在開啟整合修正視窗...', 'info', 1800);
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && !res.ok && res.error) window.m3Toast(res.error, 'error');
+      })
+      .withFailureHandler(function(err) {
+        window.m3Toast('開啟修正視窗失敗：' + err.message, 'error');
+      })
+      .openFillFixModal(cfg, fillOtherNotesMap);
   }
 
   function renderOtherNotesPanel(items) {

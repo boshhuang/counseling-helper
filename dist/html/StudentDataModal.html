@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  if (!window.google || !google.script || !google.script.run || google.script.run.__isRpcProxy) return;
+  var rawRun = google.script.run;
+  function wrapRunner(r) {
+    return new Proxy(r, {
+      get: function(target, prop) {
+        if (prop === '__isRpcProxy') return true;
+        if (prop === 'withSuccessHandler' || prop === 'withFailureHandler' || prop === 'withUserObject') {
+          return function() { return wrapRunner(target[prop].apply(target, arguments)); };
+        }
+        if (prop === '__rpc') return target.__rpc.bind(target);
+        if (typeof prop === 'symbol') return target[prop];
+        return function() {
+          return target.__rpc(String(prop), Array.prototype.slice.call(arguments));
+        };
+      }
+    });
+  }
+  google.script.run = wrapRunner(rawRun);
+})();
+</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <base target="_top">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #006874;
+      --on-primary: #ffffff;
+      --primary-container: #9eeffd;
+      --on-primary-container: #001f24;
+      --secondary-container: #cde7ec;
+      --on-secondary-container: #051f23;
+      --surface: #f4fafb;
+      --surface-card: #ffffff;
+      --surface-low: #eaf4f6;
+      --outline: #bfc8ca;
+      --on-surface: #171d1e;
+      --on-surface-var: #3f484a;
+      --warn-bg: #fff3f2;
+      --warn-border: #e5989b;
+      --warn-text: #8c1d18;
+      --ok-bg: #dff3e4;
+      --ok-text: #14532d;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      font-family: 'Noto Sans TC', sans-serif;
+      background: var(--surface); color: var(--on-surface); overflow: hidden;
+    }
+
+    .hdr {
+      height: 54px; padding: 0 18px;
+      background: var(--primary); color: var(--on-primary);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.14);
+    }
+    .hdr-brand { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; }
+    .hdr-right { display: flex; align-items: center; gap: 8px; }
+    .hdr-pill {
+      font-size: 11.5px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+      background: rgba(255,255,255,0.2); color: #ffffff;
+    }
+    .hdr-pill.warn { background: #ffd8d6; color: #7c1813; }
+    .hdr-icon-btn {
+      width: 32px; height: 32px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(255,255,255,0.14); color: #ffffff;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0;
+    }
+    .hdr-icon-btn:hover { background: rgba(255,255,255,0.28); }
+
+    .body-wrap { height: calc(100% - 54px); display: flex; flex-direction: column; overflow: hidden; }
+
+    .toolbar {
+      padding: 10px 18px; background: var(--surface-card); border-bottom: 1px solid var(--outline);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .search-wrap { position: relative; flex: 1; min-width: 210px; max-width: 340px; }
+    .search-wrap .material-symbols-rounded {
+      position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+      font-size: 18px; color: var(--on-surface-var); pointer-events: none;
+    }
+    .search-inp {
+      width: 100%; padding: 7px 12px 7px 34px; border-radius: 999px;
+      border: 1px solid var(--outline); background: var(--surface-low);
+      font-size: 12.5px; font-family: inherit; color: var(--on-surface); outline: none;
+    }
+    .search-inp:focus { border-color: var(--primary); background: #ffffff; box-shadow: 0 0 0 1px var(--primary); }
+
+    .filter-groups { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .filter-divider { width: 1px; height: 18px; background: var(--outline); margin: 0 2px; }
+    .chip {
+      border: 1px solid var(--outline); background: #ffffff; color: var(--on-surface-var);
+      border-radius: 999px; height: 28px; padding: 0 11px;
+      font-size: 11.5px; font-weight: 700; font-family: inherit; cursor: pointer;
+    }
+    .chip:hover { background: var(--surface-low); }
+    .chip.active { background: var(--primary); color: #ffffff; border-color: transparent; }
+
+    .table-stage { flex: 1; overflow-y: auto; padding: 12px 18px; }
+    .stu-table {
+      width: 100%; border-collapse: separate; border-spacing: 0;
+      background: var(--surface-card); border: 1px solid var(--outline); border-radius: 14px;
+      overflow: hidden;
+    }
+    .stu-table thead th {
+      position: sticky; top: 0; z-index: 5;
+      background: var(--surface-low); color: var(--primary);
+      font-size: 12px; font-weight: 700; text-align: left;
+      padding: 10px 12px; border-bottom: 1px solid var(--outline);
+    }
+    .stu-table tbody td {
+      padding: 8px 10px; border-bottom: 1px solid #e6eff1; vertical-align: middle;
+    }
+    .stu-table tbody tr:last-child td { border-bottom: none; }
+    .stu-table tbody tr:hover td { background: #f8fcfd; }
+    .stu-table tbody tr.is-missing td { background: var(--warn-bg); }
+    .stu-table tbody tr.is-missing:hover td { background: #ffecea; }
+
+    .stu-id-cell { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .stu-id-txt { font-size: 13px; font-weight: 700; color: var(--on-surface); }
+    .sem-pill {
+      font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
+      background: var(--secondary-container); color: var(--on-secondary-container);
+    }
+    .sem-pill.now { background: var(--ok-bg); color: var(--ok-text); }
+
+    .cell-inp {
+      width: 100%; padding: 6px 9px; border-radius: 9px;
+      border: 1px solid var(--outline); background: #ffffff;
+      font-size: 12.5px; font-family: inherit; color: var(--on-surface); outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .cell-inp:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+    .cell-inp.is-empty { border-color: var(--warn-border); background: #fffbfa; }
+    .cell-inp.mono { font-family: 'Consolas', 'Noto Sans TC', monospace; font-size: 12px; }
+
+    .row-status {
+      font-size: 11px; font-weight: 700; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 3px;
+    }
+    .row-status.ok { color: var(--ok-text); }
+    .row-status.saving { color: var(--primary); }
+    .row-status.warn { color: var(--warn-text); }
+
+    .ftr {
+      padding: 10px 18px; background: var(--surface-card); border-top: 1px solid var(--outline);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .btn-primary {
+      height: 36px; padding: 0 18px; border-radius: 999px; border: none;
+      background: var(--primary); color: #ffffff; font-size: 13px; font-weight: 700;
+      font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+    }
+    .btn-primary:hover { filter: brightness(1.07); }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%) translateY(10px);
+      background: #172729; color: #fff; padding: 7px 15px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 80;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.err { background: #8c1d18; }
+  </style>
+</head>
+<body>
+  <header class="hdr">
+    <div class="hdr-brand">
+      <span class="material-symbols-rounded">switch_account</span>
+      <span>名稱轉換與導師管理</span>
+    </div>
+    <div class="hdr-right">
+      <span class="hdr-pill" id="hdrTotalPill">載入中...</span>
+      <span class="hdr-pill warn" id="hdrMissingPill" style="display:none;">待補 0 位</span>
+      <button type="button" class="hdr-icon-btn" onclick="reloadStudents()" title="重新讀取名單">
+        <span class="material-symbols-rounded" style="font-size:18px;">refresh</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="body-wrap">
+    <div class="toolbar">
+      <div class="search-wrap">
+        <span class="material-symbols-rounded">search</span>
+        <input type="text" id="stuSearchInp" class="search-inp" placeholder="搜尋學生代號、名稱轉換、導師、編號..." oninput="renderTable()">
+      </div>
+      <div class="filter-groups">
+        <button type="button" class="chip" data-sem="all" onclick="setSem('all')">全部學期</button>
+        <button type="button" class="chip active" data-sem="thisSem" onclick="setSem('thisSem')">本學期</button>
+        <button type="button" class="chip" data-sem="otherSem" onclick="setSem('otherSem')">非本學期</button>
+        <span class="filter-divider"></span>
+        <button type="button" class="chip active" data-miss="all" onclick="setMiss('all')">不限</button>
+        <button type="button" class="chip" data-miss="anyMissing" onclick="setMiss('anyMissing')">缺名稱或導師</button>
+        <button type="button" class="chip" data-miss="missingName" onclick="setMiss('missingName')">缺名稱</button>
+        <button type="button" class="chip" data-miss="missingTeacher" onclick="setMiss('missingTeacher')">缺導師</button>
+      </div>
+    </div>
+
+    <div class="table-stage">
+      <table class="stu-table">
+        <thead>
+          <tr>
+            <th style="width:24%;">學生代號</th>
+            <th style="width:25%;">名稱轉換（對外顯示）</th>
+            <th style="width:23%;">導師姓名</th>
+            <th style="width:16%;">自動編號</th>
+            <th style="width:12%;">狀態</th>
+          </tr>
+        </thead>
+        <tbody id="stuTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="ftr">
+      <span style="font-size:12px;color:var(--on-surface-var);">💡 修改後自動即時寫回「✅資料」；按 <strong>Enter</strong> 可直接跳至下一位學生的同一欄！</span>
+      <button type="button" class="btn-primary" onclick="google.script.host.close()">完成並關閉</button>
+    </div>
+  </div>
+
+  <div id="sdToast" class="toast"></div>
+
+  <script>
+    var students = <?!= initialStudentsJson ?> || [];
+    var semFilter = 'thisSem';
+    var missFilter = 'all';
+    var saveTimers = {};
+
+    function esc(s) {
+      return String(s === null || s === undefined ? '' : s)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function showToast(msg, isErr) {
+      var el = document.getElementById('sdToast');
+      el.textContent = msg;
+      el.className = 'toast show' + (isErr ? ' err' : '');
+      clearTimeout(el._t);
+      el._t = setTimeout(function() { el.classList.remove('show'); }, 2400);
+    }
+
+    function setSem(val) {
+      semFilter = val;
+      document.querySelectorAll('[data-sem]').forEach(function(b) {
+        b.classList.toggle('active', b.getAttribute('data-sem') === val);
+      });
+      renderTable();
+      if (val === 'thisSem' || val === 'all') {
+        google.script.run.applyDataSheetSemesterFilter(val === 'thisSem');
+      }
+    }
+
+    function setMiss(val) {
+      missFilter = val;
+      document.querySelectorAll('[data-miss]').forEach(function(b) {
+        b.classList.toggle('active', b.getAttribute('data-miss') === val);
+      });
+      renderTable();
+    }
+
+    function updateHeaderBadges(filteredCount) {
+      var missCount = students.filter(function(s) {
+        return (semFilter !== 'thisSem' || s.semesterTag === '本學期') && (!s.displayName || !s.teacher);
+      }).length;
+      document.getElementById('hdrTotalPill').textContent = '顯示 ' + filteredCount + ' / ' + students.length + ' 位';
+      var mp = document.getElementById('hdrMissingPill');
+      if (missCount > 0) {
+        mp.style.display = 'inline-block';
+        mp.textContent = '待補 ' + missCount + ' 位';
+      } else {
+        mp.style.display = 'none';
+      }
+    }
+
+    function renderTable() {
+      var kw = (document.getElementById('stuSearchInp').value || '').trim().toLowerCase();
+      var list = students.filter(function(s) {
+        if (semFilter === 'thisSem' && s.semesterTag !== '本學期') return false;
+        if (semFilter === 'otherSem' && s.semesterTag === '本學期') return false;
+        if (missFilter === 'anyMissing' && s.displayName && s.teacher) return false;
+        if (missFilter === 'missingName' && s.displayName) return false;
+        if (missFilter === 'missingTeacher' && s.teacher) return false;
+        if (kw) {
+          var hay = (s.studentId + ' ' + s.displayName + ' ' + s.teacher + ' ' + s.autoId).toLowerCase();
+          if (hay.indexOf(kw) === -1) return false;
+        }
+        return true;
+      });
+
+      updateHeaderBadges(list.length);
+      var tbody = document.getElementById('stuTableBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:34px;color:var(--on-surface-var);font-size:13px;">找不到符合條件的學生名單</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(function(s, vIdx) {
+        var missing = !s.displayName || !s.teacher;
+        var isNow = s.semesterTag === '本學期';
+        var stHtml = missing
+          ? '<span class="row-status warn" id="st_' + s.rowIndex + '">待補資料</span>'
+          : '<span class="row-status ok" id="st_' + s.rowIndex + '">✓ 完整</span>';
+        return '<tr id="tr_' + s.rowIndex + '" class="' + (missing ? 'is-missing' : '') + '">' +
+          '<td><div class="stu-id-cell"><span class="stu-id-txt">' + esc(s.studentId) + '</span>' +
+            (s.semesterTag ? '<span class="sem-pill ' + (isNow ? 'now' : '') + '">' + esc(s.semesterTag) + '</span>' : '') +
+          '</div></td>' +
+          '<td><input type="text" class="cell-inp ' + (!s.displayName ? 'is-empty' : '') + '" data-col="displayName" data-vidx="' + vIdx + '" value="' + esc(s.displayName) + '" placeholder="輸入轉換後名稱..." oninput="onEdit(' + s.rowIndex + ',\'displayName\',this)" onkeydown="onCellKey(event,\'displayName\',' + vIdx + ')"></td>' +
+          '<td><input type="text" class="cell-inp ' + (!s.teacher ? 'is-empty' : '') + '" data-col="teacher" data-vidx="' + vIdx + '" value="' + esc(s.teacher) + '" placeholder="輸入導師姓名..." oninput="onEdit(' + s.rowIndex + ',\'teacher\',this)" onkeydown="onCellKey(event,\'teacher\',' + vIdx + ')"></td>' +
+          '<td><input type="text" class="cell-inp mono" data-col="autoId" data-vidx="' + vIdx + '" data-orig="' + esc(s.autoId) + '" value="' + esc(s.autoId) + '" placeholder="自動產生" onchange="onEdit(' + s.rowIndex + ',\'autoId\',this)" onkeydown="onCellKey(event,\'autoId\',' + vIdx + ')"></td>' +
+          '<td>' + stHtml + '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function onCellKey(e, col, vIdx) {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      var next = document.querySelector('input[data-col="' + col + '"][data-vidx="' + (vIdx + 1) + '"]');
+      if (next) { next.focus(); next.select(); }
+    }
+
+    function onEdit(rowIndex, field, inp) {
+      var stu = students.find(function(x) { return x.rowIndex === rowIndex; });
+      if (!stu) return;
+      var autoIdChanged = false;
+      if (field === 'autoId') {
+        var orig = inp.getAttribute('data-orig') || '';
+        if (inp.value.trim() !== orig) {
+          stu.autoId = inp.value.trim();
+          autoIdChanged = true;
+          inp.setAttribute('data-orig', stu.autoId);
+        }
+      } else {
+        stu[field] = inp.value;
+        inp.classList.toggle('is-empty', !inp.value.trim());
+      }
+
+      var tr = document.getElementById('tr_' + rowIndex);
+      if (tr) tr.classList.toggle('is-missing', !stu.displayName.trim() || !stu.teacher.trim());
+      var st = document.getElementById('st_' + rowIndex);
+      if (st) { st.className = 'row-status saving'; st.textContent = '儲存中...'; }
+
+      clearTimeout(saveTimers[rowIndex]);
+      saveTimers[rowIndex] = setTimeout(function() {
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (res && res.ok) {
+              var complete = stu.displayName.trim() && stu.teacher.trim();
+              if (st) {
+                st.className = 'row-status ' + (complete ? 'ok' : 'warn');
+                st.textContent = complete ? '✓ 已同步' : '已存・仍待補';
+              }
+              updateHeaderBadges(document.querySelectorAll('#stuTableBody tr').length);
+            } else {
+              if (st) { st.className = 'row-status warn'; st.textContent = '儲存失敗'; }
+              showToast((res && res.error) || '儲存失敗', true);
+            }
+          })
+          .withFailureHandler(function(err) {
+            if (st) { st.className = 'row-status warn'; st.textContent = '儲存失敗'; }
+            showToast('儲存失敗：' + err.message, true);
+          })
+          .updateDataStudentRow({
+            rowIndex: rowIndex,
+            autoId: stu.autoId,
+            autoIdChanged: autoIdChanged,
+            displayName: stu.displayName,
+            teacher: stu.teacher
+          });
+      }, 450);
+    }
+
+    function reloadStudents() {
+      showToast('正在重新讀取學生名單...', false);
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.ok) {
+            students = res.students || [];
+            renderTable();
+            showToast('✓ 已更新最新名單', false);
+          } else {
+            showToast((res && res.error) || '讀取失敗', true);
+          }
+        })
+        .withFailureHandler(function(err) { showToast('讀取失敗：' + err.message, true); })
+        .getDataPageInfo();
+    }
+
+    renderTable();
+  </script>
+</body>
+</html>

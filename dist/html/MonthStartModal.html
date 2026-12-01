@@ -126,16 +126,27 @@
       <h2>新月報表已啟動完成！</h2>
       <div class="sheet-pill">工作表：<?= sheetName ?></div>
       <div class="steps-card">
-        <strong>📌 接下來在右側「月報表小助手」依序完成：</strong><br>
-        1. <strong>命名與設定</strong>：修改工作表名稱（例 115.11）、設定起訖日期與顯示名稱。<br>
-        2. <strong>啟動填寫</strong>：按下「啟動填寫狀態」後，於側邊欄直接補齊各區塊待填欄位。<br>
-        3. <strong>預覽列印</strong>：按下「預覽與列印月報表（PDF）」即可輸出漂亮排版！
+        <strong>📌 接下來在「月報表工作台」直接完成：</strong><br>
+        1. <strong>分區填寫中心</strong>：於「1. 基本資料」更名並設定起訖日期，再逐區補齊待填項目（自動存回工作表，隨時可中斷接續）。<br>
+        2. <strong>預覽與列印</strong>：填完直接切換到「② 預覽與列印」輸出漂亮 A4 PDF！
       </div>
     </div>
-    <button type="button" class="m3-btn" onclick="google.script.host.close()">
-      <span class="material-symbols-outlined" style="font-size:19px;">check_circle</span>
-      開始編輯這份月報表
+    <button type="button" class="m3-btn" id="btnStartStudio" onclick="launchStudioFromStartModal()">
+      <span class="material-symbols-outlined" style="font-size:19px;">open_in_new</span>
+      <span id="btnStartStudioTxt">啟動工作檯</span>
     </button>
   </div>
+  <script>
+    var CREATED_SHEET_NAME = <?!= JSON.stringify(sheetName || '') ?>;
+    function launchStudioFromStartModal() {
+      var btn = document.getElementById('btnStartStudio');
+      var txt = document.getElementById('btnStartStudioTxt');
+      if (btn) btn.disabled = true;
+      if (txt) txt.textContent = '正在開啟月報表工作檯...';
+      google.script.run
+        .withFailureHandler(function() { google.script.host.close(); })
+        .openMonthStudioModal(CREATED_SHEET_NAME, 'fill');
+    }
+  </script>
 </body>
 </html>

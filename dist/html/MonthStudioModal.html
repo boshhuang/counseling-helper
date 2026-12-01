@@ -298,18 +298,14 @@
 
     <div class="studio-tabs" id="msTabsBar">
       <div class="studio-tab-slider" id="msTabSlider"></div>
-      <button type="button" class="studio-tab" id="tabBtnSetup" onclick="switchTab('setup')">
-        <span class="material-symbols-rounded" style="font-size:16px;">tune</span>
-        ① 基本設定與啟動
-      </button>
       <button type="button" class="studio-tab" id="tabBtnFill" onclick="switchTab('fill')">
         <span class="material-symbols-rounded" style="font-size:16px;">edit_note</span>
-        ② 分區填寫中心
+        ① 分區填寫中心
         <span id="hdrEmptyBadge" class="tab-badge">0</span>
       </button>
       <button type="button" class="studio-tab" id="tabBtnPrint" onclick="switchTab('print')">
         <span class="material-symbols-rounded" style="font-size:16px;">print</span>
-        ③ 預覽與列印
+        ② 預覽與列印
       </button>
     </div>
 
@@ -317,68 +313,7 @@
   </header>
 
   <main class="studio-body">
-    <!-- Tab 1: 基本設定與啟動 -->
-    <section id="panelSetup" class="tab-panel setup-panel">
-      <div class="setup-grid">
-        <div class="ms-card">
-          <h3 class="ms-card-title"><span class="material-symbols-rounded">settings</span>命名、日期與顯示名稱</h3>
-          <div>
-            <label class="ms-lbl" for="msSheetNameInp">工作表名稱（建議格式：民國年.月，例 115.05）</label>
-            <div style="display:flex;gap:7px;">
-              <input type="text" id="msSheetNameInp" class="ms-inp" placeholder="例：115.05">
-              <button type="button" class="btn-tonal" id="btnRenameSheet" onclick="doRenameSheet()">更名</button>
-            </div>
-          </div>
-
-          <div>
-            <label class="ms-lbl">日期區間快選</label>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:7px;">
-              <button type="button" class="chip-btn" onclick="setQuickMonthRange('prevMonth')">上個月</button>
-              <button type="button" class="chip-btn" onclick="setQuickMonthRange('thisMonth')">本月</button>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-              <div><label class="ms-lbl" for="msStartDate">開始日期</label><input type="date" id="msStartDate" class="ms-inp" onchange="saveBasicConfig()"></div>
-              <div><label class="ms-lbl" for="msEndDate">結束日期</label><input type="date" id="msEndDate" class="ms-inp" onchange="saveBasicConfig()"></div>
-            </div>
-          </div>
-
-          <div>
-            <label class="ms-lbl">顯示名稱</label>
-            <div class="dm-picker" id="dmPickerWrap">
-              <button type="button" class="dm-trigger" onclick="toggleDmMenu()">
-                <span id="dmTriggerTxt">🔄️名稱轉換</span>
-                <span class="material-symbols-rounded dm-arrow">expand_more</span>
-              </button>
-              <div class="dm-menu" id="dmMenu" role="listbox">
-                <div id="dmOptionsWrap"></div>
-                <div id="dmTooltipBox" class="dm-tooltip"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="ms-card">
-          <h3 class="ms-card-title"><span class="material-symbols-rounded">rocket_launch</span>啟動月報表填寫與操作說明</h3>
-          <div class="setup-step-list">
-            <div class="setup-step-box"><strong>步驟 ① 設定起訖日期與顯示名稱</strong>確認左側區間與顯示名稱，系統會自動從「📋列表」帶出本月所有輔導與相關服務紀錄。</div>
-            <div class="setup-step-box"><strong>步驟 ② 啟動填寫狀態</strong>點擊下方「啟動填寫狀態」展開工作表篩選列，接著即可在「② 分區填寫中心」快速補齊所有空白欄位。</div>
-            <div class="setup-step-box"><strong>步驟 ③ 直接預覽與列印 PDF</strong>填完後切換到「③ 預覽與列印」，即可確認 A4 完整版面並一鍵另存 PDF 或送印！</div>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px;">
-            <button type="button" class="btn-primary" id="btnLaunchFill" style="flex:1;" onclick="runMacro('fill')">
-              <span class="material-symbols-rounded" style="font-size:18px;">play_arrow</span>
-              啟動填寫狀態並前往填寫
-            </button>
-            <button type="button" class="btn-tonal" id="btnRestoreFill" onclick="runMacro('fillAfterPrint')">
-              <span class="material-symbols-rounded" style="font-size:17px;">undo</span>
-              還原填寫狀態
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Tab 2: 分區填寫中心（左右雙欄） -->
+    <!-- Tab 1: 分區填寫中心（左右雙欄，含「1. 基本資料」整合命名／日期／顯示名稱） -->
     <section id="panelFill" class="tab-panel fill-panel">
       <aside class="fill-nav">
         <div class="fill-nav-tools">
@@ -386,8 +321,8 @@
             <input type="checkbox" id="chkOnlyEmpty" onchange="renderFillWorkspace()">
             只顯示待填項目
           </label>
-          <button type="button" class="btn-outlined" style="padding:3px 8px;font-size:11px;" onclick="reloadMonthData(false)">
-            <span class="material-symbols-rounded" style="font-size:14px;">refresh</span>重整
+          <button type="button" class="btn-outlined" style="width:28px;height:28px;padding:0;justify-content:center;" onclick="reloadMonthData(false)" title="重新載入月報表資料">
+            <span class="material-symbols-rounded" style="font-size:16px;">refresh</span>
           </button>
         </div>
         <div id="fillNavList" class="fill-nav-list"></div>
@@ -415,7 +350,7 @@
       </div>
     </section>
 
-    <!-- Tab 3: 預覽與列印 -->
+    <!-- Tab 2: 預覽與列印 -->
     <section id="panelPrint" class="tab-panel print-panel">
       <div class="print-toolbar">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;">
@@ -423,11 +358,8 @@
             <input type="checkbox" id="optShowEmptySecs" style="accent-color:var(--primary);" onchange="renderPrintDoc()">
             顯示無資料區段
           </label>
-          <button type="button" class="btn-outlined" onclick="refreshPrintPreview()">
-            <span class="material-symbols-rounded" style="font-size:16px;">refresh</span>重新整理預覽
-          </button>
-          <button type="button" class="btn-tonal" style="padding:5px 11px;font-size:11.5px;" onclick="runMacro('print')" title="同步將試算表隱藏空白列整理為列印模式">
-            <span class="material-symbols-rounded" style="font-size:15px;">table_view</span>整理原表列印格式
+          <button type="button" class="btn-outlined" style="width:32px;height:32px;padding:0;justify-content:center;" onclick="refreshPrintPreview()" title="重新整理預覽">
+            <span class="material-symbols-rounded" style="font-size:17px;">refresh</span>
           </button>
         </div>
         <button type="button" class="btn-primary" onclick="window.print()">
@@ -508,12 +440,10 @@
     }
 
     function switchTab(tab, immediate) {
-      if (['setup', 'fill', 'print'].indexOf(tab) === -1) tab = 'setup';
+      if (['fill', 'print'].indexOf(tab) === -1) tab = 'fill';
       activeTab = tab;
-      document.getElementById('tabBtnSetup').classList.toggle('active', tab === 'setup');
       document.getElementById('tabBtnFill').classList.toggle('active', tab === 'fill');
       document.getElementById('tabBtnPrint').classList.toggle('active', tab === 'print');
-      document.getElementById('panelSetup').classList.toggle('active', tab === 'setup');
       document.getElementById('panelFill').classList.toggle('active', tab === 'fill');
       document.getElementById('panelPrint').classList.toggle('active', tab === 'print');
       requestAnimationFrame(function () { updateTabSlider(!!immediate); });
@@ -576,11 +506,6 @@
       sel.innerHTML = sheets.map(function (s) {
         return '<option value="' + esc(s) + '" ' + (s === cfg.sheetName ? 'selected' : '') + '>' + esc(s) + '</option>';
       }).join('');
-
-      document.getElementById('msSheetNameInp').value = cfg.sheetName || '';
-      document.getElementById('msStartDate').value = cfg.startDate || '';
-      document.getElementById('msEndDate').value = cfg.endDate || '';
-      renderDmPicker();
 
       // 更新 datalist
       document.getElementById('dlTimeOpts').innerHTML = (msData.timeOptions || []).map(function (t) { return '<option value="' + esc(t) + '">'; }).join('');
@@ -773,8 +698,46 @@
         return (c.fields || []).some(function (f) { return !String(f.value || '').trim(); });
       });
 
+      var cfg = msData.config || {};
+      var basicConfigCardHtml = '';
+      if (sec.id === 'basic') {
+        basicConfigCardHtml =
+          '<div class="fill-record-card" style="border-left:4px solid var(--primary);">' +
+            '<div class="fill-record-top"><span class="fill-record-ctx"><span class="material-symbols-rounded" style="font-size:18px;color:var(--primary);">settings</span><span>命名、日期與顯示名稱</span></span>' +
+              '<div style="display:flex;gap:5px;">' +
+                '<button type="button" class="chip-btn" onclick="setQuickMonthRange(\'prevMonth\')">上個月</button>' +
+                '<button type="button" class="chip-btn" onclick="setQuickMonthRange(\'thisMonth\')">本月</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="fill-fields-grid">' +
+              '<div>' +
+                '<label class="ms-lbl" for="msSheetNameInp">工作表名稱（例：115.05）</label>' +
+                '<div style="display:flex;gap:6px;">' +
+                  '<input type="text" id="msSheetNameInp" class="ms-inp" value="' + esc(cfg.sheetName || '') + '" placeholder="例：115.05">' +
+                  '<button type="button" class="btn-tonal" id="btnRenameSheet" onclick="doRenameSheet()">更名</button>' +
+                '</div>' +
+              '</div>' +
+              '<div>' +
+                '<label class="ms-lbl">顯示名稱</label>' +
+                '<div class="dm-picker" id="dmPickerWrap">' +
+                  '<button type="button" class="dm-trigger" onclick="toggleDmMenu()">' +
+                    '<span id="dmTriggerTxt">' + esc(cfg.displayMode || '🔄️名稱轉換') + '</span>' +
+                    '<span class="material-symbols-rounded dm-arrow">expand_more</span>' +
+                  '</button>' +
+                  '<div class="dm-menu" id="dmMenu" role="listbox">' +
+                    '<div id="dmOptionsWrap"></div>' +
+                    '<div id="dmTooltipBox" class="dm-tooltip"></div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div><label class="ms-lbl" for="msStartDate">開始日期</label><input type="date" id="msStartDate" class="ms-inp" value="' + esc(cfg.startDate || '') + '" onchange="saveBasicConfig()"></div>' +
+              '<div><label class="ms-lbl" for="msEndDate">結束日期</label><input type="date" id="msEndDate" class="ms-inp" value="' + esc(cfg.endDate || '') + '" onchange="saveBasicConfig()"></div>' +
+            '</div>' +
+          '</div>';
+      }
+
       var scrollEl = document.getElementById('fillMainScroll');
-      if (!cards.length) {
+      if (!cards.length && !basicConfigCardHtml) {
         scrollEl.innerHTML = '<div style="text-align:center;padding:42px 16px;color:var(--on-surface-var);font-size:13px;">' +
           (sec.manual
             ? '本區目前尚未新增紀錄，可點擊右上角「<strong>＋ 新增一列</strong>」開始填寫。'
@@ -783,7 +746,7 @@
         return;
       }
 
-      scrollEl.innerHTML = cards.map(function (card, ci) {
+      scrollEl.innerHTML = basicConfigCardHtml + cards.map(function (card, ci) {
         var hasEmpty = !sec.manual && (card.fields || []).some(function (f) { return !String(f.value || '').trim(); });
         var delBtn = sec.manual
           ? '<button type="button" class="btn-outlined" style="padding:3px 9px;font-size:11px;color:var(--danger);border-color:#e6b8b5;" onclick="askDeleteRow(\'' + esc(sec.id) + '\',' + card.row + ')">刪除</button>'
@@ -813,6 +776,7 @@
           '</div>' +
         '</div>';
       }).join('');
+      if (sec.id === 'basic') renderDmPicker();
     }
 
     function selectSection(id) { activeSecId = id; renderFillWorkspace(); }
@@ -987,7 +951,7 @@
     window.addEventListener('resize', function () { updateTabSlider(true); });
     applyAllData(msData);
     renderPrintDoc();
-    switchTab(INIT_TAB || (msData.isFillStarted ? 'fill' : 'setup'), true);
+    switchTab(INIT_TAB === 'print' ? 'print' : 'fill', true);
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(function () { updateTabSlider(true); });
     }

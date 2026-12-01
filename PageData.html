@@ -215,7 +215,42 @@
 
 <div class="data-body">
 
-  <!-- 1️⃣ 課堂時間設定（預設摺疊，內建時鐘選擇器） -->
+  <!-- 1️⃣ 月報表啟動中心（最上方，預設展開） -->
+  <div class="data-card">
+    <div class="data-card-header clickable" onclick="toggleDataSection('Month')">
+      <h3 class="data-card-title">
+        <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-primary);">calendar_month</span>
+        月報表啟動中心
+      </h3>
+      <div style="display:flex; align-items:center; gap:5px;">
+        <span id="dataMonthCountBadge" style="font-size:11px; font-weight:700; color:var(--md-sys-color-on-surface-variant);"></span>
+        <span class="material-symbols-outlined m3-chevron rotated" id="dataMonthChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
+      </div>
+    </div>
+    <div id="dataMonthWrap" class="data-collapse">
+      <button type="button" class="data-btn data-btn-primary" id="btnLaunchNewMonth" onclick="launchNewMonthClick()">
+        <span class="material-symbols-outlined" style="font-size:18px;">add_circle</span>
+        <span id="btnLaunchNewMonthText">啟動新月報表</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 2️⃣ 名稱轉換與導師（單一按鈕彈出寬敞中央視窗） -->
+  <div class="data-card">
+    <div class="data-card-header">
+      <h3 class="data-card-title">
+        <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-primary);">switch_account</span>
+        名稱轉換與導師
+      </h3>
+      <span id="dataStudentSummaryBadge" style="font-size:11px; font-weight:700; color:var(--md-sys-color-on-surface-variant);"></span>
+    </div>
+    <button type="button" class="data-btn data-btn-tonal" style="min-height:38px;font-size:12.8px;" onclick="openStudentDataModalFromSidebar()">
+      <span class="material-symbols-outlined" style="font-size:18px;">open_in_new</span>
+      編輯名稱轉換與導師
+    </button>
+  </div>
+
+  <!-- 3️⃣ 課堂時間設定（預設摺疊，內建時鐘選擇器） -->
   <div class="data-card">
     <div class="data-card-header clickable" onclick="toggleDataSection('Periods')">
       <h3 class="data-card-title">
@@ -229,86 +264,6 @@
         點擊任一時間按鈕開啟時鐘選單，修改後自動同步寫回「✅資料」工作表。
       </div>
       <div id="dataPeriodsList" class="data-period-list"></div>
-    </div>
-  </div>
-
-  <!-- 2️⃣ 名稱轉換與導師（預設摺疊，Notion 風格複合篩選器） -->
-  <div class="data-card">
-    <div class="data-card-header clickable" onclick="toggleDataSection('Names')">
-      <h3 class="data-card-title">
-        <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-primary);">switch_account</span>
-        名稱轉換與導師
-      </h3>
-      <span class="material-symbols-outlined m3-chevron" id="dataNamesChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
-    </div>
-
-    <div id="dataNamesWrap" class="data-collapse collapsed">
-      <div class="data-notion-bar">
-        <span id="dataStudentCount" style="font-size:11.5px; font-weight:700; color:var(--md-sys-color-on-surface-variant);">載入中...</span>
-        <div class="data-notion-tools">
-          <button type="button" class="data-icon-btn" id="btnDataRefresh" onclick="refreshDataPage(false)" title="重新同步">
-            <span class="material-symbols-outlined" style="font-size:16px;">refresh</span>
-          </button>
-          <button type="button" class="data-icon-btn" id="btnDataFilter" onclick="toggleDataDrawer('filter')" title="複合篩選">
-            <span class="material-symbols-outlined" style="font-size:16px;">filter_list</span>
-          </button>
-          <button type="button" class="data-icon-btn" id="btnDataSearch" onclick="toggleDataDrawer('search')" title="搜尋學生">
-            <span class="material-symbols-outlined" style="font-size:16px;">search</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- 已啟用篩選條件膠囊列 -->
-      <div id="dataActivePills" class="data-pills-row"></div>
-
-      <!-- Notion 篩選抽屜（支援「學期」＋「缺漏狀態」同時疊加！） -->
-      <div id="dataDrawerFilter" class="data-drawer">
-        <div>
-          <div class="data-drawer-sec-lbl">學期範圍（同步工作表篩選）</div>
-          <div class="data-chip-row">
-            <button type="button" class="data-chip" data-sem="all" onclick="setDataSemFilter('all')">全部學期</button>
-            <button type="button" class="data-chip active" data-sem="thisSem" onclick="setDataSemFilter('thisSem')">本學期</button>
-            <button type="button" class="data-chip" data-sem="otherSem" onclick="setDataSemFilter('otherSem')">非本學期</button>
-          </div>
-        </div>
-        <div>
-          <div class="data-drawer-sec-lbl">填寫狀態（可與學期疊加篩選）</div>
-          <div class="data-chip-row">
-            <button type="button" class="data-chip active" data-miss="all" onclick="setDataMissingFilter('all')">不限</button>
-            <button type="button" class="data-chip" data-miss="anyMissing" onclick="setDataMissingFilter('anyMissing')">缺名稱或導師</button>
-            <button type="button" class="data-chip" data-miss="missingName" onclick="setDataMissingFilter('missingName')">缺名稱</button>
-            <button type="button" class="data-chip" data-miss="missingTeacher" onclick="setDataMissingFilter('missingTeacher')">缺導師</button>
-            <button type="button" class="data-chip" data-miss="complete" onclick="setDataMissingFilter('complete')">已填完整</button>
-          </div>
-        </div>
-      </div>
-
-      <!-- 搜尋抽屜 -->
-      <div id="dataDrawerSearch" class="data-drawer">
-        <input type="text" id="dataStudentSearch" class="data-search" placeholder="🔍 搜尋學生代號、名稱、導師、編號..." oninput="renderDataStudents()">
-      </div>
-
-      <div id="dataStudentList" class="data-student-list"></div>
-    </div>
-  </div>
-
-  <!-- 3️⃣ 月報表啟動中心（預設摺疊） -->
-  <div class="data-card">
-    <div class="data-card-header clickable" onclick="toggleDataSection('Month')">
-      <h3 class="data-card-title">
-        <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-primary);">calendar_month</span>
-        月報表啟動中心
-      </h3>
-      <div style="display:flex; align-items:center; gap:5px;">
-        <span id="dataMonthCountBadge" style="font-size:11px; font-weight:700; color:var(--md-sys-color-on-surface-variant);"></span>
-        <span class="material-symbols-outlined m3-chevron" id="dataMonthChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
-      </div>
-    </div>
-    <div id="dataMonthWrap" class="data-collapse collapsed">
-      <button type="button" class="data-btn data-btn-primary" id="btnLaunchNewMonth" onclick="launchNewMonthClick()">
-        <span class="material-symbols-outlined" style="font-size:18px;">add_circle</span>
-        <span id="btnLaunchNewMonthText">啟動新月報表</span>
-      </button>
     </div>
   </div>
 
@@ -417,8 +372,13 @@
         dataPeriods = res.periods || [];
         const mc = (res.monthSheets || []).length;
         document.getElementById('dataMonthCountBadge').innerText = mc > 0 ? `已有 ${mc} 份月報表` : '尚未建立月報表';
+        const thisSemStus = dataStudents.filter(s => s.semesterTag === '本學期');
+        const missCnt = thisSemStus.filter(s => !s.displayName || !s.teacher).length;
+        const badgeEl = document.getElementById('dataStudentSummaryBadge');
+        if (badgeEl) {
+          badgeEl.innerText = missCnt > 0 ? `本學期 ${thisSemStus.length} 位・待補 ${missCnt}` : `本學期 ${thisSemStus.length} 位`;
+        }
         renderDataPeriods();
-        renderDataStudents();
         overlay.style.display = 'none';
       })
       .withFailureHandler(function(err) {
@@ -708,6 +668,18 @@
         window.m3Toast('儲存課堂時間失敗：' + err.message, 'error');
       })
       .updateDataPeriods(dataPeriods);
+  }
+
+  function openStudentDataModalFromSidebar() {
+    window.m3Toast('正在開啟名稱轉換與導師管理視窗...', 'info', 1600);
+    google.script.run
+      .withSuccessHandler(function(res) {
+        if (res && res.error) window.m3Toast(res.error, 'error');
+      })
+      .withFailureHandler(function(err) {
+        window.m3Toast('開啟視窗失敗：' + err.message, 'error');
+      })
+      .openStudentDataModal();
   }
 
   function launchNewMonthClick() {

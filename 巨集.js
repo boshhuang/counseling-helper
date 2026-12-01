@@ -70,52 +70,15 @@ function newmonth() {
   try {
     newLOCK();
     Logger.log("已在工作表 '" + actualNewSheetName + "' 上執行 newLOCK 保護設定。");
-    SpreadsheetApp.getActiveSpreadsheet().toast('保護設定完成', '進度', 2);
   } catch(e) {
     Logger.log("在工作表 '" + actualNewSheetName + "' 上執行 newLOCK() 時發生錯誤: " + e.message);
-    showM3Modal_({ tone: 'error', icon: 'warning', title: '保護設定錯誤', message: '在新工作表上設定保護時發生問題：' + e.message });
   }
 
-  try {
-    addInteractiveImages();
-    Logger.log("已在工作表 '" + actualNewSheetName + "' 上嘗試新增互動圖片。");
-  } catch(e) {
-    Logger.log("執行 addInteractiveImages() 時發生錯誤: " + e.message);
-    showM3Modal_({ tone: 'error', icon: 'warning', title: '圖片新增錯誤', message: '新增圖片按鈕時發生問題：' + e.message });
-  }
-
-  try {
-    SpreadsheetApp.getActiveSpreadsheet().toast('正在設定條件格式...', '進度', 2);
-    var rangesToFormatA1 = [
-      'F8','L8','H46:H95','L46:L95','I99:K149','E153:F183',
-      'H153:I183','K153:L183','F186:G216','J186:K216','G219:L248',
-      'G251:L280','E283:L312','J315:L346','E349:L368','E371:L390',
-      'E393:L412'
-    ];
-
-    if (rangesToFormatA1.length > 0) {
-      var rangeObjects = rangesToFormatA1.map(function(a1) {
-        try { return newSheet.getRange(a1); }
-        catch (err) { Logger.log("無法取得條件格式範圍 '" + a1 + "': " + err.message); return null; }
-      }).filter(function(r) { return r !== null; });
-
-      if (rangeObjects.length > 0) {
-        var rule = SpreadsheetApp.newConditionalFormatRule().whenCellEmpty().setBackground("#f4cccc").setRanges(rangeObjects).build();
-        var rules = newSheet.getConditionalFormatRules();
-        rules.push(rule);
-        newSheet.setConditionalFormatRules(rules);
-      }
-    }
-    SpreadsheetApp.flush();
-    SpreadsheetApp.getActiveSpreadsheet().toast('條件格式設定完成', '進度', 2);
-  } catch(e) {
-    Logger.log("設定條件格式時發生錯誤: " + e.message + "\n" + e.stack);
-    showM3Modal_({ tone: 'error', icon: 'warning', title: '條件格式錯誤', message: '設定條件格式時發生問題：' + e.message });
-  }
+  SpreadsheetApp.flush();
 
   var tpl = HtmlService.createTemplateFromFile('MonthStartModal');
   tpl.sheetName = actualNewSheetName;
-  var htmlOutput = tpl.evaluate().setWidth(440).setHeight(425);
+  var htmlOutput = tpl.evaluate().setWidth(440).setHeight(390);
   SpreadsheetApp.getUi().showModalDialog(htmlOutput, ' ');
 }
 

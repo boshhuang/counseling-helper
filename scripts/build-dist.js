@@ -37,6 +37,8 @@ const STANDALONE_HTML_FILES = [
   'IndivPrintModal.html',
   'StatsPrintModal.html',
   'FillResultModal.html',
+  'FillFixModal.html',
+  'StudentDataModal.html',
   'MoveResultModal.html',
   'M3Modal.html',
   'AuthDialog.html',

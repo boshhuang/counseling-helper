@@ -318,6 +318,8 @@ function buildMultiMonthFillReport_(mainSS, config, otherNotes) {
   const allOtherNoteItems = [];
   const combinedWarnings = [];
   const seenGlobalWarn = {};
+  const missingStudentMap = {};
+  const combinedMissingStudents = [];
   let totalServices = 0;
   let totalCases = 0;
   let totalUnfilled = 0;
@@ -373,6 +375,19 @@ function buildMultiMonthFillReport_(mainSS, config, otherNotes) {
       if (!cloned.currentValue) totalUnfilled++;
     });
 
+    (calc.missingStudents || []).forEach(ms => {
+      if (!missingStudentMap[ms.studentId]) {
+        missingStudentMap[ms.studentId] = Object.assign({}, ms, { missingFields: (ms.missingFields || []).slice() });
+        combinedMissingStudents.push(missingStudentMap[ms.studentId]);
+      } else {
+        (ms.missingFields || []).forEach(f => {
+          if (missingStudentMap[ms.studentId].missingFields.indexOf(f) === -1) {
+            missingStudentMap[ms.studentId].missingFields.push(f);
+          }
+        });
+      }
+    });
+
     (calc.warnings || []).forEach(w => {
       const isGlobal = w.sourceLabel === '合併填報提醒' ||
         (w.message && (w.message.indexOf('教師編碼') !== -1 || w.message.indexOf('尚未選擇「身分」') !== -1));
@@ -407,6 +422,7 @@ function buildMultiMonthFillReport_(mainSS, config, otherNotes) {
     otherNoteItems: allOtherNoteItems,
     unfilledOtherCount: totalUnfilled,
     warnings: combinedWarnings,
+    missingStudents: combinedMissingStudents,
     permissionErrors: []
   };
 
@@ -420,7 +436,7 @@ function buildMultiMonthFillReport_(mainSS, config, otherNotes) {
   };
 }
 
-function executeOneClickReport(payload) {
+function executeOneClickReport(payload, suppressModal) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const config = payload && payload.config ? payload.config : null;
@@ -513,15 +529,122 @@ function executeOneClickReport(payload) {
     };
 
     // 同步彈出 Material 3 完成視窗（側邊欄仍會同時顯示所有月份連結）
-    try {
-      showFillResultModal_(result);
-    } catch (modalErr) {
-      Logger.log('顯示完成彈窗失敗（不影響側邊欄結果）：' + modalErr.message);
+    if (!suppressModal) {
+      try {
+        showFillResultModal_(result);
+      } catch (modalErr) {
+        Logger.log('顯示完成彈窗失敗（不影響側邊欄結果）：' + modalErr.message);
+      }
     }
 
     return result;
   } catch (e) {
     return { ok: false, error: '一鍵填報執行失敗：' + e.message };
+  }
+}
+
+// 🌟 一鍵整合修正視窗：彙整「缺漏學生資訊 + 輔導老師設定缺漏 + 必填 17/19 其他說明」，修完即可直接輸出
+function openFillFixModal(config, otherNotes) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const multi = buildMultiMonthFillReport_(ss, config, otherNotes || {});
+    if (!multi.ok) {
+      return { ok: false, error: multi.error || '無法讀取待修正資料' };
+    }
+    const dd = (typeof getDropdownOptions === 'function') ? getDropdownOptions() : {};
+    const refData = loadRefMaps_(ss);
+    const preview = multi.previewResponse || {};
+
+    const initData = {
+      config: config,
+      otherNotes: otherNotes || {},
+      suggestedFileName: preview.suggestedFileName || '',
+      isMultiMonth: !!preview.isMultiMonth,
+      monthCount: preview.monthCount || 1,
+      missingStudents: preview.missingStudents || [],
+      otherNoteItems: preview.otherNoteItems || [],
+      warnings: preview.warnings || [],
+      options: {
+        grade: dd.grade || [],
+        studentId: dd.studentId || [],
+        source: dd.source || [],
+        referral: dd.referral || [],
+        mainCategory: dd.mainCategory || [],
+        subCategory: dd.subCategory || [],
+        teacherRoles: refData.teacherRoles || [],
+        displayModes: FILL_DISPLAY_MODES
+      }
+    };
+
+    const tpl = HtmlService.createTemplateFromFile('FillFixModal');
+    tpl.initDataJson = JSON.stringify(initData);
+    const html = tpl.evaluate().setWidth(940).setHeight(660);
+    SpreadsheetApp.getUi().showModalDialog(html, '🛠️ 填報資料整合修正中心');
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: '開啟整合修正視窗失敗：' + e.message };
+  }
+}
+
+function applyFillFixesAndExport(payload) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const cfg = payload && payload.config ? payload.config : null;
+    const otherNotes = payload && payload.otherNotes ? payload.otherNotes : {};
+    const studentFixes = Array.isArray(payload && payload.studentFixes) ? payload.studentFixes : [];
+    const alsoExport = !!(payload && payload.alsoExport);
+    if (!cfg) return { ok: false, error: '缺少填報設定' };
+
+    // 1. 補建或更新「📋列表」的「填寫學生資訊」列
+    let savedStudentsCount = 0;
+    const defaultDate = cfg.startDate || Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone() || 'Asia/Taipei', 'yyyy-MM-dd');
+    studentFixes.forEach(fix => {
+      if (!fix || !fix.studentId) return;
+      const rec = {
+        date: defaultDate,
+        studentName: String(fix.studentId).trim(),
+        optionType: '填寫學生資訊',
+        grade: String(fix.grade || '').trim(),
+        gender: String(fix.gender || '').trim(),
+        identity: String(fix.identity || '').trim(),
+        source: String(fix.source || '').trim(),
+        referral: String(fix.referral || '').trim(),
+        mainCat: String(fix.mainCat || '').trim(),
+        subCat: String(fix.subCat || '').trim()
+      };
+      if (fix.existingInfoRowIndex && Number(fix.existingInfoRowIndex) >= 3) {
+        updateRecord(Number(fix.existingInfoRowIndex), rec);
+      } else {
+        addRecord(rec);
+      }
+      savedStudentsCount++;
+    });
+
+    // 2. 儲存更新後的填報設定（教師編碼 / 身分 / 顯示名稱等）
+    const saveRes = saveFillConfig(cfg);
+    if (saveRes && saveRes.error) return { ok: false, error: saveRes.error };
+
+    SpreadsheetApp.flush();
+    if (typeof bumpSheetRevision_ === 'function') {
+      bumpSheetRevision_('rev_list');
+      bumpSheetRevision_('rev_fill');
+      bumpSheetRevision_('rev_data');
+    }
+
+    if (!alsoExport) {
+      return { ok: true, savedStudentsCount: savedStudentsCount };
+    }
+
+    // 3. 若勾選直接輸出，緊接著產出檔案並回傳下載連結至修正視窗內
+    const exportResult = executeOneClickReport({ config: cfg, otherNotes: otherNotes }, true);
+    return {
+      ok: !!(exportResult && exportResult.ok),
+      error: (exportResult && exportResult.error) || '',
+      savedStudentsCount: savedStudentsCount,
+      exportResult: exportResult
+    };
+  } catch (e) {
+    return { ok: false, error: '套用修正失敗：' + e.message };
   }
 }
 
@@ -677,11 +800,13 @@ function buildCombinedFillReport_(mainSS, config, otherNotes) {
 
   // --- 3. 逐一計算各試算表之相關服務與當月個案 ---
   let unfilledOtherCount = 0;
+  const missingStudents = [];
 
   sources.forEach(src => {
     const res = computeSingleSpreadsheetReport_(src.ss, {
       sourceKey: src.sourceKey,
       sourceLabel: src.label,
+      isPartner: !!src.isPartner,
       startDate: startDateObj,
       endDate: endDateObj,
       teacherCode: src.teacherCode,
@@ -694,6 +819,7 @@ function buildCombinedFillReport_(mainSS, config, otherNotes) {
     res.serviceRows.forEach(r => allServiceRows.push(r));
     res.caseRows.forEach(r => allCaseRows.push(r));
     res.warnings.forEach(w => warnings.push(w));
+    (res.missingStudents || []).forEach(ms => missingStudents.push(ms));
     res.otherNoteItems.forEach(item => {
       otherNoteItems.push(item);
       if (!item.currentValue) unfilledOtherCount++;
@@ -730,6 +856,7 @@ function buildCombinedFillReport_(mainSS, config, otherNotes) {
     otherNoteItems: otherNoteItems,
     unfilledOtherCount: unfilledOtherCount,
     warnings: warnings,
+    missingStudents: missingStudents,
     permissionErrors: []
   };
 
@@ -742,6 +869,7 @@ function buildCombinedFillReport_(mainSS, config, otherNotes) {
     otherNoteItems: otherNoteItems,
     unfilledOtherCount: unfilledOtherCount,
     warnings: warnings,
+    missingStudents: missingStudents,
     previewResponse: previewResponse
   };
 }
@@ -907,11 +1035,13 @@ function computeSingleSpreadsheetReport_(ss, opts) {
   }
 
   let newCaseCountThisSource = 0;
+  const missingStudents = [];
   uniqueCaseStudents.forEach(studentId => {
     const history = studentHistory[studentId] || [];
 
     const displayId = resolveDisplayName_(displayMode, studentId, teacherCode, dataMaps);
-    if (!displayId || String(displayId).indexOf('未填學生資訊') !== -1) {
+    const missingAutoId = !displayId || String(displayId).indexOf('未填學生資訊') !== -1;
+    if (missingAutoId) {
       warnings.push({
         sourceLabel: opts.sourceLabel,
         message: `學生「${studentId}」尚無有效自動編號（常見問題 Q8：使用「自動編號 / 二專以上」前，需先於「📋列表」新增該生的「填寫學生資訊」）。`
@@ -952,6 +1082,35 @@ function computeSingleSpreadsheetReport_(ss, opts) {
       warnings.push({
         sourceLabel: opts.sourceLabel,
         message: `個案「${studentId}」缺少：${missingFields.join('、')}`
+      });
+    }
+
+    if (!opts.isPartner && (missingAutoId || missingFields.length > 0)) {
+      const reasons = missingFields.slice();
+      if (missingAutoId) reasons.unshift('自動編號（缺少學生資訊列）');
+      let latestInfoRow = null;
+      for (let j = history.length - 1; j >= 0; j--) {
+        if (history[j].option === '填寫學生資訊' || history[j].option === '學生資訊') {
+          latestInfoRow = history[j];
+          break;
+        }
+      }
+      let normGender = computeLatestInfo_(history, 'gender');
+      if (normGender === '男') normGender = '生理男';
+      else if (normGender === '女') normGender = '生理女';
+      missingStudents.push({
+        studentId: studentId,
+        missingFields: reasons,
+        existingInfoRowIndex: latestInfoRow ? latestInfoRow.rowNum : 0,
+        existing: {
+          grade: computeLatestInfo_(history, 'grade'),
+          gender: normGender,
+          identity: computeLatestInfo_(history, 'identity'),
+          source: computeLatestInfo_(history, 'source'),
+          referral: computeLatestInfo_(history, 'referral'),
+          mainCat: computeLatestInfo_(history, 'mainCat'),
+          subCat: computeLatestInfo_(history, 'subCat')
+        }
       });
     }
 
@@ -1021,7 +1180,8 @@ function computeSingleSpreadsheetReport_(ss, opts) {
     serviceRows: serviceRows,
     caseRows: caseRows,
     otherNoteItems: otherNoteItems,
-    warnings: warnings
+    warnings: warnings,
+    missingStudents: missingStudents
   };
 }
 
