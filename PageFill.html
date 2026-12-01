@@ -37,7 +37,7 @@
     background-color: var(--md-sys-color-surface-container-lowest);
     border: 1px solid var(--md-sys-color-outline-variant);
     border-radius: 16px;
-    padding: 12px;
+    padding: 10px 12px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -49,6 +49,83 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    min-height: 28px;
+  }
+  .fill-section-collapse {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .fill-section-collapse.collapsed {
+    display: none;
+  }
+  .fill-multi-tip {
+    background: linear-gradient(135deg, #fff5eb, #ffedd8);
+    border: 1px solid #f5cba7;
+    border-radius: 12px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: #5c2d06;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .fill-multi-tip strong { color: #9a4700; }
+  .fill-multi-result-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .fill-multi-result-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 7px 9px;
+    border-radius: 10px;
+    background-color: var(--md-sys-color-surface-container-low);
+    border: 1px solid var(--md-sys-color-outline-variant);
+  }
+  .fill-multi-result-info {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .fill-multi-result-name {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--md-sys-color-on-surface);
+  }
+  .fill-multi-result-meta {
+    font-size: 10.5px;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .fill-multi-result-actions {
+    display: inline-flex;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .fill-mini-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .fill-mini-link.primary {
+    background-color: var(--md-sys-color-primary);
+    color: #ffffff !important;
+  }
+  .fill-mini-link.outline {
+    background-color: #ffffff;
+    border: 1px solid var(--md-sys-color-outline);
+    color: var(--md-sys-color-primary) !important;
   }
   .fill-card-header.clickable {
     cursor: pointer;
@@ -783,9 +860,9 @@
       <div class="fill-intro-mode">
         <div class="fill-intro-mode-title">👤 只有一位專輔</div>
         <ul class="fill-intro-list">
-          <li>① 選好「日期區間」與「顯示名稱」</li>
+          <li>① 選好「起訖月份」與「顯示名稱」（支援單月或多月一次產出）</li>
           <li>② 填好「主要輔導老師」的編碼與身分</li>
-          <li>③ 點<span class="fill-accent">「一鍵填報」</span>下載 Excel</li>
+          <li>③ 點<span class="fill-accent">「一鍵填報」</span>下載各月獨立 Excel</li>
         </ul>
       </div>
 
@@ -794,7 +871,7 @@
         <ul class="fill-intro-list">
           <li>① 請夥伴開試算表<span class="fill-accent">檢視權限</span>（夥伴免填設定）</li>
           <li>② 步驟②點「新增夥伴」，貼上網址並點 <strong>🛡️ 驗證</strong></li>
-          <li>③ 顯示名稱選 <strong>👥二專以上</strong>，點<span class="fill-accent">「一鍵填報」</span>合併匯出</li>
+          <li>③ 顯示名稱選 <strong>👥二專以上</strong>，點<span class="fill-accent">「一鍵填報」</span>合併匯出（同樣支援多月一次下載）</li>
         </ul>
       </div>
 
@@ -804,52 +881,69 @@
     </div>
   </div>
 
-  <!-- ① 日期與顯示名稱（修改即自動回填試算表） -->
+  <!-- ① 月份與顯示名稱（預設收合，支援單月／多個月批次填報） -->
   <div class="fill-card">
-    <div class="fill-card-header">
+    <div class="fill-card-header clickable" onclick="toggleFillStepSection(1)">
       <div class="fill-step-title">
         <span class="fill-step-num">1</span>
-        <h3>日期與顯示名稱</h3>
+        <h3>月份與顯示名稱</h3>
+      </div>
+      <div style="display:flex; align-items:center; gap:4px;">
+        <span class="fill-badge" id="fillMonthRangeBadge">選擇月份</span>
+        <span class="material-symbols-outlined" id="fillStep1Chevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
       </div>
     </div>
 
-    <div class="fill-quick-row">
-      <button type="button" class="fill-chip-btn" onclick="setFillQuickMonth(-1)">
-        <span class="material-symbols-outlined" style="font-size:14px;">event</span>上個月
-      </button>
-      <button type="button" class="fill-chip-btn" onclick="setFillQuickMonth(0)">
-        <span class="material-symbols-outlined" style="font-size:14px;">today</span>本月
-      </button>
-    </div>
-
-    <div class="fill-grid-2">
-      <div class="fill-field">
-        <label><span class="material-symbols-outlined field-label-icon">calendar_today</span>開始日期</label>
-        <input type="date" id="fillStartDate" onchange="scheduleFillAutoSave(80)">
+    <div id="fillStep1Body" class="fill-section-collapse collapsed">
+      <div class="fill-multi-tip">
+        <div><strong>✨ 支援多個月一次填報下載！</strong>選擇起始與結束月份（例：115.09 ～ 115.11），會自動分月產出 3 份獨立檔案，且同樣支援多位專輔合併填報。</div>
+        <div>💡 一次整理多月紀錄時，歡迎多多利用「<strong>📋列表 → 從日曆同步活動到列表</strong>」快速匯入！</div>
       </div>
-      <div class="fill-field">
-        <label><span class="material-symbols-outlined field-label-icon">calendar_today</span>結束日期</label>
-        <input type="date" id="fillEndDate" onchange="scheduleFillAutoSave(80)">
-      </div>
-    </div>
 
-    <div class="fill-field">
-      <label><span class="material-symbols-outlined field-label-icon">badge</span>顯示名稱</label>
-      <input type="hidden" id="fillDisplayMode" value="🔢自動編號">
-      <div class="fill-custom-select" id="fillDisplayModePicker">
-        <button type="button" class="fill-select-trigger" id="fillDisplayModeTrigger" onclick="toggleDisplayModeMenu(event)" title="">
-          <span class="fill-select-trigger-text" id="fillDisplayModeLabel">🔢自動編號</span>
-          <span class="material-symbols-outlined fill-select-arrow">expand_more</span>
+      <div class="fill-quick-row">
+        <button type="button" class="fill-chip-btn" onclick="setFillQuickMonth(-1)">
+          <span class="material-symbols-outlined" style="font-size:14px;">event</span>上個月
         </button>
-        <div class="fill-select-menu" id="fillDisplayModeMenu" role="listbox">
-          <div id="fillDisplayModeOptions"></div>
-          <div class="fill-select-tooltip" id="fillDisplayModeTooltip"></div>
+        <button type="button" class="fill-chip-btn" onclick="setFillQuickMonth(0)">
+          <span class="material-symbols-outlined" style="font-size:14px;">today</span>本月
+        </button>
+        <button type="button" class="fill-chip-btn" onclick="setFillQuickMultiMonths(3)">
+          <span class="material-symbols-outlined" style="font-size:14px;">date_range</span>近 3 個月
+        </button>
+        <button type="button" class="fill-chip-btn" onclick="setFillQuickSemester()">
+          <span class="material-symbols-outlined" style="font-size:14px;">calendar_month</span>本學期
+        </button>
+      </div>
+
+      <div class="fill-grid-2">
+        <div class="fill-field">
+          <label><span class="material-symbols-outlined field-label-icon">calendar_today</span>起始月份</label>
+          <input type="month" id="fillStartMonth" onchange="onFillMonthChanged('start')">
+        </div>
+        <div class="fill-field">
+          <label><span class="material-symbols-outlined field-label-icon">calendar_today</span>結束月份</label>
+          <input type="month" id="fillEndMonth" onchange="onFillMonthChanged('end')">
+        </div>
+      </div>
+
+      <div class="fill-field">
+        <label><span class="material-symbols-outlined field-label-icon">badge</span>顯示名稱</label>
+        <input type="hidden" id="fillDisplayMode" value="🔢自動編號">
+        <div class="fill-custom-select" id="fillDisplayModePicker">
+          <button type="button" class="fill-select-trigger" id="fillDisplayModeTrigger" onclick="toggleDisplayModeMenu(event)" title="">
+            <span class="fill-select-trigger-text" id="fillDisplayModeLabel">🔢自動編號</span>
+            <span class="material-symbols-outlined fill-select-arrow">expand_more</span>
+          </button>
+          <div class="fill-select-menu" id="fillDisplayModeMenu" role="listbox">
+            <div id="fillDisplayModeOptions"></div>
+            <div class="fill-select-tooltip" id="fillDisplayModeTooltip"></div>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ② 輔導老師資料（主要輔導老師 + 其他夥伴，修改即自動回填試算表） -->
+  <!-- ② 輔導老師資料（預設收合） -->
   <div class="fill-card">
     <div class="fill-card-header clickable" onclick="toggleFillTeacherSection()">
       <div class="fill-step-title">
@@ -858,11 +952,11 @@
       </div>
       <div style="display:flex; align-items:center; gap:4px;">
         <span class="fill-badge is-ok" id="fillTeacherCountBadge">共 1 位</span>
-        <span class="material-symbols-outlined" id="fillTeacherChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_less</span>
+        <span class="material-symbols-outlined" id="fillTeacherChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
       </div>
     </div>
 
-    <div id="fillTeacherSection" class="fill-teacher-collapse">
+    <div id="fillTeacherSection" class="fill-teacher-collapse collapsed">
       <!-- 固定第一張：主要輔導老師（不可刪除） -->
       <div class="fill-teacher-item is-primary-teacher">
         <div class="fill-teacher-top">
@@ -902,49 +996,54 @@
 
       <button type="button" class="fill-btn fill-btn-tonal fill-btn-sm" id="btnAddPartner" onclick="addFillPartnerRow()" style="width:100%;">
         <span class="material-symbols-outlined" style="font-size:16px;">person_add</span>
-        新增其他輔導老師夥伴（最多 7 位）
+        新增夥伴
       </button>
     </div>
   </div>
 
-  <!-- ③ 檢核與一鍵填報 -->
+  <!-- ③ 檢核與一鍵填報（預設收合） -->
   <div class="fill-card">
-    <div class="fill-card-header">
+    <div class="fill-card-header clickable" onclick="toggleFillStepSection(3)">
       <div class="fill-step-title">
         <span class="fill-step-num">3</span>
         <h3>檢核與一鍵填報</h3>
       </div>
-      <button type="button" class="fill-chip-btn" id="btnPreviewFill" onclick="runFillPreviewOnly()">
-        <span class="material-symbols-outlined" style="font-size:14px;">refresh</span>重新檢核
+      <div style="display:flex; align-items:center; gap:4px;">
+        <button type="button" class="fill-chip-btn" id="btnPreviewFill" onclick="event.stopPropagation();runFillPreviewOnly()">
+          <span class="material-symbols-outlined" style="font-size:14px;">refresh</span>重新檢核
+        </button>
+        <span class="material-symbols-outlined" id="fillStep3Chevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
+      </div>
+    </div>
+
+    <div id="fillStep3Body" class="fill-section-collapse collapsed">
+      <div id="fillSourceBreakdown" class="fill-source-breakdown" style="display:none;"></div>
+
+      <!-- 權限錯誤卡（若有） -->
+      <div id="fillPermErrorBox" class="fill-alert-box error" style="display:none;"></div>
+
+      <!-- 檢核提醒卡（若有） -->
+      <div id="fillWarningBox" class="fill-alert-box warn" style="display:none;"></div>
+
+      <!-- ✨ 必填「17.其他 / 19.其他」說明區（高警示設計語言，未填無法產出） -->
+      <div id="fillOtherNotesPanel" class="fill-other-panel" style="display:none;">
+        <div class="fill-card-header">
+          <span style="font-size:12.5px; font-weight:700; color:#8c1d18; display:flex; align-items:center; gap:5px;" id="fillOtherTitle">
+            <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-error);">error</span>
+            必填：其他說明
+          </span>
+          <span class="fill-badge is-error" id="fillOtherProgressBadge">尚缺 0 筆</span>
+        </div>
+        <p class="fill-other-desc" id="fillOtherDesc">請先補填 17/19 其他說明，填完才能產出 Excel：</p>
+        <div id="fillOtherItemsContainer" style="display:flex; flex-direction:column; gap:7px;"></div>
+      </div>
+
+      <!-- 主要行動按鈕：一鍵填報 -->
+      <button type="button" class="fill-btn fill-btn-filled" id="btnOneClickExport" onclick="runOneClickFillExport()" style="min-height:42px;">
+        <span class="material-symbols-outlined" style="font-size:18px;">rocket_launch</span>
+        <span id="btnOneClickText">一鍵填報（產出檔案）</span>
       </button>
     </div>
-
-    <div id="fillSourceBreakdown" class="fill-source-breakdown" style="display:none;"></div>
-
-    <!-- 權限錯誤卡（若有） -->
-    <div id="fillPermErrorBox" class="fill-alert-box error" style="display:none;"></div>
-
-    <!-- 檢核提醒卡（若有） -->
-    <div id="fillWarningBox" class="fill-alert-box warn" style="display:none;"></div>
-
-    <!-- ✨ 必填「17.其他 / 19.其他」說明區（高警示設計語言，未填無法產出） -->
-    <div id="fillOtherNotesPanel" class="fill-other-panel" style="display:none;">
-      <div class="fill-card-header">
-        <span style="font-size:12.5px; font-weight:700; color:#8c1d18; display:flex; align-items:center; gap:5px;" id="fillOtherTitle">
-          <span class="material-symbols-outlined" style="font-size:18px; color:var(--md-sys-color-error);">error</span>
-          必填：其他說明
-        </span>
-        <span class="fill-badge is-error" id="fillOtherProgressBadge">尚缺 0 筆</span>
-      </div>
-      <p class="fill-other-desc" id="fillOtherDesc">請先補填 17/19 其他說明，填完才能產出 Excel：</p>
-      <div id="fillOtherItemsContainer" style="display:flex; flex-direction:column; gap:7px;"></div>
-    </div>
-
-    <!-- 主要行動按鈕：一鍵填報 -->
-    <button type="button" class="fill-btn fill-btn-filled" id="btnOneClickExport" onclick="runOneClickFillExport()" style="min-height:42px;">
-      <span class="material-symbols-outlined" style="font-size:18px;">rocket_launch</span>
-      <span id="btnOneClickText">一鍵填報（產出檔案）</span>
-    </button>
   </div>
 
   <!-- 🎉 M3 產出結果卡（側邊欄保留連結，同時會彈出可愛彈跳視窗） -->
@@ -958,6 +1057,8 @@
         <p class="fill-result-sub" id="fillResultSummary"></p>
       </div>
     </div>
+
+    <div id="fillResultMultiList" class="fill-multi-result-list" style="display:none;"></div>
 
     <a id="fillResultDownloadBtn" href="#" target="_blank" class="fill-btn fill-btn-filled">
       <span class="material-symbols-outlined" style="font-size:18px;">download</span>
@@ -983,7 +1084,7 @@
   let fillDeletedPartnersStack = []; // 支援多次「上一步」復原誤刪的夥伴
   let fillOtherNotesMap = {}; // { [key]: string }
   let fillLastPreview = null;
-  let fillTeacherExpanded = true;
+  let fillTeacherExpanded = false;
 
   // 自動儲存狀態控制（防抖 + 佇列，避免連打重複寫入）
   let fillAutoSaveTimer = null;
@@ -1080,18 +1181,85 @@
     }
   }
 
-  // 自動防抖寫回試算表並「單次 RPC」即時更新檢核摘要（省去第二次往返，速度加倍）
+  function formatYmRoc(ym) {
+    const m = String(ym || '').match(/^(\d{4})-(\d{2})$/);
+    if (!m) return '';
+    return `${Number(m[1]) - 1911}.${m[2]}`;
+  }
+
+  function ymToStartDate(ym) {
+    const m = String(ym || '').match(/^(\d{4})-(\d{2})$/);
+    if (!m) return '';
+    return `${m[1]}-${m[2]}-01`;
+  }
+
+  function ymToEndDate(ym) {
+    const m = String(ym || '').match(/^(\d{4})-(\d{2})$/);
+    if (!m) return '';
+    const lastDay = new Date(Number(m[1]), Number(m[2]), 0).getDate();
+    return `${m[1]}-${m[2]}-${String(lastDay).padStart(2, '0')}`;
+  }
+
+  function countYmSpan(startYm, endYm) {
+    const s = String(startYm || '').match(/^(\d{4})-(\d{2})$/);
+    const e = String(endYm || '').match(/^(\d{4})-(\d{2})$/);
+    if (!s || !e) return 0;
+    return (Number(e[1]) * 12 + Number(e[2])) - (Number(s[1]) * 12 + Number(s[2])) + 1;
+  }
+
+  function updateFillMonthBadge() {
+    const badge = document.getElementById('fillMonthRangeBadge');
+    if (!badge) return;
+    const sYm = document.getElementById('fillStartMonth').value;
+    const eYm = document.getElementById('fillEndMonth').value || sYm;
+    if (!sYm) {
+      badge.className = 'fill-badge';
+      badge.innerText = '選擇月份';
+      return;
+    }
+    const span = countYmSpan(sYm, eYm);
+    if (span <= 1) {
+      badge.className = 'fill-badge is-ok';
+      badge.innerText = formatYmRoc(sYm);
+    } else {
+      badge.className = 'fill-badge is-warn';
+      badge.innerText = `${formatYmRoc(sYm)}～${formatYmRoc(eYm)}（${span}個月）`;
+    }
+  }
+
+  function onFillMonthChanged(which) {
+    const sEl = document.getElementById('fillStartMonth');
+    const eEl = document.getElementById('fillEndMonth');
+    if (which === 'start' && sEl.value) {
+      if (!eEl.value || eEl.value < sEl.value) eEl.value = sEl.value;
+    } else if (which === 'end' && eEl.value) {
+      if (!sEl.value || sEl.value > eEl.value) sEl.value = eEl.value;
+    }
+    updateFillMonthBadge();
+    scheduleFillAutoSave(80);
+  }
+
+  function toggleFillStepSection(stepNum) {
+    const body = document.getElementById('fillStep' + stepNum + 'Body');
+    const ch = document.getElementById('fillStep' + stepNum + 'Chevron');
+    if (!body || !ch) return;
+    const isCollapsed = body.classList.toggle('collapsed');
+    ch.innerText = isCollapsed ? 'expand_more' : 'expand_less';
+  }
+
+  // 自動防抖寫回試算表並「單次 RPC」即時更新檢核摘要（支援單月與多個月）
   function scheduleFillAutoSave(delayMs = 450) {
-    // 0ms 即時先更新預估檔名與「更新檢核中...」回饋，不讓畫面停在舊日期
-    const sVal = document.getElementById('fillStartDate').value;
+    updateFillMonthBadge();
+    const sYm = document.getElementById('fillStartMonth').value;
+    const eYm = document.getElementById('fillEndMonth').value || sYm;
     const breakdownBox = document.getElementById('fillSourceBreakdown');
-    if (sVal && breakdownBox) {
-      const m = sVal.match(/^(\d{4})-(\d{2})-/);
-      if (m) {
-        const roc = Number(m[1]) - 1911;
-        breakdownBox.innerHTML = `📄 產出檔名：<strong>${roc}.${m[2]}工作成果</strong><br><span style="opacity:0.75;">⏳ 更新檢核中...</span>`;
-        breakdownBox.style.display = 'block';
-      }
+    if (sYm && breakdownBox) {
+      const span = countYmSpan(sYm, eYm);
+      const previewTitle = span > 1
+        ? `${formatYmRoc(sYm)}～${formatYmRoc(eYm)}（共 ${span} 個月，將分月產出 ${span} 份檔案）`
+        : `${formatYmRoc(sYm)}工作成果`;
+      breakdownBox.innerHTML = `📄 產出檔名：<strong>${escapeFillHtml(previewTitle)}</strong><br><span style="opacity:0.75;">⏳ 更新檢核中...</span>`;
+      breakdownBox.style.display = 'block';
     }
 
     clearTimeout(fillAutoSaveTimer);
@@ -1198,8 +1366,11 @@
 
   function applyFillConfigToUI(cfg) {
     if (!cfg) return;
-    document.getElementById('fillStartDate').value = cfg.startDate || '';
-    document.getElementById('fillEndDate').value = cfg.endDate || '';
+    const sYm = (cfg.startDate || '').slice(0, 7);
+    const eYm = (cfg.endDate || '').slice(0, 7) || sYm;
+    document.getElementById('fillStartMonth').value = /^\d{4}-\d{2}$/.test(sYm) ? sYm : '';
+    document.getElementById('fillEndMonth').value = /^\d{4}-\d{2}$/.test(eYm) ? eYm : '';
+    updateFillMonthBadge();
     document.getElementById('fillTeacherCode').value = cfg.teacherCode || '';
 
     setFillSelectSafe('fillTeacherRole', cfg.teacherRole || '');
@@ -1228,16 +1399,48 @@
     el.value = val;
   }
 
+  function fmtYmObj(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+
   function setFillQuickMonth(monthOffset) {
     const now = new Date();
-    const targetYear = now.getFullYear();
-    const targetMonth = now.getMonth() + monthOffset;
-    const firstDay = new Date(targetYear, targetMonth, 1);
-    const lastDay = new Date(targetYear, targetMonth + 1, 0);
+    const target = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
+    const ym = fmtYmObj(target);
+    document.getElementById('fillStartMonth').value = ym;
+    document.getElementById('fillEndMonth').value = ym;
+    updateFillMonthBadge();
+    scheduleFillAutoSave(100);
+  }
 
-    const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    document.getElementById('fillStartDate').value = fmt(firstDay);
-    document.getElementById('fillEndDate').value = fmt(lastDay);
+  function setFillQuickMultiMonths(count) {
+    const now = new Date();
+    const end = new Date(now.getFullYear(), now.getMonth(), 1);
+    const start = new Date(now.getFullYear(), now.getMonth() - (count - 1), 1);
+    document.getElementById('fillStartMonth').value = fmtYmObj(start);
+    document.getElementById('fillEndMonth').value = fmtYmObj(end);
+    updateFillMonthBadge();
+    scheduleFillAutoSave(100);
+  }
+
+  function setFillQuickSemester() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = now.getMonth() + 1;
+    let startYm, endYm;
+    if (m >= 8) {
+      startYm = `${y}-08`;
+      endYm = `${y + 1}-01`;
+    } else if (m === 1) {
+      startYm = `${y - 1}-08`;
+      endYm = `${y}-01`;
+    } else {
+      startYm = `${y}-02`;
+      endYm = `${y}-07`;
+    }
+    document.getElementById('fillStartMonth').value = startYm;
+    document.getElementById('fillEndMonth').value = endYm;
+    updateFillMonthBadge();
     scheduleFillAutoSave(100);
   }
 
@@ -1432,9 +1635,13 @@
   }
 
   function collectFillConfigFromUI() {
+    const startMonth = document.getElementById('fillStartMonth').value;
+    const endMonth = document.getElementById('fillEndMonth').value || startMonth;
     return {
-      startDate: document.getElementById('fillStartDate').value,
-      endDate: document.getElementById('fillEndDate').value,
+      startMonth: startMonth,
+      endMonth: endMonth,
+      startDate: ymToStartDate(startMonth),
+      endDate: ymToEndDate(endMonth),
       teacherCode: document.getElementById('fillTeacherCode').value.trim(),
       teacherRole: document.getElementById('fillTeacherRole').value,
       displayMode: document.getElementById('fillDisplayMode').value,
@@ -1497,16 +1704,25 @@
       return;
     }
 
-    const sum = res.summary || { totalServices: 0, totalCases: 0, perSource: [] };
-    const lines = [`📄 產出檔名：<strong>${escapeFillHtml(res.suggestedFileName || '')}</strong>`];
-    if (sum.perSource && sum.perSource.length > 0) {
-      sum.perSource.forEach(s => {
-        lines.push(`• ${escapeFillHtml(s.label)}（${escapeFillHtml(s.teacherCode || '無編碼')}）：服務 ${s.serviceCount} 筆 ／ 個案 ${s.caseCount} 人`);
+    const sum = res.summary || { totalServices: 0, totalCases: 0, perSource: [], months: [] };
+    let html = '';
+    if (res.isMultiMonth && Array.isArray(sum.months) && sum.months.length > 1) {
+      const lines = [`📄 多月批次產出：<strong>${escapeFillHtml(res.suggestedFileName || '')}</strong>`];
+      sum.months.forEach(m => {
+        lines.push(`• <strong>${escapeFillHtml(m.fileName)}</strong>：服務 ${m.totalServices} 筆 ／ 個案 ${m.totalCases} 人`);
       });
-    }
-    let html = lines.join('<br>');
-    if (sum.perSource && sum.perSource.length > 1) {
-      html += `<div class="fill-breakdown-total">合計：相關服務 ${sum.totalServices} 筆 ／ 當月個案 ${sum.totalCases} 人</div>`;
+      html = lines.join('<br>') + `<div class="fill-breakdown-total">共 ${sum.months.length} 份獨立檔案（含 ${sum.sourceCount || 1} 位輔導老師）｜累計服務 ${sum.totalServices} 筆 ／ 個案 ${sum.totalCases} 人次</div>`;
+    } else {
+      const lines = [`📄 產出檔名：<strong>${escapeFillHtml(res.suggestedFileName || '')}</strong>`];
+      if (sum.perSource && sum.perSource.length > 0) {
+        sum.perSource.forEach(s => {
+          lines.push(`• ${escapeFillHtml(s.label)}（${escapeFillHtml(s.teacherCode || '無編碼')}）：服務 ${s.serviceCount} 筆 ／ 個案 ${s.caseCount} 人`);
+        });
+      }
+      html = lines.join('<br>');
+      if (sum.perSource && sum.perSource.length > 1) {
+        html += `<div class="fill-breakdown-total">合計：相關服務 ${sum.totalServices} 筆 ／ 當月個案 ${sum.totalCases} 人</div>`;
+      }
     }
     breakdownBox.innerHTML = html;
     breakdownBox.style.display = 'block';
@@ -1619,14 +1835,16 @@
 
   function runOneClickFillExport() {
     const cfg = collectFillConfigFromUI();
-    if (!cfg.startDate || !cfg.endDate) {
-      window.m3Toast('請先選擇「開始日期」與「結束日期」！', 'error');
+    if (!cfg.startMonth || !cfg.endMonth) {
+      window.m3Toast('請先選擇「起始月份」與「結束月份」！', 'error');
       return;
     }
 
     const unfilled = getUnfilledOtherItems();
     if (unfilled.length > 0) {
       window.m3Alert(`尚有 ${unfilled.length} 筆「17.其他 / 19.其他」未填寫說明，請全部填完才能產出 Excel！`, '請先補填其他說明', { danger: true });
+      const step3Body = document.getElementById('fillStep3Body');
+      if (step3Body && step3Body.classList.contains('collapsed')) toggleFillStepSection(3);
       const inputs = document.querySelectorAll('#fillOtherItemsContainer input');
       for (let i = 0; i < inputs.length; i++) {
         if (inputs[i].value.trim() === '') {
@@ -1638,15 +1856,16 @@
       return;
     }
 
+    const span = countYmSpan(cfg.startMonth, cfg.endMonth);
     const btn = document.getElementById('btnOneClickExport');
     const btnText = document.getElementById('btnOneClickText');
     const resultCard = document.getElementById('fillResultCard');
     btn.disabled = true;
-    btnText.innerText = '正在彙整資料並建立檔案...';
+    btnText.innerText = span > 1 ? `正在分月產出 ${span} 份檔案...` : '正在彙整資料並建立檔案...';
     resultCard.classList.remove('show');
     clearTimeout(fillAutoSaveTimer);
     fillAutoSaveTimer = null;
-    fillIgnoreOwnSaveUntil = Date.now() + 5000;
+    fillIgnoreOwnSaveUntil = Date.now() + 8000;
 
     google.script.run
       .withSuccessHandler(function(res) {
@@ -1660,10 +1879,37 @@
 
         document.getElementById('fillPermErrorBox').style.display = 'none';
         document.getElementById('fillResultFileName').innerText = `已建立「${res.fileName}」`;
-        document.getElementById('fillResultSummary').innerText = `相關服務 ${res.totalServices} 筆 ／ 當月個案 ${res.totalCases} 人`;
-        document.getElementById('fillResultDownloadBtn').href = res.downloadUrl;
+        document.getElementById('fillResultSummary').innerText = `相關服務 ${res.totalServices} 筆 ／ 個案 ${res.totalCases} 人次`;
         document.getElementById('fillResultWebsiteBtn').href = res.websiteUrl;
-        document.getElementById('fillResultSheetBtn').href = res.sheetUrl;
+
+        const multiListEl = document.getElementById('fillResultMultiList');
+        const singleDlBtn = document.getElementById('fillResultDownloadBtn');
+        const singleSheetBtn = document.getElementById('fillResultSheetBtn');
+
+        if (res.isMultiMonth && Array.isArray(res.files) && res.files.length > 1) {
+          multiListEl.innerHTML = res.files.map(f => `
+            <div class="fill-multi-result-row">
+              <div class="fill-multi-result-info">
+                <span class="fill-multi-result-name">${escapeFillHtml(f.fileName)}</span>
+                <span class="fill-multi-result-meta">服務 ${f.totalServices} 筆 ／ 個案 ${f.totalCases} 人</span>
+              </div>
+              <div class="fill-multi-result-actions">
+                <a href="${escapeFillHtml(f.downloadUrl)}" target="_blank" class="fill-mini-link primary">下載</a>
+                <a href="${escapeFillHtml(f.sheetUrl)}" target="_blank" class="fill-mini-link outline">線上</a>
+              </div>
+            </div>
+          `).join('');
+          multiListEl.style.display = 'flex';
+          singleDlBtn.style.display = 'none';
+          singleSheetBtn.style.display = 'none';
+        } else {
+          multiListEl.style.display = 'none';
+          multiListEl.innerHTML = '';
+          singleDlBtn.style.display = 'inline-flex';
+          singleSheetBtn.style.display = 'inline-flex';
+          singleDlBtn.href = res.downloadUrl;
+          singleSheetBtn.href = res.sheetUrl;
+        }
 
         resultCard.classList.add('show');
         resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

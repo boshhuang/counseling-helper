@@ -1,9 +1,9 @@
 {
-  "version": "6.5.0-beta.1",
-  "builtAt": "2026-11-30T15:32:53.755Z",
-  "backendHash": "e698931d07",
+  "version": "6.5.0-beta.2",
+  "builtAt": "2026-12-01T01:47:33.961Z",
+  "backendHash": "2075062513",
   "htmlHashes": {
-    "ListSidebar.html": "8584300414",
+    "ListSidebar.html": "09c410e51e",
     "NoticeBoardModal.html": "4fccc052e8",
     "MonthStudioModal.html": "e0721e0000",
     "CalendarSyncModal.html": "3c387af61a",
@@ -11,7 +11,7 @@
     "MonthStartModal.html": "8dd4b1501a",
     "IndivPrintModal.html": "5586c2894b",
     "StatsPrintModal.html": "572f22f9bd",
-    "FillResultModal.html": "c5af284ddf",
+    "FillResultModal.html": "456e54c57f",
     "MoveResultModal.html": "c638b63cc9",
     "M3Modal.html": "6a44fe9af4",
     "AuthDialog.html": "699ec57ba3",

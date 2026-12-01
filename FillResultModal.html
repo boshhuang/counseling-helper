@@ -208,6 +208,73 @@
       background-color: var(--md-sys-color-surface-container);
       color: var(--md-sys-color-on-surface);
     }
+
+    .multi-list {
+      width: 100%;
+      max-height: 185px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 10px;
+      padding-right: 2px;
+      text-align: left;
+    }
+    .multi-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background-color: var(--md-sys-color-surface-container);
+      border: 1px solid var(--md-sys-color-outline-variant);
+    }
+    .multi-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .multi-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--md-sys-color-on-surface);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .multi-meta {
+      font-size: 11px;
+      color: var(--md-sys-color-on-surface-variant);
+    }
+    .multi-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+    .multi-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .multi-pill-primary {
+      background-color: var(--md-sys-color-primary);
+      color: #ffffff !important;
+    }
+    .multi-pill-outline {
+      background-color: #ffffff;
+      border: 1px solid var(--md-sys-color-outline);
+      color: var(--md-sys-color-primary) !important;
+    }
   </style>
 </head>
 <body>
@@ -230,9 +297,11 @@
         <span><?= fileName ?></span>
       </div>
       <p class="stats-line">相關服務 <strong><?= totalServices ?></strong> 筆 ／ 當月個案 <strong><?= totalCases ?></strong> 人</p>
+
+      <div id="multiFilesContainer" class="multi-list" style="display:none;"></div>
     </div>
 
-    <div class="actions">
+    <div class="actions" id="singleActionsBox">
       <a href="<?= downloadUrl ?>" target="_blank" class="m3-btn m3-btn-filled">
         <span class="material-symbols-outlined" style="font-size:19px;">download</span>
         下載填報 Excel 檔案
@@ -247,9 +316,44 @@
       </a>
     </div>
 
+    <div class="actions" id="multiActionsBox" style="display:none; margin-top:10px;">
+      <a href="<?= websiteUrl ?>" target="_blank" class="m3-btn m3-btn-tonal">
+        <span class="material-symbols-outlined" style="font-size:19px;">open_in_new</span>
+        前往國教署填報網站
+      </a>
+    </div>
+
     <button type="button" class="close-text-btn" onclick="google.script.host.close()">
-      關閉視窗（側邊欄也會保留連結）
+      關閉視窗
     </button>
   </div>
+  <script>
+    (function() {
+      var raw = <?!= JSON.stringify(filesJson || '[]') ?>;
+      var files = [];
+      try { files = JSON.parse(raw || '[]'); } catch (_) { files = []; }
+      if (!Array.isArray(files) || files.length <= 1) return;
+
+      document.getElementById('singleActionsBox').style.display = 'none';
+      document.getElementById('multiActionsBox').style.display = 'flex';
+      var listEl = document.getElementById('multiFilesContainer');
+      listEl.style.display = 'flex';
+      listEl.innerHTML = files.map(function(f) {
+        var safeName = String(f.fileName || '').replace(/</g, '&lt;');
+        var safeDl = String(f.downloadUrl || '#').replace(/"/g, '&quot;');
+        var safeSh = String(f.sheetUrl || '#').replace(/"/g, '&quot;');
+        return '<div class="multi-row">' +
+          '<div class="multi-info">' +
+            '<span class="multi-name">' + safeName + '</span>' +
+            '<span class="multi-meta">服務 ' + (f.totalServices || 0) + ' 筆 ／ 個案 ' + (f.totalCases || 0) + ' 人</span>' +
+          '</div>' +
+          '<div class="multi-btns">' +
+            '<a href="' + safeDl + '" target="_blank" class="multi-pill multi-pill-primary"><span class="material-symbols-outlined" style="font-size:15px;">download</span>下載</a>' +
+            '<a href="' + safeSh + '" target="_blank" class="multi-pill multi-pill-outline"><span class="material-symbols-outlined" style="font-size:15px;">table_view</span>線上</a>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+    })();
+  </script>
 </body>
 </html>

@@ -144,14 +144,14 @@ function saveFillConfig(config, skipFlush) {
   }
 }
 
-// 🌟 單次 RPC 同時寫回設定並計算預覽（省去一次伺服器往返與公式重算等待，大幅加快日期切換反應）
+// 🌟 單次 RPC 同時寫回設定並計算預覽（支援單月與多個月區間）
 function saveFillConfigAndPreview(config) {
   try {
     const saveRes = saveFillConfig(config, true);
     if (saveRes && saveRes.error) return { ok: false, error: saveRes.error };
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const calc = buildCombinedFillReport_(ss, config, {});
-    return calc.previewResponse;
+    const multi = buildMultiMonthFillReport_(ss, config, {});
+    return multi.previewResponse;
   } catch (e) {
     return { ok: false, error: '同步與檢核失敗：' + e.message };
   }
@@ -213,11 +213,211 @@ function inspectPartnerSpreadsheet(url) {
 function previewFillReport(config) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const calc = buildCombinedFillReport_(ss, config, {});
-    return calc.previewResponse;
+    const multi = buildMultiMonthFillReport_(ss, config, {});
+    return multi.previewResponse;
   } catch (e) {
     return { ok: false, error: '預覽檢核失敗：' + e.message };
   }
+}
+
+function expandFillMonths_(config) {
+  let startYM = String(config && config.startMonth || '').trim();
+  let endYM = String(config && config.endMonth || '').trim();
+
+  if (!startYM && config && config.startDate) {
+    const m = String(config.startDate).trim().match(/^(\d{4})-(\d{2})/);
+    if (m) startYM = `${m[1]}-${m[2]}`;
+  }
+  if (!endYM && config && config.endDate) {
+    const m = String(config.endDate).trim().match(/^(\d{4})-(\d{2})/);
+    if (m) endYM = `${m[1]}-${m[2]}`;
+  }
+  if (!endYM) endYM = startYM;
+
+  const sm = startYM.match(/^(\d{4})-(\d{2})$/);
+  const em = endYM.match(/^(\d{4})-(\d{2})$/);
+  if (!sm || !em) {
+    return { ok: false, error: '請先選擇有效的「起始月份」與「結束月份」' };
+  }
+
+  const sy = Number(sm[1]), smon = Number(sm[2]);
+  const ey = Number(em[1]), emon = Number(em[2]);
+  const startIdx = sy * 12 + (smon - 1);
+  const endIdx = ey * 12 + (emon - 1);
+
+  if (startIdx > endIdx) {
+    return { ok: false, error: '「起始月份」不可晚於「結束月份」' };
+  }
+  const totalMonths = endIdx - startIdx + 1;
+  if (totalMonths > 12) {
+    return { ok: false, error: '單次多月填報最多支援 12 個月份，請縮短月份區間。' };
+  }
+
+  const months = [];
+  for (let idx = startIdx; idx <= endIdx; idx++) {
+    const y = Math.floor(idx / 12);
+    const m = (idx % 12) + 1;
+    const mm = String(m).padStart(2, '0');
+    const lastDay = new Date(y, m, 0).getDate();
+    const roc = y - 1911;
+    months.push({
+      ym: `${y}-${mm}`,
+      rocLabel: `${roc}.${mm}`,
+      fileName: `${roc}.${mm}工作成果`,
+      startDate: `${y}-${mm}-01`,
+      endDate: `${y}-${mm}-${String(lastDay).padStart(2, '0')}`
+    });
+  }
+  return { ok: true, months: months };
+}
+
+function buildMultiMonthFillReport_(mainSS, config, otherNotes) {
+  const expanded = expandFillMonths_(config);
+  if (!expanded.ok) {
+    return {
+      ok: false,
+      error: expanded.error,
+      previewResponse: { ok: false, error: expanded.error }
+    };
+  }
+
+  const months = expanded.months;
+  const notesMap = otherNotes || {};
+
+  // 單月模式：維持原單月結構並附上 months 陣列
+  if (months.length === 1) {
+    const m = months[0];
+    const singleCfg = Object.assign({}, config, { startDate: m.startDate, endDate: m.endDate });
+    const calc = buildCombinedFillReport_(mainSS, singleCfg, notesMap);
+    if (!calc.ok) return calc;
+
+    calc.previewResponse.isMultiMonth = false;
+    calc.previewResponse.monthCount = 1;
+    calc.previewResponse.summary.months = [{
+      ym: m.ym,
+      rocLabel: m.rocLabel,
+      fileName: calc.suggestedFileName,
+      totalServices: calc.allServiceRows.length,
+      totalCases: calc.allCaseRows.length,
+      perSource: calc.perSource
+    }];
+
+    return {
+      ok: true,
+      isMultiMonth: false,
+      monthCount: 1,
+      monthResults: [{ ym: m.ym, rocLabel: m.rocLabel, fileName: calc.suggestedFileName, calc: calc }],
+      unfilledOtherCount: calc.unfilledOtherCount,
+      previewResponse: calc.previewResponse
+    };
+  }
+
+  // 多月模式：逐月分開計算（同樣合併所有夥伴），每個月獨立產出檔案
+  const monthResults = [];
+  const monthSummaries = [];
+  const allOtherNoteItems = [];
+  const combinedWarnings = [];
+  const seenGlobalWarn = {};
+  let totalServices = 0;
+  let totalCases = 0;
+  let totalUnfilled = 0;
+  let sourceCount = 1;
+
+  for (let i = 0; i < months.length; i++) {
+    const m = months[i];
+    const prefix = `${m.ym}::`;
+    const monthNotes = {};
+    Object.keys(notesMap).forEach(k => {
+      if (k.indexOf(prefix) === 0) {
+        monthNotes[k.slice(prefix.length)] = notesMap[k];
+      }
+    });
+
+    const mCfg = Object.assign({}, config, { startDate: m.startDate, endDate: m.endDate });
+    const calc = buildCombinedFillReport_(mainSS, mCfg, monthNotes);
+    if (!calc.ok) {
+      return {
+        ok: false,
+        error: calc.error,
+        permissionErrors: calc.permissionErrors || [],
+        previewResponse: calc.previewResponse
+      };
+    }
+
+    sourceCount = calc.perSource.length;
+    totalServices += calc.allServiceRows.length;
+    totalCases += calc.allCaseRows.length;
+
+    monthResults.push({
+      ym: m.ym,
+      rocLabel: m.rocLabel,
+      fileName: calc.suggestedFileName,
+      calc: calc
+    });
+
+    monthSummaries.push({
+      ym: m.ym,
+      rocLabel: m.rocLabel,
+      fileName: calc.suggestedFileName,
+      totalServices: calc.allServiceRows.length,
+      totalCases: calc.allCaseRows.length,
+      perSource: calc.perSource
+    });
+
+    (calc.otherNoteItems || []).forEach(item => {
+      const cloned = Object.assign({}, item, {
+        key: `${m.ym}::${item.key}`,
+        title: `[${m.rocLabel}] ${item.title}`
+      });
+      allOtherNoteItems.push(cloned);
+      if (!cloned.currentValue) totalUnfilled++;
+    });
+
+    (calc.warnings || []).forEach(w => {
+      const isGlobal = w.sourceLabel === '合併填報提醒' ||
+        (w.message && (w.message.indexOf('教師編碼') !== -1 || w.message.indexOf('尚未選擇「身分」') !== -1));
+      if (isGlobal) {
+        const gKey = `${w.sourceLabel}::${w.message}`;
+        if (!seenGlobalWarn[gKey]) {
+          seenGlobalWarn[gKey] = true;
+          combinedWarnings.push(w);
+        }
+      } else {
+        combinedWarnings.push({
+          sourceLabel: `${m.rocLabel}｜${w.sourceLabel}`,
+          message: w.message
+        });
+      }
+    });
+  }
+
+  const rangeLabel = `${months[0].rocLabel}～${months[months.length - 1].rocLabel}（共 ${months.length} 個月）`;
+  const previewResponse = {
+    ok: true,
+    isMultiMonth: true,
+    monthCount: months.length,
+    suggestedFileName: rangeLabel,
+    summary: {
+      totalServices: totalServices,
+      totalCases: totalCases,
+      sourceCount: sourceCount,
+      months: monthSummaries,
+      perSource: []
+    },
+    otherNoteItems: allOtherNoteItems,
+    unfilledOtherCount: totalUnfilled,
+    warnings: combinedWarnings,
+    permissionErrors: []
+  };
+
+  return {
+    ok: true,
+    isMultiMonth: true,
+    monthCount: months.length,
+    monthResults: monthResults,
+    unfilledOtherCount: totalUnfilled,
+    previewResponse: previewResponse
+  };
 }
 
 function executeOneClickReport(payload) {
@@ -231,61 +431,88 @@ function executeOneClickReport(payload) {
     const saveRes = saveFillConfig(config);
     if (saveRes && saveRes.error) return { ok: false, error: saveRes.error };
 
-    // 2. 計算並合併所有來源（本人 + 夥伴）
-    const calc = buildCombinedFillReport_(ss, config, otherNotes);
-    if (!calc.ok) {
+    // 2. 計算並合併所有來源（單月或多月，皆含多位夥伴）
+    const multi = buildMultiMonthFillReport_(ss, config, otherNotes);
+    if (!multi.ok) {
       return {
         ok: false,
-        error: calc.error,
-        permissionErrors: calc.permissionErrors || []
+        error: multi.error,
+        permissionErrors: multi.permissionErrors || []
       };
     }
 
     // 2.5 若尚有 17.其他 / 19.其他 未補填說明，強制阻止產出
-    if (calc.unfilledOtherCount > 0) {
+    if (multi.unfilledOtherCount > 0) {
       return {
         ok: false,
-        error: `尚有 ${calc.unfilledOtherCount} 筆「17.其他 / 19.其他」未填寫說明，請全部補填完成後再產出 Excel！`,
-        unfilledOtherCount: calc.unfilledOtherCount
+        error: `尚有 ${multi.unfilledOtherCount} 筆「17.其他 / 19.其他」未填寫說明，請全部補填完成後再產出 Excel！`,
+        unfilledOtherCount: multi.unfilledOtherCount
       };
     }
 
-    // 3. 複製範本建立「民國年.月工作成果」
-    const newFileName = calc.suggestedFileName;
+    // 3. 逐月複製範本建立獨立「民國年.月工作成果」檔案
     const templateFile = DriveApp.getFileById(FILL_TEMPLATE_SPREADSHEET_ID);
-    const newFile = templateFile.makeCopy(newFileName);
-    const newSheetId = newFile.getId();
+    const files = [];
+    let grandTotalServices = 0;
+    let grandTotalCases = 0;
 
-    const targetSS = SpreadsheetApp.openById(newSheetId);
-    const serviceSheet = targetSS.getSheetByName('表A-2-輔導教師-相關服務');
-    const caseSheet = targetSS.getSheetByName('表A-1-輔導教師-當月個案');
-    if (!serviceSheet || !caseSheet) {
-      throw new Error('範本檔案缺少目標工作表（表A-2-輔導教師-相關服務 或 表A-1-輔導教師-當月個案）');
-    }
+    multi.monthResults.forEach(m => {
+      const calc = m.calc;
+      const newFile = templateFile.makeCopy(m.fileName);
+      const newSheetId = newFile.getId();
 
-    // 4. 一次批次寫入合併後的相關服務與當月個案
-    if (calc.allServiceRows.length > 0) {
-      serviceSheet.getRange(5, 1, calc.allServiceRows.length, 8).setValues(calc.allServiceRows);
-    }
-    if (calc.allCaseRows.length > 0) {
-      caseSheet.getRange(6, 1, calc.allCaseRows.length, 15).setValues(calc.allCaseRows);
-    }
-    SpreadsheetApp.flush();
+      const targetSS = SpreadsheetApp.openById(newSheetId);
+      const serviceSheet = targetSS.getSheetByName('表A-2-輔導教師-相關服務');
+      const caseSheet = targetSS.getSheetByName('表A-1-輔導教師-當月個案');
+      if (!serviceSheet || !caseSheet) {
+        throw new Error('範本檔案缺少目標工作表（表A-2-輔導教師-相關服務 或 表A-1-輔導教師-當月個案）');
+      }
+
+      if (calc.allServiceRows.length > 0) {
+        serviceSheet.getRange(5, 1, calc.allServiceRows.length, 8).setValues(calc.allServiceRows);
+      }
+      if (calc.allCaseRows.length > 0) {
+        caseSheet.getRange(6, 1, calc.allCaseRows.length, 15).setValues(calc.allCaseRows);
+      }
+      SpreadsheetApp.flush();
+
+      grandTotalServices += calc.allServiceRows.length;
+      grandTotalCases += calc.allCaseRows.length;
+
+      files.push({
+        ym: m.ym,
+        rocLabel: m.rocLabel,
+        fileName: m.fileName,
+        sheetId: newSheetId,
+        sheetUrl: `https://docs.google.com/spreadsheets/d/${newSheetId}/edit`,
+        downloadUrl: `https://docs.google.com/spreadsheets/d/${newSheetId}/export?format=xlsx`,
+        totalServices: calc.allServiceRows.length,
+        totalCases: calc.allCaseRows.length
+      });
+    });
+
+    const first = files[0] || {};
+    const isMultiMonth = files.length > 1;
+    const displayFileName = isMultiMonth
+      ? `${files[0].rocLabel}～${files[files.length - 1].rocLabel}（共 ${files.length} 個月）`
+      : (first.fileName || '');
 
     const result = {
       ok: true,
-      fileName: newFileName,
-      sheetId: newSheetId,
-      sheetUrl: `https://docs.google.com/spreadsheets/d/${newSheetId}/edit`,
-      downloadUrl: `https://docs.google.com/spreadsheets/d/${newSheetId}/export?format=xlsx`,
+      isMultiMonth: isMultiMonth,
+      monthCount: files.length,
+      files: files,
+      fileName: displayFileName,
+      sheetId: first.sheetId || '',
+      sheetUrl: first.sheetUrl || '',
+      downloadUrl: first.downloadUrl || '',
       websiteUrl: FILL_WEBSITE_URL,
-      totalServices: calc.allServiceRows.length,
-      totalCases: calc.allCaseRows.length,
-      unfilledOtherCount: calc.unfilledOtherCount,
-      perSource: calc.perSource
+      totalServices: grandTotalServices,
+      totalCases: grandTotalCases,
+      unfilledOtherCount: multi.unfilledOtherCount
     };
 
-    // 同步彈出 Material 3 可愛彈跳結果視窗（側邊欄仍會同時顯示結果卡片）
+    // 同步彈出 Material 3 完成視窗（側邊欄仍會同時顯示所有月份連結）
     try {
       showFillResultModal_(result);
     } catch (modalErr) {
@@ -306,7 +533,9 @@ function showFillResultModal_(result) {
   tpl.downloadUrl = result.downloadUrl || '#';
   tpl.websiteUrl = result.websiteUrl || FILL_WEBSITE_URL;
   tpl.sheetUrl = result.sheetUrl || '#';
-  const html = tpl.evaluate().setWidth(420).setHeight(415);
+  tpl.filesJson = JSON.stringify(result.files || []);
+  const isMulti = Array.isArray(result.files) && result.files.length > 1;
+  const html = tpl.evaluate().setWidth(isMulti ? 460 : 420).setHeight(isMulti ? 490 : 415);
   SpreadsheetApp.getUi().showModalDialog(html, ' ');
 }
 

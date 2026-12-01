@@ -36,7 +36,7 @@
     background-color: var(--md-sys-color-surface-container-lowest);
     border: 1px solid var(--md-sys-color-outline-variant);
     border-radius: 16px;
-    padding: 12px;
+    padding: 10px 12px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -59,6 +59,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    min-height: 28px;
   }
   .move-card-header.clickable { cursor: pointer; user-select: none; }
   .move-card-title {
@@ -340,7 +341,7 @@
     <div id="moveIntroBody" class="move-intro-body collapsed">
       <ul class="move-intro-list">
         <li>① 貼上<strong>舊試算表網址</strong>，點右側 <strong>🛡️ 檢查</strong>（會自動偵測舊版本號並檢查權限）。</li>
-        <li>② 確認版本無誤後，點擊<span class="move-accent">「開始搬移舊資料」</span>等待自動完成（5.0 以上採智慧標題對齊，欄位改順序也免維護）。</li>
+        <li>② 確認版本無誤後，點擊<span class="move-accent">「開始搬移舊資料」</span>等待自動完成。</li>
         <li>③ 搬移後請改用<strong>新表單與新試算表</strong>，並切勿刪除<span class="move-accent">「資料保留列」</span>。</li>
       </ul>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
@@ -350,9 +351,6 @@
           ／
           <a class="move-link" href="https://gmtaiwan.notion.site/p/20c3cfcd38b0804bb5c9ec0d7d7b5bec?pvs=24" target="_blank">開啟授權說明</a>
         </span>
-        <button type="button" onclick="openMoveSynonymTable()" style="border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface);color:var(--md-sys-color-primary);border-radius:999px;padding:2px 8px;font-size:10.5px;font-weight:700;cursor:pointer;font-family:inherit;">
-          ⚙️ 同義詞對照表
-        </button>
       </div>
     </div>
   </div>
@@ -369,40 +367,43 @@
     </button>
   </div>
 
-  <!-- 舊資料搬移設定卡（與 🚚搬資料!B6:B7 雙向同步） -->
+  <!-- 舊資料搬移設定卡（與 🚚搬資料!B6:B7 雙向同步，可收合且預設收合） -->
   <div class="move-card">
-    <div class="move-card-header">
+    <div class="move-card-header clickable" onclick="toggleMoveMainSection()">
       <h3 class="move-card-title">
         <span class="move-step-num">1</span>
         舊試算表設定與預檢
       </h3>
+      <span class="material-symbols-outlined m3-chevron" id="moveMainChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
     </div>
 
-    <div class="move-field">
-      <label><span class="material-symbols-outlined field-label-icon">link</span>舊試算表網址</label>
-      <div class="move-url-row">
-        <input type="text" id="moveOldUrl" placeholder="貼上 https://docs.google.com/spreadsheets/d/..." oninput="onMoveUrlChanged()">
-        <button type="button" class="move-icon-btn" id="btnInspectOld" title="檢查權限、自動偵測版本並預覽筆數" onclick="inspectOldSheetNow()">
-          <span class="material-symbols-outlined" style="font-size:19px;">verified_user</span>
-        </button>
+    <div id="moveMainBody" class="move-intro-body collapsed" style="gap:10px;">
+      <div class="move-field">
+        <label><span class="material-symbols-outlined field-label-icon">link</span>舊試算表網址</label>
+        <div class="move-url-row">
+          <input type="text" id="moveOldUrl" placeholder="貼上 https://docs.google.com/spreadsheets/d/..." oninput="onMoveUrlChanged()">
+          <button type="button" class="move-icon-btn" id="btnInspectOld" title="檢查權限、自動偵測版本並預覽筆數" onclick="inspectOldSheetNow()">
+            <span class="material-symbols-outlined" style="font-size:19px;">verified_user</span>
+          </button>
+        </div>
       </div>
+
+      <div class="move-field">
+        <label><span class="material-symbols-outlined field-label-icon">history</span>舊試算表版本</label>
+        <select id="moveOldVersion" onchange="onMoveVersionChanged()"></select>
+      </div>
+
+      <!-- 智慧預檢結果卡 -->
+      <div id="moveStatusBox" class="move-status-box"></div>
+
+      <!-- 防重複搬移提醒（當新表 📋列表 已有資料時顯示） -->
+      <div id="moveDupWarnBox" class="move-warn-box"></div>
+
+      <button type="button" class="move-btn move-btn-primary" id="btnRunMove" onclick="executeMoveData()" style="min-height:44px;">
+        <span class="material-symbols-outlined" style="font-size:19px;">local_shipping</span>
+        <span id="btnRunMoveText">開始搬移舊資料</span>
+      </button>
     </div>
-
-    <div class="move-field">
-      <label><span class="material-symbols-outlined field-label-icon">history</span>舊試算表版本</label>
-      <select id="moveOldVersion" onchange="onMoveVersionChanged()"></select>
-    </div>
-
-    <!-- 智慧預檢結果卡 -->
-    <div id="moveStatusBox" class="move-status-box"></div>
-
-    <!-- 防重複搬移提醒（當新表 📋列表 已有資料時顯示） -->
-    <div id="moveDupWarnBox" class="move-warn-box"></div>
-
-    <button type="button" class="move-btn move-btn-primary" id="btnRunMove" onclick="executeMoveData()" style="min-height:44px;">
-      <span class="material-symbols-outlined" style="font-size:19px;">local_shipping</span>
-      <span id="btnRunMoveText">開始搬移舊資料</span>
-    </button>
   </div>
 
 </div>
@@ -420,7 +421,14 @@
     const body = document.getElementById('moveIntroBody');
     const chevron = document.getElementById('moveIntroChevron');
     const collapsed = body.classList.toggle('collapsed');
-    chevron.innerText = collapsed ? 'expand_more' : 'expand_less';
+    chevron.classList.toggle('rotated', !collapsed);
+  }
+  function toggleMoveMainSection() {
+    const body = document.getElementById('moveMainBody');
+    const chevron = document.getElementById('moveMainChevron');
+    if (!body || !chevron) return;
+    const collapsed = body.classList.toggle('collapsed');
+    chevron.classList.toggle('rotated', !collapsed);
   }
 
   function onMovePageActivated() {

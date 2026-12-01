@@ -36,7 +36,7 @@
     background-color: var(--md-sys-color-surface-container-lowest);
     border: 1px solid var(--md-sys-color-outline-variant);
     border-radius: 16px;
-    padding: 12px;
+    padding: 10px 12px;
     display: flex;
     flex-direction: column;
     gap: 10px;
@@ -57,6 +57,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    min-height: 28px;
   }
   .indiv-card-header.clickable { cursor: pointer; user-select: none; }
   .indiv-card-title {
@@ -290,11 +291,11 @@
         <button type="button" class="indiv-chip-btn" onclick="event.stopPropagation();refreshIndivPage(false)">
           <span class="material-symbols-outlined" style="font-size:14px;">refresh</span>刷新
         </button>
-        <span class="material-symbols-outlined m3-chevron rotated" id="indivFilterChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
+        <span class="material-symbols-outlined m3-chevron" id="indivFilterChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
       </div>
     </div>
 
-    <div id="indivFilterWrap" class="indiv-collapse">
+    <div id="indivFilterWrap" class="indiv-collapse collapsed">
       <div class="indiv-field">
         <label><span class="material-symbols-outlined field-label-icon">badge</span>① 顯示名稱</label>
         <div id="indivDisplayModePicker"></div>
@@ -358,11 +359,11 @@
       </h3>
       <div style="display:flex; align-items:center; gap:5px;">
         <span id="indivSyncHint" style="font-size:11px; color:var(--md-sys-color-on-surface-variant);"></span>
-        <span class="material-symbols-outlined m3-chevron rotated" id="indivProfileChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
+        <span class="material-symbols-outlined m3-chevron" id="indivProfileChevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>
       </div>
     </div>
 
-    <div id="indivProfileWrap" class="indiv-collapse">
+    <div id="indivProfileWrap" class="indiv-collapse collapsed">
       <div id="indivProfileContainer">
         <div style="font-size:12px; color:var(--md-sys-color-on-surface-variant); text-align:center; padding:8px 0;">
           請先選取學生代號以檢視摘要

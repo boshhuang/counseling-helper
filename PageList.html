@@ -294,8 +294,8 @@
         批次修改代號
       </button>
     </div>
-    <button class="bulk-btn btn-bulk-edit" style="width:100%;margin-top:6px;" onclick="openListCalendarSync()">
-      <span class="material-symbols-outlined" style="font-size:17px;">event_repeat</span>
+    <button class="bulk-btn btn-cal-sync" style="width:100%;margin-top:7px;background:linear-gradient(135deg,#5a3fa3,#7a59c9);color:#ffffff;box-shadow:0 2px 8px rgba(103,80,164,0.28);min-height:36px;" onclick="openListCalendarSync()">
+      <span class="material-symbols-outlined" style="font-size:18px;">event_repeat</span>
       從日曆同步活動到列表
     </button>
 
@@ -338,16 +338,17 @@
         <button class="chip" data-filter="填寫學生資訊" onclick="setFilter('填寫學生資訊', this)">學生資訊</button>
       </div>
       <select class="drawer-select" id="targetFilter" onchange="renderCards()">
-        <option value="">對象：所有對象</option>
+        <option value="">所有對象</option>
       </select>
     </div>
 
     <div class="notion-drawer" id="drawerSort">
       <span class="drawer-label">排序方式</span>
-      <div class="filter-chips">
-        <button class="chip active" data-sort="dateDesc" onclick="setSort('dateDesc', this)">↓ 日期 (新➔舊)</button>
-        <button class="chip" data-sort="dateAsc" onclick="setSort('dateAsc', this)">↑ 日期 (舊➔新)</button>
-        <button class="chip" data-sort="nameAsc" onclick="setSort('nameAsc', this)">A-Z 學生代號</button>
+      <div class="filter-chips" id="sortChipsBar">
+        <button class="chip active" data-sort="dateDesc" onclick="setSort('dateDesc', this)">日期(新→舊)</button>
+        <button class="chip" data-sort="dateAsc" onclick="setSort('dateAsc', this)">日期(舊→新)</button>
+        <button class="chip" data-sort="nameAsc" onclick="setSort('nameAsc', this)">學生代號(A→Z)</button>
+        <button class="chip" data-sort="nameDesc" onclick="setSort('nameDesc', this)">學生代號(Z→A)</button>
       </div>
     </div>
   </div>
@@ -386,16 +387,13 @@
       <input type="date" id="editDate">
     </div>
     <div class="input-field">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
-        <label style="margin-bottom:0;"><span class="material-symbols-outlined field-label-icon">badge</span>學生代號</label>
-        <div style="display:inline-flex;align-items:center;gap:4px;">
-          <button type="button" id="btnListStuModeToggle" onclick="toggleListStuSuggestMode()" style="border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-primary);border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:700;cursor:pointer;font-family:inherit;">顯示：代號</button>
-          <button type="button" onclick="openListQuickConv()" style="border:1px dashed var(--md-sys-color-primary);background:transparent;color:var(--md-sys-color-primary);border-radius:999px;padding:1px 7px;font-size:10.5px;font-weight:700;cursor:pointer;font-family:inherit;">✏️ 補填名稱轉換</button>
-        </div>
-      </div>
+      <label><span class="material-symbols-outlined field-label-icon">badge</span>學生代號</label>
       <div style="position:relative;">
-        <input type="text" id="editStudentName" placeholder="輸入代號或姓名即時搜尋..." onfocus="openListStuSuggest(this.value)" oninput="openListStuSuggest(this.value)">
-        <div id="listStuSuggestBox" style="display:none;position:absolute;left:0;right:0;top:calc(100% + 3px);z-index:60;background:#fff;border:1px solid var(--md-sys-color-outline-variant);border-radius:10px;box-shadow:0 6px 18px rgba(0,0,0,0.16);max-height:170px;overflow-y:auto;padding:4px;"></div>
+        <input type="text" id="editStudentName" style="padding-right:30px;" placeholder="輸入代號或姓名即時搜尋..." onfocus="openListStuSuggest(this.value)" oninput="openListStuSuggest(this.value)">
+        <button type="button" onclick="openListStuSuggest('')" title="展開學生名單" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:var(--md-sys-color-primary);width:24px;height:24px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;">
+          <span class="material-symbols-outlined" style="font-size:20px;">arrow_drop_down</span>
+        </button>
+        <div id="listStuSuggestBox" style="display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:80;background:#fff;border:1px solid var(--md-sys-color-outline-variant);border-radius:12px;box-shadow:0 8px 22px rgba(0,0,0,0.18);overflow:hidden;"></div>
       </div>
     </div>
     <div class="input-field">
@@ -417,10 +415,13 @@
     <div id="group-service" class="dynamic-group">
       <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">checklist</span>服務項目</label><select id="editServiceItem"></select></div>
       <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">groups</span>服務對象</label><select id="editTarget"></select></div>
+      <div style="font-size:11.5px;font-weight:700;color:var(--md-sys-color-primary);margin-bottom:4px;display:inline-flex;align-items:center;gap:4px;">
+        <span class="material-symbols-outlined" style="font-size:14px;">group</span>服務人次
+      </div>
       <div class="counts-container">
-        <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">male</span>男(人)</label><input type="number" id="editMale" min="0"></div>
-        <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">female</span>女(人)</label><input type="number" id="editFemale" min="0"></div>
-        <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">person</span>其他(人)</label><input type="number" id="editOther" min="0"></div>
+        <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">male</span>生理男</label><input type="number" id="editMale" min="0"></div>
+        <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">female</span>生理女</label><input type="number" id="editFemale" min="0"></div>
+        <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">person</span>其他</label><input type="number" id="editOther" min="0"></div>
       </div>
       <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">notes</span>備註</label><textarea id="editNote" rows="2"></textarea></div>
     </div>
@@ -429,7 +430,7 @@
       <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">school</span>學生年級</label><select id="editGrade"></select></div>
       <div class="input-field">
         <label><span class="material-symbols-outlined field-label-icon">wc</span>學生性別</label>
-        <select id="editGender"><option value=""></option><option value="男">男</option><option value="女">女</option></select>
+        <select id="editGender"><option value=""></option><option value="生理男">生理男</option><option value="生理女">生理女</option><option value="其他">其他</option></select>
       </div>
       <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">assignment_ind</span>學生身分</label><select id="editIdentity"></select></div>
       <div class="input-field">
@@ -464,7 +465,6 @@
   <div class="edit-body">
     <div style="margin-bottom: 12px; font-size: 13px; color: var(--md-sys-color-on-surface-variant); line-height: 1.5;">
       此功能將在列表中搜尋舊代號，並一口氣全部替換為新代號。
-      <div class="list-qna-tip" style="margin-top:8px;">💡 常見問題建議：學生代號盡量不要包含年級，以免每年升年級都需要重新修改。</div>
     </div>
     <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">badge</span>欲修改的舊代號</label><input type="text" id="bulkOldName" placeholder="例如：501陳O明"></div>
     <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">badge</span>修改後的新代號</label><input type="text" id="bulkNewName" placeholder="例如：601陳小明"></div>
@@ -622,7 +622,21 @@
     select.value = val;
   }
 
+  function bindHorizontalWheelScroll(selector) {
+    document.querySelectorAll(selector).forEach(el => {
+      if (el.dataset.wheelBound) return;
+      el.dataset.wheelBound = '1';
+      el.addEventListener('wheel', function(e) {
+        if (Math.abs(e.deltaY) > 0 && el.scrollWidth > el.clientWidth) {
+          e.preventDefault();
+          el.scrollLeft += e.deltaY;
+        }
+      }, { passive: false });
+    });
+  }
+
   function initListPage() {
+    bindHorizontalWheelScroll('#sortChipsBar, #drawerFilter .filter-chips');
     setListStatus("1/2 載入選項...");
     google.script.run.withSuccessHandler(optionsLoaded).withFailureHandler((e) => setListStatus(e.message, true)).getDropdownOptions();
 
@@ -664,9 +678,9 @@
     });
 
     const targetFilter = document.getElementById('targetFilter');
-    targetFilter.innerHTML = '<option value="">對象：所有對象</option>';
+    targetFilter.innerHTML = '<option value="">所有對象</option>';
     options.target.forEach(item => {
-      if (item) targetFilter.add(new Option(`對象：${item}`, item));
+      if (item) targetFilter.add(new Option(item, item));
     });
 
     listOptionsReady = true;
@@ -775,7 +789,7 @@
       pillsRow.appendChild(pill);
     }
     if (currentSort !== 'dateDesc') {
-      const sortNames = { dateAsc: '日期 舊➔新', nameAsc: '代號 A-Z' };
+      const sortNames = { dateAsc: '日期(舊→新)', nameAsc: '學生代號(A→Z)', nameDesc: '學生代號(Z→A)' };
       const pill = document.createElement('span');
       pill.className = 'active-pill';
       pill.innerHTML = `排序: ${sortNames[currentSort]} <span class="pill-close">×</span>`;
@@ -856,6 +870,9 @@
       if (currentSort === 'nameAsc') {
         return (a.studentName || '').localeCompare((b.studentName || ''), 'zh-TW');
       }
+      if (currentSort === 'nameDesc') {
+        return (b.studentName || '').localeCompare((a.studentName || ''), 'zh-TW');
+      }
       return 0;
     });
 
@@ -875,7 +892,7 @@
 
       let subtitle = "";
       if (record.optionType === '個別輔導') subtitle = `備註: ${record.indivNote || '無'}`;
-      else if (record.optionType === '相關服務') subtitle = `項目: ${record.serviceItem || '未填'} | 對象: ${record.target || '未填'}`;
+      else if (record.optionType === '相關服務') subtitle = `${record.serviceItem || '未填'} | ${record.target || '未填'}`;
       else if (record.optionType === '填寫學生資訊' || record.optionType === '學生資訊') subtitle = `主: ${record.mainCat || '未填'} | 副: ${record.subCat || '未填'}`;
 
       const card = document.createElement('div');
@@ -1056,7 +1073,11 @@
     const dd = String(today.getDate()).padStart(2, '0');
     document.getElementById('editDate').value = `${yyyy}-${mm}-${dd}`;
 
-    document.getElementById('editStudentName').value = '';
+    const stuInp = document.getElementById('editStudentName');
+    stuInp.value = '';
+    delete stuInp.dataset.resolvedSid;
+    delete stuInp.dataset.resolvedDisplay;
+    ensureListStuDirectory(function() {});
     document.getElementById('editOptionType').value = '個別輔導';
     document.getElementById('editIndivNote').value = '';
     document.getElementById('editServiceItem').value = '';
@@ -1093,7 +1114,11 @@
       }
     }
     document.getElementById('editDate').value = d;
-    document.getElementById('editStudentName').value = record.studentName;
+    const stuInp = document.getElementById('editStudentName');
+    stuInp.value = record.studentName;
+    delete stuInp.dataset.resolvedSid;
+    delete stuInp.dataset.resolvedDisplay;
+    ensureListStuDirectory(function() {});
 
     let displayOption = record.optionType;
     if (displayOption === '填寫學生資訊') displayOption = '學生資訊';
@@ -1108,7 +1133,10 @@
     document.getElementById('editNote').value = record.note;
 
     setSafeSelectValue('editGrade', record.grade);
-    setSafeSelectValue('editGender', record.gender);
+    let normGender = String(record.gender || '').trim();
+    if (normGender === '男') normGender = '生理男';
+    else if (normGender === '女') normGender = '生理女';
+    setSafeSelectValue('editGender', normGender);
     setSafeSelectValue('editIdentity', record.identity);
     setSafeSelectValue('editReferral', record.referral);
     setSafeSelectValue('editMainCat', record.mainCat);
@@ -1176,9 +1204,12 @@
     const checkedSubCats = [];
     document.getElementById('editSubCatGroup').querySelectorAll('input[type="checkbox"]:checked').forEach(cb => checkedSubCats.push(cb.value));
 
+    const stuInpEl = document.getElementById('editStudentName');
+    const finalStudentId = resolveStudentIdForList(stuInpEl ? stuInpEl.value : '');
+
     const updatedData = {
       date: document.getElementById('editDate').value,
-      studentName: document.getElementById('editStudentName').value,
+      studentName: finalStudentId,
       optionType: sheetType,
       indivNote: displayType === '個別輔導' ? document.getElementById('editIndivNote').value : (isNewRecord ? "" : getOriginalValue(rowIndex, 'indivNote')),
       serviceItem: displayType === '相關服務' ? document.getElementById('editServiceItem').value : (isNewRecord ? "" : getOriginalValue(rowIndex, 'serviceItem')),
@@ -1269,48 +1300,109 @@
       .getStudentNameDirectory();
   }
 
-  function toggleListStuSuggestMode() {
-    listStuSuggestMode = (listStuSuggestMode === 'studentId') ? 'convertedName' : 'studentId';
-    var btn = document.getElementById('btnListStuModeToggle');
-    if (btn) btn.textContent = (listStuSuggestMode === 'studentId') ? '顯示：代號' : '顯示：名稱轉換';
+  function resolveStudentIdForList(rawVal) {
+    var v = String(rawVal || '').trim();
+    if (!v) return '';
     var inp = document.getElementById('editStudentName');
-    if (inp) openListStuSuggest(inp.value);
+    if (inp && inp.dataset.resolvedSid && inp.dataset.resolvedDisplay === v) {
+      return inp.dataset.resolvedSid;
+    }
+    if (Array.isArray(listStuDirCache)) {
+      var exactId = listStuDirCache.find(function(s) { return String(s.studentId || '').trim() === v; });
+      if (exactId) return exactId.studentId;
+      var byConv = listStuDirCache.find(function(s) {
+        return s.convertedName && String(s.convertedName).trim() === v;
+      });
+      if (byConv) return byConv.studentId;
+    }
+    return v;
   }
 
-  function openListStuSuggest(query) {
+  function setListStuSuggestMode(mode) {
+    listStuSuggestMode = (mode === 'convertedName') ? 'convertedName' : 'studentId';
+    var inp = document.getElementById('editStudentName');
+    openListStuSuggest(inp ? inp.value : '', true);
+  }
+
+  function openListStuSuggest(query, showAllIfExact) {
     var box = document.getElementById('listStuSuggestBox');
     if (!box) return;
     ensureListStuDirectory(function(list) {
-      var q = String(query || '').trim().toLowerCase();
+      var q = showAllIfExact ? '' : String(query || '').trim().toLowerCase();
       var hits = list.filter(function(s) {
         if (!q) return true;
         return String(s.studentId || '').toLowerCase().indexOf(q) !== -1 ||
           String(s.convertedName || '').toLowerCase().indexOf(q) !== -1;
-      }).slice(0, 30);
-      if (!hits.length) { box.style.display = 'none'; return; }
+      }).slice(0, 40);
+
       var showConv = listStuSuggestMode === 'convertedName';
-      box.innerHTML = hits.map(function(s) {
-        var primary = showConv ? (s.convertedName || s.studentId) : s.studentId;
-        var sub = showConv ? ('代號：' + s.studentId) : (s.convertedName && s.convertedName !== s.studentId ? ('名稱：' + s.convertedName) : '');
-        return '<button type="button" data-sid="' + String(s.studentId).replace(/"/g, '&quot;') + '" onclick="pickListStuSuggest(this.dataset.sid)" ' +
-          'style="width:100%;text-align:left;border:none;background:transparent;padding:6px 8px;border-radius:7px;cursor:pointer;font-family:inherit;display:flex;justify-content:space-between;align-items:center;font-size:12px;">' +
-          '<span style="font-weight:700;color:var(--md-sys-color-on-surface);">' + String(primary).replace(/</g, '&lt;') + '</span>' +
-          (sub ? '<span style="font-size:10.5px;color:var(--md-sys-color-on-surface-variant);">' + String(sub).replace(/</g, '&lt;') + '</span>' : '') +
-        '</button>';
-      }).join('');
+      var idActive = !showConv;
+      var btnStyle = function(active) {
+        return 'border:1px solid ' + (active ? 'var(--md-sys-color-primary)' : 'var(--md-sys-color-outline-variant)') +
+          ';background:' + (active ? 'var(--md-sys-color-primary)' : '#ffffff') +
+          ';color:' + (active ? '#ffffff' : 'var(--md-sys-color-on-surface-variant)') +
+          ';border-radius:999px;padding:2px 7px;font-size:10.5px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap;';
+      };
+
+      var hdrHtml =
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 8px;background:var(--md-sys-color-surface-container-low);border-bottom:1px solid var(--md-sys-color-outline-variant);">' +
+          '<span style="font-size:10.5px;font-weight:700;color:var(--md-sys-color-on-surface-variant);">顯示方式</span>' +
+          '<div style="display:flex;gap:4px;">' +
+            '<button type="button" onmousedown="event.preventDefault()" onclick="setListStuSuggestMode(\'studentId\')" style="' + btnStyle(idActive) + '">👶🏻 學生代號</button>' +
+            '<button type="button" onmousedown="event.preventDefault()" onclick="setListStuSuggestMode(\'convertedName\')" style="' + btnStyle(!idActive) + '">🔄️ 名稱轉換</button>' +
+          '</div>' +
+        '</div>';
+
+      var listHtml = hits.length
+        ? hits.map(function(s) {
+            var primary = showConv ? (s.convertedName || s.studentId) : s.studentId;
+            var sub = showConv
+              ? ('代號：' + s.studentId)
+              : (s.convertedName && s.convertedName !== s.studentId ? ('名稱：' + s.convertedName) : '');
+            var safeSid = String(s.studentId).replace(/"/g, '&quot;');
+            var safePrimary = String(primary).replace(/"/g, '&quot;');
+            return '<button type="button" data-sid="' + safeSid + '" data-disp="' + safePrimary + '" onmousedown="event.preventDefault()" onclick="pickListStuSuggest(this.dataset.sid, this.dataset.disp)" ' +
+              'style="width:100%;text-align:left;border:none;background:transparent;padding:6px 8px;border-radius:7px;cursor:pointer;font-family:inherit;display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;">' +
+              '<span style="font-weight:700;color:var(--md-sys-color-on-surface);">' + String(primary).replace(/</g, '&lt;') + '</span>' +
+              (sub ? '<span style="font-size:10.5px;color:var(--md-sys-color-on-surface-variant);white-space:nowrap;">' + String(sub).replace(/</g, '&lt;') + '</span>' : '') +
+            '</button>';
+          }).join('')
+        : '<div style="padding:10px 8px;text-align:center;font-size:11.5px;color:var(--md-sys-color-on-surface-variant);">找不到相符學生，可直接輸入新代號</div>';
+
+      var ftrHtml =
+        '<div style="padding:6px 8px;border-top:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-low);">' +
+          (showConv ? '<div style="font-size:10px;color:var(--md-sys-color-on-surface-variant);margin-bottom:5px;">💡 選取名稱轉換後，存回「📋列表」時會自動轉回學生代號。</div>' : '') +
+          '<button type="button" onmousedown="event.preventDefault()" onclick="openListQuickConv()" ' +
+            'style="width:100%;border:1px dashed var(--md-sys-color-primary);background:#ffffff;color:var(--md-sys-color-primary);border-radius:8px;padding:5px 8px;font-size:11px;font-weight:700;cursor:pointer;font-family:inherit;">' +
+            '✏️ 新增／修改「名稱轉換」（同步 ✅資料）</button>' +
+        '</div>';
+
+      box.innerHTML = hdrHtml + '<div style="max-height:170px;overflow-y:auto;padding:4px;">' + listHtml + '</div>' + ftrHtml;
       box.style.display = 'block';
     });
   }
 
-  function pickListStuSuggest(sid) {
+  function pickListStuSuggest(sid, disp) {
     var inp = document.getElementById('editStudentName');
-    if (inp) inp.value = sid;
+    if (inp) {
+      if (listStuSuggestMode === 'convertedName' && disp) {
+        inp.value = disp;
+        inp.dataset.resolvedSid = sid;
+        inp.dataset.resolvedDisplay = disp;
+      } else {
+        inp.value = sid;
+        delete inp.dataset.resolvedSid;
+        delete inp.dataset.resolvedDisplay;
+      }
+    }
     var box = document.getElementById('listStuSuggestBox');
     if (box) box.style.display = 'none';
   }
 
   function openListQuickConv() {
-    var cur = (document.getElementById('editStudentName') && document.getElementById('editStudentName').value || '').trim();
+    var box = document.getElementById('listStuSuggestBox');
+    if (box) box.style.display = 'none';
+    var cur = resolveStudentIdForList(document.getElementById('editStudentName') ? document.getElementById('editStudentName').value : '');
     if (typeof window.openQuickConvertedNameModal === 'function') {
       window.openQuickConvertedNameModal(cur, function() { listStuDirCache = null; });
     }
