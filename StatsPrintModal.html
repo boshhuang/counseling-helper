@@ -210,6 +210,129 @@
     }
     @media print { .mb-help-btn, .mb-guide-backdrop { display: none !important; } }
 
+
+    /* 🌟 [M3 Official Form & Option Specs — Checkbox / Radio / Switch / Filter Chips / Text Fields / Exposed Dropdown] */
+    .mb-guide-avatar { color: var(--on-primary-container, var(--primary, #1d1b20)); }
+
+    /* Custom M3 Checkbox (18x18, r=2px) + 40x40 Circular State Layer Halo */
+    input[type="checkbox"]:not(.m3-switch-input) {
+      -webkit-appearance: none; appearance: none; position: relative;
+      width: 18px !important; height: 18px !important; min-width: 18px; min-height: 18px;
+      margin: 4px 6px 4px 4px !important;
+      border: 2px solid var(--on-surface-var, #49454f); border-radius: 2px;
+      background: transparent; cursor: pointer; display: inline-grid; place-content: center; flex-shrink: 0;
+      transition: background-color 160ms ease, border-color 160ms ease;
+    }
+    input[type="checkbox"]:not(.m3-switch-input)::before {
+      content: ''; position: absolute; width: 40px; height: 40px; top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0.85); border-radius: 50%;
+      background: var(--primary, #427332); opacity: 0; pointer-events: none;
+      transition: opacity 150ms ease, transform 220ms cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+    input[type="checkbox"]:not(.m3-switch-input):hover::before { opacity: 0.08; transform: translate(-50%, -50%) scale(1); }
+    input[type="checkbox"]:not(.m3-switch-input):active::before { opacity: 0.12; transform: translate(-50%, -50%) scale(1.06); }
+    input[type="checkbox"]:not(.m3-switch-input):checked {
+      background-color: var(--primary, #427332); border-color: var(--primary, #427332);
+    }
+    input[type="checkbox"]:not(.m3-switch-input):checked::after {
+      content: ''; width: 10px; height: 6px;
+      border-left: 2.2px solid #ffffff; border-bottom: 2.2px solid #ffffff;
+      transform: rotate(-45deg) translate(1px, -1px);
+    }
+
+    /* Custom M3 Radio (20x20) + 40x40 Circular State Layer Halo */
+    input[type="radio"] {
+      -webkit-appearance: none; appearance: none; position: relative;
+      width: 20px !important; height: 20px !important; min-width: 20px; min-height: 20px;
+      margin: 4px 6px 4px 4px !important;
+      border: 2px solid var(--on-surface-var, #49454f); border-radius: 50%;
+      background: transparent; cursor: pointer; display: inline-grid; place-content: center; flex-shrink: 0;
+    }
+    input[type="radio"]::before {
+      content: ''; position: absolute; width: 40px; height: 40px; top: 50%; left: 50%;
+      transform: translate(-50%, -50%) scale(0.85); border-radius: 50%;
+      background: var(--primary, #427332); opacity: 0; pointer-events: none;
+      transition: opacity 150ms ease, transform 220ms cubic-bezier(0.34, 1.4, 0.64, 1);
+    }
+    input[type="radio"]:hover::before { opacity: 0.08; transform: translate(-50%, -50%) scale(1); }
+    input[type="radio"]:active::before { opacity: 0.12; transform: translate(-50%, -50%) scale(1.06); }
+    input[type="radio"]:checked { border-color: var(--primary, #427332); }
+    input[type="radio"]:checked::after {
+      content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--primary, #427332);
+    }
+
+    /* M3 Switch (52x32 track, OFF: 16px thumb + 2px outline / ON: 24px thumb + check + spring overshoot) */
+    .m3-switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-size: 11.5px; font-weight: 700; color: var(--on-surface-var, #49454f); }
+    .m3-switch-input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
+    .m3-switch-track {
+      position: relative; width: 52px; height: 32px; border-radius: 9999px;
+      background: var(--md-sys-color-surface-container-highest, #e6e0e9);
+      border: 2px solid var(--md-sys-color-outline, #79747e); box-sizing: border-box;
+      display: inline-flex; align-items: center; flex-shrink: 0;
+      transition: background-color 220ms cubic-bezier(0.2, 0, 0, 1), border-color 220ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .m3-switch-thumb {
+      position: absolute; left: 6px; width: 16px; height: 16px; border-radius: 50%;
+      background: var(--md-sys-color-outline, #79747e);
+      display: inline-flex; align-items: center; justify-content: center;
+      color: var(--primary, #6750a4);
+      transition: transform 280ms cubic-bezier(0.34, 1.4, 0.64, 1), width 240ms cubic-bezier(0.34, 1.4, 0.64, 1), height 240ms cubic-bezier(0.34, 1.4, 0.64, 1), background-color 200ms ease;
+    }
+    .m3-switch-thumb .m3-sw-chk { opacity: 0; font-size: 15px; transform: scale(0.4); transition: opacity 150ms ease, transform 240ms cubic-bezier(0.34, 1.4, 0.64, 1); }
+    .m3-switch-input:checked + .m3-switch-track { background: var(--primary, #6750a4); border-color: var(--primary, #6750a4); }
+    .m3-switch-input:checked + .m3-switch-track .m3-switch-thumb { width: 24px; height: 24px; transform: translateX(18px); background: #ffffff; }
+    .m3-switch-input:checked + .m3-switch-track .m3-sw-chk { opacity: 1; transform: scale(1); }
+
+    /* M3 Filter Chips (32px height, strictly 8px border-radius, 1px outline / secondary-container) */
+    .m3-filter-chip, .chip-btn, .chip, .btn-chip, .sem-chip, .print-chk-pill {
+      min-height: 32px !important; border-radius: 8px !important;
+      padding: 0 12px !important;
+      border: 1px solid var(--md-sys-color-outline, var(--outline, #79747e)) !important;
+      transition: background-color 160ms ease, border-color 160ms ease !important;
+    }
+    .m3-filter-chip.active, .chip.active, .sem-chip.in-pool {
+      border-color: transparent !important;
+      background: var(--secondary-container, #e8def8) !important;
+      color: var(--on-secondary-container, #1d192b) !important;
+    }
+
+    /* M3 Outlined Text Fields (4px corner radius, hover on-surface, inset 2px primary focus without layout jump) */
+    .ms-inp, .ms-sel, .edit-inp, .board-search, .inp, .search-inp {
+      border-radius: 4px !important;
+      border: 1px solid var(--md-sys-color-outline, var(--outline, #79747e)) !important;
+      transition: border-color 160ms ease, box-shadow 160ms ease !important;
+    }
+    .ms-inp:hover:not(:focus), .edit-inp:hover:not(:focus), .board-search:hover:not(:focus), .inp:hover:not(:focus), .search-inp:hover:not(:focus) {
+      border-color: var(--on-surface, #1d1b20) !important;
+    }
+    .ms-inp:focus, .ms-sel:focus, .edit-inp:focus, .board-search:focus, .inp:focus, .search-inp:focus {
+      outline: none !important;
+      border-color: var(--primary, #6750a4) !important;
+      box-shadow: inset 0 0 0 1px var(--primary, #6750a4) !important;
+    }
+    /* M3 Exposed Dropdown Menu (.dm-picker) — 56px trigger, 4px surface-container Menu, 48px Menu Items */
+    .dm-trigger {
+      height: 56px !important; border-radius: 4px !important; padding: 0 12px 0 16px !important;
+      border: 1px solid var(--md-sys-color-outline, var(--outline, #79747e)) !important;
+    }
+    .dm-picker.open .dm-trigger, .dm-trigger:focus {
+      border-color: var(--primary, #6750a4) !important;
+      box-shadow: inset 0 0 0 1px var(--primary, #6750a4) !important;
+    }
+    .dm-menu {
+      border-radius: 4px !important;
+      background: var(--md-sys-color-surface-container, var(--surface-low, #f3edf7)) !important;
+      padding: 8px 0 !important;
+      box-shadow: var(--md-sys-elevation-2, 0 2px 6px 2px rgba(0,0,0,0.12)) !important;
+    }
+    .dm-opt {
+      min-height: 48px !important; padding: 0 12px !important; border-radius: 0 !important;
+    }
+    .dm-opt.selected {
+      background: var(--secondary-container, #e8def8) !important;
+      color: var(--on-secondary-container, #1d192b) !important;
+    }
+
 </style>
 </head>
 <body>
@@ -461,23 +584,15 @@
     <div class="mb-guide-card" role="dialog" aria-modal="true">
       <div class="mb-guide-hdr">
         <div class="mb-guide-id">
-          <div class="mb-guide-avatar"><svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true">
-  <circle cx="13" cy="27" r="7.5" fill="#e9ded1" stroke="#cfc4b6" stroke-width="1"/>
-  <circle cx="51" cy="27" r="7.5" fill="#e9ded1" stroke="#cfc4b6" stroke-width="1"/>
-  <circle cx="13.5" cy="27.5" r="4.2" fill="#dec8bc"/>
-  <circle cx="50.5" cy="27.5" r="4.2" fill="#dec8bc"/>
-  <path d="M12 29 C7 31 6 38 10 42 C9 46 14 50 19 49 L45 49 C50 50 55 46 54 42 C58 38 57 31 52 29 C53 23 48 16 32 16 C16 16 11 23 12 29 Z" fill="#f3efe6"/>
-  <path d="M15 26 C15 15 22 10 32 10 C42 10 49 15 49 26 C46 21 40 19 32 22 C24 19 18 21 15 26 Z" fill="#9c9ea3"/>
-  <path d="M17 31 C17 22 25 19 32 24 C39 19 47 22 47 31 C47 37 41 40 32 40 C23 40 17 37 17 31 Z" fill="#efe3d3"/>
-  <circle cx="25.5" cy="29" r="3.4" fill="#18181b"/>
-  <circle cx="38.5" cy="29" r="3.4" fill="#18181b"/>
-  <circle cx="24.4" cy="27.8" r="1.2" fill="#ffffff"/>
-  <circle cx="37.4" cy="27.8" r="1.2" fill="#ffffff"/>
-  <ellipse cx="32" cy="43.5" rx="13.5" ry="11.2" fill="#bbc3c8"/>
-  <path d="M21 48 C25 53 39 53 43 48" fill="none" stroke="#a3adb4" stroke-width="1.4" stroke-linecap="round"/>
-  <path d="M27.5 34.5 Q32 30.8 36.5 34.5 Q36.2 37.4 32 37.2 Q27.8 37.4 27.5 34.5 Z" fill="#efe3d3"/>
-  <ellipse cx="29.8" cy="35.3" rx="1.6" ry="0.95" transform="rotate(-14 29.8 35.3)" fill="#b87e52"/>
-  <ellipse cx="34.2" cy="35.3" rx="1.6" ry="0.95" transform="rotate(14 34.2 35.3)" fill="#b87e52"/>
+          <div class="mb-guide-avatar"><svg viewBox="0 0 64 64" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M16 20 C11 16 6 20 7 27 C5 31 6 38 10 42 C10 49 17 55 26 56 C30 57 34 57 38 56 C47 55 54 49 54 42 C58 38 59 31 57 27 C58 20 53 16 48 20"/>
+  <path d="M16 23 C17 12 24 8 32 8 C40 8 47 12 48 23"/>
+  <path d="M17 27 C17 19 25 16 32 21 C39 16 47 19 47 27"/>
+  <circle cx="25.5" cy="26" r="2.7" fill="currentColor" stroke="none"/>
+  <circle cx="38.5" cy="26" r="2.7" fill="currentColor" stroke="none"/>
+  <path d="M29.5 30.2 L32 32.8 L34.5 30.2" stroke-width="2.2"/>
+  <path d="M19 37 C17 44 22 51 32 51 C42 51 47 44 45 37 C43 32 38 30 35 30.5 M29 30.5 C26 30 21 32 19 37"/>
+  <path d="M19.5 41.5 Q32 39.2 44.5 41.5" stroke-width="2"/>
 </svg></div>
           <div>
             <div style="font-size:14.5px;font-weight:800;">波編・操作說明</div>
@@ -495,7 +610,7 @@
     </div>
   </div>
   <script>
-    /* ✨ [M3 Expressive 72 頂點極座標插值 ＋ Spring Physics (Damping 0.8, Stiffness 380)] */
+        /* ✨ [M3 Expressive Dual Rotation Spring Solver — Stiffness 200, Damping 0.6, 650ms 週期] */
     (function startModalM3EMorphLoop() {
       var N = 72, CX = 24, CY = 24, R = 16.5;
       var THETAS = [];
@@ -515,10 +630,10 @@
         return out;
       }
       var SHAPES = [0,1,2,3,4,5,6].map(buildR);
-      var curR = new Float64Array(SHAPES[0]);
-      var velR = new Float64Array(N);
-      var shapeIdx = 0, lastSwitch = 0, lastTs = 0, rotDeg = 0;
-      var STIFFNESS = 380, DAMPING = 2 * 0.8 * Math.sqrt(380);
+      var interpR = new Float64Array(N);
+      var STIFFNESS = 200, DAMPING = 2 * 0.6 * Math.sqrt(STIFFNESS), STEP_MS = 650;
+      var completedSteps = 0, prevShapeIdx = 0, nextShapeIdx = 1, springVal = 0, springVel = 0;
+      var startTs = 0, lastTs = 0, lastStepTs = 0;
       function buildPath(radii) {
         var pts = new Array(N);
         for (var i = 0; i < N; i++) pts[i] = [CX + radii[i] * Math.cos(THETAS[i]), CY + radii[i] * Math.sin(THETAS[i])];
@@ -532,10 +647,20 @@
         return d + ' Z';
       }
       function tick(ts) {
-        if (!lastTs) { lastTs = ts; lastSwitch = ts; }
+        if (!startTs) { startTs = ts; lastTs = ts; lastStepTs = ts; }
         var dt = Math.min(0.032, Math.max(0.001, (ts - lastTs) / 1000));
         lastTs = ts;
-        if (ts - lastSwitch >= 700) { shapeIdx = (shapeIdx + 1) % SHAPES.length; lastSwitch = ts; }
+        while (ts - lastStepTs >= STEP_MS) {
+          lastStepTs += STEP_MS;
+          completedSteps++;
+          prevShapeIdx = nextShapeIdx;
+          nextShapeIdx = (nextShapeIdx + 1) % SHAPES.length;
+          springVal = 0;
+          springVel = 0;
+        }
+        var acc = STIFFNESS * (1 - springVal) - DAMPING * springVel;
+        springVel += acc * dt;
+        springVal += springVel * dt;
         var paths = document.querySelectorAll('.m3e-morph-path');
         var visible = [];
         for (var k = 0; k < paths.length; k++) {
@@ -543,15 +668,12 @@
           if (svg && svg.getBoundingClientRect().width > 0) visible.push(paths[k]);
         }
         if (visible.length) {
-          var target = SHAPES[shapeIdx];
-          for (var i = 0; i < N; i++) {
-            var acc = STIFFNESS * (target[i] - curR[i]) - DAMPING * velR[i];
-            velR[i] += acc * dt;
-            curR[i] += velR[i] * dt;
-          }
-          rotDeg = (rotDeg + 60 * dt) % 360;
-          var dStr = buildPath(curR);
-          var tf = 'rotate(' + rotDeg.toFixed(2) + ' 24 24)';
+          var prevR = SHAPES[prevShapeIdx], nextR = SHAPES[nextShapeIdx];
+          for (var i = 0; i < N; i++) interpR[i] = Math.max(3, prevR[i] + (nextR[i] - prevR[i]) * springVal);
+          var globalRotation = ((ts - startTs) / STEP_MS) * 50;
+          var currentRotation = (globalRotation + (completedSteps + springVal) * 90) % 360;
+          var dStr = buildPath(interpR);
+          var tf = 'rotate(' + currentRotation.toFixed(2) + ' 24 24)';
           for (var v = 0; v < visible.length; v++) {
             visible[v].setAttribute('d', dStr);
             visible[v].setAttribute('transform', tf);

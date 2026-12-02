@@ -24,6 +24,7 @@ const BACKEND_FILES = [
   'StatsIndiv.js',
   'CalendarSync.js',
   'Notice.js',
+  'SheetDoctor.js',
   '巨集.js'
 ];
 

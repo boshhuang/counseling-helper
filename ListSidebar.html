@@ -816,85 +816,221 @@
       transform: rotate(180deg);
     }
 
-    /* 🌟 共用 M3「顯示名稱」下拉選單（含懸停即時說明，跨全工具一致） */
-    .m3-dm-select { position: relative; width: 100%; }
-    .m3-dm-trigger {
+    /* =========================================================================
+       🌟 [M3 Official Form & Option Component Specs]
+       1. Outlined Text Fields (56px, 4px radius, Notched Floating Label, inset 2px focus)
+       2. Exposed Dropdown Menu (56px trigger, 180deg arrow, 4px surface-container Menu, 48px items)
+       3. Custom M3 Checkbox (18x18 r=2) & Radio (20x20) + 40x40 Circular State Layer Halo
+       4. M3 Switch (52x32 track, 16px->24px spring thumb + check icon)
+       5. M3 Filter Chips (32px height, 8px radius, 1px outline / secondary-container + 18px check)
+       ========================================================================= */
+
+    /* 1. M3 Outlined Text Field（56px 高度、4px 圓角、浮動標籤切口、無跳動 2px 聚焦框） */
+    .m3-tf {
+      position: relative;
+      display: flex;
+      align-items: center;
       width: 100%;
+      height: 56px;
+      border-radius: var(--md-sys-shape-corner-extra-small);
+      background: var(--md-sys-color-surface-container-lowest);
+      border: 1px solid var(--md-sys-color-outline);
+      transition: border-color 160ms var(--md-sys-motion-easing-emphasized),
+                  box-shadow 160ms var(--md-sys-motion-easing-emphasized);
       box-sizing: border-box;
-      padding: 7px 10px;
-      border-radius: 10px;
-      border: 1px solid var(--md-sys-color-outline-variant);
-      background-color: #ffffff;
+    }
+    .m3-tf:hover:not(:focus-within):not(.is-error) {
+      border-color: var(--md-sys-color-on-surface);
+    }
+    .m3-tf:focus-within:not(.is-error) {
+      border-color: var(--md-sys-color-primary);
+      box-shadow: inset 0 0 0 1px var(--md-sys-color-primary);
+    }
+    .m3-tf.is-error {
+      border-color: var(--md-sys-color-error);
+      box-shadow: inset 0 0 0 1px var(--md-sys-color-error);
+    }
+    .m3-tf-input {
+      width: 100%;
+      height: 100%;
+      border: none !important;
+      outline: none !important;
+      box-shadow: none !important;
+      background: transparent !important;
+      padding: 16px 16px 14px 16px;
+      font-size: 15px;
+      line-height: 24px;
+      font-family: var(--md-sys-typescale-font);
       color: var(--md-sys-color-on-surface);
-      font-size: 12.5px;
-      font-family: 'Noto Sans TC', sans-serif;
+      box-sizing: border-box;
+    }
+    .m3-tf.has-lead .m3-tf-input { padding-left: 12px; }
+    .m3-tf.has-trail .m3-tf-input { padding-right: 12px; }
+    .m3-tf-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--md-sys-color-on-surface-variant);
+      flex-shrink: 0;
+      padding-left: 12px;
+      padding-right: 4px;
+    }
+    .m3-tf-trail {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding-right: 12px;
+      padding-left: 4px;
+      flex-shrink: 0;
+    }
+    .m3-tf-label {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      padding: 0 4px;
+      background: var(--md-sys-color-surface-container-lowest);
+      color: var(--md-sys-color-on-surface-variant);
+      font-size: 15px;
+      line-height: 1;
+      pointer-events: none;
+      transform-origin: left center;
+      transition: top 180ms var(--md-sys-motion-easing-emphasized),
+                  transform 180ms var(--md-sys-motion-easing-emphasized),
+                  font-size 180ms var(--md-sys-motion-easing-emphasized),
+                  color 160ms var(--md-sys-motion-easing-emphasized);
+    }
+    .m3-tf.has-lead .m3-tf-label { left: 42px; }
+    .m3-tf:focus-within .m3-tf-label,
+    .m3-tf.has-value .m3-tf-label,
+    .m3-tf.always-float .m3-tf-label {
+      top: 0;
+      left: 12px;
+      transform: translateY(-50%);
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .m3-tf:focus-within .m3-tf-label { color: var(--md-sys-color-primary); }
+    .m3-tf.is-error .m3-tf-label { color: var(--md-sys-color-error); }
+    .m3-tf-helper {
+      margin-top: 4px;
+      padding: 0 16px;
+      font-size: 12px;
+      line-height: 16px;
+      color: var(--md-sys-color-on-surface-variant);
+    }
+    .m3-tf-helper.is-error { color: var(--md-sys-color-error); font-weight: 500; }
+
+    /* 2. M3 Exposed Dropdown Menu（56px 觸發框、4px 圓角、surface-container 面板、48px 選項） */
+    .m3-dm-select,
+    .m3-exp-select { position: relative; width: 100%; box-sizing: border-box; }
+    .m3-dm-trigger,
+    .m3-exp-trigger {
+      position: relative;
+      width: 100%;
+      height: 56px;
+      box-sizing: border-box;
+      padding: 0 12px 0 16px;
+      border-radius: var(--md-sys-shape-corner-extra-small);
+      border: 1px solid var(--md-sys-color-outline);
+      background-color: var(--md-sys-color-surface-container-lowest);
+      color: var(--md-sys-color-on-surface);
+      font-size: 14px;
+      font-family: var(--md-sys-typescale-font);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 8px;
       cursor: pointer;
       text-align: left;
-      transition: border-color 0.15s, box-shadow 0.15s;
+      transition: border-color 160ms var(--md-sys-motion-easing-emphasized),
+                  box-shadow 160ms var(--md-sys-motion-easing-emphasized);
     }
+    .m3-dm-trigger:hover,
+    .m3-exp-trigger:hover { border-color: var(--md-sys-color-on-surface); }
     .m3-dm-select.open .m3-dm-trigger,
-    .m3-dm-trigger:focus {
+    .m3-dm-trigger:focus,
+    .m3-exp-select.open .m3-exp-trigger,
+    .m3-exp-trigger:focus {
       outline: none;
       border-color: var(--md-sys-color-primary);
-      box-shadow: 0 0 0 1px var(--md-sys-color-primary);
+      box-shadow: inset 0 0 0 1px var(--md-sys-color-primary);
     }
-    .m3-dm-arrow {
-      font-size: 18px !important;
+    .m3-dm-arrow,
+    .m3-exp-arrow {
+      font-size: 20px !important;
       color: var(--md-sys-color-on-surface-variant);
-      transition: transform 0.18s ease;
+      transition: transform 220ms var(--md-sys-motion-easing-spring-spatial);
       flex-shrink: 0;
     }
-    .m3-dm-select.open .m3-dm-arrow { transform: rotate(180deg); }
-    .m3-dm-menu {
+    .m3-dm-select.open .m3-dm-arrow,
+    .m3-exp-select.open .m3-exp-arrow { transform: rotate(180deg); color: var(--md-sys-color-primary); }
+    .m3-dm-menu,
+    .m3-exp-menu {
       display: none;
       position: absolute;
       top: calc(100% + 4px);
       left: 0;
       right: 0;
-      z-index: 95;
-      background-color: var(--md-sys-color-surface-container-lowest);
-      border: 1px solid var(--md-sys-color-outline-variant);
-      border-radius: 14px;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
-      padding: 5px;
+      z-index: 160;
+      max-height: 280px;
+      overflow-y: auto;
+      background-color: var(--md-sys-color-surface-container);
+      border-radius: var(--md-sys-shape-corner-extra-small);
+      box-shadow: var(--md-sys-elevation-2);
+      padding: 8px 0;
+      animation: m3ExpressiveDialogIn 180ms var(--md-sys-motion-easing-emphasized-decelerate) both;
     }
-    .m3-dm-select.open .m3-dm-menu { display: block; }
-    .m3-dm-option {
+    .m3-dm-select.open .m3-dm-menu,
+    .m3-exp-select.open .m3-exp-menu { display: block; }
+    .m3-dm-option,
+    .m3-exp-option {
+      position: relative;
+      overflow: hidden;
       width: 100%;
+      min-height: 48px;
       box-sizing: border-box;
       border: none;
       background: transparent;
-      border-radius: 9px;
-      padding: 7px 9px;
-      font-size: 12.5px;
-      font-family: 'Noto Sans TC', sans-serif;
+      border-radius: 0;
+      padding: 0 12px;
+      font-size: 13.5px;
+      font-family: var(--md-sys-typescale-font);
       color: var(--md-sys-color-on-surface);
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
       cursor: pointer;
       text-align: left;
     }
-    .m3-dm-option:hover, .m3-dm-option:focus {
-      outline: none;
-      background-color: var(--md-sys-color-surface-container-high);
+    .m3-dm-option::before,
+    .m3-exp-option::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--md-sys-color-on-surface);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 150ms ease;
     }
-    .m3-dm-option.selected {
-      background-color: var(--md-sys-color-primary-container);
-      color: var(--md-sys-color-on-primary-container);
+    .m3-dm-option:hover::before,
+    .m3-dm-option:focus::before,
+    .m3-exp-option:hover::before,
+    .m3-exp-option:focus::before { opacity: 0.08; }
+    .m3-dm-option.selected,
+    .m3-exp-option.selected {
+      background-color: var(--md-sys-color-secondary-container);
+      color: var(--md-sys-color-on-secondary-container);
       font-weight: 700;
     }
     .m3-dm-tooltip {
-      margin-top: 5px;
-      padding: 7px 9px;
-      border-radius: 10px;
-      background-color: var(--md-sys-color-surface-container-low);
+      margin: 6px 8px 2px;
+      padding: 8px 10px;
+      border-radius: var(--md-sys-shape-corner-small);
+      background-color: var(--md-sys-color-surface-container-lowest);
       border: 1px solid var(--md-sys-color-outline-variant);
-      font-size: 11px;
+      font-size: 11.5px;
       line-height: 1.48;
       color: var(--md-sys-color-on-surface-variant);
     }
@@ -902,6 +1038,303 @@
       display: block;
       color: var(--md-sys-color-primary);
       margin-bottom: 2px;
+    }
+
+    /* 3. M3 Custom Checkbox (18x18, r=2px) & Radio (20x20) + 40x40 圓形狀態層光暈 */
+    input[type="checkbox"]:not(.m3-switch-input) {
+      -webkit-appearance: none;
+      appearance: none;
+      position: relative;
+      width: 18px !important;
+      height: 18px !important;
+      min-width: 18px;
+      min-height: 18px;
+      margin: 11px !important;
+      border: 2px solid var(--md-sys-color-on-surface-variant);
+      border-radius: 2px;
+      background: transparent;
+      cursor: pointer;
+      display: inline-grid;
+      place-content: center;
+      flex-shrink: 0;
+      transition: background-color 160ms var(--md-sys-motion-easing-emphasized),
+                  border-color 160ms var(--md-sys-motion-easing-emphasized);
+    }
+    input[type="checkbox"]:not(.m3-switch-input)::before {
+      content: '';
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.85);
+      border-radius: 50%;
+      background: var(--md-sys-color-primary);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 220ms var(--md-sys-motion-easing-spring-spatial);
+    }
+    input[type="checkbox"]:not(.m3-switch-input):hover::before {
+      opacity: 0.08;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    input[type="checkbox"]:not(.m3-switch-input):active::before {
+      opacity: 0.12;
+      transform: translate(-50%, -50%) scale(1.06);
+    }
+    input[type="checkbox"]:not(.m3-switch-input):checked {
+      background-color: var(--md-sys-color-primary);
+      border-color: var(--md-sys-color-primary);
+    }
+    input[type="checkbox"]:not(.m3-switch-input):checked::after {
+      content: '';
+      width: 10px;
+      height: 6px;
+      border-left: 2.2px solid var(--md-sys-color-on-primary);
+      border-bottom: 2.2px solid var(--md-sys-color-on-primary);
+      transform: rotate(-45deg) translate(1px, -1px);
+    }
+
+    input[type="radio"] {
+      -webkit-appearance: none;
+      appearance: none;
+      position: relative;
+      width: 20px !important;
+      height: 20px !important;
+      min-width: 20px;
+      min-height: 20px;
+      margin: 10px !important;
+      border: 2px solid var(--md-sys-color-on-surface-variant);
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+      display: inline-grid;
+      place-content: center;
+      flex-shrink: 0;
+      transition: border-color 160ms var(--md-sys-motion-easing-emphasized);
+    }
+    input[type="radio"]::before {
+      content: '';
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.85);
+      border-radius: 50%;
+      background: var(--md-sys-color-primary);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease, transform 220ms var(--md-sys-motion-easing-spring-spatial);
+    }
+    input[type="radio"]:hover::before { opacity: 0.08; transform: translate(-50%, -50%) scale(1); }
+    input[type="radio"]:active::before { opacity: 0.12; transform: translate(-50%, -50%) scale(1.06); }
+    input[type="radio"]:checked { border-color: var(--md-sys-color-primary); }
+    input[type="radio"]:checked::after {
+      content: '';
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--md-sys-color-primary);
+    }
+
+    /* 4. M3 Switch（52x32 軌道、OFF: 16px 圓點 + 2px outline / ON: 24px 圓點 + 勾選 + 彈性過衝） */
+    .m3-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .m3-switch-input {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+    .m3-switch-track {
+      position: relative;
+      width: 52px;
+      height: 32px;
+      border-radius: var(--md-sys-shape-corner-full);
+      background: var(--md-sys-color-surface-container-highest);
+      border: 2px solid var(--md-sys-color-outline);
+      box-sizing: border-box;
+      display: inline-flex;
+      align-items: center;
+      transition: background-color 220ms var(--md-sys-motion-easing-emphasized),
+                  border-color 220ms var(--md-sys-motion-easing-emphasized);
+    }
+    .m3-switch-thumb {
+      position: absolute;
+      left: 6px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--md-sys-color-outline);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--md-sys-color-primary);
+      transition: transform 280ms var(--md-sys-motion-easing-spring-spatial),
+                  width 240ms var(--md-sys-motion-easing-spring-spatial),
+                  height 240ms var(--md-sys-motion-easing-spring-spatial),
+                  background-color 200ms ease;
+    }
+    .m3-switch-thumb .m3-sw-chk { opacity: 0; font-size: 16px; transform: scale(0.4); transition: opacity 150ms ease, transform 240ms var(--md-sys-motion-easing-spring-spatial); }
+    .m3-switch-input:checked + .m3-switch-track {
+      background: var(--md-sys-color-primary);
+      border-color: var(--md-sys-color-primary);
+    }
+    .m3-switch-input:checked + .m3-switch-track .m3-switch-thumb {
+      width: 24px;
+      height: 24px;
+      transform: translateX(18px);
+      background: var(--md-sys-color-on-primary);
+    }
+    .m3-switch-input:checked + .m3-switch-track .m3-sw-chk { opacity: 1; transform: scale(1); }
+
+    /* 5. M3 Filter Chips（嚴格 32px 高度、8px 圓角、1px outline / secondary-container + 18px 勾選） */
+    .m3-filter-chip,
+    .sort-chip,
+    .fill-preset-chip,
+    .stats-preset-chip,
+    .doc-chip,
+    .filter-chips .chip,
+    .fill-chip-btn,
+    .stats-chip-btn,
+    .indiv-chip-btn {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center;
+      gap: 6px;
+      height: 32px !important;
+      padding: 0 16px !important;
+      border-radius: var(--md-sys-shape-corner-small) !important;
+      border: 1px solid var(--md-sys-color-outline) !important;
+      background: transparent !important;
+      color: var(--md-sys-color-on-surface-variant) !important;
+      font-size: 12.5px !important;
+      font-weight: 500 !important;
+      font-family: var(--md-sys-typescale-font) !important;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+    .fill-chip-btn:has(.material-symbols-outlined),
+    .stats-chip-btn:has(.material-symbols-outlined),
+    .indiv-chip-btn:has(.material-symbols-outlined) {
+      padding-left: 8px !important;
+    }
+    .m3-filter-chip:hover,
+    .sort-chip:hover,
+    .doc-chip:hover,
+    .filter-chips .chip:hover,
+    .fill-chip-btn:hover,
+    .stats-chip-btn:hover,
+    .indiv-chip-btn:hover {
+      background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+    }
+    .m3-filter-chip.active,
+    .sort-chip.active,
+    .fill-preset-chip.active,
+    .stats-preset-chip.active,
+    .doc-chip.active,
+    .filter-chips .chip.active,
+    .fill-chip-btn.active,
+    .stats-chip-btn.active,
+    .indiv-chip-btn.active {
+      border-color: transparent !important;
+      background: var(--md-sys-color-secondary-container) !important;
+      color: var(--md-sys-color-on-secondary-container) !important;
+      padding-left: 8px !important;
+      font-weight: 700 !important;
+    }
+    /* 全側邊欄單行表單輸入框強制符合 M3 Outlined Text Field（56px、4px 圓角、無跳動 2px 聚焦框） */
+    .sheet-page input[type="text"]:not(.search-input):not(.m3-tf-input):not([data-compact]),
+    .sheet-page input[type="date"]:not(.m3-tf-input),
+    .sheet-page input[type="month"]:not(.m3-tf-input),
+    .sheet-page input[type="url"]:not(.m3-tf-input),
+    .sheet-page input[type="number"]:not(.m3-tf-input) {
+      height: 56px !important;
+      min-height: 56px !important;
+      padding: 16px 16px 14px 16px !important;
+      border-radius: 4px !important;
+      border: 1px solid var(--md-sys-color-outline) !important;
+      background: var(--md-sys-color-surface-container-lowest) !important;
+      color: var(--md-sys-color-on-surface) !important;
+      font-size: 14px !important;
+      box-sizing: border-box !important;
+      transition: border-color 160ms ease, box-shadow 160ms ease !important;
+    }
+    .sheet-page input[type="text"]:not(.search-input):not(.m3-tf-input):not([data-compact]):hover,
+    .sheet-page input[type="date"]:not(.m3-tf-input):hover,
+    .sheet-page input[type="month"]:not(.m3-tf-input):hover,
+    .sheet-page input[type="url"]:not(.m3-tf-input):hover {
+      border-color: var(--md-sys-color-on-surface) !important;
+    }
+    .sheet-page input[type="text"]:not(.search-input):not(.m3-tf-input):not([data-compact]):focus,
+    .sheet-page input[type="date"]:not(.m3-tf-input):focus,
+    .sheet-page input[type="month"]:not(.m3-tf-input):focus,
+    .sheet-page input[type="url"]:not(.m3-tf-input):focus {
+      outline: none !important;
+      border-color: var(--md-sys-color-primary) !important;
+      box-shadow: inset 0 0 0 1px var(--md-sys-color-primary) !important;
+    }
+    .doc-chip-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .doc-finding-item {
+      padding: 9px 11px;
+      border-radius: var(--md-sys-shape-corner-medium);
+      font-size: 12px;
+      line-height: 1.52;
+      border: 1px solid var(--md-sys-color-outline-variant);
+      background: var(--md-sys-color-surface-container-low);
+    }
+    .doc-finding-item.is-error {
+      background: var(--md-sys-color-error-container);
+      border-color: var(--md-sys-color-error);
+      color: var(--md-sys-color-on-error-container);
+    }
+    .doc-finding-item.is-warn {
+      background: #fff4e5;
+      border-color: #d9822b;
+      color: #5c2d06;
+    }
+    .doc-finding-item.is-ok {
+      background: #e6f4ea;
+      border-color: #81c995;
+      color: #134e26;
+    }
+    .doc-repair-btn {
+      width: 100%;
+      border: 1px solid var(--md-sys-color-primary);
+      background: var(--md-sys-color-primary-container);
+      color: var(--md-sys-color-on-primary-container);
+      border-radius: var(--md-sys-shape-corner-medium);
+      padding: 8px 12px;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .doc-repair-btn:hover { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+    .doc-contact-box {
+      padding: 10px 12px;
+      border-radius: var(--md-sys-shape-corner-medium);
+      background: var(--md-sys-color-surface-container);
+      border: 1px dashed var(--md-sys-color-outline);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 11.8px;
+      color: var(--md-sys-color-on-surface-variant);
     }
 
     /* 🌟 全站統一 Material 3 Snackbar 與 HTML 對話框（Elevation Level 3 + 28px 圓角 + 32% 黑色 Scrim） */
@@ -1043,19 +1476,21 @@
     }
     .beta-pwd-err.show { display: block; }
 
-    /* 🦊 功能導覽小助手「波編」互動導覽與聚光燈 */
+    /* 🐵 功能導覽小助手「波編」互動導覽與精準對齊聚光燈（box-sizing: border-box 根治右下偏移） */
     .bobian-spotlight-ring {
       position: fixed;
+      box-sizing: border-box;
       z-index: 9960;
       pointer-events: none;
       border-radius: var(--md-sys-shape-corner-large);
       border: 2.5px solid var(--md-sys-color-primary);
-      box-shadow: 0 0 0 9999px rgba(16, 14, 22, 0.44), 0 0 0 6px color-mix(in srgb, var(--md-sys-color-primary) 28%, transparent);
+      box-shadow: 0 0 0 9999px rgba(16, 14, 22, 0.44), 0 0 0 5px color-mix(in srgb, var(--md-sys-color-primary) 26%, transparent);
       display: none;
-      transition: top var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-spring-spatial),
-                  left var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-spring-spatial),
-                  width var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-spring-spatial),
-                  height var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-spring-spatial);
+      transition: top var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-spring-spatial),
+                  left var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-spring-spatial),
+                  width var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-spring-spatial),
+                  height var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-spring-spatial),
+                  border-radius 180ms ease;
     }
     .bobian-spotlight-ring.active { display: block; }
     .bobian-card-wrap {
@@ -1570,11 +2005,14 @@
         <span>加入測試版頻道 (dev)</span>
       </h3>
       <p class="m3-dialog-msg">目前位於「🟢 正式版頻道 (main)」。請輸入測試版專屬通關密碼以進入測試頻道：</p>
-      <div class="beta-pwd-wrap">
-        <input type="password" id="betaPwdInput" class="m3-dialog-input" placeholder="請輸入測試版通關密碼" autocomplete="off">
-        <button type="button" class="beta-pwd-eye" id="betaPwdEyeBtn" onclick="toggleBetaPwdVisibility()" title="顯示／隱藏密碼" aria-label="顯示或隱藏密碼">
-          <span class="material-symbols-outlined" id="betaPwdEyeIcon" style="font-size:18px;">visibility</span>
-        </button>
+      <div class="m3-tf has-trail" id="betaPwdTf">
+        <input type="password" id="betaPwdInput" class="m3-tf-input" placeholder=" " autocomplete="off" oninput="document.getElementById('betaPwdTf').classList.toggle('has-value', !!this.value)">
+        <label class="m3-tf-label" for="betaPwdInput">測試版通關密碼</label>
+        <div class="m3-tf-trail">
+          <button type="button" class="beta-pwd-eye" style="position:static;" id="betaPwdEyeBtn" onclick="toggleBetaPwdVisibility()" title="顯示／隱藏密碼" aria-label="顯示或隱藏密碼">
+            <span class="material-symbols-outlined" id="betaPwdEyeIcon" style="font-size:20px;">visibility</span>
+          </button>
+        </div>
       </div>
       <div id="betaPwdErr" class="beta-pwd-err"></div>
       <div class="m3-dialog-actions">
@@ -1590,32 +2028,23 @@
     <div class="bobian-card" role="dialog" aria-modal="false" aria-labelledby="bobianStepTitle">
       <div class="bobian-hdr">
         <div class="bobian-identity">
-          <div class="bobian-avatar" aria-hidden="true">
-            <!-- 🐵 波編（灰毛澎澎臉頰小猴子插畫） -->
-            <svg viewBox="0 0 64 64" width="38" height="38">
-              <!-- 左右耳朵 -->
-              <circle cx="13" cy="27" r="7.5" fill="#e9ded1" stroke="#cfc4b6" stroke-width="1"/>
-              <circle cx="51" cy="27" r="7.5" fill="#e9ded1" stroke="#cfc4b6" stroke-width="1"/>
-              <circle cx="13.5" cy="27.5" r="4.2" fill="#dec8bc"/>
-              <circle cx="50.5" cy="27.5" r="4.2" fill="#dec8bc"/>
-              <!-- 左右澎澎白毛腮幫子 -->
-              <path d="M12 29 C7 31 6 38 10 42 C9 46 14 50 19 49 L45 49 C50 50 55 46 54 42 C58 38 57 31 52 29 C53 23 48 16 32 16 C16 16 11 23 12 29 Z" fill="#f3efe6"/>
-              <!-- 灰毛頭頂 -->
-              <path d="M15 26 C15 15 22 10 32 10 C42 10 49 15 49 26 C46 21 40 19 32 22 C24 19 18 21 15 26 Z" fill="#9c9ea3"/>
-              <!-- 米色眼眶面罩 -->
-              <path d="M17 31 C17 22 25 19 32 24 C39 19 47 22 47 31 C47 37 41 40 32 40 C23 40 17 37 17 31 Z" fill="#efe3d3"/>
-              <!-- 亮亮圓圓黑珠眼 -->
-              <circle cx="25.5" cy="29" r="3.4" fill="#18181b"/>
-              <circle cx="38.5" cy="29" r="3.4" fill="#18181b"/>
-              <circle cx="24.4" cy="27.8" r="1.2" fill="#ffffff"/>
-              <circle cx="37.4" cy="27.8" r="1.2" fill="#ffffff"/>
-              <!-- 大大的灰藍圓嘴巴 -->
-              <ellipse cx="32" cy="43.5" rx="13.5" ry="11.2" fill="#bbc3c8"/>
-              <path d="M21 48 C25 53 39 53 43 48" fill="none" stroke="#a3adb4" stroke-width="1.4" stroke-linecap="round"/>
-              <!-- 米色小鼻子與溫暖鼻孔 -->
-              <path d="M27.5 34.5 Q32 30.8 36.5 34.5 Q36.2 37.4 32 37.2 Q27.8 37.4 27.5 34.5 Z" fill="#efe3d3"/>
-              <ellipse cx="29.8" cy="35.3" rx="1.6" ry="0.95" transform="rotate(-14 29.8 35.3)" fill="#b87e52"/>
-              <ellipse cx="34.2" cy="35.3" rx="1.6" ry="0.95" transform="rotate(14 34.2 35.3)" fill="#b87e52"/>
+          <div class="bobian-avatar" aria-hidden="true" style="color:var(--md-sys-color-on-primary-container);">
+            <!-- 🐵 波編（依原圖設計之單色極簡線稿小猴子圖示） -->
+            <svg viewBox="0 0 64 64" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <!-- 外圈澎澎腮幫子＋下巴毛輪廓 -->
+              <path d="M16 20 C11 16 6 20 7 27 C5 31 6 38 10 42 C10 49 17 55 26 56 C30 57 34 57 38 56 C47 55 54 49 54 42 C58 38 59 31 57 27 C58 20 53 16 48 20"/>
+              <!-- 圓潤頭頂弧線 -->
+              <path d="M16 23 C17 12 24 8 32 8 C40 8 47 12 48 23"/>
+              <!-- 心型眼眶面罩線條 -->
+              <path d="M17 27 C17 19 25 16 32 21 C39 16 47 19 47 27"/>
+              <!-- 圓點雙眼（單色實心） -->
+              <circle cx="25.5" cy="26" r="2.7" fill="currentColor" stroke="none"/>
+              <circle cx="38.5" cy="26" r="2.7" fill="currentColor" stroke="none"/>
+              <!-- 小巧愛心 V 形鼻子 -->
+              <path d="M29.5 30.2 L32 32.8 L34.5 30.2" stroke-width="2.2"/>
+              <!-- 大圓嘴部輪廓與微笑弧線 -->
+              <path d="M19 37 C17 44 22 51 32 51 C42 51 47 44 45 37 C43 32 38 30 35 30.5 M29 30.5 C26 30 21 32 19 37"/>
+              <path d="M19.5 41.5 Q32 39.2 44.5 41.5" stroke-width="2"/>
             </svg>
           </div>
           <div style="min-width:0;">
@@ -2232,6 +2661,7 @@
       upgradeSidebarLoadersToM3E();
       startM3EMorphLoop();
       initGlobalM3Ripple();
+      setTimeout(function() { if (typeof initM3SidebarFormSpecs === 'function') initM3SidebarFormSpecs(); }, 180);
 
       const tabBar = document.getElementById('quickTabBar');
       if (tabBar) {
@@ -2303,6 +2733,8 @@
       });
     }
 
+    /* ✨ [M3 Expressive Dual Rotation Spring Solver — Stiffness 200, Damping 0.6, 650ms 週期]
+       背景慢速滑動 globalRotation (50°/650ms) ＋ 步進彈簧急甩 morphRotation (+90°/step) */
     var _m3eLoopStarted = false;
     function startM3EMorphLoop() {
       if (_m3eLoopStarted) return;
@@ -2327,10 +2759,19 @@
       }
 
       var SHAPES = [0, 1, 2, 3, 4, 5, 6].map(buildShapeRadii);
-      var curR = new Float64Array(SHAPES[0]);
-      var velR = new Float64Array(N);
-      var shapeIdx = 0, lastSwitch = 0, lastTs = 0, rotDeg = 0;
-      var STIFFNESS = 380, DAMPING = 2 * 0.8 * Math.sqrt(380);
+      var interpR = new Float64Array(N);
+      var STIFFNESS = 200;
+      var DAMPING = 2 * 0.6 * Math.sqrt(STIFFNESS); // Damping Ratio 0.6
+      var STEP_MS = 650;
+
+      var completedSteps = 0;
+      var prevShapeIdx = 0;
+      var nextShapeIdx = 1;
+      var springVal = 0;
+      var springVel = 0;
+      var startTs = 0;
+      var lastTs = 0;
+      var lastStepTs = 0;
 
       function buildSmoothPath(radii) {
         var pts = new Array(N);
@@ -2353,13 +2794,24 @@
       }
 
       function tick(ts) {
-        if (!lastTs) { lastTs = ts; lastSwitch = ts; }
+        if (!startTs) { startTs = ts; lastTs = ts; lastStepTs = ts; }
         var dt = Math.min(0.032, Math.max(0.001, (ts - lastTs) / 1000));
         lastTs = ts;
-        if (ts - lastSwitch >= 700) {
-          shapeIdx = (shapeIdx + 1) % SHAPES.length;
-          lastSwitch = ts;
+
+        while (ts - lastStepTs >= STEP_MS) {
+          lastStepTs += STEP_MS;
+          completedSteps++;
+          prevShapeIdx = nextShapeIdx;
+          nextShapeIdx = (nextShapeIdx + 1) % SHAPES.length;
+          springVal = 0;
+          springVel = 0;
         }
+
+        // 二階彈簧積分（從 0 彈向 1，含微幅過衝回彈）
+        var acc = STIFFNESS * (1 - springVal) - DAMPING * springVel;
+        springVel += acc * dt;
+        springVal += springVel * dt;
+
         var paths = document.querySelectorAll('.m3e-morph-path');
         var visible = [];
         for (var k = 0; k < paths.length; k++) {
@@ -2367,16 +2819,16 @@
           if (svg && svg.getBoundingClientRect().width > 0) visible.push(paths[k]);
         }
         if (visible.length) {
-          var target = SHAPES[shapeIdx];
+          var prevR = SHAPES[prevShapeIdx];
+          var nextR = SHAPES[nextShapeIdx];
           for (var i = 0; i < N; i++) {
-            var disp = target[i] - curR[i];
-            var acc = STIFFNESS * disp - DAMPING * velR[i];
-            velR[i] += acc * dt;
-            curR[i] += velR[i] * dt;
+            interpR[i] = Math.max(3, prevR[i] + (nextR[i] - prevR[i]) * springVal);
           }
-          rotDeg = (rotDeg + 60 * dt) % 360;
-          var dStr = buildSmoothPath(curR);
-          var tf = 'rotate(' + rotDeg.toFixed(2) + ' 24 24)';
+          // 雙重旋轉疊加：極慢背景滑動 (50°/650ms) ＋ 變形同步彈簧急甩 (+90°/step)
+          var globalRotation = ((ts - startTs) / STEP_MS) * 50;
+          var currentRotation = (globalRotation + (completedSteps + springVal) * 90) % 360;
+          var dStr = buildSmoothPath(interpR);
+          var tf = 'rotate(' + currentRotation.toFixed(2) + ' 24 24)';
           for (var v = 0; v < visible.length; v++) {
             visible[v].setAttribute('d', dStr);
             visible[v].setAttribute('transform', tf);
@@ -2386,6 +2838,110 @@
       }
       requestAnimationFrame(tick);
     }
+
+    /* 🌟 [M3 Outlined Text Field（56px 浮動標籤切口）＋ Exposed Dropdown Menu 自動增強器] */
+    window.initM3SidebarFormSpecs = function() {
+      // 1. 將表單內「<label> + 單行 <input>」自動升級為標準 56px M3 Outlined Text Field 附浮動切口標籤
+      var formInputs = document.querySelectorAll('.sheet-page input[type="text"]:not(.search-input):not([data-m3-tf]):not([data-compact]), .sheet-page input[type="date"]:not([data-m3-tf]), .sheet-page input[type="month"]:not([data-m3-tf]), .sheet-page input[type="url"]:not([data-m3-tf])');
+      formInputs.forEach(function(inp) {
+        if (!inp.parentNode || inp.closest('.m3-tf') || inp.closest('.search-bar') || inp.closest('.indiv-combo-wrap')) return;
+        var prev = inp.previousElementSibling;
+        if (!prev || prev.tagName !== 'LABEL') return;
+        var lblText = String(prev.textContent || '').trim();
+        if (!lblText || lblText.length > 26) return;
+        inp.setAttribute('data-m3-tf', '1');
+        var tf = document.createElement('div');
+        var isAlwaysFloat = (inp.type === 'date' || inp.type === 'month' || !!inp.value || !!inp.placeholder);
+        tf.className = 'm3-tf' + (isAlwaysFloat ? ' has-value' : '') + ((inp.type === 'date' || inp.type === 'month') ? ' always-float' : '');
+        var fl = document.createElement('label');
+        fl.className = 'm3-tf-label';
+        if (inp.id) fl.setAttribute('for', inp.id);
+        fl.textContent = lblText;
+        prev.style.display = 'none';
+        inp.parentNode.insertBefore(tf, inp);
+        inp.classList.add('m3-tf-input');
+        tf.appendChild(inp);
+        tf.appendChild(fl);
+        var syncVal = function() {
+          tf.classList.toggle('has-value', !!(inp.value || inp.placeholder));
+        };
+        inp.addEventListener('input', syncVal);
+        inp.addEventListener('change', syncVal);
+        syncVal();
+      });
+
+      // 2. 將原生 <select> 自動升級為 M3 Exposed Dropdown Menu（56px 觸發框、4px surface-container 面板、48px 項目）
+      var selects = document.querySelectorAll('.sheet-page select:not([data-m3-enhanced]):not([data-skip-m3])');
+      selects.forEach(function(sel) {
+        if (!sel.parentNode || sel.offsetParent === null && sel.style.display === 'none') return;
+        sel.setAttribute('data-m3-enhanced', '1');
+        var wrap = document.createElement('div');
+        wrap.className = 'm3-exp-select';
+        var trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'm3-exp-trigger';
+        var lblSpan = document.createElement('span');
+        lblSpan.className = 'm3-exp-label';
+        lblSpan.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+        var arrowSpan = document.createElement('span');
+        arrowSpan.className = 'material-symbols-outlined m3-exp-arrow';
+        arrowSpan.textContent = 'expand_more';
+        trigger.appendChild(lblSpan);
+        trigger.appendChild(arrowSpan);
+
+        var menu = document.createElement('div');
+        menu.className = 'm3-exp-menu';
+        menu.setAttribute('role', 'listbox');
+
+        sel.parentNode.insertBefore(wrap, sel);
+        wrap.appendChild(trigger);
+        wrap.appendChild(menu);
+        sel.style.display = 'none';
+        wrap.appendChild(sel);
+
+        function syncMenu() {
+          var opts = Array.from(sel.options || []);
+          var curIdx = sel.selectedIndex >= 0 ? sel.selectedIndex : 0;
+          lblSpan.textContent = (opts[curIdx] && opts[curIdx].textContent) || '請選擇';
+          menu.innerHTML = '';
+          opts.forEach(function(o, idx) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            var isSel = idx === sel.selectedIndex;
+            btn.className = 'm3-exp-option' + (isSel ? ' selected' : '');
+            btn.innerHTML = '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
+              String(o.textContent || '').replace(/&/g,'&amp;').replace(/</g,'&lt;') + '</span>' +
+              (isSel ? '<span class="material-symbols-outlined" style="font-size:18px;flex-shrink:0;">check</span>' : '');
+            btn.onclick = function(ev) {
+              ev.stopPropagation();
+              sel.selectedIndex = idx;
+              sel.value = o.value;
+              wrap.classList.remove('open');
+              syncMenu();
+              sel.dispatchEvent(new Event('change', { bubbles: true }));
+            };
+            menu.appendChild(btn);
+          });
+        }
+
+        trigger.onclick = function(ev) {
+          ev.stopPropagation();
+          var willOpen = !wrap.classList.contains('open');
+          document.querySelectorAll('.m3-exp-select.open, .m3-dm-select.open').forEach(function(el) { el.classList.remove('open'); });
+          if (willOpen) { syncMenu(); wrap.classList.add('open'); }
+        };
+
+        var mo = new MutationObserver(syncMenu);
+        mo.observe(sel, { childList: true, subtree: true, attributes: true });
+        sel.addEventListener('change', syncMenu);
+        syncMenu();
+      });
+    };
+    document.addEventListener('click', function(e) {
+      if (!e.target.closest('.m3-exp-select')) {
+        document.querySelectorAll('.m3-exp-select.open').forEach(function(el) { el.classList.remove('open'); });
+      }
+    });
 
     /* ✨ [M3 Interactive Ripple Effect — 全站按鈕與頁籤點擊水波紋擴散] */
     function initGlobalM3Ripple() {
@@ -2755,18 +3311,23 @@
           if (wrap) wrap.classList.remove('dock-top');
           return;
         }
-        var pad = 4;
+        var pad = 5;
         var vw = window.innerWidth;
         var vh = window.innerHeight;
-        var left = Math.max(2, Math.round(r.left - pad));
-        var top = Math.max(2, Math.round(r.top - pad));
-        var width = Math.min(vw - left - 2, Math.round(r.width + pad * 2));
-        var height = Math.min(vh - top - 2, Math.round(r.height + pad * 2));
+        var left = Math.max(2, r.left - pad);
+        var top = Math.max(2, r.top - pad);
+        var width = Math.min(vw - left - 2, r.width + pad * 2);
+        var height = Math.min(vh - top - 2, r.height + pad * 2);
 
-        ring.style.left = left + 'px';
-        ring.style.top = top + 'px';
-        ring.style.width = Math.max(20, width) + 'px';
-        ring.style.height = Math.max(20, height) + 'px';
+        // 自動匹配目標元件的圓角（膠囊按鈕就用膠囊框、卡片就用卡片圓角）
+        var elRadius = parseFloat(window.getComputedStyle(el).borderRadius) || 12;
+        var ringRadius = elRadius >= 40 ? '9999px' : Math.min(24, Math.round(elRadius + pad)) + 'px';
+
+        ring.style.left = left.toFixed(1) + 'px';
+        ring.style.top = top.toFixed(1) + 'px';
+        ring.style.width = Math.max(24, width).toFixed(1) + 'px';
+        ring.style.height = Math.max(24, height).toFixed(1) + 'px';
+        ring.style.borderRadius = ringRadius;
         ring.classList.add('active');
 
         // 智慧避讓：若被框選區塊在畫面下半部（會被底部卡片擋住），波編自動移到上方！
@@ -2860,6 +3421,9 @@
         '</div>';
       document.getElementById('bobianDots').innerHTML = '';
       document.getElementById('bobianActions').innerHTML =
+        '<div style="display:flex;gap:4px;flex-wrap:wrap;width:100%;margin-bottom:4px;">' +
+          '<button type="button" class="bobian-btn tonal" style="width:100%;" onclick="openBobianDoctor()"><span class="material-symbols-outlined" style="font-size:16px;">build</span>問問看波編這個怎麼了（試算表檢修）</button>' +
+        '</div>' +
         '<button type="button" class="bobian-btn text" onclick="startBobianFullTour()"><span class="material-symbols-outlined" style="font-size:15px;">explore</span>全工具導覽</button>' +
         '<button type="button" class="bobian-btn primary" onclick="jumpBobianStep(0)">逐項帶我看</button>';
     }
@@ -2880,7 +3444,8 @@
       document.getElementById('bobianSubTxt').textContent = isFull ? '各分頁快速上手' : (g ? g.pageName : '本頁操作說明');
       document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">tips_and_updates</span><span>' + st.title + '</span>';
       document.getElementById('bobianContentArea').innerHTML =
-        '<div class="bobian-body">' + st.body + '</div>';
+        '<div class="bobian-body">' + st.body + '</div>' +
+        (!isFull ? '<button type="button" class="bobian-btn tonal" style="width:100%;margin-top:8px;" onclick="openBobianDoctor()"><span class="material-symbols-outlined" style="font-size:16px;">build</span>遇到異常？問問看波編這個怎麼了</button>' : '');
       document.getElementById('bobianDots').innerHTML = bobianState.steps.map(function(_, i) {
         return '<span class="bobian-dot ' + (i === bobianState.index ? 'active' : '') + '"></span>';
       }).join('');
@@ -2902,6 +3467,204 @@
         '<div style="display:flex;gap:4px;">' + leftBtn + midBtn + '</div>' + rightBtn;
 
       positionBobianSpotlight(st.selector);
+    }
+
+    /* =========================================================================
+       🔧 波編試算表檢修精靈（「問問看波編這個怎麼了」→ 選工作表 → 選位置症狀 → 自動診斷與一鍵修復 → 複製報告聯絡我們）
+       ========================================================================= */
+    var doctorState = {
+      sheet: '📋列表',
+      symptom: 'formula_err',
+      detail: '',
+      lastReportText: '',
+      repairsTried: []
+    };
+    var DOCTOR_SHEETS = ['📋列表', '⌛填報', '🧮統計', '📋個別', '✅資料', '📄月報表', '📢通知', '不要碰我!', '整個檔案'];
+    var DOCTOR_SYMPTOMS = [
+      { id: 'formula_err', label: '公式出現 #REF! / #NAME? / #VALUE!' },
+      { id: 'dropdown', label: '下拉選單不見或選項空白' },
+      { id: 'student_id', label: '學生代號／自動編號／名稱轉換異常' },
+      { id: 'date_blank', label: '日期或統計數字空白／沒更新' },
+      { id: 'notice', label: '通知單週次或名單抓不到' },
+      { id: 'hidden', label: '工作表不見或被隱藏' },
+      { id: 'sidebar_auto', label: '開檔沒自動彈出側邊欄' },
+      { id: 'other', label: '其他狀況' }
+    ];
+
+    function openBobianDoctor() {
+      clearBobianSpotlight();
+      bobianState.active = true;
+      bobianState.mode = 'doctor';
+      doctorState.sheet = resolveCurrentGuidePageKey() || '📋列表';
+      doctorState.symptom = 'formula_err';
+      doctorState.detail = '';
+      doctorState.repairsTried = [];
+      document.getElementById('bobianCardWrap').classList.add('open');
+      renderDoctorStep1();
+    }
+
+    function renderDoctorStep1() {
+      document.getElementById('bobianModeBadge').textContent = '試算表檢修 1/2';
+      document.getElementById('bobianSubTxt').textContent = '先確認問題發生在哪個工作表';
+      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">troubleshoot</span><span>請問是哪一個工作表怪怪的？</span>';
+      document.getElementById('bobianContentArea').innerHTML =
+        '<div class="bobian-body">' +
+          '<div class="doc-chip-grid">' +
+            DOCTOR_SHEETS.map(function(s) {
+              var act = doctorState.sheet === s;
+              return '<button type="button" class="doc-chip ' + (act ? 'active' : '') + '" onclick="doctorState.sheet=\'' + s + '\';renderDoctorStep1()">' +
+                (act ? '<span class="material-symbols-outlined" style="font-size:18px;">check</span>' : '') + s + '</button>';
+            }).join('') +
+          '</div>' +
+        '</div>';
+      document.getElementById('bobianDots').innerHTML = '<span class="bobian-dot active"></span><span class="bobian-dot"></span><span class="bobian-dot"></span>';
+      document.getElementById('bobianActions').innerHTML =
+        '<button type="button" class="bobian-btn text" onclick="openBobianPageGuide()">返回教學</button>' +
+        '<button type="button" class="bobian-btn primary" onclick="renderDoctorStep2()">下一步：選狀況</button>';
+    }
+
+    function renderDoctorStep2() {
+      document.getElementById('bobianModeBadge').textContent = '試算表檢修 2/2';
+      document.getElementById('bobianSubTxt').textContent = '工作表：' + doctorState.sheet;
+      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">quiz</span><span>大概是哪裡出問題呢？</span>';
+      document.getElementById('bobianContentArea').innerHTML =
+        '<div class="bobian-body" style="display:flex;flex-direction:column;gap:10px;">' +
+          '<div class="doc-chip-grid">' +
+            DOCTOR_SYMPTOMS.map(function(sy) {
+              var act = doctorState.symptom === sy.id;
+              return '<button type="button" class="doc-chip ' + (act ? 'active' : '') + '" style="height:auto !important;min-height:32px;padding:4px 12px !important;white-space:normal;text-align:left;" onclick="doctorState.symptom=\'' + sy.id + '\';renderDoctorStep2()">' +
+                (act ? '<span class="material-symbols-outlined" style="font-size:18px;flex-shrink:0;">check</span>' : '') + '<span>' + sy.label + '</span></button>';
+            }).join('') +
+          '</div>' +
+          '<div class="m3-tf has-value">' +
+            '<input type="text" id="docDetailInp" class="m3-tf-input" value="' + String(doctorState.detail || '').replace(/"/g, '&quot;') + '" placeholder="例：E5 變 #REF!、第 3 欄沒選單" oninput="doctorState.detail=this.value">' +
+            '<label class="m3-tf-label" for="docDetailInp">補充位置或狀況（選填）</label>' +
+          '</div>' +
+        '</div>';
+      document.getElementById('bobianDots').innerHTML = '<span class="bobian-dot"></span><span class="bobian-dot active"></span><span class="bobian-dot"></span>';
+      document.getElementById('bobianActions').innerHTML =
+        '<button type="button" class="bobian-btn tonal" onclick="renderDoctorStep1()">上一步</button>' +
+        '<button type="button" class="bobian-btn primary" onclick="runBobianDoctorScan()"><span class="material-symbols-outlined" style="font-size:16px;">search</span>開始幫我檢查</button>';
+    }
+
+    function runBobianDoctorScan() {
+      document.getElementById('bobianModeBadge').textContent = '診斷中';
+      document.getElementById('bobianSubTxt').textContent = '正在讀取 ' + doctorState.sheet + ' 結構與公式...';
+      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">troubleshoot</span><span>波編正在幫你檢查試算表</span>';
+      document.getElementById('bobianContentArea').innerHTML =
+        '<div class="bobian-body" style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 12px;text-align:center;">' +
+          M3E_LOADER_HTML +
+          '<div style="font-size:12.5px;font-weight:700;color:var(--md-sys-color-primary);">正在掃描工作表公式、選單與設定...</div>' +
+        '</div>';
+      document.getElementById('bobianDots').innerHTML = '<span class="bobian-dot"></span><span class="bobian-dot"></span><span class="bobian-dot active"></span>';
+      document.getElementById('bobianActions').innerHTML = '';
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!res || !res.ok) {
+            document.getElementById('bobianContentArea').innerHTML =
+              '<div class="doc-finding-item is-error">診斷發生錯誤：' + String((res && res.error) || '未知錯誤').replace(/</g, '&lt;') + '</div>';
+            document.getElementById('bobianActions').innerHTML =
+              '<button type="button" class="bobian-btn tonal" onclick="renderDoctorStep2()">重試</button>' +
+              '<button type="button" class="bobian-btn primary" onclick="closeBobianGuide()">關閉</button>';
+            return;
+          }
+          var triedNote = doctorState.repairsTried.length ? ('\n已嘗試修復：' + doctorState.repairsTried.join('、')) : '';
+          doctorState.lastReportText = (res.diagnosticText || '') + triedNote;
+          renderDoctorResult(res);
+        })
+        .withFailureHandler(function(err) {
+          document.getElementById('bobianContentArea').innerHTML =
+            '<div class="doc-finding-item is-error">無法連線檢查：' + String((err && err.message) || err).replace(/</g, '&lt;') + '</div>';
+          document.getElementById('bobianActions').innerHTML =
+            '<button type="button" class="bobian-btn tonal" onclick="renderDoctorStep2()">返回</button>' +
+            '<button type="button" class="bobian-btn primary" onclick="closeBobianGuide()">關閉</button>';
+        })
+        .diagnoseSheetIssue(doctorState.sheet, doctorState.symptom, doctorState.detail);
+    }
+
+    function renderDoctorResult(res) {
+      document.getElementById('bobianModeBadge').textContent = '診斷結果';
+      document.getElementById('bobianSubTxt').textContent = '已完成 ' + doctorState.sheet + ' 健檢';
+      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">assignment_turned_in</span><span>波編檢查結果與建議</span>';
+
+      var escD = function(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
+      var findingsHtml = (res.findings || []).map(function(f) {
+        var cls = f.level === 'error' ? 'is-error' : (f.level === 'warn' ? 'is-warn' : 'is-ok');
+        return '<div class="doc-finding-item ' + cls + '"><strong>' + escD(f.title) + '</strong><div>' + escD(f.detail) + '</div></div>';
+      }).join('');
+
+      var repairsHtml = (res.repairs && res.repairs.length)
+        ? ('<div style="font-size:11.5px;font-weight:800;color:var(--md-sys-color-primary);margin-top:4px;">可立即嘗試的安全修復（不刪紀錄）：</div>' +
+          res.repairs.map(function(rp) {
+            return '<button type="button" class="doc-repair-btn" onclick="runBobianDoctorRepair(\'' + escD(rp.id) + '\', \'' + escD(rp.label) + '\')">' +
+              '<span style="font-size:12.5px;font-weight:700;">🔧 ' + escD(rp.label) + '</span>' +
+              '<span style="font-size:11px;opacity:0.86;">' + escD(rp.desc) + '</span>' +
+            '</button>';
+          }).join(''))
+        : '';
+
+      var qnaHtml = (res.qnaTips && res.qnaTips.length)
+        ? ('<div class="bobian-tip-box">' + res.qnaTips.map(function(t) { return '💡 ' + escD(t); }).join('<br>') + '</div>')
+        : '';
+
+      var contactHtml =
+        '<div class="doc-contact-box">' +
+          '<div><strong>還沒解決問題嗎？</strong>可先複製這份已去除學生個資的診斷報告，再點「聯絡我們」直接貼給開發者快速排查：</div>' +
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
+            '<button type="button" class="bobian-btn tonal" style="flex:1;" onclick="copyBobianDoctorReport()"><span class="material-symbols-outlined" style="font-size:15px;">content_copy</span>複製診斷報告</button>' +
+            '<a href="http://bit.ly/GMTrobot" target="_blank" class="bobian-btn primary" style="flex:1;text-decoration:none;"><span class="material-symbols-outlined" style="font-size:15px;">support_agent</span>聯絡我們</a>' +
+          '</div>' +
+        '</div>';
+
+      document.getElementById('bobianContentArea').innerHTML =
+        '<div style="display:flex;flex-direction:column;gap:7px;">' +
+          '<div style="font-size:12px;color:var(--md-sys-color-on-surface);font-weight:600;">' + escD(res.summary) + '</div>' +
+          findingsHtml + qnaHtml + repairsHtml + contactHtml +
+        '</div>';
+      document.getElementById('bobianDots').innerHTML = '';
+      document.getElementById('bobianActions').innerHTML =
+        '<button type="button" class="bobian-btn text" onclick="renderDoctorStep1()">重選問題</button>' +
+        '<button type="button" class="bobian-btn primary" onclick="closeBobianGuide()">完成</button>';
+    }
+
+    function runBobianDoctorRepair(repairId, label) {
+      window.m3Toast('正在執行安全修復：' + label + '...', 'info', 3000);
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!res || !res.ok) {
+            window.m3Toast((res && res.error) || '修復失敗', 'error');
+            return;
+          }
+          doctorState.repairsTried.push(label + '（成功）');
+          window.m3Toast('✓ ' + (res.message || '修復完成'), 'success', 3500);
+          runBobianDoctorScan();
+        })
+        .withFailureHandler(function(err) {
+          window.m3Toast('修復失敗：' + (err && err.message || err), 'error');
+        })
+        .applySheetDoctorRepair(repairId, doctorState.sheet);
+    }
+
+    function copyBobianDoctorReport() {
+      var text = doctorState.lastReportText || '（尚無診斷內容）';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          window.m3Toast('✓ 已複製診斷報告！可直接點「聯絡我們」貼上', 'success', 3200);
+        }).catch(function() { fallbackCopyDoctor(text); });
+      } else {
+        fallbackCopyDoctor(text);
+      }
+    }
+    function fallbackCopyDoctor(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); window.m3Toast('✓ 已複製診斷報告！可直接點「聯絡我們」貼上', 'success', 3200); }
+      catch (_) { window.m3Toast('複製失敗，請手動選取複製', 'error'); }
+      ta.remove();
     }
 
     function stepBobian(delta) {
