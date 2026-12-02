@@ -28,23 +28,68 @@
   <base target="_top">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@400;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@400;700;900&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" rel="stylesheet">
   <style>
+    /* 🌟 [Material Design 3 & M3 Expressive Design Tokens — 通知單暖金黃色系] */
     :root {
-      --primary: #8a6500;
-      --on-primary: #ffffff;
-      --primary-container: #ffe699;
-      --on-primary-container: #2b1d00;
-      --secondary-container: #f5e5b8;
-      --on-secondary-container: #261b00;
-      --surface: #fffdf2;
-      --surface-card: #ffffff;
-      --surface-low: #faf5e2;
-      --outline: #d4c6a1;
-      --on-surface: #201b0e;
-      --on-surface-var: #4f4632;
-      --danger: #b3261e;
+      --md-sys-color-primary: #8a6500;
+      --md-sys-color-on-primary: #ffffff;
+      --md-sys-color-primary-container: #ffe699;
+      --md-sys-color-on-primary-container: #2b1d00;
+      --md-sys-color-secondary: #6c5d37;
+      --md-sys-color-on-secondary: #ffffff;
+      --md-sys-color-secondary-container: #f5e5b8;
+      --md-sys-color-on-secondary-container: #261b00;
+      --md-sys-color-tertiary: #4c6544;
+      --md-sys-color-on-tertiary: #ffffff;
+      --md-sys-color-tertiary-container: #ceeac1;
+      --md-sys-color-on-tertiary-container: #0a2007;
+      --md-sys-color-error: #b3261e;
+      --md-sys-color-on-error: #ffffff;
+      --md-sys-color-error-container: #f9dedc;
+      --md-sys-color-on-error-container: #8c1d18;
+      --md-sys-color-surface: #fffdf2;
+      --md-sys-color-surface-container-lowest: #ffffff;
+      --md-sys-color-surface-container-low: #faf5e2;
+      --md-sys-color-surface-container: #f4edd6;
+      --md-sys-color-surface-container-high: #ede5cb;
+      --md-sys-color-surface-container-highest: #e7dec0;
+      --md-sys-color-on-surface: #201b0e;
+      --md-sys-color-on-surface-variant: #4f4632;
+      --md-sys-color-outline: #80755b;
+      --md-sys-color-outline-variant: #d4c6a1;
+      --md-sys-color-scrim: rgba(0, 0, 0, 0.32);
+
+      --md-sys-shape-corner-extra-small: 4px;
+      --md-sys-shape-corner-small: 8px;
+      --md-sys-shape-corner-medium: 12px;
+      --md-sys-shape-corner-large: 16px;
+      --md-sys-shape-corner-extra-large: 28px;
+      --md-sys-shape-corner-full: 9999px;
+
+      --md-sys-elevation-1: 0 1px 2px rgba(0,0,0,0.12), 0 1px 3px 1px rgba(0,0,0,0.08);
+      --md-sys-elevation-2: 0 1px 2px rgba(0,0,0,0.14), 0 2px 6px 2px rgba(0,0,0,0.09);
+      --md-sys-elevation-3: 0 4px 8px 3px rgba(0,0,0,0.12), 0 1px 3px rgba(0,0,0,0.16);
+
+      --md-sys-typescale-font: 'Noto Sans TC', 'Roboto', system-ui, -apple-system, sans-serif;
+      --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+      --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+      --md-sys-motion-easing-spring-spatial: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+      --primary: var(--md-sys-color-primary);
+      --on-primary: var(--md-sys-color-on-primary);
+      --primary-container: var(--md-sys-color-primary-container);
+      --on-primary-container: var(--md-sys-color-on-primary-container);
+      --secondary-container: var(--md-sys-color-secondary-container);
+      --on-secondary-container: var(--md-sys-color-on-secondary-container);
+      --surface: var(--md-sys-color-surface);
+      --surface-card: var(--md-sys-color-surface-container-lowest);
+      --surface-low: var(--md-sys-color-surface-container-low);
+      --outline: var(--md-sys-color-outline-variant);
+      --on-surface: var(--md-sys-color-on-surface);
+      --on-surface-var: var(--md-sys-color-on-surface-variant);
+      --danger: var(--md-sys-color-error);
       --notice-font: 'LINE Seed TW', 'Noto Sans TC', sans-serif;
       --notice-title-weight: 700;
       --notice-body-weight: 400;
@@ -62,8 +107,15 @@
     * { box-sizing: border-box; }
     html, body {
       margin: 0; padding: 0; height: 100%;
-      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: var(--md-sys-typescale-font);
       background: var(--surface); color: var(--on-surface); overflow: hidden;
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--md-sys-color-primary);
+      outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
 
     /* ── 頂部工具列 ── */
@@ -81,9 +133,9 @@
     }
     .studio-tab-slider {
       position: absolute; top: 3px; left: 0; height: calc(100% - 6px);
-      border-radius: 999px; background: #ffffff;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
-      transition: transform 0.28s cubic-bezier(0.32, 1.15, 0.6, 1), width 0.26s cubic-bezier(0.32, 1.15, 0.6, 1);
+      border-radius: var(--md-sys-shape-corner-full); background: var(--md-sys-color-surface-container-lowest);
+      box-shadow: var(--md-sys-elevation-1);
+      transition: transform 340ms var(--md-sys-motion-easing-spring-spatial), width 300ms var(--md-sys-motion-easing-spring-spatial);
       pointer-events: none; z-index: 0; opacity: 0;
     }
     .studio-tab-slider.ready { opacity: 1; }
@@ -646,7 +698,167 @@
     .stub-title { text-align: center; font-size: var(--st-title-pt); font-weight: var(--notice-title-weight); letter-spacing: 0.3pt; line-height: 1.36; color: #000; margin: 1mm 0 1.4mm 0; }
     .stub-badge-row { display: flex; justify-content: flex-end; margin-bottom: 2.6mm; }
     .stub-badge { display: inline-block; border: 0.85pt solid #1a1a1a; border-radius: 999px; padding: 1.1mm 3.4mm; font-size: 8.2pt; font-weight: var(--notice-body-weight); line-height: 1.15; color: #111; }
-    .stub-class-line { font-size: var(--st-body-pt); line-height: calc(var(--st-line-pt) * 0.78); margin-bottom: 1.4mm; text-align: center; letter-spacing: 0.4pt; }
+    .stub-class-line { font-size: var(--st-body-pt); line-height: calc(var(--st-line-pt) * 0.78); margin-bottom: 1.4mm; text-align: left; letter-spacing: 0.4pt; }
+
+    /* ✨ 預覽框外部上方小半圓角矩形版型標籤（個人報到型／班級通知型） */
+    .stub-preview-frame {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .stub-type-cap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 12px 2px;
+      margin-left: 10px;
+      border-radius: 10px 10px 0 0;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      border: 1.2pt solid #1a1a1a;
+      border-bottom: none;
+      line-height: 1.35;
+      font-family: var(--md-sys-typescale-font);
+    }
+    .stub-type-cap.is-person {
+      background: #fff3c4;
+      color: #4a3700;
+    }
+    .stub-type-cap.is-class {
+      background: #e5f0fc;
+      color: #1c3e66;
+    }
+
+    /* ✨ 活動類別卡片內建設計樣式展示（位於每張類別卡片下方） */
+    .cat-card-preview-box {
+      margin-top: 2px;
+      padding: 10px 8px 8px;
+      border-radius: 12px;
+      background: var(--md-sys-color-surface-container-low);
+      border: 1px dashed var(--md-sys-color-outline-variant);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: background-color 180ms var(--md-sys-motion-easing-emphasized), border-color 180ms var(--md-sys-motion-easing-emphasized);
+    }
+    .cat-card-preview-box:hover {
+      background: var(--md-sys-color-surface-container);
+      border-color: var(--md-sys-color-primary);
+    }
+    .cat-card-preview-stage {
+      width: 196px;
+      height: 274px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      justify-content: center;
+    }
+    .cat-card-preview-scale {
+      transform: scale(0.72);
+      transform-origin: top center;
+      pointer-events: none;
+    }
+    .cat-card-preview-scale .notice-stub {
+      width: 69.75mm;
+      height: 96mm;
+      background: #ffffff;
+      border: 1.1pt solid #1a1a1a !important;
+      font-family: var(--notice-font);
+      color: #000;
+      box-shadow: var(--md-sys-elevation-1);
+    }
+
+    /* ✨ 左側待排名單「未排 / 已排」分區標題與分隔線 */
+    .pool-sec-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 8px 4px;
+      margin-top: 4px;
+      border-radius: var(--md-sys-shape-corner-small);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+    .pool-sec-hdr.unsched {
+      background: var(--md-sys-color-error-container);
+      color: var(--md-sys-color-on-error-container);
+      margin-top: 0;
+    }
+    .pool-sec-hdr.sched {
+      background: #e6f4ea;
+      color: #14532d;
+      margin-top: 8px;
+      border-top: 1px dashed #a8dab5;
+    }
+
+    /* ✨ 獨立「預設版型與共用設定」摘要卡片 ＋ 彈窗內滑動膠囊切換列（個人報到型 ↔ 班級通知型） */
+    .def-tpl-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+    }
+    .def-tpl-summary-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--md-sys-shape-corner-medium);
+      background: var(--md-sys-color-surface-container-low);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      cursor: pointer;
+      transition: background-color 180ms var(--md-sys-motion-easing-emphasized), border-color 180ms var(--md-sys-motion-easing-emphasized);
+    }
+    .def-tpl-summary-item:hover {
+      background: var(--md-sys-color-surface-container);
+      border-color: var(--md-sys-color-primary);
+    }
+    .def-tpl-tabs {
+      position: relative;
+      display: inline-flex;
+      background: var(--md-sys-color-surface-container-high);
+      padding: 3px;
+      border-radius: var(--md-sys-shape-corner-full);
+      gap: 3px;
+    }
+    .def-tpl-tab-slider {
+      position: absolute;
+      top: 3px;
+      left: 0;
+      height: calc(100% - 6px);
+      border-radius: var(--md-sys-shape-corner-full);
+      background: var(--md-sys-color-primary);
+      box-shadow: var(--md-sys-elevation-1);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      transition: transform 340ms var(--md-sys-motion-easing-spring-spatial), width 300ms var(--md-sys-motion-easing-spring-spatial);
+    }
+    .def-tpl-tab-slider.ready { opacity: 1; }
+    .def-tpl-tab-slider.no-anim { transition: none !important; }
+    .def-tpl-tab {
+      position: relative;
+      z-index: 1;
+      border: none;
+      background: transparent;
+      color: var(--md-sys-color-on-surface-variant);
+      padding: 6px 14px;
+      border-radius: var(--md-sys-shape-corner-full);
+      font-size: 12.2px;
+      font-weight: 700;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 220ms var(--md-sys-motion-easing-emphasized);
+    }
+    .def-tpl-tab.active { color: var(--md-sys-color-on-primary); }
     .stub-line { font-size: var(--st-body-pt); line-height: var(--st-line-pt); margin-bottom: 0.4mm; white-space: nowrap; }
     .stub-line.name-line { line-height: calc(var(--st-line-pt) * 0.88); }
     .stub-val { display: inline-block; min-width: 7mm; text-align: center; font-weight: 700; padding: 0 0.8mm; }
@@ -750,136 +962,59 @@
         </div>
       </div>
 
-      <!-- ✨ 活動類別與通知單版型（整合共用資訊、插圖、留存聯與自由複製） -->
+      <!-- ✨ 獨立區塊一：預設通知單版型與共用設定（與下方活動類別完全隔開） -->
+      <div class="st-card">
+        <h3 class="st-card-title">
+          <span style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded">tune</span>預設版型與共用設定</span>
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span id="guideFontStatusPill" class="font-status-pill">字體準備中...</span>
+            <button type="button" class="btn-sm-tonal" onclick="resetDefaultTemplatesAndStubs()" title="還原預設文字、字級與留存聯">
+              <span class="material-symbols-rounded" style="font-size:15px;">restart_alt</span>還原預設樣式
+            </button>
+            <button type="button" class="btn-sm-primary" style="border-radius:999px;padding:0 14px;" onclick="openDefaultTemplateEditor('person')">
+              <span class="material-symbols-rounded" style="font-size:15px;">palette</span>調整預設版型與插圖
+            </button>
+          </div>
+        </h3>
+        <div style="font-size:12px;color:var(--on-surface-var);line-height:1.5;">
+          點上方「<strong>調整預設版型與插圖</strong>」或下方任一預設卡片，即可分別設定「<strong>個人報到型</strong>」與「<strong>班級通知型</strong>」的標題、老師、地點、字體大小與視覺化拖拉調整插圖；下方所有活動類別預設都會自動沿用。
+        </div>
+        <div class="def-tpl-summary-grid">
+          <div class="def-tpl-summary-item" onclick="openDefaultTemplateEditor('person')">
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
+                <span class="stub-type-cap is-person" style="margin:0;border-radius:999px;border:1px solid #d6b25e;padding:2px 9px;">
+                  <span class="material-symbols-rounded" style="font-size:13px;">person</span>個人報到型（預設）
+                </span>
+              </div>
+              <div id="defSummaryPerson" style="font-size:11.5px;color:var(--on-surface-var);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">載入設定中...</div>
+            </div>
+            <span class="material-symbols-rounded" style="font-size:18px;color:var(--primary);flex-shrink:0;">chevron_right</span>
+          </div>
+          <div class="def-tpl-summary-item" onclick="openDefaultTemplateEditor('class')">
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
+                <span class="stub-type-cap is-class" style="margin:0;border-radius:999px;border:1px solid #a3c2e6;padding:2px 9px;">
+                  <span class="material-symbols-rounded" style="font-size:13px;">school</span>班級通知型（預設）
+                </span>
+              </div>
+              <div id="defSummaryClass" style="font-size:11.5px;color:var(--on-surface-var);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">載入設定中...</div>
+            </div>
+            <span class="material-symbols-rounded" style="font-size:18px;color:var(--primary);flex-shrink:0;">chevron_right</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ✨ 獨立區塊二：活動類別與通知單版型（含各類別即時樣式展示） -->
       <div class="st-card">
         <h3 class="st-card-title">
           <span style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded">category</span>活動類別與通知單版型</span>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <button type="button" class="btn-sm-tonal" onclick="resetDefaultTemplatesAndStubs()" title="還原預設文字與留存聯">
-              <span class="material-symbols-rounded" style="font-size:15px;">restart_alt</span>還原預設樣式
-            </button>
             <button type="button" class="btn-sm-primary" style="border-radius:999px;padding:0 12px;" onclick="openCategoryEditor('')">
               <span class="material-symbols-rounded" style="font-size:15px;">add</span>新增通知單類別
             </button>
           </div>
         </h3>
-
-        <!-- ✨ 預設通知單資訊與插圖（含預設基礎版型、預設字體排版與插圖參數，所有類別可自由沿用或個別覆寫） -->
-        <div style="background:var(--surface-low);border:1px solid #ece3ca;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-            <span style="font-size:12.5px;font-weight:800;color:var(--primary);display:inline-flex;align-items:center;gap:5px;">
-              <span class="material-symbols-rounded" style="font-size:17px;">tune</span>預設通知單資訊與插圖
-            </span>
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-              <span id="guideFontStatusPill" class="font-status-pill">字體準備中...</span>
-              <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;cursor:pointer;color:var(--primary);">
-                <input type="checkbox" id="stShareTitleChk" checked style="accent-color:var(--primary);width:14px;height:14px;" onchange="onShareTitleToggle()">
-                所有類別共用同一標題
-              </label>
-            </div>
-          </div>
-
-          <div class="notice-info-grid">
-            <div class="notice-info-col">
-              <div id="stTitleSharedWrap">
-                <label class="side-lbl" for="stTitleSharedInp">預設通知單標題</label>
-                <input type="text" id="stTitleSharedInp" class="board-search" placeholder="XX國小輔導室通知單" oninput="onTitleInput('shared', this.value)">
-              </div>
-              <div id="stTitleSplitWrap" style="display:none;flex-direction:column;gap:6px;"></div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                <div>
-                  <label class="side-lbl" for="stCounselorName">預設輔導老師</label>
-                  <input type="text" id="stCounselorName" class="board-search" placeholder="例如：王小明" onchange="saveStudioBasicSettings()">
-                </div>
-                <div>
-                  <label class="side-lbl" for="stDefaultRoom">預設地點</label>
-                  <input type="text" id="stDefaultRoom" class="board-search" placeholder="例：諮商室 4 或 輔導室" onchange="saveStudioBasicSettings()">
-                </div>
-              </div>
-            </div>
-
-            <div class="notice-info-col">
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-                <div>
-                  <label class="side-lbl" for="stDefaultTplType">新增類別預設版型</label>
-                  <select id="stDefaultTplType" class="board-search" onchange="onDefaultTplTypeChanged()">
-                    <option value="person">個人報到型</option>
-                    <option value="class">班級通知型</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="side-lbl" for="stIllustrationUrl">預設右下角小插圖（Drive 連結）</label>
-                  <input type="text" id="stIllustrationUrl" class="board-search" placeholder="留空則不顯示" onchange="saveStudioBasicSettings()">
-                </div>
-              </div>
-              <div style="display:flex;align-items:center;gap:8px;">
-                <img id="stIllusThumb" style="width:34px;height:34px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--outline);display:none;" alt="插圖">
-                <span style="font-size:11px;color:var(--on-surface-var);line-height:1.45;">透明 PNG 1:1 佳；點任一類別的「編輯」可在右側即時預覽直接拖曳、縮放與旋轉插圖，亦可從其他版型複製設定。</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- 預設字體、字級與插圖參數 -->
-          <div style="border-top:1px dashed #dfd3b0;padding-top:9px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-            <div class="print-controls">
-              <div class="ctrl-group">
-                <label for="selFontFamily">預設字體</label>
-                <select id="selFontFamily" onchange="onTypographyChanged()">
-                  <option value="LINE Seed TW">LINE Seed TW</option>
-                  <option value="Noto Sans TC">思源黑體</option>
-                  <option value="Noto Serif TC">思源宋體</option>
-                  <option value="DFKai-SB">標楷體</option>
-                </select>
-              </div>
-              <div class="ctrl-group">
-                <label for="selTitleWeight">標題重</label>
-                <select id="selTitleWeight" onchange="onTypographyChanged()">
-                  <option value="800">ExtraBold</option>
-                  <option value="700">Bold</option>
-                  <option value="400">Regular</option>
-                </select>
-              </div>
-              <div class="ctrl-group">
-                <label>標題</label>
-                <button type="button" class="stepper-btn" onclick="nudgeLayout('titlePt', -0.5)">-</button>
-                <span class="stepper-val" id="valTitlePt">15pt</span>
-                <button type="button" class="stepper-btn" onclick="nudgeLayout('titlePt', 0.5)">+</button>
-              </div>
-              <div class="ctrl-group">
-                <label>內文</label>
-                <button type="button" class="stepper-btn" onclick="nudgeLayout('bodyPt', -0.5)">-</button>
-                <span class="stepper-val" id="valBodyPt">13.5pt</span>
-                <button type="button" class="stepper-btn" onclick="nudgeLayout('bodyPt', 0.5)">+</button>
-              </div>
-              <div class="ctrl-group">
-                <label>行距</label>
-                <button type="button" class="stepper-btn" onclick="nudgeLayout('linePt', -1)">-</button>
-                <span class="stepper-val" id="valLinePt">28.5</span>
-                <button type="button" class="stepper-btn" onclick="nudgeLayout('linePt', 1)">+</button>
-              </div>
-              <div class="ctrl-group">
-                <label>插圖</label>
-                <button type="button" class="stepper-btn" onclick="nudgeLayout('illusSizeMm', -1)">-</button>
-                <span class="stepper-val" id="valIllusSize">21.4mm</span>
-                <button type="button" class="stepper-btn" onclick="nudgeLayout('illusSizeMm', 1)">+</button>
-              </div>
-              <div class="ctrl-group">
-                <label>旋轉</label>
-                <button type="button" class="stepper-btn" onclick="nudgeLayout('illusRotateDeg', -3)">-</button>
-                <span class="stepper-val" id="valIllusRot">12.7°</span>
-                <button type="button" class="stepper-btn" onclick="nudgeLayout('illusRotateDeg', 3)">+</button>
-              </div>
-              <div class="ctrl-group">
-                <label>透明度</label>
-                <input type="range" id="rngIllusOpacity" min="10" max="100" step="5" value="35" style="width:54px;accent-color:var(--primary);cursor:pointer;" oninput="setIllusOpacity(this.value)">
-                <span class="stepper-val" id="valIllusOpacity">35%</span>
-              </div>
-            </div>
-            <button type="button" class="btn-sm-tonal" style="padding:4px 9px;font-size:11px;" onclick="resetDefaultLayout()" title="還原預設字級、行距與插圖位置">
-              <span class="material-symbols-rounded" style="font-size:14px;">restart_alt</span>還原字級與插圖
-            </button>
-          </div>
-        </div>
 
         <div class="cat-mgr-grid" id="catManagerGrid"></div>
       </div>
@@ -1418,13 +1553,16 @@
           </div>
         </div>
 
-        <!-- 右欄：常駐即時單聯樣式預覽（取消沿用預設後可直接拖曳縮放旋轉插圖） -->
+        <!-- 右欄：常駐即時單聯樣式預覽（框外上方顯示個人報到型／班級通知型標籤，並可直接拖曳縮放旋轉插圖） -->
         <div class="cat-ed-preview-pane">
           <div style="font-size:12px;font-weight:800;color:var(--primary);display:flex;align-items:center;gap:4px;">
             <span class="material-symbols-rounded" style="font-size:16px;">preview</span>即時單聯樣式預覽
           </div>
-          <div class="sample-stub-stage">
-            <div class="sample-stub-inner" id="catEdPreviewInner"></div>
+          <div class="stub-preview-frame">
+            <div id="catEdPreviewTypeCap"></div>
+            <div class="sample-stub-stage">
+              <div class="sample-stub-inner" id="catEdPreviewInner"></div>
+            </div>
           </div>
           <div class="cat-stub-pill-bar" id="catEdPreviewStubPills"></div>
           <div style="font-size:10.5px;color:var(--on-surface-var);text-align:center;line-height:1.45;">
@@ -1441,6 +1579,157 @@
           <button type="button" class="btn-sm-tonal" onclick="closeCategoryEditor()">取消</button>
           <button type="button" class="btn-sm-primary" style="border-radius:999px;padding:7px 16px;" onclick="saveCategoryEditor()">儲存類別與版型</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✨ 專屬「調整預設版型與插圖」彈窗（個人報到型 ↔ 班級通知型 滑動分頁 ＋ 視覺化拖拉調整插圖，z-index: 165） -->
+  <div id="defaultTplEditorBackdrop" class="edit-backdrop" style="z-index:165;" onclick="if(event.target===this)closeDefaultTemplateEditor()">
+    <div class="edit-dialog cat-ed-dialog">
+      <div style="flex-shrink:0;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div>
+          <h3 style="margin:0 0 2px;"><span class="material-symbols-rounded">palette</span>調整預設通知單版型與插圖</h3>
+          <div class="edit-sub" style="margin-bottom:0;">切換「個人報到型」或「班級通知型」分別設定預設資訊、字體字級與右下角小插圖位置。</div>
+        </div>
+        <div class="def-tpl-tabs" id="defTplTabsBar">
+          <div class="def-tpl-tab-slider" id="defTplTabSlider"></div>
+          <button type="button" class="def-tpl-tab active" id="defTplTabPerson" onclick="switchDefaultTplTab('person')">
+            <span class="material-symbols-rounded" style="font-size:16px;">person</span>個人報到型
+          </button>
+          <button type="button" class="def-tpl-tab" id="defTplTabClass" onclick="switchDefaultTplTab('class')">
+            <span class="material-symbols-rounded" style="font-size:16px;">school</span>班級通知型
+          </button>
+        </div>
+      </div>
+
+      <div class="cat-ed-layout">
+        <div class="cat-ed-form-scroll">
+          <div class="cat-ed-sec">
+            <div class="cat-ed-sec-title">
+              <span>預設通知單資訊與插圖</span>
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.2px;font-weight:700;cursor:pointer;color:var(--primary);">
+                <input type="checkbox" id="defEdShareTitleChk" checked style="accent-color:var(--primary);width:14px;height:14px;" onchange="onDefEdShareTitleChange()">
+                所有類別共用同一標題
+              </label>
+            </div>
+            <div class="edit-grid-2" style="grid-template-columns:1fr 1fr;margin-bottom:8px;">
+              <div>
+                <label class="edit-lbl" for="defEdTitle">預設通知單標題</label>
+                <input type="text" id="defEdTitle" class="edit-inp" placeholder="XX國小輔導室通知單" oninput="onDefEdFieldInput()">
+              </div>
+              <div>
+                <label class="edit-lbl" for="defEdRoom">預設地點</label>
+                <input type="text" id="defEdRoom" class="edit-inp" placeholder="例：諮商室 4 或 輔導室" oninput="onDefEdFieldInput()">
+              </div>
+            </div>
+            <div class="edit-grid-2" style="grid-template-columns:1fr 1fr;margin-bottom:8px;">
+              <div>
+                <label class="edit-lbl" for="defEdCounselor">預設輔導老師</label>
+                <input type="text" id="defEdCounselor" class="edit-inp" placeholder="例如：王小明" oninput="onDefEdFieldInput()">
+              </div>
+              <div>
+                <label class="edit-lbl" for="defEdIllusUrl">預設右下角小插圖（Drive 連結）</label>
+                <input type="text" id="defEdIllusUrl" class="edit-inp" placeholder="留空則不顯示" oninput="onDefEdFieldInput()">
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <img id="defEdIllusThumb" style="width:34px;height:34px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--outline);display:none;" alt="插圖">
+              <span style="font-size:11px;color:var(--on-surface-var);line-height:1.45;">建議使用透明背景 PNG（1:1 比例佳）；貼上連結後可直接在右側即時預覽中拖曳移動、縮放與旋轉插圖。</span>
+            </div>
+          </div>
+
+          <div class="cat-ed-sec">
+            <div class="cat-ed-sec-title">
+              <span>字體、字級與插圖微調</span>
+              <button type="button" class="btn-sm-tonal" style="padding:3px 9px;font-size:11px;" onclick="resetDefTplLayout()">
+                <span class="material-symbols-rounded" style="font-size:14px;">restart_alt</span>還原字級與插圖
+              </button>
+            </div>
+            <div class="print-controls">
+              <div class="ctrl-group">
+                <label for="defEdFontFamily">預設字體</label>
+                <select id="defEdFontFamily" onchange="onDefEdStyleChange()">
+                  <option value="LINE Seed TW">LINE Seed TW</option>
+                  <option value="Noto Sans TC">思源黑體</option>
+                  <option value="Noto Serif TC">思源宋體</option>
+                  <option value="DFKai-SB">標楷體</option>
+                </select>
+              </div>
+              <div class="ctrl-group">
+                <label for="defEdTitleWeight">標題重</label>
+                <select id="defEdTitleWeight" onchange="onDefEdStyleChange()">
+                  <option value="800">ExtraBold</option>
+                  <option value="700">Bold</option>
+                  <option value="400">Regular</option>
+                </select>
+              </div>
+              <div class="ctrl-group">
+                <label>標題</label>
+                <button type="button" class="stepper-btn" onclick="nudgeDefTplLayout('titlePt', -0.5)">-</button>
+                <span class="stepper-val" id="defValTitlePt">15pt</span>
+                <button type="button" class="stepper-btn" onclick="nudgeDefTplLayout('titlePt', 0.5)">+</button>
+              </div>
+              <div class="ctrl-group">
+                <label>內文</label>
+                <button type="button" class="stepper-btn" onclick="nudgeDefTplLayout('bodyPt', -0.5)">-</button>
+                <span class="stepper-val" id="defValBodyPt">13.5pt</span>
+                <button type="button" class="stepper-btn" onclick="nudgeDefTplLayout('bodyPt', 0.5)">+</button>
+              </div>
+              <div class="ctrl-group">
+                <label>行距</label>
+                <button type="button" class="stepper-btn" onclick="nudgeDefTplLayout('linePt', -1)">-</button>
+                <span class="stepper-val" id="defValLinePt">28.5</span>
+                <button type="button" class="stepper-btn" onclick="nudgeDefTplLayout('linePt', 1)">+</button>
+              </div>
+              <div class="ctrl-group">
+                <label>插圖</label>
+                <button type="button" class="stepper-btn" onclick="nudgeDefTplLayout('illusSizeMm', -1)">-</button>
+                <span class="stepper-val" id="defValIllusSize">21.4mm</span>
+                <button type="button" class="stepper-btn" onclick="nudgeDefTplLayout('illusSizeMm', 1)">+</button>
+              </div>
+              <div class="ctrl-group">
+                <label>旋轉</label>
+                <button type="button" class="stepper-btn" onclick="nudgeDefTplLayout('illusRotateDeg', -3)">-</button>
+                <span class="stepper-val" id="defValIllusRot">12.7°</span>
+                <button type="button" class="stepper-btn" onclick="nudgeDefTplLayout('illusRotateDeg', 3)">+</button>
+              </div>
+              <div class="ctrl-group">
+                <label>透明度</label>
+                <input type="range" id="defRngIllusOpacity" min="10" max="100" step="5" value="35" style="width:54px;accent-color:var(--primary);cursor:pointer;" oninput="setDefTplIllusOpacity(this.value)">
+                <span class="stepper-val" id="defValIllusOpacity">35%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="cat-ed-sec" style="margin-bottom:0;">
+            <div class="cat-ed-sec-title">
+              <span>此預設版型留存聯（新增類別時自動帶入）</span>
+              <span id="defEdStubCountTxt" style="font-size:11px;color:var(--on-surface-var);">已選 4 聯</span>
+            </div>
+            <div class="cat-stubs-inline" id="defEdStubsWrap"></div>
+          </div>
+        </div>
+
+        <div class="cat-ed-preview-pane">
+          <div style="font-size:12px;font-weight:800;color:var(--primary);display:flex;align-items:center;gap:4px;">
+            <span class="material-symbols-rounded" style="font-size:16px;">preview</span>即時單聯樣式預覽
+          </div>
+          <div class="stub-preview-frame">
+            <div id="defTplPreviewTypeCap"></div>
+            <div class="sample-stub-stage">
+              <div class="sample-stub-inner" id="defTplPreviewInner"></div>
+            </div>
+          </div>
+          <div class="cat-stub-pill-bar" id="defTplPreviewStubPills"></div>
+          <div style="font-size:10.5px;color:var(--on-surface-var);text-align:center;line-height:1.45;">
+            可直接在上方預覽中拖曳移動、拖拉右下角縮放、拖拉上方圓點旋轉插圖！
+          </div>
+        </div>
+      </div>
+
+      <div class="edit-actions" style="justify-content:flex-end;flex-shrink:0;padding-top:10px;border-top:1px solid #ece3ca;margin-top:10px;">
+        <button type="button" class="btn-sm-tonal" onclick="closeDefaultTemplateEditor()">取消</button>
+        <button type="button" class="btn-sm-primary" style="border-radius:999px;padding:7px 16px;" onclick="saveDefaultTemplateEditor()">儲存預設版型</button>
       </div>
     </div>
   </div>
@@ -1924,12 +2213,19 @@
         var kwSummary = (cat.keywords && cat.keywords.length) ? ('關鍵字：' + cat.keywords.slice(0, 3).join('、') + (cat.keywords.length > 3 ? '…' : '')) : '';
         var memCnt = (cat.multiMember && Array.isArray(cat.defaultMembers)) ? cat.defaultMembers.length : 0;
         var locTxt = cat.defaultRoom ? ('地點：' + formatLocationDisplay(cat.defaultRoom, cat)) : '';
+        var enabledStubs = getEnabledStubs(cat.id);
+        var firstLbl = enabledStubs[0] ? enabledStubs[0].label : '導師留存';
+        var defTpl = getDefaultTemplateForType(cat.templateType);
+        var sample = (cat.templateType === 'class')
+          ? { grade: '5', classNum: '6', month: '12', day: '9', weekday: '三', period: '5', locationType: 'original', locationName: '' }
+          : { grade: '3', classNum: '2', seat: '15', name: '陳小華', month: '12', day: '8', weekday: '二', period: '3', room: formatLocationDisplay(cat.defaultRoom || defTpl.defaultRoom, cat) || '諮商室 4' };
+        var styleAttr = buildCatStyleAttr(cat);
+        var previewStubHtml = buildStubInnerHtml(cat, sample, firstLbl, false);
+
         return '<div class="cat-mgr-card ' + (cat.enabled === false ? 'is-off' : '') + '" style="border-top:4px solid ' + pal.border + ';">' +
           '<div class="cat-mgr-top">' +
             '<span class="cat-mgr-name" style="color:' + pal.text + ';"><span class="cat-mgr-dot" style="background:' + pal.bg + ';border:1px solid ' + pal.border + ';"></span>' + esc(cat.name) + '</span>' +
-            (cat.locked
-              ? ''
-              : '<label class="cat-switch"><input type="checkbox" ' + (cat.enabled !== false ? 'checked' : '') + ' onchange="toggleCategoryEnabled(\'' + esc(cat.id) + '\',this.checked)">' + (cat.enabled !== false ? '已啟用' : '已關閉') + '</label>') +
+            '<label class="cat-switch"><input type="checkbox" ' + (cat.enabled !== false ? 'checked' : '') + ' onchange="toggleCategoryEnabled(\'' + esc(cat.id) + '\',this.checked)">' + (cat.enabled !== false ? '已啟用' : '已關閉') + '</label>' +
           '</div>' +
           '<div class="cat-mgr-meta">' +
             '<span class="cat-meta-pill" style="display:inline-flex;align-items:center;gap:3px;"><span class="material-symbols-rounded" style="font-size:13px;">' + tplIcon + '</span>' + tplLbl + '</span>' +
@@ -1937,8 +2233,18 @@
             (kwSummary ? '<span class="cat-meta-pill">' + esc(kwSummary) + '</span>' : '') +
             (memCnt ? '<span class="cat-meta-pill" style="background:' + pal.bg + ';color:' + pal.text + ';">已記憶成員 ' + memCnt + ' 人</span>' : '') +
           '</div>' +
+          '<div class="cat-card-preview-box" title="點擊編輯此類別的版型與樣式" onclick="openCategoryEditor(\'' + esc(cat.id) + '\')">' +
+            '<div class="cat-card-preview-stage">' +
+              '<div class="cat-card-preview-scale">' +
+                '<div class="stub-preview-frame">' +
+                  buildTypeCapHtml(cat.templateType) +
+                  '<div class="notice-stub" ' + styleAttr + '>' + previewStubHtml + '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
           '<div class="cat-mgr-foot">' +
-            '<span style="font-size:10.8px;color:var(--on-surface-var);">共 ' + getEnabledStubs(cat.id).length + ' 聯</span>' +
+            '<span style="font-size:10.8px;color:var(--on-surface-var);">共 ' + enabledStubs.length + ' 聯</span>' +
             '<div style="display:flex;align-items:center;gap:4px;">' +
               '<button type="button" class="nt-icon-btn" title="複製此活動類別與版型" onclick="duplicateCategory(\'' + esc(cat.id) + '\')"><span class="material-symbols-rounded" style="font-size:16px;">content_copy</span></button>' +
               '<button type="button" class="nt-icon-btn" title="編輯此活動類別與版型" onclick="openCategoryEditor(\'' + esc(cat.id) + '\')"><span class="material-symbols-rounded" style="font-size:16px;">edit</span></button>' +
@@ -2222,10 +2528,11 @@
     }
 
     function onCatInheritToggle(which) {
-      var sharedTitle = (getIndivCategory().template && getIndivCategory().template.title) || 'XX國小輔導室通知單';
-      var sharedRoom = normalizeLocationValue(state.settings.defaultRoom || '');
-      var sharedCounselor = state.settings.counselorName || '';
-      var sharedIllus = state.settings.illustrationUrl || '';
+      var defTpl = getDefaultTemplateForType(state.catEdTemplateType);
+      var sharedTitle = (defTpl && defTpl.title) || (getIndivCategory().template && getIndivCategory().template.title) || 'XX國小輔導室通知單';
+      var sharedRoom = normalizeLocationValue((defTpl && defTpl.defaultRoom) || state.settings.defaultRoom || '');
+      var sharedCounselor = (defTpl && defTpl.counselorName) || state.settings.counselorName || '';
+      var sharedIllus = (defTpl && defTpl.illustrationUrl) || state.settings.illustrationUrl || '';
 
       if (which === 'title' || which === 'all') {
         var chkT = document.getElementById('catEdInheritTitle');
@@ -2262,6 +2569,42 @@
       renderCatEditorLivePreview();
     }
 
+    function buildTypeCapHtml(tplType) {
+      var isClass = tplType === 'class';
+      return '<div class="stub-type-cap ' + (isClass ? 'is-class' : 'is-person') + '">' +
+        '<span class="material-symbols-rounded" style="font-size:13px;">' + (isClass ? 'school' : 'person') + '</span>' +
+        '<span>' + (isClass ? '班級通知型' : '個人報到型') + '</span>' +
+      '</div>';
+    }
+
+    function ensureDefaultTemplates() {
+      var s = state.settings || {};
+      var cur = (s.defaultTemplates && typeof s.defaultTemplates === 'object') ? s.defaultTemplates : {};
+      var indivTitle = (getIndivCategory() && getIndivCategory().template && getIndivCategory().template.title) || 'XX國小輔導室通知單';
+      function norm(typeKey) {
+        var o = (cur[typeKey] && typeof cur[typeKey] === 'object') ? cur[typeKey] : {};
+        var isClass = typeKey === 'class';
+        return {
+          title: o.title || indivTitle,
+          counselorName: o.counselorName !== undefined ? o.counselorName : (s.counselorName || ''),
+          defaultRoom: normalizeLocationValue(o.defaultRoom !== undefined ? o.defaultRoom : (s.defaultRoom || '')),
+          illustrationUrl: o.illustrationUrl !== undefined ? o.illustrationUrl : (s.illustrationUrl || ''),
+          fontFamily: o.fontFamily || s.fontFamily || 'LINE Seed TW',
+          titleWeight: String(o.titleWeight || s.titleWeight || '700'),
+          layout: Object.assign({}, DEFAULT_LAYOUT, s.layout || {}, o.layout || {}),
+          customBody: typeof o.customBody === 'string' ? o.customBody : '',
+          stubs: cloneObj(Array.isArray(o.stubs) && o.stubs.length ? o.stubs : (isClass ? DEFAULT_CLASS_STUBS : DEFAULT_PERSON_STUBS))
+        };
+      }
+      s.defaultTemplates = { person: norm('person'), class: norm('class') };
+      return s.defaultTemplates;
+    }
+
+    function getDefaultTemplateForType(tplType) {
+      var dts = ensureDefaultTemplates();
+      return (tplType === 'class') ? dts.class : dts.person;
+    }
+
     function resolveFontStack(fam) {
       if (fam === 'LINE Seed TW') return "'LINE Seed TW', 'Noto Sans TC', sans-serif";
       if (fam === 'Noto Serif TC') return "'Noto Serif TC', serif";
@@ -2269,10 +2612,12 @@
       return "'Noto Sans TC', sans-serif";
     }
     function buildCatStyleAttr(cat) {
-      if (!cat || !cat.customStyle) return '';
-      var fam = cat.fontFamily || state.settings.fontFamily || 'LINE Seed TW';
-      var tw = String(cat.titleWeight || state.settings.titleWeight || '700');
-      var L = Object.assign({}, DEFAULT_LAYOUT, state.settings.layout || {}, cat.layout || {});
+      if (!cat) return '';
+      var defTpl = getDefaultTemplateForType(cat.templateType);
+      var useCustom = !!cat.customStyle;
+      var fam = (useCustom && cat.fontFamily) ? cat.fontFamily : (defTpl.fontFamily || state.settings.fontFamily || 'LINE Seed TW');
+      var tw = String((useCustom && cat.titleWeight) ? cat.titleWeight : (defTpl.titleWeight || state.settings.titleWeight || '700'));
+      var L = Object.assign({}, DEFAULT_LAYOUT, state.settings.layout || {}, defTpl.layout || {}, (useCustom && cat.layout) ? cat.layout : {});
       var op = (L.illusOpacity !== undefined && L.illusOpacity !== null) ? Number(L.illusOpacity) : DEFAULT_LAYOUT.illusOpacity;
       return 'style="--notice-font:' + resolveFontStack(fam) +
         ';--notice-title-weight:' + tw +
@@ -2568,6 +2913,8 @@
         ? { grade: '5', classNum: '6', month: '12', day: '9', weekday: '三', period: '5', locationType: 'original', locationName: '' }
         : { grade: '3', classNum: '2', seat: '15', name: '陳小華', month: '12', day: '8', weekday: '二', period: '3', room: effRoom || '諮商室 4' };
       var styleAttr = buildCatStyleAttr(draftCat);
+      var capEl = document.getElementById('catEdPreviewTypeCap');
+      if (capEl) capEl.innerHTML = buildTypeCapHtml(draftCat.templateType);
       inner.innerHTML = '<div class="notice-stub" ' + styleAttr + '>' + buildStubInnerHtml(draftCat, sample, enabledStubs[0].label, true) + '</div>';
       if (pills) {
         pills.innerHTML = enabledStubs.map(function (st) {
@@ -2660,52 +3007,263 @@
       deleteCategoryById(id);
     }
 
-    /* ── 日期（直覺通知單週間）與共用通知單資訊設定 ── */
+    /* ── 日期（直覺通知單週間）與預設版型摘要顯示 ── */
+    function renderDefaultTplSummary() {
+      var dts = ensureDefaultTemplates();
+      var pEl = document.getElementById('defSummaryPerson');
+      var cEl = document.getElementById('defSummaryClass');
+      if (pEl) {
+        var p = dts.person;
+        var pBits = [p.title || '預設標題', p.defaultRoom || '預設地點', p.fontFamily || 'LINE Seed TW', (p.layout && p.layout.titlePt ? p.layout.titlePt : 15) + 'pt'];
+        pEl.textContent = pBits.join(' · ');
+      }
+      if (cEl) {
+        var c = dts.class;
+        var cBits = [c.title || '預設標題', c.fontFamily || 'LINE Seed TW', (c.layout && c.layout.titlePt ? c.layout.titlePt : 15) + 'pt'];
+        cEl.textContent = cBits.join(' · ');
+      }
+    }
+
     function renderLeftSettingsControls() {
       var wd = state.weekDates || [];
       if (wd.length === 5) {
         var rangeTxt = wd[0].month + '/' + wd[0].day + '（一）～ ' + wd[4].month + '/' + wd[4].day + '（五）';
-        document.getElementById('hdrWeekBadge').textContent = rangeTxt;
-        document.getElementById('stWeekRangePill').innerHTML =
-          '<span class="material-symbols-rounded" style="font-size:14px;">date_range</span><span>週間：' + esc(rangeTxt) + '</span>';
+        var hdrBadge = document.getElementById('hdrWeekBadge');
+        var rangePill = document.getElementById('stWeekRangePill');
+        if (hdrBadge) hdrBadge.textContent = rangeTxt;
+        if (rangePill) {
+          rangePill.innerHTML =
+            '<span class="material-symbols-rounded" style="font-size:14px;">date_range</span><span>週間：' + esc(rangeTxt) + '</span>';
+        }
       }
-      document.getElementById('stTargetWeekDate').value = state.targetWeekDate || (wd[0] && wd[0].ymd) || '';
+      var dateEl = document.getElementById('stTargetWeekDate');
+      if (dateEl) dateEl.value = state.targetWeekDate || (wd[0] && wd[0].ymd) || '';
       renderDmPicker();
-
-      var share = state.settings.shareTitle !== false;
-      var indivCat = getIndivCategory();
-      document.getElementById('stShareTitleChk').checked = share;
-      document.getElementById('stTitleSharedWrap').style.display = share ? 'block' : 'none';
-      var splitWrap = document.getElementById('stTitleSplitWrap');
-      splitWrap.style.display = share ? 'none' : 'flex';
-      document.getElementById('stTitleSharedInp').value = (indivCat.template && indivCat.template.title) || 'XX國小輔導室通知單';
-      if (!share) {
-        splitWrap.innerHTML = getEnabledCategories().map(function (cat) {
-          return '<div><label class="side-lbl">' + esc(cat.name) + '標題</label>' +
-            '<input type="text" class="board-search" value="' + esc((cat.template && cat.template.title) || '') + '" oninput="onTitleInput(\'' + esc(cat.id) + '\', this.value)"></div>';
-        }).join('');
-      }
-
-      state.settings.defaultRoom = normalizeLocationValue(state.settings.defaultRoom || '');
-      document.getElementById('stDefaultRoom').value = state.settings.defaultRoom;
-      document.getElementById('stCounselorName').value = state.settings.counselorName || '';
-      document.getElementById('stIllustrationUrl').value = state.settings.illustrationUrl || '';
-      var defTplSel = document.getElementById('stDefaultTplType');
-      if (defTplSel) defTplSel.value = state.settings.defaultTemplateType === 'class' ? 'class' : 'person';
-      var thumbUrl = state.settings.illustrationThumbUrl || buildNoticeThumbUrlLocal(state.settings.illustrationUrl);
-      var thumb = document.getElementById('stIllusThumb');
-      if (thumbUrl) {
-        thumb.src = thumbUrl;
-        thumb.style.display = 'block';
-      } else {
-        thumb.style.display = 'none';
-      }
+      renderDefaultTplSummary();
     }
 
-    function onDefaultTplTypeChanged() {
-      var el = document.getElementById('stDefaultTplType');
-      state.settings.defaultTemplateType = (el && el.value === 'class') ? 'class' : 'person';
+    /* ── ✨ 專屬「調整預設版型與插圖」彈窗控制器（個人報到型 ↔ 班級通知型） ── */
+    function openDefaultTemplateEditor(startType) {
+      var dts = ensureDefaultTemplates();
+      state.defEdDrafts = cloneObj(dts);
+      state.defEdShareTitle = state.settings.shareTitle !== false;
+      state.defEdType = (startType === 'class') ? 'class' : 'person';
+      document.getElementById('defaultTplEditorBackdrop').classList.add('open');
+      switchDefaultTplTab(state.defEdType, true);
+    }
+    function closeDefaultTemplateEditor() {
+      document.getElementById('defaultTplEditorBackdrop').classList.remove('open');
+    }
+    function updateDefTplTabSlider(immediate) {
+      var bar = document.getElementById('defTplTabsBar');
+      var slider = document.getElementById('defTplTabSlider');
+      if (!bar || !slider) return;
+      var activeBtn = bar.querySelector('.def-tpl-tab.active');
+      if (!activeBtn) return;
+      if (immediate) slider.classList.add('no-anim');
+      slider.style.width = activeBtn.offsetWidth + 'px';
+      slider.style.transform = 'translateX(' + activeBtn.offsetLeft + 'px)';
+      slider.classList.add('ready');
+      if (immediate) {
+        void slider.offsetWidth;
+        slider.classList.remove('no-anim');
+      }
+    }
+    function getCurDefDraft() {
+      if (!state.defEdDrafts) state.defEdDrafts = cloneObj(ensureDefaultTemplates());
+      return state.defEdType === 'class' ? state.defEdDrafts.class : state.defEdDrafts.person;
+    }
+    function switchDefaultTplTab(typeKey, immediate) {
+      state.defEdType = (typeKey === 'class') ? 'class' : 'person';
+      var bP = document.getElementById('defTplTabPerson');
+      var bC = document.getElementById('defTplTabClass');
+      if (bP) bP.classList.toggle('active', state.defEdType === 'person');
+      if (bC) bC.classList.toggle('active', state.defEdType === 'class');
+      requestAnimationFrame(function () { updateDefTplTabSlider(!!immediate); });
+
+      var d = getCurDefDraft();
+      var chkShare = document.getElementById('defEdShareTitleChk');
+      if (chkShare) chkShare.checked = state.defEdShareTitle !== false;
+      document.getElementById('defEdTitle').value = d.title || 'XX國小輔導室通知單';
+      document.getElementById('defEdRoom').value = normalizeLocationValue(d.defaultRoom || '');
+      document.getElementById('defEdCounselor').value = d.counselorName || '';
+      document.getElementById('defEdIllusUrl').value = d.illustrationUrl || '';
+      syncDefTplIllusThumb(d.illustrationUrl || '');
+      syncDefTplStyleReadouts();
+      renderDefTplStubs();
+      renderDefTplLivePreview();
+    }
+    function syncDefTplIllusThumb(url) {
+      var thumb = document.getElementById('defEdIllusThumb');
+      if (!thumb) return;
+      var u = buildNoticeThumbUrlLocal(url);
+      if (u) { thumb.src = u; thumb.style.display = 'block'; }
+      else { thumb.style.display = 'none'; }
+    }
+    function onDefEdShareTitleChange() {
+      var chk = document.getElementById('defEdShareTitleChk');
+      state.defEdShareTitle = !!(chk && chk.checked);
+      if (state.defEdShareTitle && state.defEdDrafts) {
+        var curTitle = (document.getElementById('defEdTitle').value || '').trim() || 'XX國小輔導室通知單';
+        state.defEdDrafts.person.title = curTitle;
+        state.defEdDrafts.class.title = curTitle;
+      }
+      renderDefTplLivePreview();
+    }
+    function onDefEdFieldInput() {
+      var d = getCurDefDraft();
+      d.title = (document.getElementById('defEdTitle').value || '').trim() || 'XX國小輔導室通知單';
+      if (state.defEdShareTitle && state.defEdDrafts) {
+        state.defEdDrafts.person.title = d.title;
+        state.defEdDrafts.class.title = d.title;
+      }
+      d.defaultRoom = normalizeLocationValue(document.getElementById('defEdRoom').value);
+      d.counselorName = (document.getElementById('defEdCounselor').value || '').trim();
+      d.illustrationUrl = (document.getElementById('defEdIllusUrl').value || '').trim();
+      syncDefTplIllusThumb(d.illustrationUrl);
+      renderDefTplLivePreview();
+    }
+    function syncDefTplStyleReadouts() {
+      var d = getCurDefDraft();
+      var L = d.layout || Object.assign({}, DEFAULT_LAYOUT);
+      d.layout = L;
+      var setTxt = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('defValTitlePt', L.titlePt + 'pt');
+      setTxt('defValBodyPt', L.bodyPt + 'pt');
+      setTxt('defValLinePt', L.linePt);
+      setTxt('defValIllusSize', L.illusSizeMm + 'mm');
+      setTxt('defValIllusRot', L.illusRotateDeg + '°');
+      var op = (L.illusOpacity !== undefined && L.illusOpacity !== null) ? Number(L.illusOpacity) : DEFAULT_LAYOUT.illusOpacity;
+      var rng = document.getElementById('defRngIllusOpacity');
+      if (rng) rng.value = op;
+      setTxt('defValIllusOpacity', Math.round(op) + '%');
+      var selF = document.getElementById('defEdFontFamily');
+      if (selF) selF.value = d.fontFamily || 'LINE Seed TW';
+      var selW = document.getElementById('defEdTitleWeight');
+      if (selW) selW.value = String(d.titleWeight || '700');
+    }
+    function onDefEdStyleChange() {
+      var d = getCurDefDraft();
+      d.fontFamily = document.getElementById('defEdFontFamily').value || 'LINE Seed TW';
+      d.titleWeight = document.getElementById('defEdTitleWeight').value || '700';
+      renderDefTplLivePreview();
+    }
+    function nudgeDefTplLayout(key, delta) {
+      var d = getCurDefDraft();
+      var L = d.layout || Object.assign({}, DEFAULT_LAYOUT);
+      d.layout = L;
+      var limits = { titlePt: [10, 22], bodyPt: [9, 18], linePt: [16, 40], counselorPt: [7.5, 15], illusSizeMm: [7, 36], illusRotateDeg: [-180, 180] };
+      var lim = limits[key] || [-999, 999];
+      L[key] = Math.round(Math.min(lim[1], Math.max(lim[0], (Number(L[key]) || 0) + delta)) * 10) / 10;
+      syncDefTplStyleReadouts();
+      renderDefTplLivePreview();
+    }
+    function setDefTplIllusOpacity(val) {
+      var d = getCurDefDraft();
+      if (!d.layout) d.layout = Object.assign({}, DEFAULT_LAYOUT);
+      d.layout.illusOpacity = Math.min(100, Math.max(10, Number(val) || DEFAULT_LAYOUT.illusOpacity));
+      syncDefTplStyleReadouts();
+      renderDefTplLivePreview();
+    }
+    function resetDefTplLayout() {
+      var d = getCurDefDraft();
+      d.layout = Object.assign({}, DEFAULT_LAYOUT);
+      d.titleWeight = '700';
+      syncDefTplStyleReadouts();
+      renderDefTplLivePreview();
+    }
+    function renderDefTplStubs() {
+      var d = getCurDefDraft();
+      var wrap = document.getElementById('defEdStubsWrap');
+      if (!wrap) return;
+      if (!Array.isArray(d.stubs) || !d.stubs.length) {
+        d.stubs = cloneObj(state.defEdType === 'class' ? DEFAULT_CLASS_STUBS : DEFAULT_PERSON_STUBS);
+      }
+      var activeCnt = d.stubs.filter(function (x) { return x.enabled; }).length;
+      var cntEl = document.getElementById('defEdStubCountTxt');
+      if (cntEl) cntEl.textContent = '已選 ' + activeCnt + ' 聯';
+      wrap.innerHTML = d.stubs.map(function (st, idx) {
+        return '<div class="stub-cfg-row">' +
+          '<input type="checkbox" ' + (st.enabled ? 'checked' : '') + ' onchange="toggleDefTplStub(' + idx + ',this.checked)">' +
+          '<input type="text" class="edit-inp" style="padding:4px 7px;font-size:11.8px;" value="' + esc(st.label) + '" oninput="renameDefTplStub(' + idx + ',this.value)">' +
+        '</div>';
+      }).join('');
+    }
+    function toggleDefTplStub(idx, checked) {
+      var d = getCurDefDraft();
+      if (!d.stubs || !d.stubs[idx]) return;
+      var cnt = d.stubs.filter(function (x) { return x.enabled; }).length;
+      if (!checked && cnt <= 1) { renderDefTplStubs(); return; }
+      d.stubs[idx].enabled = !!checked;
+      renderDefTplStubs();
+      renderDefTplLivePreview();
+    }
+    function renameDefTplStub(idx, val) {
+      var d = getCurDefDraft();
+      if (!d.stubs || !d.stubs[idx]) return;
+      d.stubs[idx].label = val.trim() || '留存聯';
+      renderDefTplLivePreview();
+    }
+    function renderDefTplLivePreview() {
+      var inner = document.getElementById('defTplPreviewInner');
+      var capEl = document.getElementById('defTplPreviewTypeCap');
+      var pills = document.getElementById('defTplPreviewStubPills');
+      if (!inner) return;
+      var d = getCurDefDraft();
+      var isClass = state.defEdType === 'class';
+      var enabledStubs = (d.stubs || []).filter(function (x) { return x.enabled; });
+      if (!enabledStubs.length) enabledStubs = [{ label: '導師留存', enabled: true }];
+      var draftCat = {
+        id: '_def_' + state.defEdType,
+        name: isClass ? '班級輔導' : '個別輔導',
+        templateType: state.defEdType,
+        defaultRoom: d.defaultRoom || '',
+        counselorName: d.counselorName || '',
+        illustrationUrl: d.illustrationUrl || '',
+        customBody: d.customBody || '',
+        customStyle: true,
+        fontFamily: d.fontFamily || 'LINE Seed TW',
+        titleWeight: String(d.titleWeight || '700'),
+        layout: d.layout || DEFAULT_LAYOUT,
+        template: Object.assign({}, isClass ? DEFAULT_CLASS_TPL : DEFAULT_PERSON_TPL, { title: d.title || 'XX國小輔導室通知單' }),
+        stubs: enabledStubs
+      };
+      var sample = isClass
+        ? { grade: '5', classNum: '6', month: '12', day: '9', weekday: '三', period: '5', locationType: 'original', locationName: '' }
+        : { grade: '3', classNum: '2', seat: '15', name: '陳小華', month: '12', day: '8', weekday: '二', period: '3', room: d.defaultRoom || '諮商室 4' };
+      if (capEl) capEl.innerHTML = buildTypeCapHtml(state.defEdType);
+      inner.innerHTML = '<div class="notice-stub" ' + buildCatStyleAttr(draftCat) + '>' + buildStubInnerHtml(draftCat, sample, enabledStubs[0].label, true) + '</div>';
+      if (pills) {
+        pills.innerHTML = enabledStubs.map(function (st) {
+          return '<span class="cat-stub-mini-pill">' + esc(st.label) + '</span>';
+        }).join('');
+      }
+    }
+    function saveDefaultTemplateEditor() {
+      var drafts = cloneObj(state.defEdDrafts || ensureDefaultTemplates());
+      state.settings.defaultTemplates = drafts;
+      state.settings.shareTitle = state.defEdShareTitle !== false;
+      // 同步回全域預設欄位（保持與舊欄位 100% 相容）
+      var p = drafts.person;
+      state.settings.counselorName = p.counselorName || '';
+      state.settings.defaultRoom = normalizeLocationValue(p.defaultRoom || '');
+      state.settings.illustrationUrl = p.illustrationUrl || '';
+      state.settings.illustrationThumbUrl = buildNoticeThumbUrlLocal(p.illustrationUrl || '');
+      state.settings.fontFamily = p.fontFamily || 'LINE Seed TW';
+      state.settings.titleWeight = String(p.titleWeight || '700');
+      state.settings.layout = Object.assign({}, DEFAULT_LAYOUT, p.layout || {});
+      if (state.settings.shareTitle) {
+        getCategories().forEach(function (c) {
+          if (c.template) c.template.title = p.title || 'XX國小輔導室通知單';
+        });
+      }
+      closeDefaultTemplateEditor();
+      applyTypographyCss();
+      applyLayoutCss();
+      ensureNeededLineSeedFonts();
+      refreshAllCategoryViews();
       scheduleAutoSave();
+      document.getElementById('studioStatus').textContent = '✓ 已更新預設版型與插圖';
     }
 
     function setTargetWeekQuick(which) {
@@ -2715,44 +3273,11 @@
       var target = new Date(now.getFullYear(), now.getMonth(), now.getDate() + monOffset + (which === 'next' ? 7 : 0));
       var ymd = target.getFullYear() + '-' + ('0' + (target.getMonth() + 1)).slice(-2) + '-' + ('0' + target.getDate()).slice(-2);
       document.getElementById('stTargetWeekDate').value = ymd;
-      saveStudioBasicSettings();
-    }
-
-    function onShareTitleToggle() {
-      var share = document.getElementById('stShareTitleChk').checked;
-      state.settings.shareTitle = share;
-      if (share) {
-        var t = (getIndivCategory().template && getIndivCategory().template.title) || 'XX國小輔導室通知單';
-        getCategories().forEach(function (c) { c.template.title = t; });
-      }
-      renderLeftSettingsControls();
-      renderSamplePreviews();
-      renderPrintPages();
-      scheduleAutoSave();
-    }
-
-    function onTitleInput(kind, val) {
-      if (kind === 'shared') {
-        getCategories().forEach(function (c) { c.template.title = val; });
-      } else {
-        var cat = getCategoryById(kind);
-        if (cat && cat.template) cat.template.title = val;
-      }
-      renderSamplePreviews();
-      renderPrintPages();
-      scheduleAutoSave();
+      saveStudioBasicSettings(true);
     }
 
     function saveStudioBasicSettings(showBlockingLoader) {
       document.getElementById('studioStatus').textContent = '儲存設定中...';
-      var illusVal = document.getElementById('stIllustrationUrl').value;
-      var normRoom = normalizeLocationValue(document.getElementById('stDefaultRoom').value);
-      document.getElementById('stDefaultRoom').value = normRoom;
-      state.settings.counselorName = document.getElementById('stCounselorName').value;
-      state.settings.defaultRoom = normRoom;
-      state.settings.illustrationUrl = illusVal;
-      state.settings.illustrationThumbUrl = buildNoticeThumbUrlLocal(illusVal);
-      renderSamplePreviews();
       if (showBlockingLoader) {
         showNoticeLoader('正在同步設定與學生顯示名稱...', '重新對應待排名單與週課表資料，請稍候');
       }
@@ -2765,6 +3290,7 @@
         illustrationUrl: state.settings.illustrationUrl,
         shareTitle: state.settings.shareTitle,
         defaultTemplateType: state.settings.defaultTemplateType || 'person',
+        defaultTemplates: ensureDefaultTemplates(),
         categories: state.settings.categories
       };
       google.script.run
@@ -2781,7 +3307,7 @@
               state.studentMetaMap = Object.assign({}, res.studentMetaMap);
             }
             state.settings = Object.assign(state.settings, res.settings || {});
-            // 同步本學期名單顯示模式並保留課表上既有但尚未在 pool 中的自訂／同步項目
+            ensureDefaultTemplates();
             var semModeEl = document.getElementById('semDisplayModeSel');
             if (semModeEl) {
               if (state.displayMode.indexOf('名稱轉換') !== -1) semModeEl.value = 'convertedName';
@@ -2819,9 +3345,17 @@
         c.template = cloneObj(c.templateType === 'class' ? DEFAULT_CLASS_TPL : DEFAULT_PERSON_TPL);
         if (c.templateType === 'class' && c.name && c.name !== '班級輔導') c.template.bodyEnding = c.name + '，敬請協助。';
         c.customBody = '';
+        c.customStyle = false;
         c.stubs = cloneObj(c.templateType === 'class' ? DEFAULT_CLASS_STUBS : DEFAULT_PERSON_STUBS);
       });
       state.settings.shareTitle = true;
+      state.settings.layout = Object.assign({}, DEFAULT_LAYOUT);
+      state.settings.fontFamily = 'LINE Seed TW';
+      state.settings.titleWeight = '700';
+      state.settings.defaultTemplates = null;
+      ensureDefaultTemplates();
+      applyTypographyCss();
+      applyLayoutCss();
       refreshAllCategoryViews();
       scheduleAutoSave();
     }
@@ -2945,11 +3479,17 @@
     }
 
     function initStudio() {
-      document.getElementById('modalCalIdInp').value = state.settings.noticeCalendarId || '';
-      document.getElementById('selFontFamily').value = state.settings.fontFamily || 'LINE Seed TW';
-      document.getElementById('selTitleWeight').value = String(state.settings.titleWeight || '700');
-      document.getElementById('selPrintMode').value = state.settings.printMode === 'separate' ? 'separate' : 'together';
-      document.getElementById('aiPromptPreview').textContent = AI_SKILL_PROMPT;
+      ensureDefaultTemplates();
+      var calInp = document.getElementById('modalCalIdInp');
+      if (calInp) calInp.value = state.settings.noticeCalendarId || '';
+      var selF = document.getElementById('selFontFamily');
+      if (selF) selF.value = state.settings.fontFamily || 'LINE Seed TW';
+      var selW = document.getElementById('selTitleWeight');
+      if (selW) selW.value = String(state.settings.titleWeight || '700');
+      var selPM = document.getElementById('selPrintMode');
+      if (selPM) selPM.value = state.settings.printMode === 'separate' ? 'separate' : 'together';
+      var aiPrev = document.getElementById('aiPromptPreview');
+      if (aiPrev) aiPrev.textContent = AI_SKILL_PROMPT;
 
       var semModeEl = document.getElementById('semDisplayModeSel');
       if (state.displayMode.indexOf('名稱轉換') !== -1) semModeEl.value = 'convertedName';
@@ -3115,11 +3655,27 @@
     function removePoolStudent(name) {
       var idx = state.pool.indexOf(name);
       if (idx === -1) return;
-      pushNoticeUndo('已從待排名單移除「' + name + '」', false);
+      var canon = resolveCanonicalStudentId(name);
+      pushNoticeUndo('已移除「' + name + '」與其已排時段', false);
       state.pool.splice(idx, 1);
       if (state.selectedPoolStudent === name) state.selectedPoolStudent = '';
+      // ✨ 雙向連動：左側待排名單刪除時，右側週課表對應方塊一併移除
+      for (var r = 0; r < state.grid.length; r++) {
+        for (var c = 0; c < 5; c++) {
+          var v = state.grid[r] && state.grid[r][c];
+          if (!v) continue;
+          if (v === name || (canon && resolveCanonicalStudentId(v) === canon)) {
+            state.grid[r][c] = '';
+            delete state.slotMetaMap[r + '_' + c];
+          }
+        }
+      }
       renderSemPicker();
+      renderGrid();
       renderPool();
+      renderAllBatchSections();
+      renderPrintPages();
+      scheduleAutoSave();
     }
 
     /* ── 待排學生池（自動同步 Tab 3 所有未排入課表的團體／班輔場次，無需手動點按鈕！） ── */
@@ -3184,7 +3740,9 @@
         '</div>';
       }).join('');
 
-      var poolHtml = filtered.map(function (name) {
+      var unschedTiles = [];
+      var schedTiles = [];
+      filtered.forEach(function (name) {
         var canon = resolveCanonicalStudentId(name);
         var cnt = (stat.counts[name] || 0);
         if (!cnt && canon && stat.countsByCanon[canon]) cnt = stat.countsByCanon[canon];
@@ -3214,19 +3772,29 @@
         var badgeHtml = isSched
           ? '<span class="tile-badge">✓ 已排 ' + cnt + '</span>'
           : '<span class="tile-badge unsched">未排</span>';
-        return '<div class="student-tile ' + (isSched ? 'is-scheduled' : '') + ' ' + (isSel ? 'selected' : '') + '" style="' + tileStyle + '" draggable="true" data-student="' + esc(name) + '" ' +
+        var tileHtml = '<div class="student-tile ' + (isSched ? 'is-scheduled' : '') + ' ' + (isSel ? 'selected' : '') + '" style="' + tileStyle + '" draggable="true" data-student="' + esc(name) + '" ' +
           'ondragstart="onPoolDragStart(event, this.dataset.student)" onclick="onPoolTileClick(this.dataset.student)">' +
           '<div class="tile-main">' + leadIcon + dotHtml +
             '<div style="min-width:0;"><div class="tile-name">' + esc(name) + '</div>' +
             (subTitle ? '<div style="font-size:10px;opacity:0.78;">' + esc(subTitle) + '</div>' : '') + '</div></div>' +
           '<div style="display:flex;align-items:center;gap:2px;flex-shrink:0;">' + badgeHtml +
             (!pMeta ? '<button type="button" class="tile-edit-btn" title="編輯學生通知單資訊" onclick="event.stopPropagation();openEditDialog(this.closest(\'.student-tile\').dataset.student, null)"><span class="material-symbols-rounded" style="font-size:14px;">edit</span></button>' : '') +
-            '<button type="button" class="tile-edit-btn del" title="從待排名單移除（可按上一步復原）" onclick="event.stopPropagation();removePoolStudent(this.closest(\'.student-tile\').dataset.student)"><span class="material-symbols-rounded" style="font-size:14px;">delete</span></button>' +
+            '<button type="button" class="tile-edit-btn del" title="從待排名單與課表同步移除（可上一步復原）" onclick="event.stopPropagation();removePoolStudent(this.closest(\'.student-tile\').dataset.student)"><span class="material-symbols-rounded" style="font-size:14px;">delete</span></button>' +
           '</div>' +
         '</div>';
-      }).join('');
+        if (isSched) schedTiles.push(tileHtml);
+        else unschedTiles.push(tileHtml);
+      });
 
-      el.innerHTML = extraHtml + poolHtml;
+      var unschedTotal = filteredExtras.length + unschedTiles.length;
+      var sectionsHtml = '';
+      if (unschedTotal > 0) {
+        sectionsHtml += '<div class="pool-sec-hdr unsched"><span>⏳ 待排（未排）</span><span>' + unschedTotal + '</span></div>' + extraHtml + unschedTiles.join('');
+      }
+      if (schedTiles.length > 0) {
+        sectionsHtml += '<div class="pool-sec-hdr sched"><span>✅ 已排入課表</span><span>' + schedTiles.length + '</span></div>' + schedTiles.join('');
+      }
+      el.innerHTML = sectionsHtml;
     }
     function addCustomStudent() {
       var inp = document.getElementById('customStudentInp');
@@ -3568,10 +4136,31 @@
     }
     function removePlaced(r, c) {
       var prevName = state.grid[r] && state.grid[r][c];
-      if (prevName) pushNoticeUndo('已移出「' + prevName + '」', false);
+      if (prevName) pushNoticeUndo('已移出「' + prevName + '」並同步更新待排名單', false);
       state.grid[r][c] = '';
       delete state.slotMetaMap[r + '_' + c];
-      renderGrid(); renderPool(); renderAllBatchSections(); scheduleAutoSave();
+      // ✨ 雙向連動：右側週課表刪除時，若該生已無其他已排時段，左側待排名單亦一併移除
+      if (prevName) {
+        var canon = resolveCanonicalStudentId(prevName);
+        var stillOnGrid = false;
+        for (var rr = 0; rr < state.grid.length && !stillOnGrid; rr++) {
+          for (var cc = 0; cc < 5; cc++) {
+            var gv = state.grid[rr] && state.grid[rr][cc];
+            if (!gv) continue;
+            if (gv === prevName || (canon && resolveCanonicalStudentId(gv) === canon)) {
+              stillOnGrid = true;
+              break;
+            }
+          }
+        }
+        if (!stillOnGrid) {
+          state.pool = state.pool.filter(function (pn) {
+            return !(pn === prevName || (canon && resolveCanonicalStudentId(pn) === canon));
+          });
+          if (state.selectedPoolStudent === prevName) state.selectedPoolStudent = '';
+        }
+      }
+      renderSemPicker(); renderGrid(); renderPool(); renderAllBatchSections(); renderPrintPages(); scheduleAutoSave();
     }
     function clearWholeGrid() { document.getElementById('clearConfirmBackdrop').classList.add('open'); }
     function closeClearConfirm() { document.getElementById('clearConfirmBackdrop').classList.remove('open'); }
@@ -4211,13 +4800,15 @@
       root.setProperty('--st-illus-size', L.illusSizeMm + 'mm');
       root.setProperty('--st-illus-rot', L.illusRotateDeg + 'deg');
       root.setProperty('--st-illus-opacity', String(Math.min(100, Math.max(10, opacityVal)) / 100));
-      document.getElementById('valTitlePt').textContent = L.titlePt + 'pt';
-      document.getElementById('valBodyPt').textContent = L.bodyPt + 'pt';
-      document.getElementById('valLinePt').textContent = L.linePt;
-      document.getElementById('valIllusSize').textContent = L.illusSizeMm + 'mm';
-      document.getElementById('valIllusRot').textContent = L.illusRotateDeg + '°';
-      document.getElementById('rngIllusOpacity').value = opacityVal;
-      document.getElementById('valIllusOpacity').textContent = Math.round(opacityVal) + '%';
+      var setT = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
+      setT('valTitlePt', L.titlePt + 'pt');
+      setT('valBodyPt', L.bodyPt + 'pt');
+      setT('valLinePt', L.linePt);
+      setT('valIllusSize', L.illusSizeMm + 'mm');
+      setT('valIllusRot', L.illusRotateDeg + '°');
+      var rng = document.getElementById('rngIllusOpacity');
+      if (rng) rng.value = opacityVal;
+      setT('valIllusOpacity', Math.round(opacityVal) + '%');
     }
     function setIllusOpacity(val) { state.settings.layout.illusOpacity = Math.min(100, Math.max(10, Number(val) || DEFAULT_LAYOUT.illusOpacity)); applyLayoutCss(); scheduleAutoSave(); }
     function nudgeLayout(key, delta) {
@@ -4225,40 +4816,45 @@
       L[key] = Math.round(Math.min(lim[1], Math.max(lim[0], (Number(L[key]) || 0) + delta)) * 10) / 10;
       applyLayoutCss(); scheduleAutoSave();
     }
-    function resetDefaultLayout() { state.settings.layout = Object.assign({}, DEFAULT_LAYOUT); state.settings.titleWeight = '700'; document.getElementById('selTitleWeight').value = '700'; applyTypographyCss(); applyLayoutCss(); scheduleAutoSave(); }
+    function resetDefaultLayout() { state.settings.layout = Object.assign({}, DEFAULT_LAYOUT); state.settings.titleWeight = '700'; var sw = document.getElementById('selTitleWeight'); if (sw) sw.value = '700'; applyTypographyCss(); applyLayoutCss(); scheduleAutoSave(); }
 
     var illusDrag = null;
     function startIllusInteraction(ev, mode, boxEl) {
       ev.preventDefault(); ev.stopPropagation();
       var rect = boxEl.getBoundingClientRect(), cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
       var inCatEd = !!(boxEl.closest && boxEl.closest('#catEdPreviewInner'));
+      var inDefEd = !!(boxEl.closest && boxEl.closest('#defTplPreviewInner'));
       var inSample = !!(boxEl.closest && boxEl.closest('.sample-stub-inner'));
       if (inCatEd) {
         var inhChk = document.getElementById('catEdInheritStyle');
         if (inhChk && inhChk.checked) { inhChk.checked = false; onCatInheritStyleToggle(); }
         if (!state.catEdLayout) state.catEdLayout = Object.assign({}, DEFAULT_LAYOUT, state.settings.layout || {});
       }
-      var L = inCatEd ? state.catEdLayout : state.settings.layout;
+      var L = inDefEd ? (getCurDefDraft().layout || DEFAULT_LAYOUT) : (inCatEd ? state.catEdLayout : state.settings.layout);
+      if (inDefEd && !getCurDefDraft().layout) getCurDefDraft().layout = Object.assign({}, DEFAULT_LAYOUT);
       var dragScale = inSample ? 0.849 : (state.previewScale || 1);
-      illusDrag = { mode: mode, inCatEd: inCatEd, scale: dragScale, startX: ev.clientX, startY: ev.clientY, cx: cx, cy: cy, startAngle: Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI, origRight: L.illusRightMm, origBottom: L.illusBottomMm, origSize: L.illusSizeMm, origRot: L.illusRotateDeg };
+      illusDrag = { mode: mode, inCatEd: inCatEd, inDefEd: inDefEd, scale: dragScale, startX: ev.clientX, startY: ev.clientY, cx: cx, cy: cy, startAngle: Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI, origRight: L.illusRightMm, origBottom: L.illusBottomMm, origSize: L.illusSizeMm, origRot: L.illusRotateDeg };
       document.body.classList.add('is-editing-illus');
       window.addEventListener('mousemove', onIllusMouseMove); window.addEventListener('mouseup', onIllusMouseUp);
     }
     function onIllusMouseMove(ev) {
       if (!illusDrag) return;
       var pxPerMm = 3.7795 * (illusDrag.scale || 1), dxMm = (ev.clientX - illusDrag.startX) / pxPerMm, dyMm = (ev.clientY - illusDrag.startY) / pxPerMm;
-      var L = illusDrag.inCatEd ? state.catEdLayout : state.settings.layout;
+      var L = illusDrag.inDefEd ? getCurDefDraft().layout : (illusDrag.inCatEd ? state.catEdLayout : state.settings.layout);
       if (illusDrag.mode === 'move') { L.illusRightMm = Math.round(Math.min(55, Math.max(-2, illusDrag.origRight - dxMm)) * 10) / 10; L.illusBottomMm = Math.round(Math.min(75, Math.max(-2, illusDrag.origBottom - dyMm)) * 10) / 10; }
       else if (illusDrag.mode === 'resize') { L.illusSizeMm = Math.round(Math.min(36, Math.max(7, illusDrag.origSize + (dxMm + dyMm) * 0.7)) * 10) / 10; }
       else if (illusDrag.mode === 'rotate') { var nextRot = illusDrag.origRot + (Math.atan2(ev.clientY - illusDrag.cy, ev.clientX - illusDrag.cx) * 180 / Math.PI - illusDrag.startAngle); while (nextRot > 180) nextRot -= 360; while (nextRot < -180) nextRot += 360; L.illusRotateDeg = Math.round(nextRot * 10) / 10; }
-      if (illusDrag.inCatEd) {
+      if (illusDrag.inDefEd) {
+        syncDefTplStyleReadouts();
+        renderDefTplLivePreview();
+      } else if (illusDrag.inCatEd) {
         syncCatEdStyleReadouts();
         renderCatEditorLivePreview();
       } else {
         applyLayoutCss();
       }
     }
-    function onIllusMouseUp() { if (!illusDrag) return; var wasCatEd = illusDrag.inCatEd; illusDrag = null; document.body.classList.remove('is-editing-illus'); window.removeEventListener('mousemove', onIllusMouseMove); window.removeEventListener('mouseup', onIllusMouseUp); if (!wasCatEd) scheduleAutoSave(); }
+    function onIllusMouseUp() { if (!illusDrag) return; var wasModal = illusDrag.inCatEd || illusDrag.inDefEd; illusDrag = null; document.body.classList.remove('is-editing-illus'); window.removeEventListener('mousemove', onIllusMouseMove); window.removeEventListener('mouseup', onIllusMouseUp); if (!wasModal) scheduleAutoSave(); }
 
     function applyTypographyCss() {
       var fam = state.settings.fontFamily || 'LINE Seed TW', fontStack = "'Noto Sans TC', sans-serif";
@@ -4338,8 +4934,10 @@
     }
 
     function buildIllusHtml(cat, interactive) {
+      var defTpl = getDefaultTemplateForType(cat && cat.templateType);
       var catIllus = (cat && cat.illustrationUrl) ? buildNoticeThumbUrlLocal(cat.illustrationUrl) : '';
-      var illusUrl = catIllus || state.settings.illustrationThumbUrl || buildNoticeThumbUrlLocal(state.settings.illustrationUrl) || '';
+      var defIllus = (defTpl && defTpl.illustrationUrl) ? buildNoticeThumbUrlLocal(defTpl.illustrationUrl) : '';
+      var illusUrl = catIllus || defIllus || state.settings.illustrationThumbUrl || buildNoticeThumbUrlLocal(state.settings.illustrationUrl) || '';
       if (!illusUrl) return '';
       if (!interactive) {
         return '<div class="stub-illus-box readonly"><img class="stub-illus-img" src="' + esc(illusUrl) + '" alt="" draggable="false"></div>';
@@ -4361,10 +4959,11 @@
     function buildStubInnerHtml(catObjOrId, entry, badgeLabel, interactiveIllus) {
       var cat = (typeof catObjOrId === 'string') ? getCategoryById(catObjOrId) : catObjOrId;
       var isClass = cat && cat.templateType === 'class';
+      var defTpl = getDefaultTemplateForType(isClass ? 'class' : 'person');
       var T = (cat && cat.template) || (isClass ? DEFAULT_CLASS_TPL : DEFAULT_PERSON_TPL);
       var e = entry || {};
-      var effectiveCounselor = ((cat && cat.counselorName) || state.settings.counselorName || '').trim();
-      var titleTxt = (T && T.title) || 'XX國小輔導室通知單';
+      var effectiveCounselor = ((cat && cat.counselorName) || (defTpl && defTpl.counselorName) || state.settings.counselorName || '').trim();
+      var titleTxt = (T && T.title) || (defTpl && defTpl.title) || 'XX國小輔導室通知單';
       var counselorLabel = (T && T.counselorLabel) || '輔導老師：';
       var bodyText = getCategoryBodyText(cat);
       var hasCounselorToken = bodyText.indexOf('{輔導老師}') !== -1;
@@ -4539,7 +5138,7 @@
     }
 
     function triggerPrintPdf() { window.print(); }
-    window.addEventListener('resize', function () { closeNameCombo(); scalePrintPreview(); updateStudioTabSlider(true); });
+    window.addEventListener('resize', function () { closeNameCombo(); scalePrintPreview(); updateStudioTabSlider(true); updateDefTplTabSlider(true); });
     if (INITIAL_DATA && INITIAL_DATA.periods) {
       initStudio();
       hideNoticeLoader();

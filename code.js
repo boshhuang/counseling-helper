@@ -244,7 +244,8 @@ function openSidebar(skipTriggerEnsure) {
   template.webAppUrl = '';
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.0-beta.2', channel: 'local' };
+    : { version: '6.0.0-beta.3', channel: 'local' };
+  template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
   const html = template.evaluate().setTitle(' ');
   SpreadsheetApp.getUi().showSidebar(html);
 }
@@ -332,7 +333,8 @@ function doGet(e) {
   template.webAppUrl = webUrl;
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.0-beta.2', channel: 'local' };
+    : { version: '6.0.0-beta.3', channel: 'local' };
+  template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
 
   return template.evaluate()
     .setTitle('輔導工作小助手（行動／網頁版）')
@@ -916,6 +918,34 @@ function getDropdownOptions() {
     return options;
   } catch (e) {
     return { error: "載入選項失敗：" + e.message };
+  }
+}
+
+// 🌟 功能導覽小助手「波編」：偵測此帳號是否為第一次開啟新版（v6）工具
+function isFirstTimeNewVersionUser_() {
+  try {
+    const done = PropertiesService.getUserProperties().getProperty('bobian_tour_v6_done');
+    return done !== '1';
+  } catch (_) {
+    return false;
+  }
+}
+
+function markBobianTourCompleted() {
+  try {
+    PropertiesService.getUserProperties().setProperty('bobian_tour_v6_done', '1');
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+}
+
+function resetBobianTourStatus() {
+  try {
+    PropertiesService.getUserProperties().deleteProperty('bobian_tour_v6_done');
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e.message };
   }
 }
 

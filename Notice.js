@@ -639,6 +639,31 @@ function mergeNoticeCategories_(rawCats, legacyTemplates, legacyStubs, legacySch
   return out;
 }
 
+function sanitizeDefaultTemplates_(rawDefTpls, fallback) {
+  var fb = fallback || {};
+  var raw = (rawDefTpls && typeof rawDefTpls === 'object') ? rawDefTpls : {};
+  function normOne(typeKey, src) {
+    var o = (src && typeof src === 'object') ? src : {};
+    var isClass = typeKey === 'class';
+    var fbTitle = fb.title || 'XX國小輔導室通知單';
+    return {
+      title: String(o.title !== undefined ? o.title : fbTitle).trim() || fbTitle,
+      counselorName: String(o.counselorName !== undefined ? o.counselorName : (fb.counselorName || '')).trim(),
+      defaultRoom: normalizeNoticeLocation_(o.defaultRoom !== undefined ? o.defaultRoom : (fb.defaultRoom || '')),
+      illustrationUrl: String(o.illustrationUrl !== undefined ? o.illustrationUrl : (fb.illustrationUrl || '')).trim(),
+      fontFamily: String(o.fontFamily || fb.fontFamily || 'LINE Seed TW').trim() || 'LINE Seed TW',
+      titleWeight: String(o.titleWeight || fb.titleWeight || '700').trim() || '700',
+      layout: sanitizeNoticeLayout_(o.layout || fb.layout),
+      customBody: typeof o.customBody === 'string' ? o.customBody : '',
+      stubs: sanitizeStubList_(o.stubs, isClass ? 'class' : 'person')
+    };
+  }
+  return {
+    person: normOne('person', raw.person),
+    class: normOne('class', raw.class)
+  };
+}
+
 function loadNoticeStoredState_() {
   var defaults = {
     schoolName: '',
@@ -673,20 +698,39 @@ function loadNoticeStoredState_() {
     class: s.includeClass !== undefined ? !!s.includeClass : true
   });
 
+  var baseCounselor = s.counselorName !== undefined ? String(s.counselorName) : defaults.counselorName;
+  var baseRoom = normalizeNoticeLocation_(s.defaultRoom !== undefined ? String(s.defaultRoom) : defaults.defaultRoom);
+  var baseIllus = s.illustrationUrl !== undefined ? String(s.illustrationUrl) : defaults.illustrationUrl;
+  var baseFont = s.fontFamily || defaults.fontFamily;
+  var baseWeight = String(s.titleWeight || defaults.titleWeight);
+  var baseLayout = sanitizeNoticeLayout_(s.layout);
+  var indivTitle = (categories[0] && categories[0].template && categories[0].template.title) || (legacySchool ? (legacySchool + '輔導室通知單') : 'XX國小輔導室通知單');
+
+  var defaultTemplates = sanitizeDefaultTemplates_(s.defaultTemplates, {
+    title: indivTitle,
+    counselorName: baseCounselor,
+    defaultRoom: baseRoom,
+    illustrationUrl: baseIllus,
+    fontFamily: baseFont,
+    titleWeight: baseWeight,
+    layout: baseLayout
+  });
+
   return {
     schoolName: legacySchool,
-    counselorName: s.counselorName !== undefined ? String(s.counselorName) : defaults.counselorName,
-    defaultRoom: normalizeNoticeLocation_(s.defaultRoom !== undefined ? String(s.defaultRoom) : defaults.defaultRoom),
-    illustrationUrl: s.illustrationUrl !== undefined ? String(s.illustrationUrl) : defaults.illustrationUrl,
+    counselorName: baseCounselor,
+    defaultRoom: baseRoom,
+    illustrationUrl: baseIllus,
     noticeCalendarId: s.noticeCalendarId !== undefined ? String(s.noticeCalendarId) : defaults.noticeCalendarId,
-    fontFamily: s.fontFamily || defaults.fontFamily,
-    titleWeight: String(s.titleWeight || defaults.titleWeight),
+    fontFamily: baseFont,
+    titleWeight: baseWeight,
     bodyWeight: String(s.bodyWeight || defaults.bodyWeight),
     printMode: (s.printMode === 'separate') ? 'separate' : 'together',
     shareTitle: s.shareTitle !== undefined ? !!s.shareTitle : true,
     defaultTemplateType: (s.defaultTemplateType === 'class') ? 'class' : 'person',
+    defaultTemplates: defaultTemplates,
     categories: categories,
-    layout: sanitizeNoticeLayout_(s.layout),
+    layout: baseLayout,
     studentMetaMap: metaMap
   };
 }
@@ -704,6 +748,14 @@ function saveNoticeStoredState_(state, saveMeta) {
     printMode: (state.printMode === 'separate') ? 'separate' : 'together',
     shareTitle: state.shareTitle !== false,
     defaultTemplateType: (state.defaultTemplateType === 'class') ? 'class' : 'person',
+    defaultTemplates: sanitizeDefaultTemplates_(state.defaultTemplates, {
+      counselorName: state.counselorName,
+      defaultRoom: state.defaultRoom,
+      illustrationUrl: state.illustrationUrl,
+      fontFamily: state.fontFamily,
+      titleWeight: state.titleWeight,
+      layout: state.layout
+    }),
     categories: mergeNoticeCategories_(state.categories, null, null, '', null),
     layout: sanitizeNoticeLayout_(state.layout)
   };
@@ -1000,6 +1052,7 @@ function getNoticePageData() {
       printMode: stored.printMode || 'together',
       shareTitle: stored.shareTitle !== false,
       defaultTemplateType: stored.defaultTemplateType === 'class' ? 'class' : 'person',
+      defaultTemplates: stored.defaultTemplates,
       categories: stored.categories,
       layout: stored.layout
     }
@@ -1038,6 +1091,9 @@ function saveNoticeSettings(payload) {
   if (p.bodyWeight !== undefined) stored.bodyWeight = String(p.bodyWeight).trim() || '400';
   if (p.shareTitle !== undefined) stored.shareTitle = !!p.shareTitle;
   if (p.defaultTemplateType !== undefined) stored.defaultTemplateType = (p.defaultTemplateType === 'class') ? 'class' : 'person';
+  if (p.defaultTemplates && typeof p.defaultTemplates === 'object') {
+    stored.defaultTemplates = sanitizeDefaultTemplates_(p.defaultTemplates, stored);
+  }
   if (Array.isArray(p.categories)) stored.categories = mergeNoticeCategories_(p.categories, null, null, '', null);
   if (p.layout && typeof p.layout === 'object') stored.layout = sanitizeNoticeLayout_(p.layout);
 
@@ -1143,6 +1199,9 @@ function saveNoticeSchedule(payload) {
     if (st.printMode !== undefined) stored.printMode = (st.printMode === 'separate') ? 'separate' : 'together';
     if (st.shareTitle !== undefined) stored.shareTitle = !!st.shareTitle;
     if (st.defaultTemplateType !== undefined) stored.defaultTemplateType = (st.defaultTemplateType === 'class') ? 'class' : 'person';
+    if (st.defaultTemplates && typeof st.defaultTemplates === 'object') {
+      stored.defaultTemplates = sanitizeDefaultTemplates_(st.defaultTemplates, stored);
+    }
     if (Array.isArray(st.categories)) stored.categories = mergeNoticeCategories_(st.categories, null, null, '', null);
     if (st.layout && typeof st.layout === 'object') stored.layout = sanitizeNoticeLayout_(st.layout);
   }

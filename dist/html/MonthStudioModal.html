@@ -28,25 +28,72 @@
   <base target="_top">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400..700,0..1,-50..200" rel="stylesheet">
   <style>
+    /* 🌟 [Material Design 3 & M3 Expressive Design Tokens — 月報表湛藍色系] */
     :root {
-      --primary: #2b5797;
-      --on-primary: #ffffff;
-      --primary-container: #d8e5fb;
-      --on-primary-container: #071e42;
-      --secondary-container: #dfe8f7;
-      --on-secondary-container: #14243d;
-      --surface: #f5f8fd;
-      --surface-card: #ffffff;
-      --surface-low: #edf2fa;
-      --outline: #bfc9da;
-      --on-surface: #161b24;
-      --on-surface-var: #424a59;
-      --danger: #b3261e;
-      --warn-bg: #f9dedc;
-      --warn-text: #8c1d18;
+      --md-sys-color-primary: #2b5797;
+      --md-sys-color-on-primary: #ffffff;
+      --md-sys-color-primary-container: #d8e5fb;
+      --md-sys-color-on-primary-container: #071e42;
+      --md-sys-color-secondary: #535f74;
+      --md-sys-color-on-secondary: #ffffff;
+      --md-sys-color-secondary-container: #dfe8f7;
+      --md-sys-color-on-secondary-container: #14243d;
+      --md-sys-color-tertiary: #6d5678;
+      --md-sys-color-on-tertiary: #ffffff;
+      --md-sys-color-tertiary-container: #f5d9ff;
+      --md-sys-color-on-tertiary-container: #271331;
+      --md-sys-color-error: #b3261e;
+      --md-sys-color-on-error: #ffffff;
+      --md-sys-color-error-container: #f9dedc;
+      --md-sys-color-on-error-container: #8c1d18;
+      --md-sys-color-surface: #f5f8fd;
+      --md-sys-color-surface-container-lowest: #ffffff;
+      --md-sys-color-surface-container-low: #edf2fa;
+      --md-sys-color-surface-container: #e6edf7;
+      --md-sys-color-surface-container-high: #dde6f4;
+      --md-sys-color-surface-container-highest: #d6e0f0;
+      --md-sys-color-on-surface: #161b24;
+      --md-sys-color-on-surface-variant: #424a59;
+      --md-sys-color-outline: #6d788b;
+      --md-sys-color-outline-variant: #bfc9da;
+      --md-sys-color-scrim: rgba(0, 0, 0, 0.32);
+
+      --md-sys-shape-corner-extra-small: 4px;
+      --md-sys-shape-corner-small: 8px;
+      --md-sys-shape-corner-medium: 12px;
+      --md-sys-shape-corner-large: 16px;
+      --md-sys-shape-corner-extra-large: 28px;
+      --md-sys-shape-corner-full: 9999px;
+
+      --md-sys-elevation-1: 0 1px 2px rgba(0,0,0,0.12), 0 1px 3px 1px rgba(0,0,0,0.08);
+      --md-sys-elevation-2: 0 1px 2px rgba(0,0,0,0.14), 0 2px 6px 2px rgba(0,0,0,0.09);
+      --md-sys-elevation-3: 0 4px 8px 3px rgba(0,0,0,0.12), 0 1px 3px rgba(0,0,0,0.16);
+
+      --md-sys-typescale-font: 'Noto Sans TC', 'Roboto', system-ui, -apple-system, sans-serif;
+      --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+      --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+      --md-sys-motion-easing-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+      --md-sys-motion-easing-spring-spatial: cubic-bezier(0.34, 1.4, 0.64, 1);
+
+      /* 相容別名 */
+      --primary: var(--md-sys-color-primary);
+      --on-primary: var(--md-sys-color-on-primary);
+      --primary-container: var(--md-sys-color-primary-container);
+      --on-primary-container: var(--md-sys-color-on-primary-container);
+      --secondary-container: var(--md-sys-color-secondary-container);
+      --on-secondary-container: var(--md-sys-color-on-secondary-container);
+      --surface: var(--md-sys-color-surface);
+      --surface-card: var(--md-sys-color-surface-container-lowest);
+      --surface-low: var(--md-sys-color-surface-container-low);
+      --outline: var(--md-sys-color-outline-variant);
+      --on-surface: var(--md-sys-color-on-surface);
+      --on-surface-var: var(--md-sys-color-on-surface-variant);
+      --danger: var(--md-sys-color-error);
+      --warn-bg: var(--md-sys-color-error-container);
+      --warn-text: var(--md-sys-color-on-error-container);
       --ok-bg: #e6f4ea;
       --ok-text: #1e4620;
     }
@@ -54,8 +101,28 @@
     * { box-sizing: border-box; }
     html, body {
       margin: 0; padding: 0; height: 100%;
-      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: var(--md-sys-typescale-font);
       background: var(--surface); color: var(--on-surface); overflow: hidden;
+    }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--md-sys-color-primary);
+      outline-offset: 2px;
+    }
+    .btn-primary, .btn-tonal, .btn-outlined, .chip-btn {
+      position: relative;
+      overflow: hidden;
+      transition: transform 180ms var(--md-sys-motion-easing-spring-spatial),
+                  background-color 180ms var(--md-sys-motion-easing-emphasized),
+                  border-color 180ms var(--md-sys-motion-easing-emphasized);
+    }
+    .btn-primary::before, .btn-tonal::before, .btn-outlined::before {
+      content: ''; position: absolute; inset: 0; background: currentColor; opacity: 0; pointer-events: none;
+      transition: opacity 160ms var(--md-sys-motion-easing-emphasized);
+    }
+    .btn-primary:hover:not(:disabled)::before, .btn-tonal:hover:not(:disabled)::before, .btn-outlined:hover:not(:disabled)::before { opacity: 0.08; }
+    .btn-primary:active:not(:disabled)::before, .btn-tonal:active:not(:disabled)::before, .btn-outlined:active:not(:disabled)::before { opacity: 0.12; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
 
     /* ── 頂部工具列（M3 Teal ＋ 滑動白塊分頁） ── */
@@ -79,9 +146,9 @@
     }
     .studio-tab-slider {
       position: absolute; top: 3px; left: 0; height: calc(100% - 6px);
-      border-radius: 999px; background: #ffffff;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.16);
-      transition: transform 0.28s cubic-bezier(0.32, 1.15, 0.6, 1), width 0.26s cubic-bezier(0.32, 1.15, 0.6, 1);
+      border-radius: var(--md-sys-shape-corner-full); background: var(--md-sys-color-surface-container-lowest);
+      box-shadow: var(--md-sys-elevation-1);
+      transition: transform 340ms var(--md-sys-motion-easing-spring-spatial), width 300ms var(--md-sys-motion-easing-spring-spatial);
       pointer-events: none; z-index: 0; opacity: 0;
     }
     .studio-tab-slider.ready { opacity: 1; }
@@ -412,10 +479,11 @@
     .mp-cat-table td.cat-val { text-align: right; padding-right: 10px; }
     .mp-sig-box { height: 52px; }
 
-    /* M3 對話框與 Toast */
-    .m3-backdrop { position: fixed; inset: 0; background: rgba(15, 28, 30, 0.48); display: none; align-items: center; justify-content: center; z-index: 260; }
+    /* M3 對話框與 Snackbar（28px 圓角 ＋ 32% 黑色 Scrim ＋ Spatial Spring） */
+    .m3-backdrop { position: fixed; inset: 0; background: var(--md-sys-color-scrim); display: none; align-items: center; justify-content: center; z-index: 260; backdrop-filter: blur(2px); }
     .m3-backdrop.open { display: flex; }
-    .m3-dialog { width: 380px; max-width: 92vw; background: #fff; border-radius: 22px; padding: 20px 22px; box-shadow: 0 12px 32px rgba(0,0,0,0.24); }
+    .m3-dialog { width: 380px; max-width: 92vw; background: var(--md-sys-color-surface-container-lowest); border-radius: var(--md-sys-shape-corner-extra-large); padding: 22px 24px; box-shadow: var(--md-sys-elevation-3); animation: msDlgPop 300ms var(--md-sys-motion-easing-spring-spatial) both; }
+    @keyframes msDlgPop { from { opacity: 0; transform: translateY(10px) scale(0.92); } to { opacity: 1; transform: translateY(0) scale(1); } }
     .m3-dialog h3 { margin: 0 0 8px; font-size: 15.5px; color: var(--danger); display: flex; align-items: center; gap: 6px; }
     .m3-dialog p { margin: 0 0 16px; font-size: 13px; color: var(--on-surface-var); line-height: 1.55; }
     .m3-toast {

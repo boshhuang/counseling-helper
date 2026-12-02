@@ -26,11 +26,75 @@
   <base target="_top">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0" rel="stylesheet" />
 
   <style>
-    /* 🌟 Material 3 Color Tokens（依工作表動態切換） */
+    /* =========================================================================
+       🌟 Material Design 3 & M3 Expressive Design Tokens
+       1. Color Roles (primary / secondary / tertiary / error + 5-tier Surfaces)
+       2. Elevation (Tonal Priority + Level 1–3 floating shadows)
+       3. Shape Scale (none / extra-small / small / medium / large / extra-large / full)
+       4. Typography Scale (Display / Headline / Title / Body / Label)
+       5. Motion & Spatial Springs (Emphasized Easing + Damping 0.8 / Stiffness 380)
+       6. State Layers (Hover 8% / Focus 12% / Pressed 12% + Ripple + Disabled 12%/38%)
+       ========================================================================= */
+    :root {
+      /* [M3 Shape Scale Tokens] */
+      --md-sys-shape-corner-none: 0px;
+      --md-sys-shape-corner-extra-small: 4px;
+      --md-sys-shape-corner-small: 8px;
+      --md-sys-shape-corner-medium: 12px;
+      --md-sys-shape-corner-large: 16px;
+      --md-sys-shape-corner-extra-large: 28px;
+      --md-sys-shape-corner-full: 9999px;
+
+      /* [M3 Elevation Tokens — 僅套用於懸浮元件：FAB、Dialog、Dropdown、Snackbar] */
+      --md-sys-elevation-1: 0 1px 2px rgba(0, 0, 0, 0.12), 0 1px 3px 1px rgba(0, 0, 0, 0.08);
+      --md-sys-elevation-2: 0 1px 2px rgba(0, 0, 0, 0.14), 0 2px 6px 2px rgba(0, 0, 0, 0.09);
+      --md-sys-elevation-3: 0 4px 8px 3px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.16);
+      --md-sys-color-scrim: rgba(0, 0, 0, 0.32);
+
+      /* [M3 Typography Scale Tokens] */
+      --md-sys-typescale-font: 'Noto Sans TC', 'Roboto', system-ui, -apple-system, sans-serif;
+      --md-sys-typescale-display-small: 400 28px/36px var(--md-sys-typescale-font);
+      --md-sys-typescale-headline-small: 500 20px/28px var(--md-sys-typescale-font);
+      --md-sys-typescale-title-medium: 500 16px/24px var(--md-sys-typescale-font);
+      --md-sys-typescale-title-small: 500 14px/20px var(--md-sys-typescale-font);
+      --md-sys-typescale-body-large: 400 16px/24px var(--md-sys-typescale-font);
+      --md-sys-typescale-body-medium: 400 14px/20px var(--md-sys-typescale-font);
+      --md-sys-typescale-body-small: 400 12px/16px var(--md-sys-typescale-font);
+      --md-sys-typescale-label-large: 500 14px/20px var(--md-sys-typescale-font);
+      --md-sys-typescale-label-medium: 500 12px/16px var(--md-sys-typescale-font);
+      --md-sys-typescale-label-small: 500 11px/16px var(--md-sys-typescale-font);
+
+      /* [M3 Motion & M3 Expressive Spatial Spring Tokens] */
+      --md-sys-motion-easing-emphasized: cubic-bezier(0.2, 0, 0, 1);
+      --md-sys-motion-easing-emphasized-decelerate: cubic-bezier(0.05, 0.7, 0.1, 1);
+      --md-sys-motion-easing-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
+      --md-sys-motion-easing-spring-spatial: cubic-bezier(0.34, 1.4, 0.64, 1);
+      --md-sys-motion-easing-spring-effects: cubic-bezier(0.2, 0.9, 0.3, 1);
+      --md-sys-motion-duration-short2: 120ms;
+      --md-sys-motion-duration-short4: 200ms;
+      --md-sys-motion-duration-medium2: 300ms;
+      --md-sys-motion-duration-medium4: 400ms;
+      --md-sys-motion-duration-long1: 450ms;
+
+      /* [M3 State Layer Opacity Tokens] */
+      --md-sys-state-hover-opacity: 0.08;
+      --md-sys-state-focus-opacity: 0.12;
+      --md-sys-state-pressed-opacity: 0.12;
+      --md-sys-state-disabled-bg-opacity: 0.12;
+      --md-sys-state-disabled-fg-opacity: 0.38;
+
+      /* [M3 Error Role — 全站統一警告紅] */
+      --md-sys-color-error: #b3261e;
+      --md-sys-color-on-error: #ffffff;
+      --md-sys-color-error-container: #f9dedc;
+      --md-sys-color-on-error-container: #410e0b;
+    }
+
+    /* 🌟 [M3 Dynamic Color Roles] 📋列表：M3 經典紫（Seed #6750a4） */
     :root,
     :root[data-theme="purple"] {
       --md-sys-color-primary: #6750a4;
@@ -38,222 +102,429 @@
       --md-sys-color-primary-container: #eaddff;
       --md-sys-color-on-primary-container: #21005d;
 
+      --md-sys-color-secondary: #625b71;
+      --md-sys-color-on-secondary: #ffffff;
       --md-sys-color-secondary-container: #e8def8;
       --md-sys-color-on-secondary-container: #1d192b;
+
+      --md-sys-color-tertiary: #7d5260;
+      --md-sys-color-on-tertiary: #ffffff;
+      --md-sys-color-tertiary-container: #ffd8e4;
+      --md-sys-color-on-tertiary-container: #31111d;
 
       --md-sys-color-surface: #fef7ff;
       --md-sys-color-surface-container-lowest: #ffffff;
       --md-sys-color-surface-container-low: #f7f2fa;
       --md-sys-color-surface-container: #f3edf7;
       --md-sys-color-surface-container-high: #ece6f0;
+      --md-sys-color-surface-container-highest: #e6e0e9;
       --md-sys-color-on-surface: #1d1b20;
       --md-sys-color-on-surface-variant: #49454f;
 
       --md-sys-color-outline: #79747e;
       --md-sys-color-outline-variant: #cac4d0;
-      --md-sys-color-error: #b3261e;
-      --md-sys-color-error-container: #f9dedc;
-      --md-sys-color-on-error-container: #410e0b;
 
       --header-link-color: #ffe8a3;
-
       --indicator-individual: #6ba5e7;
       --indicator-service: #5bbd8c;
       --indicator-info: #ee9e55;
     }
 
-    /* ⌛填報：M3 暖橘色系（以 #f6b26b 為種子色生成） */
+    /* [M3 Dynamic Color Roles] ⌛填報：M3 暖橘色系 */
     :root[data-theme="amber"] {
       --md-sys-color-primary: #b35c00;
       --md-sys-color-on-primary: #ffffff;
       --md-sys-color-primary-container: #ffdcbe;
       --md-sys-color-on-primary-container: #331700;
 
+      --md-sys-color-secondary: #755846;
+      --md-sys-color-on-secondary: #ffffff;
       --md-sys-color-secondary-container: #fde1c9;
       --md-sys-color-on-secondary-container: #2a1707;
+
+      --md-sys-color-tertiary: #616133;
+      --md-sys-color-on-tertiary: #ffffff;
+      --md-sys-color-tertiary-container: #e8e6ab;
+      --md-sys-color-on-tertiary-container: #1d1d00;
 
       --md-sys-color-surface: #fff8f4;
       --md-sys-color-surface-container-lowest: #ffffff;
       --md-sys-color-surface-container-low: #fcf2ea;
       --md-sys-color-surface-container: #f6ece4;
       --md-sys-color-surface-container-high: #f0e6de;
+      --md-sys-color-surface-container-highest: #eae0d8;
       --md-sys-color-on-surface: #211a14;
       --md-sys-color-on-surface-variant: #52443a;
 
       --md-sys-color-outline: #847467;
       --md-sys-color-outline-variant: #d6c3b4;
-
       --header-link-color: #ffffff;
     }
 
-    /* 🧮統計 & 📋個別：M3 葉綠色系（以 #93c47d 為種子色生成） */
+    /* [M3 Dynamic Color Roles] 🧮統計 & 📋個別：M3 葉綠色系 */
     :root[data-theme="green"] {
       --md-sys-color-primary: #427332;
       --md-sys-color-on-primary: #ffffff;
       --md-sys-color-primary-container: #c5efae;
       --md-sys-color-on-primary-container: #082100;
 
+      --md-sys-color-secondary: #54624d;
+      --md-sys-color-on-secondary: #ffffff;
       --md-sys-color-secondary-container: #d8e8cb;
       --md-sys-color-on-secondary-container: #131f0e;
+
+      --md-sys-color-tertiary: #386667;
+      --md-sys-color-on-tertiary: #ffffff;
+      --md-sys-color-tertiary-container: #bcebed;
+      --md-sys-color-on-tertiary-container: #002021;
 
       --md-sys-color-surface: #f7fbf1;
       --md-sys-color-surface-container-lowest: #ffffff;
       --md-sys-color-surface-container-low: #f1f5eb;
       --md-sys-color-surface-container: #ebf0e5;
       --md-sys-color-surface-container-high: #e5eae0;
+      --md-sys-color-surface-container-highest: #dfe4da;
       --md-sys-color-on-surface: #191d17;
       --md-sys-color-on-surface-variant: #43483e;
 
       --md-sys-color-outline: #73796c;
       --md-sys-color-outline-variant: #c3c8bb;
-
       --header-link-color: #fff3b0;
     }
 
-    /* ✅資料：M3 珊瑚紅色系（以 #e06666 為種子色生成） */
+    /* [M3 Dynamic Color Roles] 珊瑚紅色系 */
     :root[data-theme="red"] {
       --md-sys-color-primary: #bd4242;
       --md-sys-color-on-primary: #ffffff;
       --md-sys-color-primary-container: #ffdad7;
       --md-sys-color-on-primary-container: #410004;
 
+      --md-sys-color-secondary: #775654;
+      --md-sys-color-on-secondary: #ffffff;
       --md-sys-color-secondary-container: #f9dcd9;
       --md-sys-color-on-secondary-container: #2c1514;
+
+      --md-sys-color-tertiary: #735b2e;
+      --md-sys-color-on-tertiary: #ffffff;
+      --md-sys-color-tertiary-container: #ffdfa5;
+      --md-sys-color-on-tertiary-container: #271900;
 
       --md-sys-color-surface: #fff8f7;
       --md-sys-color-surface-container-lowest: #ffffff;
       --md-sys-color-surface-container-low: #fdf1ef;
       --md-sys-color-surface-container: #f7ebe9;
       --md-sys-color-surface-container-high: #f1e5e3;
+      --md-sys-color-surface-container-highest: #ebdfdd;
       --md-sys-color-on-surface: #231919;
       --md-sys-color-on-surface-variant: #534342;
 
       --md-sys-color-outline: #857371;
       --md-sys-color-outline-variant: #d8c2bf;
-
       --header-link-color: #ffe8a3;
     }
 
-    /* 🚚搬資料：M3 暖金黃色系（以 #ffd966 為種子色生成，符合 WCAG AA 白字對比） */
+    /* [M3 Dynamic Color Roles] 🚚搬資料 & 📢通知：M3 暖金黃色系 */
     :root[data-theme="gold"] {
       --md-sys-color-primary: #8a6500;
       --md-sys-color-on-primary: #ffffff;
       --md-sys-color-primary-container: #ffe699;
       --md-sys-color-on-primary-container: #2b1d00;
 
+      --md-sys-color-secondary: #6c5d37;
+      --md-sys-color-on-secondary: #ffffff;
       --md-sys-color-secondary-container: #f5e5b8;
       --md-sys-color-on-secondary-container: #261b00;
+
+      --md-sys-color-tertiary: #4c6544;
+      --md-sys-color-on-tertiary: #ffffff;
+      --md-sys-color-tertiary-container: #ceeac1;
+      --md-sys-color-on-tertiary-container: #0a2007;
 
       --md-sys-color-surface: #fffdf2;
       --md-sys-color-surface-container-lowest: #ffffff;
       --md-sys-color-surface-container-low: #faf5e2;
       --md-sys-color-surface-container: #f4edd6;
       --md-sys-color-surface-container-high: #ede5cb;
+      --md-sys-color-surface-container-highest: #e7dec0;
       --md-sys-color-on-surface: #201b0e;
       --md-sys-color-on-surface-variant: #4f4632;
 
       --md-sys-color-outline: #80755b;
       --md-sys-color-outline-variant: #d4c6a1;
-
       --header-link-color: #fff2b2;
     }
 
-    /* 📱 行動裝置／平板獨立網頁版（Web App）RWD 響應式版面 */
-    body.is-webapp {
-      background: #ece8f3;
-    }
-    @media (min-width: 520px) {
-      body.is-webapp {
-        max-width: 780px;
-        margin: 0 auto;
-        box-shadow: 0 0 32px rgba(29, 27, 32, 0.14);
-        border-left: 1px solid var(--md-sys-color-outline-variant);
-        border-right: 1px solid var(--md-sys-color-outline-variant);
-      }
-      body.is-webapp .quick-tab {
-        padding: 7px 14px;
-        font-size: 13px;
-      }
-    }
-    .webapp-overlay {
-      position: fixed; inset: 0; z-index: 9990; background: #ffffff;
-      display: none; flex-direction: column;
-    }
-    .webapp-overlay.open { display: flex; }
-    .webapp-overlay-bar {
-      height: 44px; padding: 0 12px; background: var(--md-sys-color-primary); color: #fff;
-      display: flex; align-items: center; justify-content: space-between; font-size: 13.5px; font-weight: 700;
-      flex-shrink: 0;
-    }
-    .webapp-overlay-close {
-      border: none; background: rgba(255,255,255,0.2); color: #fff; border-radius: 999px;
-      padding: 4px 12px; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer;
-    }
-    .webapp-overlay-frame { flex: 1; border: none; width: 100%; height: 100%; }
-
-    /* 全工具共用「快速設定名稱轉換（同步回 ✅資料）」彈窗 */
-    .gconv-backdrop {
-      position: fixed; inset: 0; z-index: 9995; background: rgba(20, 15, 30, 0.48);
-      display: none; align-items: center; justify-content: center; padding: 14px;
-    }
-    .gconv-backdrop.open { display: flex; }
-    .gconv-card {
-      width: 100%; max-width: 340px; background: #fff; border-radius: 20px; padding: 16px 18px;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.25); display: flex; flex-direction: column; gap: 10px;
-    }
-    .gconv-title { margin: 0; font-size: 14.5px; font-weight: 700; color: var(--md-sys-color-primary); display: flex; align-items: center; gap: 6px; }
-    .gconv-inp { width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--md-sys-color-outline); font-size: 13px; font-family: inherit; box-sizing: border-box; }
-    .gconv-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
-    .gconv-btn { border: none; border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer; }
-    .gconv-btn.primary { background: var(--md-sys-color-primary); color: #fff; }
-    .gconv-btn.tonal { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
-
-    /* 📢通知：M3 青藍色系（Teal） */
+    /* [M3 Dynamic Color Roles] ✅資料：M3 青藍色系（Teal） */
     :root[data-theme="teal"] {
       --md-sys-color-primary: #006874;
       --md-sys-color-on-primary: #ffffff;
       --md-sys-color-primary-container: #9eeffd;
       --md-sys-color-on-primary-container: #001f24;
 
+      --md-sys-color-secondary: #4a6267;
+      --md-sys-color-on-secondary: #ffffff;
       --md-sys-color-secondary-container: #cde7ec;
       --md-sys-color-on-secondary-container: #051f23;
+
+      --md-sys-color-tertiary: #525e7d;
+      --md-sys-color-on-tertiary: #ffffff;
+      --md-sys-color-tertiary-container: #dae2ff;
+      --md-sys-color-on-tertiary-container: #0e1b37;
 
       --md-sys-color-surface: #f4fbfc;
       --md-sys-color-surface-container-lowest: #ffffff;
       --md-sys-color-surface-container-low: #ecf5f6;
       --md-sys-color-surface-container: #e5eff1;
       --md-sys-color-surface-container-high: #dfe9eb;
+      --md-sys-color-surface-container-highest: #d9e3e5;
       --md-sys-color-on-surface: #171d1e;
       --md-sys-color-on-surface-variant: #3f484a;
 
       --md-sys-color-outline: #6f797a;
       --md-sys-color-outline-variant: #bfc8ca;
-
       --header-link-color: #ffe8a3;
     }
 
-    /* 📄月報表：獨立 M3 湛藍（Indigo）色系 */
+    /* [M3 Dynamic Color Roles] 📄月報表：獨立 M3 湛藍（Indigo）色系 */
     :root[data-theme="indigo"] {
       --md-sys-color-primary: #2b5797;
       --md-sys-color-on-primary: #ffffff;
       --md-sys-color-primary-container: #d8e5fb;
       --md-sys-color-on-primary-container: #071e42;
 
+      --md-sys-color-secondary: #535f74;
+      --md-sys-color-on-secondary: #ffffff;
       --md-sys-color-secondary-container: #dfe8f7;
       --md-sys-color-on-secondary-container: #14243d;
+
+      --md-sys-color-tertiary: #6d5678;
+      --md-sys-color-on-tertiary: #ffffff;
+      --md-sys-color-tertiary-container: #f5d9ff;
+      --md-sys-color-on-tertiary-container: #271331;
 
       --md-sys-color-surface: #f5f8fd;
       --md-sys-color-surface-container-lowest: #ffffff;
       --md-sys-color-surface-container-low: #edf2fa;
       --md-sys-color-surface-container: #e6edf7;
       --md-sys-color-surface-container-high: #dde6f4;
+      --md-sys-color-surface-container-highest: #d6e0f0;
       --md-sys-color-on-surface: #161b24;
       --md-sys-color-on-surface-variant: #424a59;
 
       --md-sys-color-outline: #6d788b;
       --md-sys-color-outline-variant: #bfc9da;
-
       --header-link-color: #ffe8a3;
+    }
+
+    /* 🌙 [M3 Dark Theme Tokens] 降飽和強調色 ＋ 深灰五階表面（禁用純黑 #000000） */
+    :root[data-color-scheme="dark"] {
+      --md-sys-color-surface: #141218;
+      --md-sys-color-surface-container-lowest: #1c1a22;
+      --md-sys-color-surface-container-low: #211f26;
+      --md-sys-color-surface-container: #26242c;
+      --md-sys-color-surface-container-high: #2e2c35;
+      --md-sys-color-surface-container-highest: #383540;
+      --md-sys-color-on-surface: #e6e0e9;
+      --md-sys-color-on-surface-variant: #cac4d0;
+      --md-sys-color-outline: #938f99;
+      --md-sys-color-outline-variant: #49454f;
+
+      --md-sys-color-primary: #d0bcff;
+      --md-sys-color-on-primary: #381e72;
+      --md-sys-color-primary-container: #4f378b;
+      --md-sys-color-on-primary-container: #eaddff;
+      --md-sys-color-secondary: #ccc2dc;
+      --md-sys-color-on-secondary: #332d41;
+      --md-sys-color-secondary-container: #4a4458;
+      --md-sys-color-on-secondary-container: #e8def8;
+      --md-sys-color-tertiary: #efb8c8;
+      --md-sys-color-on-tertiary: #492532;
+      --md-sys-color-tertiary-container: #633b48;
+      --md-sys-color-on-tertiary-container: #ffd8e4;
+      --md-sys-color-error: #f2b8b5;
+      --md-sys-color-on-error: #601410;
+      --md-sys-color-error-container: #8c1d18;
+      --md-sys-color-on-error-container: #f9dedc;
+      --md-sys-color-scrim: rgba(0, 0, 0, 0.56);
+    }
+    :root[data-color-scheme="dark"][data-theme="amber"] {
+      --md-sys-color-primary: #ffb77c; --md-sys-color-on-primary: #4c2700;
+      --md-sys-color-primary-container: #6d3a00; --md-sys-color-on-primary-container: #ffdcbe;
+      --md-sys-color-secondary-container: #553f31; --md-sys-color-on-secondary-container: #fde1c9;
+    }
+    :root[data-color-scheme="dark"][data-theme="green"] {
+      --md-sys-color-primary: #aad394; --md-sys-color-on-primary: #143809;
+      --md-sys-color-primary-container: #2b501d; --md-sys-color-on-primary-container: #c5efae;
+      --md-sys-color-secondary-container: #3c4b37; --md-sys-color-on-secondary-container: #d8e8cb;
+    }
+    :root[data-color-scheme="dark"][data-theme="gold"] {
+      --md-sys-color-primary: #e8c456; --md-sys-color-on-primary: #3f2e00;
+      --md-sys-color-primary-container: #5d4500; --md-sys-color-on-primary-container: #ffe699;
+      --md-sys-color-secondary-container: #504528; --md-sys-color-on-secondary-container: #f5e5b8;
+    }
+    :root[data-color-scheme="dark"][data-theme="teal"] {
+      --md-sys-color-primary: #82d3e0; --md-sys-color-on-primary: #00363d;
+      --md-sys-color-primary-container: #004f58; --md-sys-color-on-primary-container: #9eeffd;
+      --md-sys-color-secondary-container: #334b4f; --md-sys-color-on-secondary-container: #cde7ec;
+    }
+    :root[data-color-scheme="dark"][data-theme="indigo"] {
+      --md-sys-color-primary: #aec6ff; --md-sys-color-on-primary: #0d2c5e;
+      --md-sys-color-primary-container: #1f4178; --md-sys-color-on-primary-container: #d8e5fb;
+      --md-sys-color-secondary-container: #39465b; --md-sys-color-on-secondary-container: #dfe8f7;
+    }
+    :root[data-color-scheme="dark"] input,
+    :root[data-color-scheme="dark"] select,
+    :root[data-color-scheme="dark"] textarea,
+    :root[data-color-scheme="dark"] .m3-dm-trigger {
+      background-color: var(--md-sys-color-surface-container-low) !important;
+      color: var(--md-sys-color-on-surface) !important;
+      border-color: var(--md-sys-color-outline-variant) !important;
+    }
+
+    /* 📱 [M3 Window Size Classes] Compact (<600px) / Medium (600–839px) / Expanded (>=840px) */
+    body.is-webapp {
+      background: var(--md-sys-color-surface-container-high);
+    }
+    @media (min-width: 600px) and (max-width: 839px) {
+      body.is-webapp {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 0;
+        box-shadow: var(--md-sys-elevation-2);
+        border-left: 1px solid var(--md-sys-color-outline-variant);
+        border-right: 1px solid var(--md-sys-color-outline-variant);
+      }
+      body.is-webapp .quick-tab { padding: 0 14px; font-size: 13px; height: 34px; }
+      body.is-webapp .quick-tab-slider { height: 34px; }
+    }
+    @media (min-width: 840px) {
+      body.is-webapp {
+        max-width: 960px;
+        margin: 0 auto;
+        box-shadow: var(--md-sys-elevation-3);
+        border-left: 1px solid var(--md-sys-color-outline-variant);
+        border-right: 1px solid var(--md-sys-color-outline-variant);
+      }
+      body.is-webapp .quick-tab { padding: 0 16px; font-size: 13.5px; height: 36px; }
+      body.is-webapp .quick-tab-slider { height: 36px; }
+    }
+    .webapp-overlay {
+      position: fixed; inset: 0; z-index: 9990; background: var(--md-sys-color-surface-container-lowest);
+      display: none; flex-direction: column;
+    }
+    .webapp-overlay.open { display: flex; }
+    .webapp-overlay-bar {
+      height: 48px; padding: 0 16px; background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary);
+      display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 700;
+      flex-shrink: 0;
+    }
+    .webapp-overlay-close {
+      border: none; background: rgba(255,255,255,0.2); color: inherit; border-radius: var(--md-sys-shape-corner-full);
+      padding: 6px 14px; font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer;
+    }
+    .webapp-overlay-frame { flex: 1; border: none; width: 100%; height: 100%; }
+
+    /* 全工具共用「快速設定名稱轉換（同步回 ✅資料）」彈窗 */
+    .gconv-backdrop {
+      position: fixed; inset: 0; z-index: 9995; background: var(--md-sys-color-scrim);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .gconv-backdrop.open { display: flex; }
+    .gconv-card {
+      width: 100%; max-width: 340px; background: var(--md-sys-color-surface-container-lowest);
+      border-radius: var(--md-sys-shape-corner-extra-large); padding: 20px;
+      box-shadow: var(--md-sys-elevation-3); display: flex; flex-direction: column; gap: 12px;
+      animation: m3ExpressiveDialogIn var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-spring-spatial) both;
+    }
+    .gconv-title { margin: 0; font-size: 15px; font-weight: 700; color: var(--md-sys-color-primary); display: flex; align-items: center; gap: 8px; }
+    .gconv-inp { width: 100%; padding: 8px 12px; border-radius: var(--md-sys-shape-corner-small); border: 1px solid var(--md-sys-color-outline); font-size: 13px; font-family: inherit; box-sizing: border-box; background: var(--md-sys-color-surface-container-lowest); color: var(--md-sys-color-on-surface); }
+    .gconv-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+    .gconv-btn { border: none; border-radius: var(--md-sys-shape-corner-full); padding: 8px 16px; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer; }
+    .gconv-btn.primary { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+    .gconv-btn.tonal { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+
+    /* ✨ [M3 State Layers & Focus-Visible & Ripple Effect] 統一套用全站互動元件 */
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid var(--md-sys-color-primary);
+      outline-offset: 2px;
+    }
+    button:disabled {
+      opacity: 1 !important;
+      background-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent) !important;
+      color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent) !important;
+      box-shadow: none !important;
+      pointer-events: none;
+      cursor: not-allowed;
+    }
+    .m3-state-layer {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+    }
+    .m3-state-layer::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: currentColor;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-emphasized);
+    }
+    .m3-state-layer:hover::before { opacity: var(--md-sys-state-hover-opacity); }
+    .m3-state-layer:focus-visible::before { opacity: var(--md-sys-state-focus-opacity); }
+    .m3-state-layer:active::before { opacity: var(--md-sys-state-pressed-opacity); }
+
+    .m3-ripple-wave {
+      position: absolute;
+      border-radius: 50%;
+      background: currentColor;
+      opacity: 0.18;
+      transform: scale(0);
+      pointer-events: none;
+      animation: m3RippleExpand 480ms var(--md-sys-motion-easing-emphasized-decelerate) forwards;
+    }
+    @keyframes m3RippleExpand {
+      to { transform: scale(2.4); opacity: 0; }
+    }
+
+    /* ✨ [M3 Expressive Shape Morph Loading Indicator — 48px 容器 + 38px 連續形變主色幾何] */
+    .m3e-loader {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--md-sys-color-surface-container-highest);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--md-sys-elevation-1);
+      animation: m3eBadgePulse 2.4s var(--md-sys-motion-easing-spring-spatial) infinite;
+    }
+    .m3e-loader svg {
+      width: 38px;
+      height: 38px;
+      animation: m3eSpin 6.4s linear infinite;
+    }
+    .m3e-loader path {
+      fill: var(--md-sys-color-primary);
+    }
+    @keyframes m3eSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes m3eBadgePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+    @keyframes m3ExpressiveDialogIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.92); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
     }
 
     html, body {
@@ -264,12 +535,13 @@
     }
 
     body {
-      font-family: 'Noto Sans TC', sans-serif;
+      font-family: var(--md-sys-typescale-font);
       background-color: var(--md-sys-color-surface);
       color: var(--md-sys-color-on-surface);
       display: flex;
       flex-direction: column;
-      transition: background-color 0.28s ease;
+      transition: background-color var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-emphasized),
+                  color var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-emphasized);
     }
 
     /* 🌟 共用 M3 動態主色頂欄（支援同心圓擴散換色） */
@@ -325,25 +597,73 @@
       z-index: 2;
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .top-branding-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .top-branding-tools {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .hdr-util-btn {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.16);
+      color: var(--md-sys-color-on-primary);
+      border-radius: var(--md-sys-shape-corner-full);
+      height: 28px;
+      padding: 0 9px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
       justify-content: center;
-      gap: 10px;
+      gap: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-spring-spatial),
+                  background-color var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-emphasized);
+    }
+    .hdr-util-btn.icon-only {
+      width: 28px;
+      padding: 0;
+    }
+    .hdr-util-btn:hover {
+      background: rgba(255, 255, 255, 0.26);
+      transform: translateY(-1px);
+    }
+    .hdr-util-btn:active {
+      transform: scale(0.95);
     }
     .top-branding img {
-      height: 26px;
+      height: 24px;
       width: auto;
       object-fit: contain;
       background-color: #ffffff;
-      padding: 2px 6px;
-      border-radius: 8px;
-      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+      padding: 2px 5px;
+      border-radius: var(--md-sys-shape-corner-small);
+      box-shadow: var(--md-sys-elevation-1);
+      flex-shrink: 0;
     }
     .top-branding h1 {
-      font-family: 'Noto Sans TC', sans-serif;
-      font-size: 16px;
+      font-family: var(--md-sys-typescale-font);
+      font-size: 15px;
       font-weight: 700;
       color: var(--md-sys-color-on-primary);
       margin: 0;
-      letter-spacing: 0.5px;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     /* 智慧跑馬燈（超過寬度才捲動） */
@@ -417,12 +737,14 @@
       top: 5px;
       left: 0;
       height: 28px;
-      border-radius: 8px;
+      border-radius: var(--md-sys-shape-corner-small);
       background-color: var(--md-sys-color-primary-container);
       pointer-events: none;
       z-index: 0;
       opacity: 0;
-      transition: transform 0.28s cubic-bezier(0.32, 1.15, 0.6, 1), width 0.26s cubic-bezier(0.32, 1.15, 0.6, 1), background-color 0.28s ease;
+      transition: transform var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-spring-spatial),
+                  width var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-spring-spatial),
+                  background-color var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-emphasized);
     }
     .quick-tab-slider.ready { opacity: 1; }
     .quick-tab-slider.no-anim { transition: none !important; }
@@ -515,9 +837,9 @@
       font-weight: 700;
     }
 
-    /* 🌟 共用箭頭旋轉動畫（所有可收合區塊統一） */
+    /* 🌟 共用箭頭旋轉動畫（M3 Expressive Spatial Spring） */
     .m3-chevron {
-      transition: transform 0.22s ease;
+      transition: transform var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-spring-spatial);
       flex-shrink: 0;
     }
     .m3-chevron.rotated {
@@ -612,72 +934,70 @@
       margin-bottom: 2px;
     }
 
-    /* 🌟 全站統一 Material 3 Toast 與 HTML 對話框（徹底取代原生 alert / confirm / prompt） */
+    /* 🌟 全站統一 Material 3 Snackbar 與 HTML 對話框（Elevation Level 3 + 28px 圓角 + 32% 黑色 Scrim） */
     .m3-global-toast {
       position: fixed;
       left: 12px;
       right: 12px;
       bottom: 56px;
-      z-index: 260;
-      padding: 9px 13px;
-      border-radius: 14px;
+      z-index: 9999;
+      padding: 10px 14px;
+      border-radius: var(--md-sys-shape-corner-medium);
       background: #232629;
       color: #ffffff;
-      font-size: 12px;
+      font-size: 12.5px;
       font-weight: 600;
       line-height: 1.45;
       display: flex;
       align-items: center;
-      gap: 7px;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.24);
+      gap: 8px;
+      box-shadow: var(--md-sys-elevation-3);
       opacity: 0;
       pointer-events: none;
-      transform: translateY(10px);
-      transition: opacity 0.2s ease, transform 0.2s ease;
+      transform: translateY(14px) scale(0.97);
+      transition: opacity var(--md-sys-motion-duration-short4) var(--md-sys-motion-easing-emphasized-decelerate),
+                  transform var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-spring-spatial);
     }
-    .m3-global-toast.show { opacity: 1; transform: translateY(0); }
-    .m3-global-toast.is-error { background: #8c1d18; }
-    .m3-global-toast.is-success { background: #1d5c2e; }
+    .m3-global-toast.show { opacity: 1; transform: translateY(0) scale(1); }
+    .m3-global-toast.is-error { background: var(--md-sys-color-error); color: var(--md-sys-color-on-error); }
+    .m3-global-toast.is-success { background: #1d5c2e; color: #ffffff; }
 
     .m3-dialog-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 280;
-      background: rgba(15, 20, 24, 0.46);
+      z-index: 9980;
+      background: var(--md-sys-color-scrim);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
+      backdrop-filter: blur(2px);
     }
     .m3-dialog-backdrop.open { display: flex; }
     .m3-dialog-card {
       width: 100%;
-      max-width: 274px;
+      max-width: 280px;
       background: var(--md-sys-color-surface-container-lowest);
-      border-radius: 22px;
-      padding: 18px 18px 14px 18px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.26);
+      border-radius: var(--md-sys-shape-corner-extra-large);
+      padding: 20px 20px 16px 20px;
+      box-shadow: var(--md-sys-elevation-3);
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      animation: m3DialogPop 0.22s cubic-bezier(0.22, 1.2, 0.36, 1) both;
-    }
-    @keyframes m3DialogPop {
-      from { opacity: 0; transform: scale(0.92); }
-      to { opacity: 1; transform: scale(1); }
+      gap: 12px;
+      animation: m3ExpressiveDialogIn var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-spring-spatial) both;
     }
     .m3-dialog-title {
       margin: 0;
-      font-size: 15px;
+      font-size: 16px;
       font-weight: 700;
       color: var(--md-sys-color-on-surface);
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
     }
     .m3-dialog-msg {
       margin: 0;
-      font-size: 12.5px;
+      font-size: 13px;
       line-height: 1.55;
       color: var(--md-sys-color-on-surface-variant);
       white-space: pre-line;
@@ -685,33 +1005,283 @@
     .m3-dialog-input {
       width: 100%;
       box-sizing: border-box;
-      padding: 8px 10px;
-      border-radius: 10px;
+      padding: 10px 12px;
+      border-radius: var(--md-sys-shape-corner-extra-small);
       border: 1.5px solid var(--md-sys-color-outline);
-      font-size: 13px;
-      font-family: 'Noto Sans TC', sans-serif;
+      background: var(--md-sys-color-surface-container-lowest);
+      font-size: 13.5px;
+      font-family: var(--md-sys-typescale-font);
       color: var(--md-sys-color-on-surface);
     }
-    .m3-dialog-input:focus { outline: none; border-color: var(--md-sys-color-primary); }
+    .m3-dialog-input:focus { outline: none; border-color: var(--md-sys-color-primary); box-shadow: 0 0 0 1px var(--md-sys-color-primary); }
     .m3-dialog-actions {
       display: flex;
       justify-content: flex-end;
-      gap: 6px;
+      gap: 8px;
       margin-top: 4px;
     }
     .m3-dlg-btn {
+      position: relative;
+      overflow: hidden;
       border: none;
-      border-radius: 999px;
-      padding: 7px 14px;
-      font-size: 12.5px;
+      border-radius: var(--md-sys-shape-corner-full);
+      min-height: 36px;
+      padding: 0 16px;
+      font-size: 13px;
       font-weight: 700;
-      font-family: 'Noto Sans TC', sans-serif;
+      font-family: var(--md-sys-typescale-font);
       cursor: pointer;
     }
     .m3-dlg-cancel { background: transparent; color: var(--md-sys-color-on-surface-variant); }
     .m3-dlg-cancel:hover { background: var(--md-sys-color-surface-container-high); }
     .m3-dlg-ok { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
-    .m3-dlg-ok.is-danger { background: var(--md-sys-color-error); color: #ffffff; }
+    .m3-dlg-ok.is-danger { background: var(--md-sys-color-error); color: var(--md-sys-color-on-error); }
+
+    /* 🔐 獨立測試版（dev）通關密碼彈窗 */
+    .beta-pwd-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .beta-pwd-wrap input {
+      padding-right: 40px;
+    }
+    .beta-pwd-eye {
+      position: absolute;
+      right: 4px;
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      color: var(--md-sys-color-on-surface-variant);
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .beta-pwd-eye:hover { background: var(--md-sys-color-surface-container-high); }
+    .beta-pwd-err {
+      display: none;
+      padding: 8px 10px;
+      border-radius: var(--md-sys-shape-corner-small);
+      background: var(--md-sys-color-error-container);
+      color: var(--md-sys-color-on-error-container);
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+    .beta-pwd-err.show { display: block; }
+
+    /* 🦊 功能導覽小助手「波編」互動導覽與聚光燈 */
+    .bobian-spotlight-ring {
+      position: fixed;
+      z-index: 9960;
+      pointer-events: none;
+      border-radius: var(--md-sys-shape-corner-large);
+      border: 2.5px solid var(--md-sys-color-primary);
+      box-shadow: 0 0 0 9999px rgba(16, 14, 22, 0.44), 0 0 0 6px color-mix(in srgb, var(--md-sys-color-primary) 28%, transparent);
+      display: none;
+      transition: top var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-spring-spatial),
+                  left var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-spring-spatial),
+                  width var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-spring-spatial),
+                  height var(--md-sys-motion-duration-medium4) var(--md-sys-motion-easing-spring-spatial);
+    }
+    .bobian-spotlight-ring.active { display: block; }
+    .bobian-card-wrap {
+      position: fixed;
+      left: 10px;
+      right: 10px;
+      bottom: 12px;
+      z-index: 9975;
+      display: none;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .bobian-card-wrap.open { display: flex; }
+    .bobian-card {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 340px;
+      max-height: 78vh;
+      overflow-y: auto;
+      background: var(--md-sys-color-surface-container-lowest);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      border-radius: var(--md-sys-shape-corner-extra-large);
+      padding: 16px;
+      box-shadow: var(--md-sys-elevation-3);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      animation: m3ExpressiveDialogIn var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-spring-spatial) both;
+    }
+    .bobian-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .bobian-identity {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .bobian-avatar {
+      width: 40px;
+      height: 40px;
+      border-radius: var(--md-sys-shape-corner-large);
+      background: var(--md-sys-color-primary-container);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--md-sys-elevation-1);
+    }
+    .bobian-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .bobian-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--md-sys-color-on-surface);
+    }
+    .bobian-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: var(--md-sys-shape-corner-full);
+      background: var(--md-sys-color-primary-container);
+      color: var(--md-sys-color-on-primary-container);
+    }
+    .bobian-sub {
+      font-size: 11px;
+      color: var(--md-sys-color-on-surface-variant);
+      margin-top: 2px;
+    }
+    .bobian-close-btn {
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 50%;
+      background: var(--md-sys-color-surface-container-high);
+      color: var(--md-sys-color-on-surface-variant);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .bobian-step-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--md-sys-color-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .bobian-body {
+      font-size: 12.5px;
+      line-height: 1.62;
+      color: var(--md-sys-color-on-surface);
+      background: var(--md-sys-color-surface-container-low);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      border-radius: var(--md-sys-shape-corner-large);
+      padding: 12px;
+    }
+    .bobian-body strong { color: var(--md-sys-color-primary); }
+    .bobian-tip-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: var(--md-sys-shape-corner-medium);
+      background: var(--md-sys-color-secondary-container);
+      color: var(--md-sys-color-on-secondary-container);
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+    .bobian-dots {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .bobian-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--md-sys-color-outline-variant);
+      transition: width var(--md-sys-motion-duration-medium2) var(--md-sys-motion-easing-spring-spatial), background-color 0.2s;
+    }
+    .bobian-dot.active {
+      width: 18px;
+      background: var(--md-sys-color-primary);
+    }
+    .bobian-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .bobian-btn {
+      position: relative;
+      overflow: hidden;
+      border: none;
+      border-radius: var(--md-sys-shape-corner-full);
+      height: 34px;
+      padding: 0 13px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+    .bobian-btn.primary { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+    .bobian-btn.tonal { background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container); }
+    .bobian-btn.text { background: transparent; color: var(--md-sys-color-on-surface-variant); padding: 0 10px; }
+    .bobian-btn.text:hover { background: var(--md-sys-color-surface-container-high); }
+    .bobian-overview-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .bobian-overview-item {
+      border: 1px solid var(--md-sys-color-outline-variant);
+      background: var(--md-sys-color-surface-container-low);
+      border-radius: var(--md-sys-shape-corner-medium);
+      padding: 8px 10px;
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background-color 0.16s, border-color 0.16s;
+    }
+    .bobian-overview-item:hover {
+      background: var(--md-sys-color-secondary-container);
+      border-color: var(--md-sys-color-primary);
+    }
+    .bobian-overview-item-t {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--md-sys-color-primary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .bobian-overview-item-d {
+      font-size: 11.5px;
+      color: var(--md-sys-color-on-surface-variant);
+      line-height: 1.48;
+      margin-top: 3px;
+    }
 
     /* 🌟 多工作表頁面容器 */
     .sheet-page {
@@ -867,12 +1437,23 @@
 </head>
 <body>
 
-  <!-- 🌟 共用頂欄（標題與 M3 主色調會依工作表以同心圓動畫切換） -->
+  <!-- 🌟 共用頂欄（標題與 M3 主色調會依工作表以同心圓動畫切換，含深淺色切換與波編「這該怎麼用」） -->
   <div class="top-purple-header" id="topHeader">
     <div class="header-ripple-layer" id="headerRippleLayer" aria-hidden="true"></div>
     <div class="top-branding">
-      <img src="https://drive.google.com/thumbnail?id=1678wEBkLGsNFAFUMvvNtS_razvrYEcpc&sz=w200" alt="Logo">
-      <h1 id="headerTitle">列表小助手</h1>
+      <div class="top-branding-main">
+        <img src="https://drive.google.com/thumbnail?id=1678wEBkLGsNFAFUMvvNtS_razvrYEcpc&sz=w200" alt="Logo">
+        <h1 id="headerTitle">列表小助手</h1>
+      </div>
+      <div class="top-branding-tools">
+        <button type="button" class="hdr-util-btn icon-only" id="btnToggleColorScheme" onclick="toggleColorScheme()" title="切換淺色／深色模式" aria-label="切換深淺色模式">
+          <span class="material-symbols-outlined" id="colorSchemeIcon" style="font-size:16px;">dark_mode</span>
+        </button>
+        <button type="button" class="hdr-util-btn" id="btnOpenBobianGuide" onclick="openBobianPageGuide()" title="呼叫功能導覽小助手「波編」查看本頁教學">
+          <span class="material-symbols-outlined" style="font-size:15px;">help</span>
+          <span>這該怎麼用</span>
+        </button>
+      </div>
     </div>
 
     <div class="marquee-wrapper">
@@ -7933,7 +8514,7 @@
     <div class="footer-version-bar" id="footerVersionBar"></div>
   </div>
 
-  <!-- 🌟 全站共用 Material 3 Toast 與 HTML 彈出對話框 -->
+  <!-- 🌟 全站共用 Material 3 Snackbar 與 HTML 彈出對話框 -->
   <div id="m3GlobalToast" class="m3-global-toast" role="status" aria-live="polite"></div>
   <div id="m3DialogBackdrop" class="m3-dialog-backdrop">
     <div class="m3-dialog-card" role="dialog" aria-modal="true">
@@ -7944,12 +8525,70 @@
     </div>
   </div>
 
+  <!-- 🔐 獨立測試版（dev）通關密碼輸入視窗（z-index: 9995，永不被遮擋、附密碼顯示切換與即時錯誤提示） -->
+  <div id="betaPwdBackdrop" class="m3-dialog-backdrop" style="z-index:9995;" onclick="if(event.target===this)closeBetaPwdDialog()">
+    <div class="m3-dialog-card" role="dialog" aria-modal="true" aria-labelledby="betaPwdTitle">
+      <h3 class="m3-dialog-title" id="betaPwdTitle">
+        <span class="material-symbols-outlined" style="font-size:20px;color:var(--md-sys-color-primary);">lock</span>
+        <span>加入測試版頻道 (dev)</span>
+      </h3>
+      <p class="m3-dialog-msg">目前位於「🟢 正式版頻道 (main)」。請輸入測試版專屬通關密碼以進入測試頻道：</p>
+      <div class="beta-pwd-wrap">
+        <input type="password" id="betaPwdInput" class="m3-dialog-input" placeholder="請輸入測試版通關密碼" autocomplete="off">
+        <button type="button" class="beta-pwd-eye" id="betaPwdEyeBtn" onclick="toggleBetaPwdVisibility()" title="顯示／隱藏密碼" aria-label="顯示或隱藏密碼">
+          <span class="material-symbols-outlined" id="betaPwdEyeIcon" style="font-size:18px;">visibility</span>
+        </button>
+      </div>
+      <div id="betaPwdErr" class="beta-pwd-err"></div>
+      <div class="m3-dialog-actions">
+        <button type="button" class="m3-dlg-btn m3-dlg-cancel" onclick="closeBetaPwdDialog()">取消</button>
+        <button type="button" class="m3-dlg-btn m3-dlg-ok" id="betaPwdSubmitBtn" onclick="submitBetaPwdDialog()">驗證並切換</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🦊 功能導覽小助手「波編」聚光燈與互動導覽卡片 -->
+  <div id="bobianSpotlightRing" class="bobian-spotlight-ring" aria-hidden="true"></div>
+  <div id="bobianCardWrap" class="bobian-card-wrap">
+    <div class="bobian-card" role="dialog" aria-modal="false" aria-labelledby="bobianStepTitle">
+      <div class="bobian-hdr">
+        <div class="bobian-identity">
+          <div class="bobian-avatar" aria-hidden="true">
+            <svg viewBox="0 0 40 40" width="32" height="32">
+              <path d="M8 14 C6 8 11 5 15 9 C18 7 22 7 25 9 C29 5 34 8 32 14 C35 18 35 26 30 31 C26 35 14 35 10 31 C5 26 5 18 8 14 Z" fill="var(--md-sys-color-primary)"/>
+              <circle cx="15.5" cy="20" r="2.2" fill="var(--md-sys-color-on-primary)"/>
+              <circle cx="24.5" cy="20" r="2.2" fill="var(--md-sys-color-on-primary)"/>
+              <path d="M16.5 25.5 Q20 28.5 23.5 25.5" fill="none" stroke="var(--md-sys-color-on-primary)" stroke-width="2" stroke-linecap="round"/>
+              <circle cx="11.5" cy="23" r="1.8" fill="var(--md-sys-color-tertiary-container)" opacity="0.85"/>
+              <circle cx="28.5" cy="23" r="1.8" fill="var(--md-sys-color-tertiary-container)" opacity="0.85"/>
+            </svg>
+          </div>
+          <div style="min-width:0;">
+            <div class="bobian-name-row">
+              <span class="bobian-name">波編</span>
+              <span class="bobian-badge" id="bobianModeBadge">功能導覽小助手</span>
+            </div>
+            <div class="bobian-sub" id="bobianSubTxt">隨時陪你熟悉新版操作</div>
+          </div>
+        </div>
+        <button type="button" class="bobian-close-btn" onclick="closeBobianGuide()" title="關閉波編導覽" aria-label="關閉波編導覽">
+          <span class="material-symbols-outlined" style="font-size:18px;">close</span>
+        </button>
+      </div>
+      <div id="bobianStepTitle" class="bobian-step-title"></div>
+      <div id="bobianContentArea"></div>
+      <div id="bobianDots" class="bobian-dots"></div>
+      <div id="bobianActions" class="bobian-actions"></div>
+    </div>
+  </div>
+
   <script>
     const INITIAL_SHEET_NAME = <?!= JSON.stringify(initialSheetName) ?>;
     const INITIAL_IS_MONTH_REPORT = <?!= JSON.stringify(typeof initialIsMonthReport !== 'undefined' ? initialIsMonthReport : false) ?>;
     const INITIAL_MOVE_VISIBLE = <?!= JSON.stringify(typeof initialMoveVisible !== 'undefined' ? initialMoveVisible : false) ?>;
     const INITIAL_NOTICE_VISIBLE = <?!= JSON.stringify(typeof initialNoticeVisible !== 'undefined' ? initialNoticeVisible : false) ?>;
     const INITIAL_MONTH_SHEETS = <?!= JSON.stringify(typeof initialMonthSheets !== 'undefined' ? initialMonthSheets : []) ?>;
+    const INITIAL_FIRST_TIME_TOUR = <?!= JSON.stringify(typeof initialFirstTimeTour !== 'undefined' ? initialFirstTimeTour : false) ?>;
 
     const THEME_PRIMARY_COLOR = {
       gold:   '#8a6500', // 🚚搬資料、📢通知（M3 暖金黃 #ffd966）
@@ -8531,6 +9170,10 @@
     });
 
     window.onload = function() {
+      initColorScheme();
+      upgradeSidebarLoadersToM3E();
+      initGlobalM3Ripple();
+
       const tabBar = document.getElementById('quickTabBar');
       if (tabBar) {
         tabBar.addEventListener('wheel', function(e) {
@@ -8572,12 +9215,186 @@
       }
 
       startSheetWatcher();
+
+      // 🦊 偵測是否為首次使用新版工具：若為首次開啟，由「波編」主動歡迎並邀請進行 1 分鐘導覽
+      if (INITIAL_FIRST_TIME_TOUR) {
+        setTimeout(function() {
+          if (typeof openBobianFirstTimeWelcome === 'function') openBobianFirstTimeWelcome();
+        }, 900);
+      }
     };
+
+    /* 🌙 [M3 Dark / Light Mode 切換與系統偏好偵測] */
+    function applyColorScheme(mode) {
+      var dark = mode === 'dark';
+      document.documentElement.setAttribute('data-color-scheme', dark ? 'dark' : 'light');
+      var icon = document.getElementById('colorSchemeIcon');
+      if (icon) icon.textContent = dark ? 'light_mode' : 'dark_mode';
+      var btn = document.getElementById('btnToggleColorScheme');
+      if (btn) btn.title = dark ? '切換為淺色模式' : '切換為深色模式';
+    }
+    function initColorScheme() {
+      var saved = '';
+      try { saved = localStorage.getItem('m3_color_scheme') || ''; } catch (_) {}
+      if (saved === 'dark' || saved === 'light') {
+        applyColorScheme(saved);
+      } else {
+        applyColorScheme('light');
+      }
+    }
+    function toggleColorScheme() {
+      var isDark = document.documentElement.getAttribute('data-color-scheme') === 'dark';
+      var next = isDark ? 'light' : 'dark';
+      applyColorScheme(next);
+      try { localStorage.setItem('m3_color_scheme', next); } catch (_) {}
+      window.m3Toast(next === 'dark' ? '已切換為 M3 深色模式' : '已切換為 M3 淺色模式', 'info', 1800);
+    }
+
+    /* ✨ [M3 Expressive Loading Indicator 自動注入所有側邊欄載入畫面] */
+    var M3E_LOADER_HTML = '<div class="m3e-loader" aria-hidden="true">' +
+      '<svg viewBox="0 0 48 48">' +
+        '<path>' +
+          '<animate attributeName="d" dur="3.6s" repeatCount="indefinite" calcMode="spline" ' +
+          'keyTimes="0;0.2;0.4;0.6;0.8;1" ' +
+          'keySplines="0.34 1.25 0.64 1;0.34 1.25 0.64 1;0.34 1.25 0.64 1;0.34 1.25 0.64 1;0.34 1.25 0.64 1" ' +
+          'values="' +
+          'M 42.0,24.0 C 42.0,26.8 41.3,29.5 40.0,32.0 C 38.7,34.4 36.8,36.5 34.6,38.2 C 32.3,39.8 29.7,41.0 27.0,41.6 C 24.3,42.1 21.4,42.0 18.8,41.2 C 16.1,40.4 13.7,39.0 11.7,37.1 C 9.7,35.2 8.1,32.8 7.1,30.2 C 6.2,27.6 5.8,24.8 6.1,22.0 C 6.4,19.2 7.4,16.5 8.9,14.2 C 10.4,11.9 12.5,9.9 14.9,8.5 C 17.3,7.1 20.0,6.2 22.8,6.0 C 25.6,5.9 28.4,6.4 30.9,7.4 C 33.5,8.5 35.8,10.2 37.6,12.3 C 39.4,14.4 40.7,16.9 41.4,19.6 C 41.8,21.0 42.0,22.5 42.0,24.0 Z;' +
+          'M 41.2,24.0 C 41.2,27.8 41.2,31.4 39.5,34.4 C 37.9,37.4 34.9,39.6 31.4,40.6 C 28.0,41.5 24.2,41.3 20.6,41.1 C 17.1,40.9 13.7,40.5 11.1,38.4 C 8.5,36.2 7.1,32.7 6.7,29.0 C 6.4,25.4 6.7,21.6 6.9,18.0 C 7.2,14.4 7.8,11.0 10.2,8.7 C 12.5,6.5 16.1,6.4 19.7,6.4 C 23.3,6.4 27.0,6.4 30.6,6.9 C 34.1,7.5 37.4,8.9 39.2,11.8 C 41.0,14.6 41.2,18.3 41.2,21.9 C 41.2,22.6 41.2,23.3 41.2,24.0 C 41.2,24.0 41.2,24.0 41.2,24.0 C 41.2,24.0 41.2,24.0 41.2,24.0 Z;' +
+          'M 34.4,24.0 C 37.8,26.8 41.3,30.2 40.1,34.8 C 38.8,39.3 33.8,41.0 29.8,38.2 C 26.5,35.9 25.0,34.2 24.0,34.2 C 23.0,34.2 21.5,35.9 18.2,38.2 C 14.2,41.0 9.2,39.3 7.9,34.8 C 6.7,30.2 10.2,26.8 13.6,24.0 C 10.2,21.2 6.7,17.8 7.9,13.2 C 9.2,8.7 14.2,7.0 18.2,9.8 C 21.5,12.1 23.0,13.8 24.0,13.8 C 25.0,13.8 26.5,12.1 29.8,9.8 C 33.8,7.0 38.8,8.7 40.1,13.2 C 41.3,17.8 37.8,21.2 34.4,24.0 C 34.4,24.0 34.4,24.0 34.4,24.0 C 34.4,24.0 34.4,24.0 34.4,24.0 Z;' +
+          'M 42.5,24.0 C 41.0,26.8 36.8,27.8 36.2,30.4 C 35.6,33.1 38.4,36.2 36.0,38.4 C 33.6,40.5 29.8,38.0 27.2,39.2 C 24.7,40.4 23.8,43.2 20.6,42.5 C 17.4,41.8 17.5,37.8 15.0,36.5 C 12.6,35.2 8.8,36.8 7.1,34.0 C 5.5,31.2 8.7,28.1 8.5,25.3 C 8.3,22.5 5.3,19.7 6.8,16.8 C 8.4,13.9 12.4,15.3 14.6,13.5 C 16.7,11.7 16.4,7.6 19.6,6.8 C 22.8,6.0 24.4,9.6 27.1,10.2 C 29.8,10.7 32.8,7.8 35.4,9.8 C 37.9,11.8 36.0,15.6 37.6,18.0 C 39.2,20.3 43.3,21.3 42.5,24.0 Z;' +
+          'M 43.0,24.0 C 43.0,28.8 39.2,33.0 34.0,33.6 C 29.8,34.1 26.8,34.0 24.0,34.0 C 21.2,34.0 18.2,34.1 14.0,33.6 C 8.8,33.0 5.0,28.8 5.0,24.0 C 5.0,19.2 8.8,15.0 14.0,14.4 C 18.2,13.9 21.2,14.0 24.0,14.0 C 26.8,14.0 29.8,13.9 34.0,14.4 C 39.2,15.0 43.0,19.2 43.0,24.0 C 43.0,24.0 43.0,24.0 43.0,24.0 C 43.0,24.0 43.0,24.0 43.0,24.0 C 43.0,24.0 43.0,24.0 43.0,24.0 C 43.0,24.0 43.0,24.0 43.0,24.0 C 43.0,24.0 43.0,24.0 43.0,24.0 C 43.0,24.0 43.0,24.0 43.0,24.0 Z;' +
+          'M 42.0,24.0 C 42.0,26.8 41.3,29.5 40.0,32.0 C 38.7,34.4 36.8,36.5 34.6,38.2 C 32.3,39.8 29.7,41.0 27.0,41.6 C 24.3,42.1 21.4,42.0 18.8,41.2 C 16.1,40.4 13.7,39.0 11.7,37.1 C 9.7,35.2 8.1,32.8 7.1,30.2 C 6.2,27.6 5.8,24.8 6.1,22.0 C 6.4,19.2 7.4,16.5 8.9,14.2 C 10.4,11.9 12.5,9.9 14.9,8.5 C 17.3,7.1 20.0,6.2 22.8,6.0 C 25.6,5.9 28.4,6.4 30.9,7.4 C 33.5,8.5 35.8,10.2 37.6,12.3 C 39.4,14.4 40.7,16.9 41.4,19.6 C 41.8,21.0 42.0,22.5 42.0,24.0 Z"' +
+          '/>' +
+        '</path>' +
+      '</svg>' +
+    '</div>';
+
+    function upgradeSidebarLoadersToM3E() {
+      var ids = ['listLoadingOverlay', 'fillLoadingOverlay', 'statsLoadingOverlay', 'indivLoadingOverlay', 'dataLoadingOverlay', 'moveLoadingOverlay'];
+      ids.forEach(function(id) {
+        var ov = document.getElementById(id);
+        if (!ov || ov.querySelector('.m3e-loader')) return;
+        var oldSpin = ov.querySelector('.spinner, .material-symbols-outlined, svg');
+        var wrap = document.createElement('div');
+        wrap.innerHTML = M3E_LOADER_HTML;
+        var loaderEl = wrap.firstChild;
+        if (oldSpin && oldSpin.parentNode === ov) {
+          ov.replaceChild(loaderEl, oldSpin);
+        } else {
+          ov.insertBefore(loaderEl, ov.firstChild);
+        }
+      });
+    }
+
+    /* ✨ [M3 Interactive Ripple Effect — 全站按鈕與頁籤點擊水波紋擴散] */
+    function initGlobalM3Ripple() {
+      document.addEventListener('pointerdown', function(e) {
+        var target = e.target && e.target.closest
+          ? e.target.closest('button, .quick-tab, .m3-dlg-btn, .bobian-btn, .hdr-util-btn')
+          : null;
+        if (!target || target.disabled) return;
+        var cs = window.getComputedStyle(target);
+        if (cs.position === 'static') target.style.position = 'relative';
+        if (cs.overflow !== 'hidden') target.style.overflow = 'hidden';
+        var rect = target.getBoundingClientRect();
+        var size = Math.max(rect.width, rect.height, 24);
+        var wave = document.createElement('span');
+        wave.className = 'm3-ripple-wave';
+        wave.style.width = size + 'px';
+        wave.style.height = size + 'px';
+        wave.style.left = (e.clientX - rect.left - size / 2) + 'px';
+        wave.style.top = (e.clientY - rect.top - size / 2) + 'px';
+        target.appendChild(wave);
+        setTimeout(function() { if (wave.parentNode) wave.remove(); }, 520);
+      }, { passive: true });
+    }
 
     /* 📱 獨立行動／平板網頁版（Web App）子視窗與共用名稱轉換工具 */
     window.IS_WEB_APP = <?!= (typeof isWebApp !== 'undefined' && isWebApp === true) ? 'true' : 'false' ?>;
     window.WEB_APP_URL = <?!= JSON.stringify(typeof webAppUrl !== 'undefined' ? webAppUrl : '') ?>;
     window.CORE_VERSION_INFO = <?!= JSON.stringify(typeof coreVersionInfo !== 'undefined' ? coreVersionInfo : { version: '', channel: '' }) ?>;
+
+    /* 🔐 獨立測試版（dev）通關密碼對話框（保證顯示、支援明暗碼切換、即時顯示錯誤可立即重試） */
+    function openBetaPwdDialog() {
+      var bd = document.getElementById('betaPwdBackdrop');
+      var inp = document.getElementById('betaPwdInput');
+      var err = document.getElementById('betaPwdErr');
+      var icon = document.getElementById('betaPwdEyeIcon');
+      var btn = document.getElementById('betaPwdSubmitBtn');
+      if (!bd || !inp) return;
+      inp.type = 'password';
+      inp.value = '';
+      if (icon) icon.textContent = 'visibility';
+      if (err) { err.textContent = ''; err.classList.remove('show'); }
+      if (btn) { btn.disabled = false; btn.textContent = '驗證並切換'; }
+      bd.classList.add('open');
+      setTimeout(function() { inp.focus(); }, 60);
+    }
+    function closeBetaPwdDialog() {
+      var bd = document.getElementById('betaPwdBackdrop');
+      if (bd) bd.classList.remove('open');
+    }
+    function toggleBetaPwdVisibility() {
+      var inp = document.getElementById('betaPwdInput');
+      var icon = document.getElementById('betaPwdEyeIcon');
+      if (!inp) return;
+      var showing = inp.type === 'text';
+      inp.type = showing ? 'password' : 'text';
+      if (icon) icon.textContent = showing ? 'visibility' : 'visibility_off';
+      inp.focus();
+    }
+    function executeChannelSwitch(ch, pwd, onFailCb) {
+      window.m3Toast('正在切換更新頻道並重新載入...', 'info', 4000);
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!res || !res.ok) {
+            var errMsg = (res && res.error) || '切換失敗';
+            if (typeof onFailCb === 'function') onFailCb(errMsg);
+            window.m3Toast(errMsg, 'error');
+            return;
+          }
+          closeBetaPwdDialog();
+          window.m3Toast('已切換至 ' + (res.channel === 'dev' ? '測試版 (dev)' : '正式版 (main)') + '，正在重載側邊欄...', 'success', 4000);
+          google.script.run.openSidebar(true);
+        })
+        .withFailureHandler(function(err) {
+          var errMsg = '切換失敗：' + (err && err.message || err);
+          if (typeof onFailCb === 'function') onFailCb(errMsg);
+          window.m3Toast(errMsg, 'error');
+        })
+        .switchCoreChannelFromSidebar(ch, pwd || '');
+    }
+    function submitBetaPwdDialog() {
+      var inp = document.getElementById('betaPwdInput');
+      var err = document.getElementById('betaPwdErr');
+      var btn = document.getElementById('betaPwdSubmitBtn');
+      var cleanPwd = String((inp && inp.value) || '').trim();
+      if (!cleanPwd) {
+        if (err) { err.textContent = '請輸入通關密碼'; err.classList.add('show'); }
+        if (inp) inp.focus();
+        return;
+      }
+      if (cleanPwd !== 'gogogo') {
+        if (err) { err.textContent = '通關密碼錯誤（請確認是否開啟了中文輸入法，可點右側眼睛圖示檢視）'; err.classList.add('show'); }
+        if (inp) { inp.focus(); inp.select(); }
+        return;
+      }
+      if (err) { err.textContent = ''; err.classList.remove('show'); }
+      if (btn) { btn.disabled = true; btn.textContent = '驗證中...'; }
+      executeChannelSwitch('dev', cleanPwd, function(msg) {
+        if (btn) { btn.disabled = false; btn.textContent = '驗證並切換'; }
+        if (err) { err.textContent = msg; err.classList.add('show'); }
+      });
+    }
+    (function bindBetaPwdKeys() {
+      var inp = document.getElementById('betaPwdInput');
+      if (!inp) return;
+      inp.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') { e.preventDefault(); submitBetaPwdDialog(); }
+        if (e.key === 'Escape') { e.preventDefault(); closeBetaPwdDialog(); }
+      });
+    })();
+
     (function renderFooterVersion() {
       var el = document.getElementById('footerVersionBar');
       if (!el || !window.CORE_VERSION_INFO || !window.CORE_VERSION_INFO.version) return;
@@ -8589,7 +9406,7 @@
       } else {
         el.textContent = '版本 v' + v;
       }
-      // ✨ 隱藏彩蛋：連點版本號 5 次可於「正式版 (main)」與「測試版 (dev)」頻道間切換（進入測試版需輸入通關密碼）
+      // ✨ 隱藏彩蛋：連點版本號 5 次可於「正式版 (main)」與「測試版 (dev)」頻道間切換（進入測試版需驗證通關密碼）
       var tapCount = 0;
       var tapTimer = null;
       el.style.cursor = 'pointer';
@@ -8597,61 +9414,407 @@
       el.addEventListener('click', function() {
         tapCount++;
         clearTimeout(tapTimer);
-        tapTimer = setTimeout(function() { tapCount = 0; }, 2200);
+        tapTimer = setTimeout(function() { tapCount = 0; }, 3000);
         if (tapCount < 5) return;
         tapCount = 0;
         var curCh = (window.CORE_VERSION_INFO && window.CORE_VERSION_INFO.channel === 'dev') ? 'dev' : 'main';
         var nextCh = curCh === 'dev' ? 'main' : 'dev';
-
-        function doSwitchChannel(ch, pwd) {
-          window.m3Toast('正在切換更新頻道並重新載入...', 'info', 4000);
-          google.script.run
-            .withSuccessHandler(function(res) {
-              if (!res || !res.ok) {
-                window.m3Toast((res && res.error) || '切換失敗', 'error');
-                return;
-              }
-              window.m3Toast('已切換至 ' + (res.channel === 'dev' ? '測試版 (dev)' : '正式版 (main)') + '，正在重載側邊欄...', 'success', 4000);
-              google.script.run.openSidebar(true);
-            })
-            .withFailureHandler(function(err) {
-              window.m3Toast('切換失敗：' + (err && err.message || err), 'error');
-            })
-            .switchCoreChannelFromSidebar(ch, pwd || '');
-        }
-
         if (nextCh === 'dev') {
-          window.m3Prompt(
-            '目前位於「🟢 正式版頻道 (main)」。\n請輸入測試版通關密碼以進入「🧪 測試版頻道 (dev)」：',
-            '',
-            '加入測試版頻道 (dev)',
-            '請輸入通關密碼',
-            { icon: 'lock', inputType: 'password', okText: '驗證並切換', cancelText: '取消' }
-          ).then(function(pwd) {
-            if (pwd === null) return;
-            var cleanPwd = String(pwd || '').trim();
-            if (cleanPwd !== 'gogogo') {
-              window.m3Toast('通關密碼錯誤，無法進入測試版頻道', 'error');
-              return;
-            }
-            doSwitchChannel('dev', cleanPwd);
-          });
+          openBetaPwdDialog();
         } else {
           window.m3Confirm(
             '目前位於「🧪 測試版頻道 (dev)」。\n要切換回「🟢 正式版頻道 (main)」嗎？切換後會自動重新載入側邊欄。',
             '切換更新頻道',
-            {
-              okText: '切回正式版 (main)',
-              cancelText: '維持目前頻道',
-              icon: 'science'
-            }
+            { okText: '切回正式版 (main)', cancelText: '維持目前頻道', icon: 'science' }
           ).then(function(ok) {
             if (!ok) return;
-            doSwitchChannel('main', '');
+            executeChannelSwitch('main', '');
           });
         }
       });
     })();
+
+    /* =========================================================================
+       🦊 功能導覽小助手「波編」：
+       1. 首次開啟新版工具自動偵測（UserProperties），主動介紹新版功能
+       2. 每個側邊欄分頁專屬「這該怎麼用」互動聚光燈導覽 ＋ 全區塊一覽
+       ========================================================================= */
+    var BOBIAN_FULL_TOUR_STEPS = [
+      {
+        title: '歡迎認識全新 M3 版小助手！',
+        selector: '#topHeader',
+        body: '嗨！我是 <strong>波編</strong> 👋 新版介面全面升級為 Google Material Design 3 動態配色，每個工作表都有專屬主題色，右上角還能隨時切換 <strong>淺色／深色模式</strong>！',
+        tip: '所有輸入與報表都會直接寫回你的 Google 試算表，安全又同步。'
+      },
+      {
+        title: '頂部快捷分頁列（支援滑鼠滾輪橫滑）',
+        selector: '#quickTabShell',
+        body: '這裡可 0 秒瞬切 <strong>📋列表、⌛填報、🧮統計、📋個別、✅資料、📄月報表、📢通知</strong> 等工具；當你在下方點選試算表工作表時，側邊欄也會自動切換對應工具！',
+        tip: '把滑鼠移到分頁列上轉動滾輪，就可以輕鬆左右捲動所有分頁。'
+      },
+      {
+        title: '📋列表：快速登錄 ＋ 日曆同步',
+        selector: '.quick-tab[data-sheet="📋列表"]',
+        body: '日常服務紀錄都在這裡新增、編輯、搜尋與篩選；還可點擊「<strong>從日曆同步</strong>」一鍵把 Google 日曆上的輔導行程匯入列表！',
+        tip: '所有填入或修改的資料都會自動整理為 Noto Sans TC 置中格式。'
+      },
+      {
+        title: '⌛填報：多月一次填報與中央檢核修正',
+        selector: '.quick-tab[data-sheet="⌛填報"]',
+        body: '支援選擇「起始月份～結束月份」<strong>一次分月下載多份 Excel</strong>！若有缺漏或必填待補，底部按鈕會直接帶你開啟中央修正視窗一次修好。',
+        tip: '多人同校也支援「新增夥伴」合併多位專輔一起填報。'
+      },
+      {
+        title: '🧮統計 & 📋個別：即時數據與一鍵列印',
+        selector: '.quick-tab[data-sheet="🧮統計"]',
+        body: '切換日期區間與顯示名稱，側邊欄即時顯示服務人次與生理性別統計；按「<strong>列印報表</strong>」即可開啟排版預覽並自訂要顯示或隱藏的欄位！',
+        tip: '「📋個別」的學生選單同時支援下拉與打字搜尋，還能直接在選單中編輯名稱轉換。'
+      },
+      {
+        title: '✅資料、📄月報表 & 📢通知工作台',
+        selector: '.quick-tab[data-sheet="__MONTH__"]',
+        body: '<strong>✅資料</strong>整合了名稱轉換、導師與節次時間；<strong>📄月報表</strong>常駐分頁，打開中央工作台即可分區填寫與列印；<strong>📢通知</strong>則可拖拉排課、自訂版型與一次列印通知單！',
+        tip: '月報表工作台還能直接把漏填的相關服務回填進「📋列表」最下方！'
+      },
+      {
+        title: '隨時點右上角「這該怎麼用」找波編！',
+        selector: '#btnOpenBobianGuide',
+        body: '忘記某個功能怎麼操作嗎？只要點右上角「<strong>這該怎麼用</strong>」，波編就會針對你<strong>當下所在的工作表</strong>，逐區亮燈介紹每個區塊在幹嘛、怎麼用！',
+        tip: '祝你輔導紀錄事半功倍，隨時需要我就叫我喔 ✨'
+      }
+    ];
+
+    var BOBIAN_PAGE_GUIDES = {
+      '📋列表': {
+        pageName: '📋列表（日常紀錄與搜尋）',
+        steps: [
+          {
+            title: '新增紀錄與日曆同步',
+            selector: '#page-list .action-buttons',
+            body: '<strong>這在幹嘛：</strong>快速新增一筆個別輔導、相關服務或學生基本資料；右側按鈕可開啟「<strong>從日曆同步</strong>」視窗。<br><strong>怎麼用：</strong>點「新增紀錄」選取類型即可填寫，或用日曆同步將 Google 日曆行程批次帶入。',
+            tip: '在列表新增或修改的每一列都會自動套用 Noto Sans TC 字體與置中對齊。'
+          },
+          {
+            title: '即時篩選、排序與搜尋工具列',
+            selector: '#page-list .notion-toolbar',
+            body: '<strong>這在幹嘛：</strong>快速找出特定學生或日期的紀錄，並支援重新整理與一鍵排序。<br><strong>怎麼用：</strong>點放大鏡輸入關鍵字搜尋、點漏斗依對象篩選、點排序切換「日期（新→舊／舊→新）」或「學生代號（A→Z／Z→A）」。',
+            tip: '排序膠囊區支援直接用滑鼠滾輪左右捲動！'
+          },
+          {
+            title: '紀錄卡片與快速編輯',
+            selector: '#cardContainer',
+            body: '<strong>這在幹嘛：</strong>以精簡卡片列出每筆輔導紀錄（顯示日期、學生、服務項目與對象）。<br><strong>怎麼用：</strong>點任一張卡片即可展開修改或刪除；若列表出現紅色提醒橫幅，點一下就能快速篩出有異常的項目！',
+            tip: '刪除後底下會有「上一步」復原通知，不怕誤刪。'
+          }
+        ]
+      },
+      '⌛填報': {
+        pageName: '⌛填報（國教署報表產生與檢核）',
+        steps: [
+          {
+            title: '月份區間與顯示名稱設定',
+            selector: '#fillStartMonth',
+            body: '<strong>這在幹嘛：</strong>設定要產生填報的單月或多月範圍，以及學生顯示名稱模式（如學生代號、名稱轉換、自動編號、二專以上）。<br><strong>怎麼用：</strong>直接點「上個月／本月／近 3 個月／本學期」快捷膠囊，或點起訖月份挑選；選多個月會自動分月產出獨立檔案！',
+            tip: '多月填報同樣支援多位專輔合併填報喔！'
+          },
+          {
+            title: '教師編碼與多位專輔夥伴設定',
+            selector: '#fillTeacherCountBadge',
+            body: '<strong>這在幹嘛：</strong>設定本人的教師編碼與角色，若同校有 2 位以上專輔可在此點「<strong>新增夥伴</strong>」合併填報。<br><strong>怎麼用：</strong>展開區塊輸入編碼；多人合併時會自動在自動編號前加上編碼避免撞號。',
+            tip: '單一專輔使用「自動編號」即可，兩位以上建議選「二專以上」。'
+          },
+          {
+            title: '檢核修正與產生填報 Excel',
+            selector: '#page-fill .fill-body',
+            body: '<strong>這在幹嘛：</strong>自動檢查所選月份內是否有缺漏年級、性別、個案類別或必填「其他說明」。<br><strong>怎麼用：</strong>若有紅色檢核提醒，最下方按鈕會變成「<strong>修正資料</strong>」，點開中央視窗一次補齊後，就能直接產出國教署格式 Excel！',
+            tip: '全部檢核通過後，直接按底部按鈕即可下載檔案。'
+          }
+        ]
+      },
+      '🧮統計': {
+        pageName: '🧮統計（期間服務統計與列印）',
+        steps: [
+          {
+            title: '篩選日期區間與顯示設定',
+            selector: '#statsStartDate',
+            body: '<strong>這在幹嘛：</strong>設定統計的起訖日期、顯示名稱格式與生理性別顯示方式。<br><strong>怎麼用：</strong>調整日期或快捷區間後，工作表與側邊欄摘要會自動即時同步更新。',
+            tip: '切換顯示名稱後，報表內的學生呈現方式也會同步變更。'
+          },
+          {
+            title: '即時服務人次與分類摘要',
+            selector: '#statsKpiVisits',
+            body: '<strong>這在幹嘛：</strong>一目了然查看區間內的總服務人次（生理男／生理女／其他）、相關服務次數與熱門個案類別排行。<br><strong>怎麼用：</strong>展開摘要區塊即可快速檢視，無須來回捲動大片試算表。',
+            tip: '也可點下方「複製摘要文字」快速貼進會議紀錄或簡報。'
+          },
+          {
+            title: '自訂欄位並一鍵列印報表',
+            selector: '#btnStatsPrint',
+            body: '<strong>這在幹嘛：</strong>開啟精美的統計報表排版列印視窗。<br><strong>怎麼用：</strong>點擊「<strong>列印報表</strong>」後，可細部勾選要顯示或隱藏的統計欄位與圖表，再列印或另存 PDF。',
+            tip: '直印／橫印與字體縮放都能在預覽視窗微調。'
+          }
+        ]
+      },
+      '📋個別': {
+        pageName: '📋個別（單一學生完整歷程）',
+        steps: [
+          {
+            title: '選擇學生（搜尋＋下拉整合）',
+            selector: '#indivStudentComboInput',
+            body: '<strong>這在幹嘛：</strong>挑選要查詢的個別學生，並可設定查詢區間與顯示名稱。<br><strong>怎麼用：</strong>直接打字搜尋或點開下拉選單選擇學生；在選單內就能直接點「<strong>編輯名稱轉換</strong>」補填學生對應名稱！',
+            tip: '支援同時用學生代號或名稱轉換關鍵字搜尋。'
+          },
+          {
+            title: '個案基本資料與服務紀錄一覽',
+            selector: '#indivProfileContainer',
+            body: '<strong>這在幹嘛：</strong>整理該生在區間內的所有輔導紀錄、基本身分、個案類別與總計次數。<br><strong>怎麼用：</strong>點開「個案檔案」區塊即可在側邊欄快速查閱所有重點資訊。',
+            tip: '若出現常見問題提醒，可依提示補齊學生資料。'
+          },
+          {
+            title: '細緻化列印個別報表',
+            selector: '#btnIndivPrint',
+            body: '<strong>這在幹嘛：</strong>將單一學生的輔導歷程排版成乾淨易讀的紙本／PDF 報表。<br><strong>怎麼用：</strong>點「<strong>列印報表</strong>」開啟預覽視窗，自由勾選要顯示或隱藏的區塊後即可輸出。',
+            tip: '適合個案會議、結案報告或督導討論使用！'
+          }
+        ]
+      },
+      '✅資料': {
+        pageName: '✅資料（學生名稱轉換、導師與節次）',
+        steps: [
+          {
+            title: '名稱轉換與導師管理中心',
+            selector: '#btnOpenStudentDataModal',
+            body: '<strong>這在幹嘛：</strong>集中管理每位學生的「名稱轉換（對照真實姓名或暱稱）」與「導師姓名」，讓月報表、通知單與填報都能自動套用！<br><strong>怎麼用：</strong>點按鈕開啟中央管理視窗，可篩選「未填名稱」快速批次補齊並自動寫回「✅資料」。',
+            tip: '平時在月報表或通知單工作台內也能直接補填並同步回這裡。'
+          },
+          {
+            title: '學校各節次上課時間設定',
+            selector: '#dataPeriodsWrap',
+            body: '<strong>這在幹嘛：</strong>設定早自修、第 1～7 節、午休等各節起訖時間，供 Google 日曆同步時精準對位節次。<br><strong>怎麼用：</strong>展開「節次上課時間」後點任一節次，用圓盤時鐘挑選開始與結束時間即可自動寫回試算表！',
+            tip: '設定好正確的學校鐘聲時間，日曆同步通知單就會自動排進對的節次。'
+          }
+        ]
+      },
+      '📄月報表': {
+        pageName: '📄月報表（啟動、分區填寫與列印）',
+        steps: [
+          {
+            title: '建立新月份月報表',
+            selector: '#btnLaunchNewMonthFromMonthPage',
+            body: '<strong>這在幹嘛：</strong>從標準範本快速開啟指定月份的新月報表工作表，並自動從「📋列表」帶入當月所有服務紀錄。<br><strong>怎麼用：</strong>點「<strong>啟動新月報表</strong>」選擇年份與月份，完成後就能立即進入月報表工作台！',
+            tip: '就算底下目前還沒有月報表工作表，📄月報表分頁也會常駐方便隨時建立。'
+          },
+          {
+            title: '月報表工作台（分區填寫 ＋ 檢核）',
+            selector: '#btnOpenMonthStudio',
+            body: '<strong>這在幹嘛：</strong>免在試算表裡辛苦調欄寬與跨格輸入，直接用高密度分區表格完成月報表填寫與檢核！<br><strong>怎麼用：</strong>點「<strong>啟動工作台</strong>」依序填寫基本資料與各項服務；支援「只顯示待填」、「從他月帶入」、「新增相關服務回填列表」與「列印／下載 PDF」。',
+            tip: '教師諮詢區塊內建「導師」勾選框，勾起自動帶導師姓名、取消立刻清空方便改填其他老師！'
+          }
+        ]
+      },
+      '📢通知': {
+        pageName: '📢通知（版型設計、排課與批次列印）',
+        steps: [
+          {
+            title: '本週排課統計總覽',
+            selector: '#ntWeekRangePill',
+            body: '<strong>這在幹嘛：</strong>快速顯示通知單目標週間、目前排入的個輔／小團體／班級輔導數量與待排人數。<br><strong>怎麼用：</strong>確認週次無誤後，點擊下方主按鈕開啟全螢幕通知單工作台。',
+            tip: '通知單工作台同時支援同步 Google 日曆行程自動排進週課表。'
+          },
+          {
+            title: '啟動通知單排課與列印工作台',
+            selector: '#btnNtOpenModal',
+            body: '<strong>這在幹嘛：</strong>一站完成 ① 預設版型與活動類別設計（含視覺化拖拉調整小插圖）、② 拖拉排課與日曆同步、③ 清單批次微調、④ A4 橫式不跨列列印！<br><strong>怎麼用：</strong>點「<strong>開啟通知單工作台</strong>」，依上方 ①→②→③→④ 步驟即可快速印出精美通知單。',
+            tip: '工作台內支援「↶ 上一步」復原，放心拖拉調整版型與課表！'
+          }
+        ]
+      },
+      '🚚搬資料': {
+        pageName: '🚚搬資料（舊版資料一鍵無痛搬家）',
+        steps: [
+          {
+            title: '貼上舊版試算表連結與檢查版本',
+            selector: '#moveOldUrl',
+            body: '<strong>這在幹嘛：</strong>協助使用過舊版輔導工具的老師，把過去累積的列表與學生資料安全匯入這份新版工具。<br><strong>怎麼用：</strong>貼上舊版試算表網址 → 點「檢查」確認來源版本 → 按最下方按鈕執行搬移即可！',
+            tip: '若是全新第一次使用的老師，可直接按「我是第一次使用，略過搬資料」隱藏此頁。'
+          }
+        ]
+      }
+    };
+
+    var bobianState = {
+      active: false,
+      mode: 'page', // 'welcome' | 'full' | 'page' | 'overview'
+      steps: [],
+      index: 0,
+      pageKey: ''
+    };
+
+    function markBobianSeenRemote() {
+      try {
+        google.script.run.markBobianTourCompleted();
+      } catch (_) {}
+    }
+
+    function clearBobianSpotlight() {
+      var ring = document.getElementById('bobianSpotlightRing');
+      if (ring) ring.classList.remove('active');
+    }
+
+    function positionBobianSpotlight(selector) {
+      var ring = document.getElementById('bobianSpotlightRing');
+      if (!ring) return;
+      if (!selector) { ring.classList.remove('active'); return; }
+      var el = document.querySelector(selector);
+      if (!el) { ring.classList.remove('active'); return; }
+      var rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) { ring.classList.remove('active'); return; }
+      // 若目標元素在可捲動區塊內，自動捲動到視線上方避免被底部的波編卡片遮住
+      try {
+        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (_) {}
+      setTimeout(function() {
+        var r2 = el.getBoundingClientRect();
+        if (r2.width <= 0 || r2.height <= 0) { ring.classList.remove('active'); return; }
+        var pad = 4;
+        ring.style.top = Math.max(2, r2.top - pad) + 'px';
+        ring.style.left = Math.max(2, r2.left - pad) + 'px';
+        ring.style.width = Math.min(window.innerWidth - 4, r2.width + pad * 2) + 'px';
+        ring.style.height = (r2.height + pad * 2) + 'px';
+        ring.classList.add('active');
+      }, 120);
+    }
+
+    function openBobianFirstTimeWelcome() {
+      markBobianSeenRemote();
+      bobianState = { active: true, mode: 'welcome', steps: [], index: 0, pageKey: '' };
+      clearBobianSpotlight();
+      document.getElementById('bobianModeBadge').textContent = '首次見面';
+      document.getElementById('bobianSubTxt').textContent = '偵測到這是你第一次開啟新版工具';
+      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">waving_hand</span><span>嗨！我是功能導覽小助手「波編」</span>';
+      document.getElementById('bobianContentArea').innerHTML =
+        '<div class="bobian-body">' +
+          '歡迎來到全新 <strong>Material 3 輔導工作小助手</strong>！介面與工作台都全面升級囉 ✨<br><br>' +
+          '要不要花 <strong>1 分鐘</strong>，讓我帶你快速逛過一遍新版有哪些好用功能？' +
+          '<div class="bobian-tip-box">💡 之後在任何分頁，只要點右上角「<strong>這該怎麼用</strong>」，波編都會針對當下頁面一步步教學！</div>' +
+        '</div>';
+      document.getElementById('bobianDots').innerHTML = '';
+      document.getElementById('bobianActions').innerHTML =
+        '<button type="button" class="bobian-btn text" onclick="closeBobianGuide()">先自己探索</button>' +
+        '<button type="button" class="bobian-btn primary" onclick="startBobianFullTour()"><span class="material-symbols-outlined" style="font-size:16px;">play_arrow</span>開始 1 分鐘導覽</button>';
+      document.getElementById('bobianCardWrap').classList.add('open');
+    }
+
+    function startBobianFullTour() {
+      markBobianSeenRemote();
+      bobianState = { active: true, mode: 'full', steps: BOBIAN_FULL_TOUR_STEPS, index: 0, pageKey: '' };
+      renderBobianStep();
+      document.getElementById('bobianCardWrap').classList.add('open');
+    }
+
+    function resolveCurrentGuidePageKey() {
+      if (currentActiveSheet === '__MONTH__') return '📄月報表';
+      if (BOBIAN_PAGE_GUIDES[currentActiveSheet]) return currentActiveSheet;
+      return '📋列表';
+    }
+
+    function openBobianPageGuide(startInOverview) {
+      var key = resolveCurrentGuidePageKey();
+      var g = BOBIAN_PAGE_GUIDES[key] || BOBIAN_PAGE_GUIDES['📋列表'];
+      bobianState = {
+        active: true,
+        mode: startInOverview ? 'overview' : 'page',
+        steps: g.steps,
+        index: 0,
+        pageKey: key
+      };
+      if (startInOverview) renderBobianOverview();
+      else renderBobianStep();
+      document.getElementById('bobianCardWrap').classList.add('open');
+    }
+
+    function renderBobianOverview() {
+      clearBobianSpotlight();
+      var g = BOBIAN_PAGE_GUIDES[bobianState.pageKey] || BOBIAN_PAGE_GUIDES['📋列表'];
+      document.getElementById('bobianModeBadge').textContent = '本頁區塊總覽';
+      document.getElementById('bobianSubTxt').textContent = g.pageName;
+      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">menu_book</span><span>點任一區塊，波編立刻帶你看</span>';
+      document.getElementById('bobianContentArea').innerHTML =
+        '<div class="bobian-overview-list">' +
+          g.steps.map(function(st, i) {
+            var plain = st.body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+            return '<button type="button" class="bobian-overview-item" onclick="jumpBobianStep(' + i + ')">' +
+              '<div class="bobian-overview-item-t"><span>' + (i + 1) + '. ' + st.title + '</span><span class="material-symbols-outlined" style="font-size:16px;">arrow_forward</span></div>' +
+              '<div class="bobian-overview-item-d">' + plain.slice(0, 72) + (plain.length > 72 ? '…' : '') + '</div>' +
+            '</button>';
+          }).join('') +
+        '</div>';
+      document.getElementById('bobianDots').innerHTML = '';
+      document.getElementById('bobianActions').innerHTML =
+        '<button type="button" class="bobian-btn text" onclick="startBobianFullTour()"><span class="material-symbols-outlined" style="font-size:15px;">explore</span>新版全導覽</button>' +
+        '<button type="button" class="bobian-btn primary" onclick="jumpBobianStep(0)">一步步導覽</button>';
+    }
+
+    function jumpBobianStep(idx) {
+      bobianState.mode = 'page';
+      bobianState.index = Math.max(0, Math.min(bobianState.steps.length - 1, idx));
+      renderBobianStep();
+    }
+
+    function renderBobianStep() {
+      var st = bobianState.steps[bobianState.index];
+      if (!st) { closeBobianGuide(); return; }
+      var total = bobianState.steps.length;
+      var isFull = bobianState.mode === 'full';
+      var g = BOBIAN_PAGE_GUIDES[bobianState.pageKey];
+      document.getElementById('bobianModeBadge').textContent = (isFull ? '新版總導覽 ' : '這該怎麼用 ') + (bobianState.index + 1) + '/' + total;
+      document.getElementById('bobianSubTxt').textContent = isFull ? '快速掌握新版小助手重點功能' : (g ? g.pageName : '本頁操作說明');
+      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">tips_and_updates</span><span>' + st.title + '</span>';
+      document.getElementById('bobianContentArea').innerHTML =
+        '<div class="bobian-body">' + st.body + (st.tip ? '<div class="bobian-tip-box">✨ ' + st.tip + '</div>' : '') + '</div>';
+      document.getElementById('bobianDots').innerHTML = bobianState.steps.map(function(_, i) {
+        return '<span class="bobian-dot ' + (i === bobianState.index ? 'active' : '') + '"></span>';
+      }).join('');
+
+      var isFirst = bobianState.index === 0;
+      var isLast = bobianState.index === total - 1;
+      var leftBtn = isFirst
+        ? (isFull
+            ? '<button type="button" class="bobian-btn text" onclick="closeBobianGuide()">略過</button>'
+            : '<button type="button" class="bobian-btn text" onclick="renderBobianOverview()">全部區塊</button>')
+        : '<button type="button" class="bobian-btn tonal" onclick="stepBobian(-1)">上一步</button>';
+      var midBtn = !isFull
+        ? '<button type="button" class="bobian-btn text" onclick="startBobianFullTour()" title="重播新版全導覽">總導覽</button>'
+        : '';
+      var rightBtn = isLast
+        ? '<button type="button" class="bobian-btn primary" onclick="closeBobianGuide()"><span class="material-symbols-outlined" style="font-size:16px;">check</span>我知道了！</button>'
+        : '<button type="button" class="bobian-btn primary" onclick="stepBobian(1)">下一步</button>';
+      document.getElementById('bobianActions').innerHTML =
+        '<div style="display:flex;gap:4px;">' + leftBtn + midBtn + '</div>' + rightBtn;
+
+      positionBobianSpotlight(st.selector);
+    }
+
+    function stepBobian(delta) {
+      var next = bobianState.index + delta;
+      if (next < 0) next = 0;
+      if (next >= bobianState.steps.length) { closeBobianGuide(); return; }
+      bobianState.index = next;
+      renderBobianStep();
+    }
+
+    function closeBobianGuide() {
+      bobianState.active = false;
+      clearBobianSpotlight();
+      var wrap = document.getElementById('bobianCardWrap');
+      if (wrap) wrap.classList.remove('open');
+    }
+
+    window.addEventListener('resize', function() {
+      if (bobianState.active && (bobianState.mode === 'page' || bobianState.mode === 'full')) {
+        var st = bobianState.steps[bobianState.index];
+        if (st && st.selector) positionBobianSpotlight(st.selector);
+      }
+    });
 
     window.openWebAppSubView = function(view, tab, title) {
       if (!window.WEB_APP_URL) {
