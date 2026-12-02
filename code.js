@@ -244,7 +244,7 @@ function openSidebar(skipTriggerEnsure) {
   template.webAppUrl = '';
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.5.0-beta.1', channel: 'local' };
+    : { version: '6.0.0-beta.1', channel: 'local' };
   const html = template.evaluate().setTitle(' ');
   SpreadsheetApp.getUi().showSidebar(html);
 }
@@ -280,6 +280,7 @@ function doGet(e) {
     const tmpl = HtmlService.createTemplateFromFile('MonthStudioModal');
     tmpl.initialDataJson = JSON.stringify(data || {});
     tmpl.initialPrintJson = JSON.stringify(printData || {});
+    tmpl.initialSheetName = (data && data.config && data.config.sheetName) || sheetParam || '';
     tmpl.initialTab = ['fill', 'print'].indexOf(tabParam) !== -1 ? tabParam : 'fill';
     return tmpl.evaluate()
       .setTitle('📄 月報表工作台')
@@ -331,7 +332,7 @@ function doGet(e) {
   template.webAppUrl = webUrl;
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.5.0-beta.1', channel: 'local' };
+    : { version: '6.0.0-beta.1', channel: 'local' };
 
   return template.evaluate()
     .setTitle('輔導工作小助手（行動／網頁版）')
@@ -915,5 +916,26 @@ function getDropdownOptions() {
     return options;
   } catch (e) {
     return { error: "載入選項失敗：" + e.message };
+  }
+}
+
+// 🌟 側邊欄隱藏彩蛋（連點版本號 5 下）：在「正式版頻道 (main)」與「測試版頻道 (dev)」之間自由切換並立即熱重載
+function switchCoreChannelFromSidebar(targetChannel) {
+  try {
+    const ch = (String(targetChannel || '').trim() === 'dev') ? 'dev' : 'main';
+    const docProps = PropertiesService.getDocumentProperties();
+    if (ch === 'dev') {
+      docProps.setProperty('core_channel', 'dev');
+    } else {
+      docProps.deleteProperty('core_channel');
+    }
+    try {
+      const sc = CacheService.getScriptCache();
+      sc.removeAll(['manifest_main', 'manifest_dev']);
+    } catch (_) {}
+
+    return { ok: true, channel: ch };
+  } catch (e) {
+    return { ok: false, error: '切換頻道失敗：' + e.message };
   }
 }

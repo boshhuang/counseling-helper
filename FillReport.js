@@ -210,11 +210,49 @@ function inspectPartnerSpreadsheet(url) {
 // 4. 核心計算引擎：100% 還原試算表命名函式規則
 // =========================================================================
 
+function getFillPreviewCacheKey_(config) {
+  try {
+    const cache = CacheService.getDocumentCache();
+    const revL = cache.get('rev_list') || '0';
+    const revD = cache.get('rev_data') || '0';
+    const revF = cache.get('rev_fill') || '0';
+    const normPartners = (Array.isArray(config && config.partners) ? config.partners : [])
+      .map(p => p ? `${p.url || ''}|${p.teacherCode || ''}|${p.teacherRole || ''}|${p.displayMode || ''}` : '')
+      .join(';');
+    const raw = [
+      revL, revD, revF,
+      (config && config.startMonth) || '',
+      (config && config.endMonth) || '',
+      (config && config.startDate) || '',
+      (config && config.endDate) || '',
+      (config && config.teacherCode) || '',
+      (config && config.teacherRole) || '',
+      (config && config.displayMode) || '',
+      normPartners
+    ].join('||');
+    const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, raw, Utilities.Charset.UTF_8);
+    const hex = digest.map(b => ('0' + ((b + 256) % 256).toString(16)).slice(-2)).join('');
+    return 'fillprev_' + hex;
+  } catch (_) {
+    return '';
+  }
+}
+
 function previewFillReport(config) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const multi = buildMultiMonthFillReport_(ss, config, {});
-    return multi.previewResponse;
+    const resp = multi.previewResponse;
+    if (resp && resp.ok) {
+      try {
+        const key = getFillPreviewCacheKey_(config);
+        const json = JSON.stringify(resp);
+        if (key && json.length < 95000) {
+          CacheService.getDocumentCache().put(key, json, 120);
+        }
+      } catch (_) {}
+    }
+    return resp;
   } catch (e) {
     return { ok: false, error: '預覽檢核失敗：' + e.message };
   }
@@ -543,46 +581,86 @@ function executeOneClickReport(payload, suppressModal) {
   }
 }
 
-// 🌟 一鍵整合修正視窗：彙整「缺漏學生資訊 + 輔導老師設定缺漏 + 必填 17/19 其他說明」，修完即可直接輸出
+// 🌟 一鍵整合修正視窗：先瞬間彈出視窗顯示動畫，再由前端非同步載入待修正資料（優先命中快取大幅縮短等待時間）
 function openFillFixModal(config, otherNotes) {
   try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const multi = buildMultiMonthFillReport_(ss, config, otherNotes || {});
-    if (!multi.ok) {
-      return { ok: false, error: multi.error || '無法讀取待修正資料' };
-    }
-    const dd = (typeof getDropdownOptions === 'function') ? getDropdownOptions() : {};
-    const refData = loadRefMaps_(ss);
-    const preview = multi.previewResponse || {};
-
-    const initData = {
-      config: config,
-      otherNotes: otherNotes || {},
-      suggestedFileName: preview.suggestedFileName || '',
-      isMultiMonth: !!preview.isMultiMonth,
-      monthCount: preview.monthCount || 1,
-      missingStudents: preview.missingStudents || [],
-      otherNoteItems: preview.otherNoteItems || [],
-      warnings: preview.warnings || [],
-      options: {
-        grade: dd.grade || [],
-        studentId: dd.studentId || [],
-        source: dd.source || [],
-        referral: dd.referral || [],
-        mainCategory: dd.mainCategory || [],
-        subCategory: dd.subCategory || [],
-        teacherRoles: refData.teacherRoles || [],
-        displayModes: FILL_DISPLAY_MODES
-      }
-    };
-
     const tpl = HtmlService.createTemplateFromFile('FillFixModal');
-    tpl.initDataJson = JSON.stringify(initData);
+    tpl.initDataJson = 'null';
+    tpl.initRequestJson = JSON.stringify({
+      config: config || {},
+      otherNotes: otherNotes || {}
+    });
     const html = tpl.evaluate().setWidth(940).setHeight(660);
     SpreadsheetApp.getUi().showModalDialog(html, '🛠️ 填報資料整合修正中心');
     return { ok: true };
   } catch (e) {
     return { ok: false, error: '開啟整合修正視窗失敗：' + e.message };
+  }
+}
+
+function getFillFixModalData(config, otherNotes) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const notes = otherNotes || {};
+    let preview = null;
+
+    // 優先命中 120 秒內剛檢核完的 DocumentCache，避免重複讀取多份夥伴試算表
+    try {
+      const key = getFillPreviewCacheKey_(config);
+      if (key) {
+        const cached = CacheService.getDocumentCache().get(key);
+        if (cached) preview = JSON.parse(cached);
+      }
+    } catch (_) {}
+
+    if (!preview || !preview.ok) {
+      const multi = buildMultiMonthFillReport_(ss, config, notes);
+      if (!multi.ok) {
+        return { ok: false, error: multi.error || '無法讀取待修正資料' };
+      }
+      preview = multi.previewResponse || {};
+      try {
+        const key = getFillPreviewCacheKey_(config);
+        const json = JSON.stringify(preview);
+        if (key && json.length < 95000) {
+          CacheService.getDocumentCache().put(key, json, 120);
+        }
+      } catch (_) {}
+    } else if (Array.isArray(preview.otherNoteItems)) {
+      preview.otherNoteItems = preview.otherNoteItems.map(it => {
+        const val = notes.hasOwnProperty(it.key) ? String(notes[it.key] || '').trim() : (it.currentValue || '');
+        return Object.assign({}, it, { currentValue: val });
+      });
+    }
+
+    const dd = (typeof getDropdownOptions === 'function') ? getDropdownOptions() : {};
+    const refData = loadRefMaps_(ss);
+
+    return {
+      ok: true,
+      data: {
+        config: config || {},
+        otherNotes: notes,
+        suggestedFileName: preview.suggestedFileName || '',
+        isMultiMonth: !!preview.isMultiMonth,
+        monthCount: preview.monthCount || 1,
+        missingStudents: preview.missingStudents || [],
+        otherNoteItems: preview.otherNoteItems || [],
+        warnings: preview.warnings || [],
+        options: {
+          grade: dd.grade || [],
+          studentId: dd.studentId || [],
+          source: dd.source || [],
+          referral: dd.referral || [],
+          mainCategory: dd.mainCategory || [],
+          subCategory: dd.subCategory || [],
+          teacherRoles: refData.teacherRoles || [],
+          displayModes: FILL_DISPLAY_MODES
+        }
+      }
+    };
+  } catch (e) {
+    return { ok: false, error: '載入整合修正資料失敗：' + e.message };
   }
 }
 

@@ -363,32 +363,48 @@ function openIndivPrintDialog() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName(INDIV_SHEET_NAME);
     if (!sheet) return { error: `找不到「${INDIV_SHEET_NAME}」工作表` };
+    const stuVal = String(sheet.getRange('D7').getDisplayValue() || '').trim();
+    if (!stuVal) {
+      return { error: '請先在側邊欄選取「學生代號」與完整日期區間，再開啟列印排版。' };
+    }
+    const tpl = HtmlService.createTemplateFromFile('IndivPrintModal');
+    tpl.printDataJson = 'null';
+    const html = tpl.evaluate().setWidth(840).setHeight(640);
+    SpreadsheetApp.getUi().showModalDialog(html, `🖨️ 個別資料列印預覽 - ${stuVal}`);
+    return { ok: true };
+  } catch (e) {
+    return { error: '開啟列印預覽失敗：' + e.message };
+  }
+}
+
+function getIndivPrintModalData() {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(INDIV_SHEET_NAME);
+    if (!sheet) return { ok: false, error: `找不到「${INDIV_SHEET_NAME}」工作表` };
 
     const data = buildIndivResponse_(ss, sheet);
     if (!data.config.studentDisplay || !data.config.studentRaw) {
-      return { error: '請先在側邊欄選取「學生代號」與完整日期區間，再開啟列印排版。' };
+      return { ok: false, error: '請先在側邊欄選取「學生代號」與完整日期區間，再開啟列印排版。' };
     }
 
     const logs = fetchStudentLogsFromList_(ss, data.config.studentRaw, data.config.startDate, data.config.endDate);
     const tz = ss.getSpreadsheetTimeZone() || 'Asia/Taipei';
-    const printData = {
-      studentDisplay: data.config.studentDisplay,
-      startDate: data.config.startDate,
-      endDate: data.config.endDate,
-      genderMode: data.config.genderMode,
-      printedAt: Utilities.formatDate(new Date(), tz, 'yyyy/MM/dd HH:mm'),
-      profile: data.profile,
-      counselingLogs: logs.counselingLogs,
-      serviceLogs: logs.serviceLogs
+    return {
+      ok: true,
+      data: {
+        studentDisplay: data.config.studentDisplay,
+        startDate: data.config.startDate,
+        endDate: data.config.endDate,
+        genderMode: data.config.genderMode,
+        printedAt: Utilities.formatDate(new Date(), tz, 'yyyy/MM/dd HH:mm'),
+        profile: data.profile,
+        counselingLogs: logs.counselingLogs,
+        serviceLogs: logs.serviceLogs
+      }
     };
-
-    const tpl = HtmlService.createTemplateFromFile('IndivPrintModal');
-    tpl.printDataJson = JSON.stringify(printData);
-    const html = tpl.evaluate().setWidth(840).setHeight(640);
-    SpreadsheetApp.getUi().showModalDialog(html, `🖨️ 個別資料列印預覽 - ${data.config.studentDisplay}`);
-    return { ok: true };
   } catch (e) {
-    return { error: '開啟列印預覽失敗：' + e.message };
+    return { ok: false, error: '讀取個別資料列印預覽失敗：' + e.message };
   }
 }
 
@@ -401,6 +417,22 @@ function openStatsPrintDialog() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName(STATS_SHEET_NAME);
     if (!sheet) return { error: `找不到「${STATS_SHEET_NAME}」工作表` };
+
+    const tpl = HtmlService.createTemplateFromFile('StatsPrintModal');
+    tpl.printDataJson = 'null';
+    const html = tpl.evaluate().setWidth(840).setHeight(640);
+    SpreadsheetApp.getUi().showModalDialog(html, '🖨️ 統計報表列印預覽（A4）');
+    return { ok: true };
+  } catch (e) {
+    return { error: '開啟統計列印預覽失敗：' + e.message };
+  }
+}
+
+function getStatsPrintModalData() {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(STATS_SHEET_NAME);
+    if (!sheet) return { ok: false, error: `找不到「${STATS_SHEET_NAME}」工作表` };
 
     const cfg = readStatsConfig_(sheet);
     const grid = sheet.getRange('C16:G60').getDisplayValues();
@@ -442,25 +474,22 @@ function openStatsPrintDialog() {
     }
 
     const tz = ss.getSpreadsheetTimeZone() || 'Asia/Taipei';
-    const printData = {
-      config: cfg,
-      printedAt: Utilities.formatDate(new Date(), tz, 'yyyy/MM/dd HH:mm'),
-      indivTotalVisits: indivTotalVisits,
-      maleCases: maleCases,
-      femaleCases: femaleCases,
-      totalCases: totalCases,
-      totalServiceTimes: totalServiceTimes,
-      totalServiceVisits: totalServiceVisits,
-      allServices: allServices,
-      allCats: allCats
+    return {
+      ok: true,
+      data: {
+        config: cfg,
+        printedAt: Utilities.formatDate(new Date(), tz, 'yyyy/MM/dd HH:mm'),
+        indivTotalVisits: indivTotalVisits,
+        maleCases: maleCases,
+        femaleCases: femaleCases,
+        totalCases: totalCases,
+        totalServiceTimes: totalServiceTimes,
+        totalServiceVisits: totalServiceVisits,
+        allServices: allServices,
+        allCats: allCats
+      }
     };
-
-    const tpl = HtmlService.createTemplateFromFile('StatsPrintModal');
-    tpl.printDataJson = JSON.stringify(printData);
-    const html = tpl.evaluate().setWidth(840).setHeight(640);
-    SpreadsheetApp.getUi().showModalDialog(html, '🖨️ 統計報表列印預覽（A4）');
-    return { ok: true };
   } catch (e) {
-    return { error: '開啟統計列印預覽失敗：' + e.message };
+    return { ok: false, error: '載入統計報表資料失敗：' + e.message };
   }
 }

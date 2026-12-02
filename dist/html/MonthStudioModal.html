@@ -304,6 +304,73 @@
     }
     .ms-homeroom-chk input { accent-color: var(--primary); margin: 0; cursor: pointer; }
 
+    /* ✨ 新增：區段範圍說明、學生代號標籤、異常提示、教師諮詢待檢核、暫存設定列與載入動畫 */
+    .sec-scope-sub {
+      margin-top: 3px; font-size: 11.2px; color: var(--on-surface-var);
+      line-height: 1.4; white-space: normal;
+    }
+    .nav-pill.verify { background: #fff3cd; color: #7c5200; }
+    .ms-sid-badge {
+      font-size: 9.8px; font-weight: 700; padding: 1px 6px; border-radius: 999px;
+      background: #e8eefc; color: #274c9b; border: 1px solid #c3d4f8; flex-shrink: 0;
+    }
+    .ms-conv-btn {
+      margin-top: 4px; border: 1px dashed var(--primary); background: var(--surface-low);
+      color: var(--primary); border-radius: 999px; padding: 2px 8px;
+      font-size: 10.5px; font-weight: 700; font-family: inherit; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 3px;
+    }
+    .ms-conv-btn:hover { background: var(--primary-container); }
+    .ms-anom-banner {
+      background: #fce8e6; border: 1.5px solid #d98880; border-radius: 14px;
+      padding: 10px 13px; margin-bottom: 10px; color: #8c1d18;
+      display: flex; flex-direction: column; gap: 6px; font-size: 12px;
+    }
+    .ms-anom-banner-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 700; }
+    .ms-anom-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #fff; border: 1px solid #f1b8b4; border-radius: 9px; padding: 6px 9px;
+    }
+    .ms-anom-tag {
+      margin-top: 4px; font-size: 10.5px; font-weight: 700; color: #8c1d18;
+      background: #fce8e6; border: 1px solid #e6a9a4; border-radius: 7px;
+      padding: 2px 6px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+    }
+    .ms-anom-tag:hover { filter: brightness(0.96); }
+    .ms-tbl tbody tr.needs-verify td { background: #fffdf4; }
+    .ms-tbl tbody tr.needs-verify td:first-child { box-shadow: inset 3px 0 0 #d9822b; }
+    .ms-verify-btn {
+      border: 1px solid #d9822b; background: #fff4e0; color: #7c4a00;
+      border-radius: 999px; padding: 3px 8px; font-size: 10.8px; font-weight: 700;
+      font-family: inherit; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      display: inline-flex; align-items: center; gap: 2px;
+    }
+    .ms-verify-btn:hover { background: #ffe4b5; }
+    .ms-verify-btn.verified {
+      border-color: #a8d5b3; background: #e6f4ea; color: #1e4620;
+    }
+    .basic-dirty-bar {
+      margin-top: 10px; padding: 9px 12px; border-radius: 12px;
+      background: #fff4e0; border: 1.5px solid #e0a94c; color: #663d00;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-size: 12px; font-weight: 600;
+    }
+    .m3-modal-loader {
+      position: fixed; inset: 0; z-index: 350;
+      background: rgba(244, 248, 252, 0.96);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      transition: opacity 0.22s ease;
+    }
+    .m3-modal-loader.hidden { opacity: 0; pointer-events: none; }
+    .m3-loader-ring {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 4px solid var(--primary-container); border-top-color: var(--primary);
+      animation: m3spin 0.85s linear infinite;
+    }
+    .m3-loader-title { font-size: 14.5px; font-weight: 700; color: var(--primary); }
+    .m3-loader-sub { font-size: 12px; color: var(--on-surface-var); }
+    @keyframes m3spin { to { transform: rotate(360deg); } }
+
     /* ── Tab 3: 預覽與列印（完整整合 E:L A4 預覽） ── */
     .print-panel { flex-direction: column; width: 100%; overflow: hidden; }
     .print-toolbar {
@@ -353,7 +420,7 @@
     @page { size: A4 portrait; margin: 10mm; }
     @media print {
       html, body { height: auto !important; overflow: visible !important; background: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      .studio-header, .print-toolbar, .m3-backdrop, .m3-toast, #panelSetup, #panelFill { display: none !important; }
+      .studio-header, .print-toolbar, .m3-backdrop, .m3-toast, .m3-modal-loader, #panelSetup, #panelFill { display: none !important; }
       .studio-body, #panelPrint { display: block !important; height: auto !important; overflow: visible !important; }
       .print-stage { padding: 0 !important; display: block !important; background: #ffffff !important; overflow: visible !important; }
       .a4-doc { width: 100% !important; min-height: auto !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
@@ -364,6 +431,11 @@
   </style>
 </head>
 <body>
+  <div id="msModalLoader" class="m3-modal-loader">
+    <div class="m3-loader-ring"></div>
+    <div class="m3-loader-title">正在載入月報表工作台資料...</div>
+    <div class="m3-loader-sub">正在掃描各區段待填欄位與檢核項目，請稍候</div>
+  </div>
   <header class="studio-header">
     <div class="studio-brand">
       <span class="material-symbols-rounded">description</span>
@@ -411,20 +483,23 @@
         </div>
         <div id="fillNavList" class="fill-nav-list"></div>
         <div class="fill-nav-ftr">
-          <button type="button" class="btn-tonal" style="width:100%;font-size:12px;" onclick="openAddServiceDialog()" title="補登漏填的相關服務，將附掛至「📋列表」最底列">
+          <button type="button" id="btnDynamicAddSvc" class="btn-tonal" style="width:100%;font-size:12px;" onclick="openAddServiceDialog()" title="補登漏填的相關服務，將附掛至「📋列表」最底列">
             <span class="material-symbols-rounded" style="font-size:16px;">add_circle</span>
-            新增相關服務至列表
+            <span id="btnDynamicAddSvcTxt">新增相關服務至列表</span>
           </button>
         </div>
       </aside>
 
       <div class="fill-main">
         <div class="fill-main-hdr">
-          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-            <h3 id="activeSecTitle" style="margin:0;font-size:15px;color:var(--primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">基本資料</h3>
-            <span id="activeSecBadge" class="nav-pill pending">0 項待填</span>
+          <div style="min-width:0;flex:1;">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap;">
+              <h3 id="activeSecTitle" style="margin:0;font-size:15px;color:var(--primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">基本資料</h3>
+              <span id="activeSecBadge" class="nav-pill pending">0 項待填</span>
+            </div>
+            <div id="activeSecScope" class="sec-scope-sub"></div>
           </div>
-          <div id="activeSecActions" style="display:flex;align-items:center;gap:7px;"></div>
+          <div id="activeSecActions" style="display:flex;align-items:center;gap:7px;flex-shrink:0;"></div>
         </div>
 
         <div id="fillMainScroll" class="fill-main-scroll"></div>
@@ -538,11 +613,67 @@
     </div>
   </div>
 
+  <!-- ✨ M3 編輯列表原始項目資訊視窗（修正日期／學生代號／服務項目／對象／人次／備註） -->
+  <div id="editListItemBackdrop" class="m3-backdrop" onclick="if(event.target===this)closeEditListItemDialog()">
+    <div class="m3-dialog" style="width:470px;max-height:90vh;overflow-y:auto;">
+      <h3 style="color:var(--primary);"><span class="material-symbols-rounded">edit_note</span>編輯「📋列表」原始項目資訊</h3>
+      <p id="editListAnomHint" style="display:none;background:#fce8e6;color:#8c1d18;padding:8px 10px;border-radius:10px;font-size:12px;margin-bottom:10px;font-weight:600;"></p>
+      <p style="margin-bottom:11px;font-size:12px;">直接修改此筆紀錄在「📋列表」的原始資料（日期、學生代號、服務項目、對象、人次或備註），儲存後會自動套用 Noto Sans TC 置中格式並更新月報表。</p>
+      <input type="hidden" id="editListRowNum">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:9px;">
+        <div><label class="ms-lbl" for="editListDate">日期（必填）</label><input type="date" id="editListDate" class="ms-inp"></div>
+        <div><label class="ms-lbl" for="editListStudent">學生代號（選填）</label><input type="text" id="editListStudent" class="ms-inp" list="dlAddSvcStudents" placeholder="可搜尋或留空"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:9px;">
+        <div><label class="ms-lbl" for="editListService">相關服務項目（必填）</label><select id="editListService" class="ms-sel"></select></div>
+        <div><label class="ms-lbl" for="editListTarget">服務對象</label><select id="editListTarget" class="ms-sel"></select></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:9px;">
+        <div><label class="ms-lbl" for="editListMale">生理男（人次）</label><input type="number" min="0" id="editListMale" class="ms-inp" value="0"></div>
+        <div><label class="ms-lbl" for="editListFemale">生理女（人次）</label><input type="number" min="0" id="editListFemale" class="ms-inp" value="0"></div>
+        <div><label class="ms-lbl" for="editListOther">其他（人次）</label><input type="number" min="0" id="editListOther" class="ms-inp" value="0"></div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label class="ms-lbl" for="editListNote">備註（選填）</label>
+        <input type="text" id="editListNote" class="ms-inp" placeholder="可填入補充說明">
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn-outlined" onclick="closeEditListItemDialog()">取消</button>
+        <button type="button" class="btn-primary" id="btnSubmitEditList" onclick="submitEditListItemDialog()">儲存並更新月報表</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✨ M3 快速補填名稱轉換／導師視窗（同步回 ✅資料） -->
+  <div id="quickConvBackdrop" class="m3-backdrop" onclick="if(event.target===this)closeQuickConvDialog()">
+    <div class="m3-dialog" style="width:420px;">
+      <h3 style="color:var(--primary);"><span class="material-symbols-rounded">switch_account</span>補填名稱轉換與導師</h3>
+      <p style="margin-bottom:10px;font-size:12px;">直接為此學生補填「名稱轉換」與「導師」，儲存後立即同步寫回「✅資料」並更新本月報表。</p>
+      <div style="margin-bottom:9px;">
+        <label class="ms-lbl" for="qcStudentId">學生代號</label>
+        <input type="text" id="qcStudentId" class="ms-inp" readonly style="background:var(--surface-low);font-weight:700;">
+      </div>
+      <div style="margin-bottom:9px;">
+        <label class="ms-lbl" for="qcConvName">名稱轉換（寫入 ✅資料 F 欄）</label>
+        <input type="text" id="qcConvName" class="ms-inp" placeholder="例：302陳小華">
+      </div>
+      <div style="margin-bottom:14px;">
+        <label class="ms-lbl" for="qcTeacher">導師姓名（選填，寫入 ✅資料 G 欄）</label>
+        <input type="text" id="qcTeacher" class="ms-inp" list="dlTeacherOpts" placeholder="例：林老師">
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn-outlined" onclick="closeQuickConvDialog()">取消</button>
+        <button type="button" class="btn-primary" id="btnSubmitQuickConv" onclick="submitQuickConvDialog()">儲存並同步回 ✅資料</button>
+      </div>
+    </div>
+  </div>
+
   <div id="msToast" class="m3-toast"></div>
 
   <script>
     var INIT_DATA = <?!= initialDataJson ?>;
     var INIT_PRINT = <?!= initialPrintJson ?>;
+    var INIT_SHEET_NAME = '<?= initialSheetName ?>';
     var INIT_TAB = '<?= initialTab ?>';
 
     var DISPLAY_MODE_DESC = {
@@ -554,10 +685,12 @@
 
     var msData = INIT_DATA || {};
     var msPrintData = INIT_PRINT || {};
-    var activeTab = 'setup';
+    var activeTab = 'fill';
     var activeSecId = 'basic';
     var pendingUpdates = {};
     var saveTimer = null;
+    var isFlushingUpdates = false;
+    var needsReflush = false;
     var pendingDeleteTarget = null;
     var printDirty = false;
     var copiedRowClipboard = null; // { secId, values }
@@ -565,8 +698,26 @@
     var filterOnlyEmpty = false;
     var quickAddOptsCache = null;
     var importMonthRowsCache = [];
+    var importMonthCache = {}; // key: sheetName::secId -> rows[]
     var importTargetSecId = '';
     var importTargetManual = false;
+
+    // 暫存基本資料設定（變更日期／顯示名稱時先不即時改試算表，改於按套用或切換區段／分頁時一次同步）
+    var basicConfigDirty = false;
+    var basicDraft = { startDate: '', endDate: '', displayMode: '🔄️名稱轉換' };
+    var teacherVerifiedSet = {};
+    var teacherVerifyTimer = null;
+
+    var DYNAMIC_ADD_BTN_LABELS = {
+      consult_parent: '新增「家長諮詢」至列表',
+      consult_teacher: '新增「教師諮詢」至列表',
+      resource: '新增「外部資源連結」至列表',
+      group: '新增「團體輔導」至列表',
+      class_talk: '新增「班級輔導／宣講」至列表',
+      case_conf: '新增「個案研討會」至列表',
+      crisis: '新增「安心／臨案／危機」至列表',
+      other_svc: '新增「其他相關服務」至列表'
+    };
 
     function toggleFilterChip(kind) {
       if (kind === 'pendingSecs') {
@@ -610,6 +761,10 @@
 
     function switchTab(tab, immediate) {
       if (['fill', 'print'].indexOf(tab) === -1) tab = 'fill';
+      if (tab === 'print' && basicConfigDirty) {
+        saveBasicConfig(function () { switchTab('print', immediate); });
+        return;
+      }
       activeTab = tab;
       document.getElementById('tabBtnFill').classList.toggle('active', tab === 'fill');
       document.getElementById('tabBtnPrint').classList.toggle('active', tab === 'print');
@@ -630,11 +785,14 @@
       box.innerHTML = '<strong>' + esc(opt) + '</strong>' + esc(DISPLAY_MODE_DESC[opt] || '選擇要顯示的學生代號格式。');
     }
     function renderDmPicker() {
-      var cur = (msData.config && msData.config.displayMode) || '🔄️名稱轉換';
+      var cur = basicDraft.displayMode || (msData.config && msData.config.displayMode) || '🔄️名稱轉換';
       var opts = (Array.isArray(msData.displayModes) && msData.displayModes.length) ? msData.displayModes.slice() : Object.keys(DISPLAY_MODE_DESC);
       if (opts.indexOf(cur) === -1) opts.push(cur);
-      document.getElementById('dmTriggerTxt').textContent = cur;
-      document.getElementById('dmOptionsWrap').innerHTML = opts.map(function (opt) {
+      var trig = document.getElementById('dmTriggerTxt');
+      var optsWrap = document.getElementById('dmOptionsWrap');
+      if (!trig || !optsWrap) return;
+      trig.textContent = cur;
+      optsWrap.innerHTML = opts.map(function (opt) {
         var sel = opt === cur ? 'selected' : '';
         return '<button type="button" class="dm-opt ' + sel + '" data-opt="' + esc(opt) + '" ' +
           'onmouseenter="updateDmTooltip(this.dataset.opt)" onfocus="updateDmTooltip(this.dataset.opt)" ' +
@@ -647,16 +805,34 @@
     }
     function toggleDmMenu() {
       var wrap = document.getElementById('dmPickerWrap');
+      if (!wrap) return;
       var open = !wrap.classList.contains('open');
       wrap.classList.toggle('open', open);
       if (open) renderDmPicker();
     }
     function selectDmOption(opt) {
-      if (!msData.config) msData.config = {};
-      msData.config.displayMode = opt;
-      document.getElementById('dmPickerWrap').classList.remove('open');
+      basicDraft.displayMode = opt;
+      var wrap = document.getElementById('dmPickerWrap');
+      if (wrap) wrap.classList.remove('open');
       renderDmPicker();
-      saveBasicConfig();
+      markBasicConfigDirty();
+    }
+    function markBasicConfigDirty() {
+      var sEl = document.getElementById('msStartDate');
+      var eEl = document.getElementById('msEndDate');
+      if (sEl) basicDraft.startDate = sEl.value;
+      if (eEl) basicDraft.endDate = eEl.value;
+      var cfg = msData.config || {};
+      basicConfigDirty = (
+        basicDraft.startDate !== (cfg.startDate || '') ||
+        basicDraft.endDate !== (cfg.endDate || '') ||
+        basicDraft.displayMode !== (cfg.displayMode || '🔄️名稱轉換')
+      );
+      var bar = document.getElementById('basicDirtyBar');
+      if (bar) bar.style.display = basicConfigDirty ? 'flex' : 'none';
+      if (basicConfigDirty) {
+        document.getElementById('msStatus').textContent = '基本設定待套用';
+      }
     }
     document.addEventListener('mousedown', function (e) {
       var wrap = document.getElementById('dmPickerWrap');
@@ -669,27 +845,39 @@
     function applyAllData(data) {
       msData = data || {};
       var cfg = msData.config || {};
-      var sheets = msData.monthSheets || [];
+      basicDraft = {
+        startDate: cfg.startDate || '',
+        endDate: cfg.endDate || '',
+        displayMode: cfg.displayMode || '🔄️名稱轉換'
+      };
+      basicConfigDirty = false;
+      teacherVerifiedSet = {};
+      (msData.teacherVerifiedKeys || []).forEach(function (k) { if (k) teacherVerifiedSet[k] = true; });
 
+      var sheets = msData.monthSheets || [];
       var sel = document.getElementById('hdrSheetSel');
       sel.innerHTML = sheets.map(function (s) {
         return '<option value="' + esc(s) + '" ' + (s === cfg.sheetName ? 'selected' : '') + '>' + esc(s) + '</option>';
       }).join('');
 
-      // 更新 datalist
       document.getElementById('dlTimeOpts').innerHTML = (msData.timeOptions || []).map(function (t) { return '<option value="' + esc(t) + '">'; }).join('');
       document.getElementById('dlTeacherOpts').innerHTML = (msData.teacherOptions || []).map(function (t) { return '<option value="' + esc(t) + '">'; }).join('');
 
-      // 更新待填計數
       updateEmptyCounters();
       renderFillWorkspace();
     }
 
     function recomputeCounts() {
       var totalEmpty = 0;
+      var totalUnver = 0;
       (msData.sections || []).forEach(function (sec) {
         var se = 0;
+        var su = 0;
         (sec.cards || []).forEach(function (card) {
+          if (sec.requireVerify) {
+            card.needsVerify = !!(card.verifyKey && !teacherVerifiedSet[card.verifyKey]);
+            if (card.needsVerify) { su++; totalUnver++; }
+          }
           (card.fields || []).forEach(function (f) {
             if (!String(f.value || '').trim()) {
               se++;
@@ -698,22 +886,36 @@
           });
         });
         sec.emptyCount = se;
+        sec.unverifiedCount = su;
       });
       msData.emptyCount = totalEmpty;
-      return totalEmpty;
+      msData.unverifiedCount = totalUnver;
+      return { empty: totalEmpty, unverified: totalUnver };
     }
 
     function updateEmptyCounters() {
-      var cnt = recomputeCounts();
+      var counts = recomputeCounts();
+      var cnt = counts.empty;
+      var uv = counts.unverified;
+      var anomCnt = (msData.anomalies || []).length;
       var badge = document.getElementById('hdrEmptyBadge');
-      if (cnt > 0) {
-        badge.textContent = cnt + ' 待填';
+      if (cnt > 0 || uv > 0) {
+        var parts = [];
+        if (cnt > 0) parts.push(cnt + ' 待填');
+        if (uv > 0) parts.push(uv + ' 待檢核');
+        badge.textContent = parts.join(' · ');
         badge.className = 'tab-badge';
       } else {
         badge.textContent = '✓ 已填完';
         badge.className = 'tab-badge ok';
       }
-      document.getElementById('fillProgressTxt').textContent = cnt > 0 ? ('尚餘 ' + cnt + ' 個空白待填欄位') : '🎉 所有自動帶出項目皆已填寫完成！';
+      var progParts = [];
+      if (cnt > 0) progParts.push('尚餘 ' + cnt + ' 個空白欄位');
+      if (uv > 0) progParts.push('教師諮詢 ' + uv + ' 筆待檢核');
+      if (anomCnt > 0) progParts.push('對應異常 ' + anomCnt + ' 筆');
+      document.getElementById('fillProgressTxt').textContent = progParts.length
+        ? progParts.join(' ｜ ')
+        : '🎉 所有自動帶出與檢核項目皆已完成！';
       requestAnimationFrame(function () { updateTabSlider(true); });
     }
 
@@ -746,29 +948,57 @@
       if (kind === 'prevMonth') { s = new Date(y, m - 1, 1); e = new Date(y, m, 0); }
       else { s = new Date(y, m, 1); e = new Date(y, m + 1, 0); }
       var fmt = function (d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); };
-      document.getElementById('msStartDate').value = fmt(s);
-      document.getElementById('msEndDate').value = fmt(e);
-      saveBasicConfig();
+      var sEl = document.getElementById('msStartDate');
+      var eEl = document.getElementById('msEndDate');
+      if (sEl) sEl.value = fmt(s);
+      if (eEl) eEl.value = fmt(e);
+      markBasicConfigDirty();
     }
 
-    function saveBasicConfig() {
-      if (!msData.config || !msData.config.sheetName) return;
-      document.getElementById('msStatus').textContent = '更新設定中...';
-      google.script.run
-        .withSuccessHandler(function (res) {
-          if (!res || res.error) { showToast((res && res.error) || '儲存失敗', 'err'); document.getElementById('msStatus').textContent = '儲存失敗'; return; }
-          applyAllData(res);
-          printDirty = true;
-          document.getElementById('msStatus').textContent = '✓ 已同步';
-          showToast('日期與顯示名稱已同步', 'ok');
-        })
-        .withFailureHandler(function (err) { showToast('儲存失敗：' + err.message, 'err'); document.getElementById('msStatus').textContent = '儲存失敗'; })
-        .saveMonthConfigAndScan({
-          sheetName: msData.config.sheetName,
-          startDate: document.getElementById('msStartDate').value,
-          endDate: document.getElementById('msEndDate').value,
-          displayMode: msData.config.displayMode || '🔄️名稱轉換'
-        });
+    function saveBasicConfig(onDone) {
+      if (!msData.config || !msData.config.sheetName) { if (onDone) onDone(); return; }
+      var sEl = document.getElementById('msStartDate');
+      var eEl = document.getElementById('msEndDate');
+      var startVal = sEl ? sEl.value : basicDraft.startDate;
+      var endVal = eEl ? eEl.value : basicDraft.endDate;
+      var dmVal = basicDraft.displayMode || msData.config.displayMode || '🔄️名稱轉換';
+
+      // 若還有尚未送出的欄位變更，先停止排程避免跟 saveMonthConfigAndScan 互搶鎖定
+      clearTimeout(saveTimer);
+      var btn = document.getElementById('btnApplyBasicCfg');
+      if (btn) { btn.disabled = true; btn.textContent = '套用並掃描中...'; }
+      document.getElementById('msStatus').textContent = '套用設定並重新掃描中...';
+
+      var runSave = function () {
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (btn) { btn.disabled = false; btn.textContent = '套用設定並重新掃描'; }
+            if (!res || res.error) { showToast((res && res.error) || '儲存失敗', 'err'); document.getElementById('msStatus').textContent = '儲存失敗'; return; }
+            applyAllData(res);
+            printDirty = true;
+            document.getElementById('msStatus').textContent = '✓ 已套用設定';
+            showToast('日期與顯示名稱已套用並完成重新掃描！', 'ok');
+            if (typeof onDone === 'function') onDone();
+          })
+          .withFailureHandler(function (err) {
+            if (btn) { btn.disabled = false; btn.textContent = '套用設定並重新掃描'; }
+            showToast('儲存失敗：' + err.message, 'err');
+            document.getElementById('msStatus').textContent = '儲存失敗';
+          })
+          .saveMonthConfigAndScan({
+            sheetName: msData.config.sheetName,
+            startDate: startVal,
+            endDate: endVal,
+            displayMode: dmVal
+          });
+      };
+
+      // 若當下有 pending cell edits，先送完再跑 config scan，徹底杜絕鎖定逾時
+      if (Object.keys(pendingUpdates).length > 0) {
+        flushPendingUpdates(runSave);
+      } else {
+        runSave();
+      }
     }
 
     function doRenameSheet() {
@@ -814,7 +1044,7 @@
         .runMonthMacroAction(msData.config.sheetName, action, true);
     }
 
-    /* ── Tab 1: 左右雙欄分區填寫中心（緊湊表格 + 整列複製貼上 + 導師勾選 + 帶入他月資料） ── */
+    /* ── Tab 1: 左右雙欄分區填寫中心（緊湊表格 + 整列複製貼上 + 導師勾選與預設檢核 + 編輯列表原資訊 + 帶入他月資料） ── */
     function renderFillWorkspace() {
       var allSecs = msData.sections || [];
       if (!allSecs.length) return;
@@ -822,13 +1052,13 @@
       var onlyEmpty = !!filterOnlyEmpty;
 
       var visibleSecs = onlyPendingSecs
-        ? allSecs.filter(function (s) { return !s.manual && s.emptyCount > 0; })
+        ? allSecs.filter(function (s) { return !s.manual && (s.emptyCount > 0 || (s.requireVerify && s.unverifiedCount > 0) || (s.anomalyCount > 0)); })
         : allSecs;
 
       // 左側導覽
       var navEl = document.getElementById('fillNavList');
       if (!visibleSecs.length) {
-        navEl.innerHTML = '<div style="text-align:center;padding:24px 8px;font-size:12px;color:var(--ok-text);font-weight:700;">目前沒有待填區段</div>';
+        navEl.innerHTML = '<div style="text-align:center;padding:24px 8px;font-size:12px;color:var(--ok-text);font-weight:700;">目前沒有待填或待檢核區段</div>';
       } else {
         if (!visibleSecs.some(function (s) { return s.id === activeSecId; })) activeSecId = visibleSecs[0].id;
         navEl.innerHTML = visibleSecs.map(function (sec) {
@@ -839,6 +1069,10 @@
             pillHtml = '<span class="nav-pill neutral">' + (sec.cards || []).length + ' 筆</span>';
           } else if (sec.emptyCount > 0) {
             pillHtml = '<span class="nav-pill pending">' + sec.emptyCount + ' 待填</span>';
+          } else if (sec.requireVerify && sec.unverifiedCount > 0) {
+            pillHtml = '<span class="nav-pill verify">' + sec.unverifiedCount + ' 待檢核</span>';
+          } else if (sec.anomalyCount > 0) {
+            pillHtml = '<span class="nav-pill pending">⚠ ' + sec.anomalyCount + '</span>';
           } else {
             pillHtml = '<span class="nav-pill done">✓</span>';
           }
@@ -848,18 +1082,33 @@
         }).join('');
       }
 
+      // 動態更新左下角「新增相關服務至列表」按鈕文字，依目前區段自動帶入對應服務！
+      var dynTxt = document.getElementById('btnDynamicAddSvcTxt');
+      if (dynTxt) {
+        dynTxt.textContent = DYNAMIC_ADD_BTN_LABELS[activeSecId] || '新增相關服務至列表';
+      }
+
       // 右側主編輯區
       var curIdx = allSecs.findIndex(function (s) { return s.id === activeSecId; });
       if (curIdx < 0) curIdx = 0;
       var sec = allSecs[curIdx];
       document.getElementById('activeSecTitle').textContent = (curIdx + 1) + '. ' + sec.title;
+      var scopeEl = document.getElementById('activeSecScope');
+      if (scopeEl) scopeEl.textContent = sec.serviceScope || '';
+
       var badge = document.getElementById('activeSecBadge');
       if (sec.manual) {
         badge.className = 'nav-pill neutral';
         badge.textContent = '手動填寫區・已填 ' + (sec.cards || []).length + ' 筆';
+      } else if (sec.emptyCount > 0 && sec.requireVerify && sec.unverifiedCount > 0) {
+        badge.className = 'nav-pill pending';
+        badge.textContent = sec.emptyCount + ' 待填 · ' + sec.unverifiedCount + ' 待檢核';
       } else if (sec.emptyCount > 0) {
         badge.className = 'nav-pill pending';
         badge.textContent = '尚有 ' + sec.emptyCount + ' 項待填';
+      } else if (sec.requireVerify && sec.unverifiedCount > 0) {
+        badge.className = 'nav-pill verify';
+        badge.textContent = '尚有 ' + sec.unverifiedCount + ' 筆待檢核';
       } else {
         badge.className = 'nav-pill done';
         badge.textContent = '✓ 本區已完成';
@@ -867,6 +1116,10 @@
 
       var actWrap = document.getElementById('activeSecActions');
       var actHtml = '';
+      if (sec.requireVerify && sec.unverifiedCount > 0) {
+        actHtml += '<button type="button" class="btn-primary" style="padding:5px 11px;font-size:11.8px;" onclick="verifyAllTeacherRows()" title="確認本區所有已填寫的諮詢老師皆無誤">' +
+          '<span class="material-symbols-rounded" style="font-size:15px;">done_all</span>全部確認無誤</button>';
+      }
       if (copiedRowClipboard && sec.id !== 'basic') {
         actHtml += '<span style="font-size:11px;color:var(--primary);font-weight:700;background:var(--primary-container);padding:3px 9px;border-radius:999px;display:inline-flex;align-items:center;gap:3px;"><span class="material-symbols-rounded" style="font-size:14px;">content_paste</span>已複製 1 列</span>';
       }
@@ -885,12 +1138,36 @@
 
       var cards = (sec.cards || []).filter(function (c) {
         if (!onlyEmpty || sec.manual) return true;
-        return (c.fields || []).some(function (f) { return !String(f.value || '').trim(); });
+        var hasBlank = (c.fields || []).some(function (f) { return !String(f.value || '').trim(); });
+        var needVer = !!(sec.requireVerify && c.needsVerify);
+        return hasBlank || needVer || !!c.anomalyMsg;
       });
 
       var scrollEl = document.getElementById('fillMainScroll');
 
-      // 1. 基本資料維持雙卡片清晰排版
+      // 異常橫幅：在「基本資料」顯示全月對應異常總覽，在各區段顯示該區段異常，並提供一鍵修正按鈕
+      var allAnoms = msData.anomalies || [];
+      var shownAnoms = sec.id === 'basic'
+        ? allAnoms
+        : allAnoms.filter(function (a) { return a.secId === sec.id; });
+      var anomBannerHtml = '';
+      if (shownAnoms.length > 0) {
+        anomBannerHtml = '<div class="ms-anom-banner">' +
+          '<div class="ms-anom-banner-hdr">' +
+            '<span style="display:inline-flex;align-items:center;gap:5px;"><span class="material-symbols-rounded" style="font-size:18px;">error</span>' +
+              (sec.id === 'basic' ? ('偵測到 ' + shownAnoms.length + ' 筆「📋列表」相關服務對應異常，建議於此直接修正') : ('本區有 ' + shownAnoms.length + ' 筆列表對應異常，可直接點右側按鈕修正')) +
+            '</span>' +
+          '</div>' +
+          shownAnoms.map(function (a) {
+            return '<div class="ms-anom-item">' +
+              '<div style="min-width:0;flex:1;"><strong>' + esc(a.dateYmd) + ' · ' + esc(a.serviceItem) + (a.studentId ? (' (' + esc(a.studentId) + ')') : '') + '</strong><div style="font-size:11.2px;margin-top:1px;">' + esc(a.reason) + '</div></div>' +
+              '<button type="button" class="btn-primary" style="background:var(--danger);padding:4px 11px;font-size:11.5px;flex-shrink:0;" onclick="openEditListItemByRow(' + a.listRow + ')">修正此筆</button>' +
+            '</div>';
+          }).join('') +
+        '</div>';
+      }
+
+      // 1. 基本資料維持雙卡片清晰排版（日期與顯示名稱延後套用，不再每次修改就跳動試算表）
       if (sec.id === 'basic') {
         var cfg = msData.config || {};
         var basicConfigCardHtml =
@@ -913,7 +1190,7 @@
                 '<label class="ms-lbl">顯示名稱</label>' +
                 '<div class="dm-picker" id="dmPickerWrap">' +
                   '<button type="button" class="dm-trigger" onclick="toggleDmMenu()">' +
-                    '<span id="dmTriggerTxt">' + esc(cfg.displayMode || '🔄️名稱轉換') + '</span>' +
+                    '<span id="dmTriggerTxt">' + esc(basicDraft.displayMode || cfg.displayMode || '🔄️名稱轉換') + '</span>' +
                     '<span class="material-symbols-rounded dm-arrow">expand_more</span>' +
                   '</button>' +
                   '<div class="dm-menu" id="dmMenu" role="listbox">' +
@@ -922,8 +1199,12 @@
                   '</div>' +
                 '</div>' +
               '</div>' +
-              '<div><label class="ms-lbl" for="msStartDate">開始日期</label><input type="date" id="msStartDate" class="ms-inp" value="' + esc(cfg.startDate || '') + '" onchange="saveBasicConfig()"></div>' +
-              '<div><label class="ms-lbl" for="msEndDate">結束日期</label><input type="date" id="msEndDate" class="ms-inp" value="' + esc(cfg.endDate || '') + '" onchange="saveBasicConfig()"></div>' +
+              '<div><label class="ms-lbl" for="msStartDate">開始日期</label><input type="date" id="msStartDate" class="ms-inp" value="' + esc(basicDraft.startDate || cfg.startDate || '') + '" onchange="markBasicConfigDirty()"></div>' +
+              '<div><label class="ms-lbl" for="msEndDate">結束日期</label><input type="date" id="msEndDate" class="ms-inp" value="' + esc(basicDraft.endDate || cfg.endDate || '') + '" onchange="markBasicConfigDirty()"></div>' +
+            '</div>' +
+            '<div id="basicDirtyBar" class="basic-dirty-bar" style="display:' + (basicConfigDirty ? 'flex' : 'none') + ';">' +
+              '<span>⚠️ 日期或顯示名稱已調整，尚未寫入試算表（切換區段時也會自動套用）</span>' +
+              '<button type="button" class="btn-primary" id="btnApplyBasicCfg" style="padding:5px 13px;font-size:12px;" onclick="saveBasicConfig()">套用設定並重新掃描</button>' +
             '</div>' +
           '</div>';
 
@@ -942,31 +1223,32 @@
           '</div>';
         }).join('');
 
-        scrollEl.innerHTML = basicConfigCardHtml + metaCardsHtml;
+        scrollEl.innerHTML = anomBannerHtml + basicConfigCardHtml + metaCardsHtml;
         renderDmPicker();
         return;
       }
 
       if (!cards.length) {
-        scrollEl.innerHTML = '<div style="text-align:center;padding:42px 16px;color:var(--on-surface-var);font-size:13px;">' +
+        scrollEl.innerHTML = anomBannerHtml + '<div style="text-align:center;padding:42px 16px;color:var(--on-surface-var);font-size:13px;">' +
           (sec.manual
             ? '本區目前尚未新增紀錄，可點擊右上角「<strong>＋ 新增一列</strong>」或「<strong>帶入他月資料</strong>」開始填寫。'
-            : (onlyEmpty ? '本區所有項目皆已填寫完畢！' : '本月本區尚無自動帶出的資料；若「📋列表」漏填，可點左側「<strong>新增相關服務至列表</strong>」補登。')) +
+            : (onlyEmpty ? '本區所有項目皆已填寫與檢核完畢！' : '本月本區尚無自動帶出的資料；若「📋列表」漏填，可點左側「<strong>' + esc(DYNAMIC_ADD_BTN_LABELS[sec.id] || '新增相關服務至列表') + '</strong>」補登。')) +
         '</div>';
         return;
       }
 
-      // 2~13 區段：高密度緊湊表格 UI（附精簡不換行項目資訊、整列複製／貼上、導師勾選）
+      // 2~13 區段：高密度緊湊表格 UI
       var colDefs = (cards[0].fields || []).map(function (f) { return f.label; });
 
       var theadHtml = '<thead><tr>' +
         '<th>項目資訊</th>' +
         colDefs.map(function (lbl) { return '<th>' + esc(lbl) + '</th>'; }).join('') +
-        '<th style="width:86px;text-align:center;">操作</th>' +
+        '<th style="width:106px;text-align:center;">操作</th>' +
       '</tr></thead>';
 
       var tbodyHtml = cards.map(function (card, ci) {
         var hasEmpty = !sec.manual && (card.fields || []).some(function (f) { return !String(f.value || '').trim(); });
+        var needVerify = !!(sec.requireVerify && card.needsVerify);
         var ctxPrimary = card.metaPrimary || '';
         var ctxSub = card.metaSub || '';
         var ctxCnt = card.metaCount || '';
@@ -982,12 +1264,24 @@
           ctxSub = rest.join(' · ');
         }
 
+        var sidExtraHtml = '';
+        if (card.isRawStudentId && card.rawStudentId) {
+          sidExtraHtml = '<div><button type="button" class="ms-conv-btn" onclick="openQuickConvDialog(\'' + esc(card.rawStudentId) + '\',\'' + esc(card.studentConvName || '') + '\',\'' + esc(card.studentTeacher || '') + '\')" title="若此代號為個案，點此補填名稱轉換與導師並同步回 ✅資料">' +
+            '<span class="material-symbols-rounded" style="font-size:13px;">switch_account</span>補填名稱轉換</button></div>';
+        }
+        var anomTagHtml = card.anomalyMsg
+          ? '<div class="ms-anom-tag" onclick="openEditListItemByRow(' + (card.listRec ? card.listRec.listRow : 0) + ')" title="點擊修正此筆列表資料"><span class="material-symbols-rounded" style="font-size:13px;">warning</span>' + esc(card.anomalyMsg) + '</div>'
+          : '';
+
         var ctxTd = '<td class="ms-ctx-cell">' +
           '<div class="ms-ctx-main">' +
             '<span class="ms-ctx-primary" title="' + esc(card.context || ctxPrimary) + '">' + esc(ctxPrimary) + '</span>' +
+            (card.isRawStudentId ? '<span class="ms-sid-badge">學生代號</span>' : '') +
             (ctxCnt ? '<span class="ms-ctx-cnt">' + esc(ctxCnt) + '</span>' : '') +
           '</div>' +
           (ctxSub ? '<div class="ms-ctx-sub" title="' + esc(ctxSub) + '">' + esc(ctxSub) + '</div>' : '') +
+          sidExtraHtml +
+          anomTagHtml +
           (card.originNote ? '<div class="ms-ctx-note">' + esc(card.originNote) + '</div>' : '') +
         '</td>';
 
@@ -1005,25 +1299,79 @@
             var defT = String(f.defaultTeacher || '').trim();
             var curV = String(f.value || '').trim();
             var isHomeroomChecked = !!(defT && curV === defT);
+            var verBtnHtml = card.verifyKey
+              ? ('<button type="button" class="ms-verify-btn ' + (needVerify ? '' : 'verified') + '" onclick="toggleTeacherRowVerified(\'' + esc(card.verifyKey) + '\')" title="' + (needVerify ? '點擊確認此筆諮詢教師無誤' : '已檢核無誤（點擊可改回待檢核）') + '">' +
+                  '<span class="material-symbols-rounded" style="font-size:13px;">' + (needVerify ? 'help' : 'check_circle') + '</span>' + (needVerify ? '待檢核' : '已確認') + '</button>')
+              : '';
             return '<td><div class="ms-teacher-cell">' + inpHtml +
               '<label class="ms-homeroom-chk" title="' + (defT ? ('勾選帶入導師：' + esc(defT) + '；取消勾選立即清空') : '尚未在 ✅資料 設定此生導師') + '">' +
                 '<input type="checkbox" ' + (isHomeroomChecked ? 'checked' : '') + ' onchange="onHomeroomToggle(this,\'' + esc(sec.id) + '\',' + card.row + ',\'' + esc(f.a1) + '\')">導師' +
               '</label>' +
+              verBtnHtml +
             '</div></td>';
           }
           return '<td>' + inpHtml + '</td>';
         }).join('');
 
+        var editListBtn = (card.listRec && card.listRec.listRow)
+          ? '<button type="button" class="ms-act-btn" title="編輯此筆列表原始資訊（日期／學生代號／對象／人次／備註）" onclick="openEditListItemByRow(' + card.listRec.listRow + ')"><span class="material-symbols-rounded" style="font-size:15px;">edit</span></button>'
+          : '';
+
         var actTd = '<td style="text-align:center;"><div class="ms-row-acts">' +
+          editListBtn +
           '<button type="button" class="ms-act-btn" title="複製整列欄位" onclick="copyRowFields(\'' + esc(sec.id) + '\',' + card.row + ')"><span class="material-symbols-rounded" style="font-size:15px;">content_copy</span></button>' +
           '<button type="button" class="ms-act-btn" title="貼上剛複製的整列" onclick="pasteRowFields(\'' + esc(sec.id) + '\',' + card.row + ')"><span class="material-symbols-rounded" style="font-size:15px;">content_paste</span></button>' +
           (sec.manual ? '<button type="button" class="ms-act-btn danger" title="刪除此列" onclick="askDeleteRow(\'' + esc(sec.id) + '\',' + card.row + ')"><span class="material-symbols-rounded" style="font-size:15px;">delete</span></button>' : '') +
         '</div></td>';
 
-        return '<tr class="' + (hasEmpty ? 'has-empty' : '') + '">' + ctxTd + fieldTds + actTd + '</tr>';
+        var trCls = (hasEmpty ? 'has-empty' : '') + (needVerify ? ' needs-verify' : '');
+        return '<tr class="' + trCls.trim() + '">' + ctxTd + fieldTds + actTd + '</tr>';
       }).join('');
 
-      scrollEl.innerHTML = '<div class="ms-tbl-wrap"><table class="ms-tbl">' + theadHtml + '<tbody>' + tbodyHtml + '</tbody></table></div>';
+      scrollEl.innerHTML = anomBannerHtml + '<div class="ms-tbl-wrap"><table class="ms-tbl">' + theadHtml + '<tbody>' + tbodyHtml + '</tbody></table></div>';
+    }
+
+    function persistTeacherVerifiedSet() {
+      if (!msData.config || !msData.config.sheetName) return;
+      clearTimeout(teacherVerifyTimer);
+      var keys = Object.keys(teacherVerifiedSet).filter(function (k) { return teacherVerifiedSet[k]; });
+      teacherVerifyTimer = setTimeout(function () {
+        google.script.run.setMonthTeacherVerified(msData.config.sheetName, keys);
+      }, 260);
+    }
+    function toggleTeacherRowVerified(verifyKey) {
+      if (!verifyKey) return;
+      if (teacherVerifiedSet[verifyKey]) delete teacherVerifiedSet[verifyKey];
+      else teacherVerifiedSet[verifyKey] = true;
+      updateEmptyCounters();
+      renderFillWorkspace();
+      persistTeacherVerifiedSet();
+    }
+    function markTeacherRowVerified(secId, rowNum) {
+      if (secId !== 'consult_teacher') return;
+      var sec = (msData.sections || []).find(function (s) { return s.id === 'consult_teacher'; });
+      if (!sec) return;
+      var card = (sec.cards || []).find(function (c) { return c.row === rowNum; });
+      if (card && card.verifyKey && !teacherVerifiedSet[card.verifyKey]) {
+        teacherVerifiedSet[card.verifyKey] = true;
+        persistTeacherVerifiedSet();
+      }
+    }
+    function verifyAllTeacherRows() {
+      var sec = (msData.sections || []).find(function (s) { return s.id === 'consult_teacher'; });
+      if (!sec) return;
+      var confirmed = 0;
+      (sec.cards || []).forEach(function (c) {
+        var filled = (c.fields || []).every(function (f) { return String(f.value || '').trim() !== ''; });
+        if (c.verifyKey && filled) {
+          teacherVerifiedSet[c.verifyKey] = true;
+          confirmed++;
+        }
+      });
+      updateEmptyCounters();
+      renderFillWorkspace();
+      persistTeacherVerifiedSet();
+      showToast('已確認 ' + confirmed + ' 筆教師諮詢皆無誤！', 'ok');
     }
 
     function onTableEnterKey(e, vrow, colIdx) {
@@ -1045,7 +1393,9 @@
           return;
         }
         inp.value = defTeacher;
+        markTeacherRowVerified(secId, rowNum);
         onFieldInput(inp, secId, rowNum, a1);
+        renderFillWorkspace();
         showToast('已帶入導師：' + defTeacher, 'ok');
       } else {
         inp.value = '';
@@ -1136,6 +1486,157 @@
         var lbl = (st.convertedName && st.convertedName !== st.studentId) ? (st.studentId + ' (' + st.convertedName + ')') : st.studentId;
         return '<option value="' + esc(st.studentId) + '" label="' + esc(lbl) + '">';
       }).join('');
+
+      // 依目前所在區段自動預選對應的「相關服務」與「服務對象」
+      var curSec = (msData.sections || []).find(function (s) { return s.id === activeSecId; });
+      if (curSec && curSec.defaultServiceItem && (opts.services || []).indexOf(curSec.defaultServiceItem) !== -1) {
+        svcSel.value = curSec.defaultServiceItem;
+      }
+      if (curSec && curSec.defaultTargetHint && Array.isArray(opts.targets)) {
+        var matchedTgt = opts.targets.find(function (t) { return String(t).indexOf(curSec.defaultTargetHint) !== -1; });
+        if (matchedTgt) tgtSel.value = matchedTgt;
+      }
+    }
+
+    /* ── ✨ 編輯「📋列表」原始項目資訊 ── */
+    function ensureQuickAddOpts(cb) {
+      if (quickAddOptsCache) { cb(quickAddOptsCache); return; }
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.ok) { quickAddOptsCache = res; cb(res); }
+          else showToast((res && res.error) || '讀取選項失敗', 'err');
+        })
+        .withFailureHandler(function (err) { showToast('讀取選項失敗：' + err.message, 'err'); })
+        .getMonthQuickAddOptions();
+    }
+
+    function openEditListItemByRow(listRow) {
+      if (!listRow) { showToast('找不到此筆資料在「📋列表」的原始列位置', 'err'); return; }
+      var rec = null;
+      var anomReason = '';
+      (msData.sections || []).forEach(function (sec) {
+        (sec.cards || []).forEach(function (c) {
+          if (c.listRec && c.listRec.listRow === listRow) {
+            rec = c.listRec;
+            anomReason = c.anomalyMsg || '';
+          }
+        });
+      });
+      if (!rec) {
+        var aHit = (msData.anomalies || []).find(function (a) { return a.listRow === listRow; });
+        if (aHit) {
+          rec = { listRow: aHit.listRow, date: aHit.dateYmd, studentId: aHit.studentId, serviceItem: aHit.serviceItem, target: aHit.target, male: aHit.male, female: aHit.female, other: aHit.other, note: aHit.note };
+          anomReason = aHit.reason || '';
+        }
+      }
+      if (!rec) { showToast('找不到對應的列表資料', 'err'); return; }
+
+      document.getElementById('editListRowNum').value = String(rec.listRow);
+      document.getElementById('editListDate').value = rec.date || '';
+      document.getElementById('editListStudent').value = rec.studentId || '';
+      document.getElementById('editListMale').value = String(rec.male || 0);
+      document.getElementById('editListFemale').value = String(rec.female || 0);
+      document.getElementById('editListOther').value = String(rec.other || 0);
+      document.getElementById('editListNote').value = rec.note || '';
+      var hintEl = document.getElementById('editListAnomHint');
+      if (anomReason) { hintEl.textContent = '⚠️ 偵測異常：' + anomReason; hintEl.style.display = 'block'; }
+      else { hintEl.style.display = 'none'; }
+
+      document.getElementById('editListItemBackdrop').classList.add('open');
+      ensureQuickAddOpts(function (opts) {
+        var sSel = document.getElementById('editListService');
+        var sList = (opts.services || []).slice();
+        if (rec.serviceItem && sList.indexOf(rec.serviceItem) === -1) sList.push(rec.serviceItem);
+        sSel.innerHTML = '<option value="">請選擇服務項目</option>' + sList.map(function (s) {
+          return '<option value="' + esc(s) + '"' + (s === rec.serviceItem ? ' selected' : '') + '>' + esc(s) + '</option>';
+        }).join('');
+
+        var tSel = document.getElementById('editListTarget');
+        var tList = (opts.targets || []).slice();
+        if (rec.target && tList.indexOf(rec.target) === -1) tList.push(rec.target);
+        tSel.innerHTML = '<option value="">請選擇對象</option>' + tList.map(function (t) {
+          return '<option value="' + esc(t) + '"' + (t === rec.target ? ' selected' : '') + '>' + esc(t) + '</option>';
+        }).join('');
+
+        var dl = document.getElementById('dlAddSvcStudents');
+        if (dl && !dl.children.length) {
+          dl.innerHTML = (opts.students || []).map(function (st) {
+            var lbl = (st.convertedName && st.convertedName !== st.studentId) ? (st.studentId + ' (' + st.convertedName + ')') : st.studentId;
+            return '<option value="' + esc(st.studentId) + '" label="' + esc(lbl) + '">';
+          }).join('');
+        }
+      });
+    }
+    function closeEditListItemDialog() { document.getElementById('editListItemBackdrop').classList.remove('open'); }
+    function submitEditListItemDialog() {
+      var listRow = Number(document.getElementById('editListRowNum').value);
+      var dateVal = document.getElementById('editListDate').value;
+      var svcVal = document.getElementById('editListService').value;
+      if (!dateVal) { showToast('請選擇日期', 'err'); return; }
+      if (!svcVal) { showToast('請選擇相關服務項目', 'err'); return; }
+      var rawStu = (document.getElementById('editListStudent').value || '').trim();
+      if (rawStu && quickAddOptsCache && Array.isArray(quickAddOptsCache.students)) {
+        var hit = quickAddOptsCache.students.find(function (x) { return x.convertedName === rawStu || x.studentId === rawStu; });
+        if (hit) rawStu = hit.studentId;
+      }
+      var btn = document.getElementById('btnSubmitEditList');
+      btn.disabled = true; btn.textContent = '儲存更新中...';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false; btn.textContent = '儲存並更新月報表';
+          if (!res || res.error || res.ok === false) { showToast((res && res.error) || '更新失敗', 'err'); return; }
+          closeEditListItemDialog();
+          if (res.sections) applyAllData(res);
+          printDirty = true;
+          showToast('✅ 已更新「📋列表」紀錄並同步月報表！', 'ok');
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false; btn.textContent = '儲存並更新月報表';
+          showToast('更新失敗：' + err.message, 'err');
+        })
+        .updateListRecordFromMonthStudio(msData.config && msData.config.sheetName, listRow, {
+          date: dateVal,
+          studentId: rawStu,
+          serviceItem: svcVal,
+          target: document.getElementById('editListTarget').value,
+          male: document.getElementById('editListMale').value,
+          female: document.getElementById('editListFemale').value,
+          other: document.getElementById('editListOther').value,
+          note: document.getElementById('editListNote').value
+        });
+    }
+
+    /* ── ✨ 快速補填名稱轉換與導師（寫回 ✅資料） ── */
+    function openQuickConvDialog(studentId, curConv, curTeacher) {
+      document.getElementById('qcStudentId').value = studentId || '';
+      document.getElementById('qcConvName').value = curConv || '';
+      document.getElementById('qcTeacher').value = curTeacher || '';
+      document.getElementById('quickConvBackdrop').classList.add('open');
+      setTimeout(function () { var el = document.getElementById('qcConvName'); if (el) el.focus(); }, 60);
+    }
+    function closeQuickConvDialog() { document.getElementById('quickConvBackdrop').classList.remove('open'); }
+    function submitQuickConvDialog() {
+      var sid = (document.getElementById('qcStudentId').value || '').trim();
+      var conv = (document.getElementById('qcConvName').value || '').trim();
+      var teacher = (document.getElementById('qcTeacher').value || '').trim();
+      if (!sid) return;
+      if (!conv && !teacher) { showToast('請至少輸入名稱轉換或導師姓名', 'err'); return; }
+      var btn = document.getElementById('btnSubmitQuickConv');
+      btn.disabled = true; btn.textContent = '同步寫入中...';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false; btn.textContent = '儲存並同步回 ✅資料';
+          if (!res || res.error || res.ok === false) { showToast((res && res.error) || '寫入失敗', 'err'); return; }
+          closeQuickConvDialog();
+          if (res.sections) applyAllData(res);
+          printDirty = true;
+          showToast('✅ 已寫回「✅資料」並更新月報表！', 'ok');
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false; btn.textContent = '儲存並同步回 ✅資料';
+          showToast('寫入失敗：' + err.message, 'err');
+        })
+        .upsertStudentConvertedNameFromMonth(msData.config && msData.config.sheetName, sid, conv, teacher);
     }
     function closeAddServiceDialog() { document.getElementById('addSvcBackdrop').classList.remove('open'); }
     function submitAddServiceDialog() {
@@ -1192,10 +1693,39 @@
       loadOtherMonthRows();
     }
     function closeImportMonthDialog() { document.getElementById('importMonthBackdrop').classList.remove('open'); }
+    function renderImportMonthRowsList(srcSheet, rows) {
+      var listEl = document.getElementById('importMonthList');
+      importMonthRowsCache = rows || [];
+      if (!importMonthRowsCache.length) {
+        listEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--on-surface-var);font-size:12.5px;">「' + esc(srcSheet) + '」在此區段尚無已填資料</div>';
+        return;
+      }
+      listEl.innerHTML = importMonthRowsCache.map(function (r, idx) {
+        var fieldsHtml = (r.fields || []).filter(function (f) { return String(f.value || '').trim() !== ''; }).map(function (f) {
+          return '<span><strong>' + esc(f.label) + '：</strong>' + esc(f.value) + '</span>';
+        }).join('');
+        if (importTargetManual) {
+          return '<div class="import-row-card">' +
+            '<label><input type="checkbox" class="imp-row-chk" value="' + idx + '" style="accent-color:var(--primary);margin-top:2px;">' +
+              '<div style="min-width:0;flex:1;"><div style="font-weight:700;color:var(--primary);">' + esc(r.context || ('項目 #' + (idx + 1))) + '</div><div class="import-row-fields">' + fieldsHtml + '</div></div>' +
+            '</label>' +
+          '</div>';
+        }
+        return '<div class="import-row-card">' +
+          '<div style="min-width:0;flex:1;"><div style="font-weight:700;color:var(--primary);">' + esc(r.context || ('項目 #' + (idx + 1))) + '</div><div class="import-row-fields">' + fieldsHtml + '</div></div>' +
+          '<button type="button" class="btn-tonal" style="padding:4px 10px;font-size:11.5px;flex-shrink:0;" onclick="copyImportedRowToClipboard(' + idx + ')">複製此列</button>' +
+        '</div>';
+      }).join('');
+    }
     function loadOtherMonthRows() {
       var srcSheet = document.getElementById('importMonthSel').value;
+      var cacheKey = srcSheet + '::' + importTargetSecId;
+      if (importMonthCache[cacheKey]) {
+        renderImportMonthRowsList(srcSheet, importMonthCache[cacheKey]);
+        return;
+      }
       var listEl = document.getElementById('importMonthList');
-      listEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--on-surface-var);font-size:12.5px;">讀取「' + esc(srcSheet) + '」中...</div>';
+      listEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--on-surface-var);font-size:12.5px;">快速讀取「' + esc(srcSheet) + '」中...</div>';
       importMonthRowsCache = [];
       google.script.run
         .withSuccessHandler(function (res) {
@@ -1203,27 +1733,8 @@
             listEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--danger);font-size:12.5px;">' + esc((res && res.error) || '讀取失敗') + '</div>';
             return;
           }
-          importMonthRowsCache = res.rows || [];
-          if (!importMonthRowsCache.length) {
-            listEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--on-surface-var);font-size:12.5px;">「' + esc(srcSheet) + '」在此區段尚無已填資料</div>';
-            return;
-          }
-          listEl.innerHTML = importMonthRowsCache.map(function (r, idx) {
-            var fieldsHtml = (r.fields || []).filter(function (f) { return String(f.value || '').trim() !== ''; }).map(function (f) {
-              return '<span><strong>' + esc(f.label) + '：</strong>' + esc(f.value) + '</span>';
-            }).join('');
-            if (importTargetManual) {
-              return '<div class="import-row-card">' +
-                '<label><input type="checkbox" class="imp-row-chk" value="' + idx + '" style="accent-color:var(--primary);margin-top:2px;">' +
-                  '<div style="min-width:0;flex:1;"><div style="font-weight:700;color:var(--primary);">' + esc(r.context || ('項目 #' + (idx + 1))) + '</div><div class="import-row-fields">' + fieldsHtml + '</div></div>' +
-                '</label>' +
-              '</div>';
-            }
-            return '<div class="import-row-card">' +
-              '<div style="min-width:0;flex:1;"><div style="font-weight:700;color:var(--primary);">' + esc(r.context || ('項目 #' + (idx + 1))) + '</div><div class="import-row-fields">' + fieldsHtml + '</div></div>' +
-              '<button type="button" class="btn-tonal" style="padding:4px 10px;font-size:11.5px;flex-shrink:0;" onclick="copyImportedRowToClipboard(' + idx + ')">複製此列</button>' +
-            '</div>';
-          }).join('');
+          importMonthCache[cacheKey] = res.rows || [];
+          renderImportMonthRowsList(srcSheet, importMonthCache[cacheKey]);
         })
         .withFailureHandler(function (err) {
           listEl.innerHTML = '<div style="text-align:center;padding:24px;color:var(--danger);font-size:12.5px;">讀取失敗：' + esc(err.message) + '</div>';
@@ -1284,12 +1795,19 @@
       }
     }
 
-    function selectSection(id) { activeSecId = id; renderFillWorkspace(); }
+    function selectSection(id) {
+      if (activeSecId === 'basic' && id !== 'basic' && basicConfigDirty) {
+        saveBasicConfig(function () { activeSecId = id; renderFillWorkspace(); });
+        return;
+      }
+      activeSecId = id;
+      renderFillWorkspace();
+    }
     function stepSection(delta) {
       var secs = msData.sections || [];
       var idx = secs.findIndex(function (s) { return s.id === activeSecId; });
       var next = idx + delta;
-      if (next >= 0 && next < secs.length) { activeSecId = secs[next].id; renderFillWorkspace(); }
+      if (next >= 0 && next < secs.length) selectSection(secs[next].id);
     }
 
     function onFieldInput(inp, secId, rowNum, a1) {
@@ -1300,43 +1818,85 @@
           if (c.row === rowNum) (c.fields || []).forEach(function (f) { if (f.a1 === a1) f.value = val; });
         });
         inp.classList.toggle('is-empty', !sec.manual && !String(val || '').trim());
-        // 同步導師勾選狀態
         var tCell = inp.closest('.ms-teacher-cell');
         if (tCell) {
           var chk = tCell.querySelector('input[type="checkbox"]');
           var defT = (inp.getAttribute('data-def-teacher') || '').trim();
           if (chk) chk.checked = !!(defT && String(val || '').trim() === defT);
+          if (String(val || '').trim()) {
+            markTeacherRowVerified(secId, rowNum);
+            var vb = tCell.querySelector('.ms-verify-btn');
+            if (vb) { vb.classList.add('verified'); vb.innerHTML = '<span class="material-symbols-rounded" style="font-size:13px;">check_circle</span>已確認'; }
+            var tr = inp.closest('tr');
+            if (tr) tr.classList.remove('needs-verify');
+          }
         }
       }
       pendingUpdates[a1] = { a1: a1, value: val, type: inp.dataset.type || 'text' };
       printDirty = true;
       updateEmptyCounters();
-      // 更新左側導覽數字
       var navBtns = document.querySelectorAll('#fillNavList .nav-sec-btn');
-      (msData.sections || []).forEach(function (s, i) {
+      var allSecs = msData.sections || [];
+      var visibleSecs = filterOnlyPendingSecs
+        ? allSecs.filter(function (s) { return !s.manual && (s.emptyCount > 0 || (s.requireVerify && s.unverifiedCount > 0) || (s.anomalyCount > 0)); })
+        : allSecs;
+      visibleSecs.forEach(function (s, i) {
         if (!navBtns[i]) return;
         var p = navBtns[i].querySelector('.nav-pill');
         if (!p || s.manual) return;
         if (s.emptyCount > 0) { p.className = 'nav-pill pending'; p.textContent = s.emptyCount + ' 待填'; }
+        else if (s.requireVerify && s.unverifiedCount > 0) { p.className = 'nav-pill verify'; p.textContent = s.unverifiedCount + ' 待檢核'; }
+        else if (s.anomalyCount > 0) { p.className = 'nav-pill pending'; p.textContent = '⚠ ' + s.anomalyCount; }
         else { p.className = 'nav-pill done'; p.textContent = '✓'; }
       });
 
       document.getElementById('msStatus').textContent = '儲存中...';
       clearTimeout(saveTimer);
-      saveTimer = setTimeout(flushPendingUpdates, 500);
+      saveTimer = setTimeout(function () { flushPendingUpdates(); }, 650);
     }
 
-    function flushPendingUpdates() {
+    // 序列化寫入佇列：同一時間最多 1 筆 updateMonthCellValues 在執行，徹底避免 LockService 鎖定逾時
+    function flushPendingUpdates(onComplete) {
       var keys = Object.keys(pendingUpdates);
-      if (!keys.length || !msData.config || !msData.config.sheetName) return;
+      if (!keys.length || !msData.config || !msData.config.sheetName) {
+        if (typeof onComplete === 'function') onComplete();
+        return;
+      }
+      if (isFlushingUpdates) {
+        needsReflush = true;
+        if (typeof onComplete === 'function') {
+          var prevCb = flushPendingUpdates._nextCb;
+          flushPendingUpdates._nextCb = function () { if (prevCb) prevCb(); onComplete(); };
+        }
+        return;
+      }
+      isFlushingUpdates = true;
+      needsReflush = false;
       var batch = keys.map(function (k) { return pendingUpdates[k]; });
       pendingUpdates = {};
       google.script.run
         .withSuccessHandler(function (res) {
+          isFlushingUpdates = false;
           if (res && res.ok) document.getElementById('msStatus').textContent = '✓ 已自動儲存';
           else { document.getElementById('msStatus').textContent = '儲存失敗'; showToast((res && res.error) || '儲存失敗', 'err'); }
+          var cb = flushPendingUpdates._nextCb;
+          flushPendingUpdates._nextCb = null;
+          if (needsReflush || Object.keys(pendingUpdates).length > 0) {
+            flushPendingUpdates(function () { if (typeof onComplete === 'function') onComplete(); if (cb) cb(); });
+          } else {
+            if (typeof onComplete === 'function') onComplete();
+            if (cb) cb();
+          }
         })
-        .withFailureHandler(function (err) { document.getElementById('msStatus').textContent = '儲存失敗'; showToast('儲存失敗：' + err.message, 'err'); })
+        .withFailureHandler(function (err) {
+          isFlushingUpdates = false;
+          document.getElementById('msStatus').textContent = '儲存失敗';
+          showToast('儲存失敗：' + err.message, 'err');
+          var cb = flushPendingUpdates._nextCb;
+          flushPendingUpdates._nextCb = null;
+          if (typeof onComplete === 'function') onComplete();
+          if (cb) cb();
+        })
         .updateMonthCellValues(msData.config.sheetName, batch);
     }
 
@@ -1460,10 +2020,37 @@
       document.getElementById('mpRoot').innerHTML = html;
     }
 
+    function hideMsLoader() {
+      var ld = document.getElementById('msModalLoader');
+      if (ld) ld.classList.add('hidden');
+    }
     window.addEventListener('resize', function () { updateTabSlider(true); });
-    applyAllData(msData);
-    renderPrintDoc();
-    switchTab(INIT_TAB === 'print' ? 'print' : 'fill', true);
+    if (INIT_DATA && INIT_DATA.sections) {
+      applyAllData(msData);
+      if (msPrintData && msPrintData.title) renderPrintDoc();
+      switchTab(INIT_TAB === 'print' ? 'print' : 'fill', true);
+      hideMsLoader();
+    } else {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.ok && res.data) {
+            msData = res.data;
+            msPrintData = res.printData || {};
+            applyAllData(msData);
+            if (msPrintData && msPrintData.title) renderPrintDoc();
+            switchTab(INIT_TAB === 'print' ? 'print' : 'fill', true);
+            hideMsLoader();
+          } else {
+            var ld = document.getElementById('msModalLoader');
+            if (ld) ld.innerHTML = '<div style="text-align:center;padding:20px;"><div style="font-size:15px;font-weight:700;color:#8c1d18;margin-bottom:8px;">無法載入月報表工作台</div><div style="font-size:12.5px;margin-bottom:14px;">' + esc((res && res.error) || '未知錯誤') + '</div><button type="button" class="btn-primary" onclick="google.script.host.close()">關閉</button></div>';
+          }
+        })
+        .withFailureHandler(function (err) {
+          var ld = document.getElementById('msModalLoader');
+          if (ld) ld.innerHTML = '<div style="text-align:center;padding:20px;"><div style="font-size:15px;font-weight:700;color:#8c1d18;margin-bottom:8px;">載入失敗</div><div style="font-size:12.5px;margin-bottom:14px;">' + esc(err && err.message || '連線異常') + '</div><button type="button" class="btn-primary" onclick="google.script.host.close()">關閉</button></div>';
+        })
+        .getMonthStudioInitData(INIT_SHEET_NAME || '', INIT_TAB || 'fill');
+    }
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(function () { updateTabSlider(true); });
     }

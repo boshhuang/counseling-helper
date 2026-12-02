@@ -238,9 +238,30 @@
     .toast-bar.show { opacity: 1; transform: translateX(-50%) translateY(0); }
     .toast-bar.err { background: #8c1d18; }
     .toast-bar.ok { background: #1d5c2e; }
+
+    .m3-modal-loader {
+      position: fixed; inset: 0; z-index: 320;
+      background: rgba(254, 247, 255, 0.96);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      transition: opacity 0.22s ease;
+    }
+    .m3-modal-loader.hidden { opacity: 0; pointer-events: none; }
+    .m3-loader-ring {
+      width: 44px; height: 44px; border-radius: 50%;
+      border: 4px solid var(--primary-container); border-top-color: var(--primary);
+      animation: m3spin 0.85s linear infinite;
+    }
+    .m3-loader-title { font-size: 14.5px; font-weight: 700; color: var(--primary); }
+    .m3-loader-sub { font-size: 12px; color: var(--on-surface-var); }
+    @keyframes m3spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
+  <div id="modalLoader" class="m3-modal-loader">
+    <div class="m3-loader-ring"></div>
+    <div class="m3-loader-title">正在載入日曆同步設定與學生清單...</div>
+    <div class="m3-loader-sub">請稍候，正在準備分類規則與歷史名單</div>
+  </div>
   <header class="hdr">
     <div class="hdr-brand">
       <span class="material-symbols-outlined">event_repeat</span>
@@ -463,22 +484,38 @@
   <div id="toastBar" class="toast-bar"></div>
 
   <script>
-    const INIT = <?!= initDataJson ?>;
-    let configState = JSON.parse(JSON.stringify(INIT.config || {}));
-    if (!Array.isArray(configState.nameMappings)) configState.nameMappings = [];
-    let savedConfigSnapshot = JSON.stringify(configState);
+    let INIT = <?!= initDataJson ?>;
+    let configState = {};
+    let savedConfigSnapshot = '{}';
     let isConfigDirty = false;
     let pendingAfterUnsavedAction = null;
 
-    const SERVICE_OPTS = INIT.serviceOptions || [];
-    const TARGET_OPTS = INIT.targetOptions || [];
-    const STUDENT_RECORDS = Array.isArray(INIT.studentRecords) && INIT.studentRecords.length
-      ? INIT.studentRecords
-      : (INIT.studentOptions || []).map(s => ({ studentId: s, convertedName: '', isThisSemester: false }));
+    let SERVICE_OPTS = [];
+    let TARGET_OPTS = [];
+    let STUDENT_RECORDS = [];
     let previewItems = [];
     let activeTab = 'sync';
     let stuComboCtx = null;
     let stuComboDisplayMode = 'studentId';
+
+    function hydrateCalSyncInit(data) {
+      INIT = data || {};
+      configState = JSON.parse(JSON.stringify(INIT.config || {}));
+      if (!Array.isArray(configState.nameMappings)) configState.nameMappings = [];
+      savedConfigSnapshot = JSON.stringify(configState);
+      SERVICE_OPTS = INIT.serviceOptions || [];
+      TARGET_OPTS = INIT.targetOptions || [];
+      STUDENT_RECORDS = Array.isArray(INIT.studentRecords) && INIT.studentRecords.length
+        ? INIT.studentRecords
+        : (INIT.studentOptions || []).map(s => ({ studentId: s, convertedName: '', isThisSemester: false }));
+      document.getElementById('syncStart').value = INIT.defaultStart || '';
+      document.getElementById('syncEnd').value = INIT.defaultEnd || '';
+      renderConfigUI();
+      markConfigDirty(false);
+      requestAnimationFrame(() => updateHdrTabSlider(true));
+      const ld = document.getElementById('modalLoader');
+      if (ld) ld.classList.add('hidden');
+    }
 
     function esc(s) {
       return String(s === null || s === undefined ? '' : s)
@@ -1190,11 +1227,24 @@
     }
 
     window.addEventListener('resize', () => { closeStuCombo(); updateHdrTabSlider(true); });
-    document.getElementById('syncStart').value = INIT.defaultStart || '';
-    document.getElementById('syncEnd').value = INIT.defaultEnd || '';
-    renderConfigUI();
-    markConfigDirty(false);
-    requestAnimationFrame(() => updateHdrTabSlider(true));
+    if (INIT && INIT.config) {
+      hydrateCalSyncInit(INIT);
+    } else {
+      google.script.run
+        .withSuccessHandler(res => {
+          if (res && res.ok && res.data) {
+            hydrateCalSyncInit(res.data);
+          } else {
+            const ld = document.getElementById('modalLoader');
+            if (ld) ld.innerHTML = `<div style="text-align:center;padding:20px;"><div style="font-size:15px;font-weight:700;color:#8c1d18;margin-bottom:8px;">載入日曆同步設定失敗</div><div style="font-size:12.5px;margin-bottom:14px;">${esc((res && res.error) || '未知錯誤')}</div><button type="button" class="btn btn-primary" onclick="google.script.host.close()">關閉</button></div>`;
+          }
+        })
+        .withFailureHandler(err => {
+          const ld = document.getElementById('modalLoader');
+          if (ld) ld.innerHTML = `<div style="text-align:center;padding:20px;"><div style="font-size:15px;font-weight:700;color:#8c1d18;margin-bottom:8px;">載入失敗</div><div style="font-size:12.5px;margin-bottom:14px;">${esc(err && err.message || '連線異常')}</div><button type="button" class="btn btn-primary" onclick="google.script.host.close()">關閉</button></div>`;
+        })
+        .getListCalendarSyncInitData();
+    }
     if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(() => updateHdrTabSlider(true));
     }

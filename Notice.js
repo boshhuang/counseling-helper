@@ -1425,10 +1425,9 @@ function syncNoticeFromCalendar(calendarIdInput) {
 }
 
 function openNoticeBoardModal(initialTab) {
-  var data = getNoticePageData();
   var tmpl = HtmlService.createTemplateFromFile('NoticeBoardModal');
-  tmpl.initialDataJson = JSON.stringify(data);
-  var allowed = ['settings', 'board', 'listEdit', 'print'];
+  tmpl.initialDataJson = 'null';
+  var allowed = ['guide', 'settings', 'board', 'listEdit', 'print'];
   tmpl.initialTab = allowed.indexOf(initialTab) !== -1 ? initialTab : 'board';
   var html = tmpl.evaluate()
     .setWidth(1160)

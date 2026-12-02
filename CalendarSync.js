@@ -177,31 +177,8 @@ function collectAllPastStudentOptions_(ss, dd) {
 
 function openListCalendarSyncModal() {
   try {
-    const cfg = loadListCalendarSyncConfig_();
-    const dd = (typeof getDropdownOptions === 'function') ? getDropdownOptions() : { service: [], target: [], student: [] };
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const tz = ss.getSpreadsheetTimeZone() || 'Asia/Taipei';
-    const now = new Date();
-    const jsDay = now.getDay();
-    const diffToMon = jsDay === 0 ? 6 : (jsDay - 1);
-    // 預設區間：點開時的上一週（上週一～上週日）
-    const lastMon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMon - 7);
-    const lastSun = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMon - 1);
-
-    const bundle = collectAllPastStudentBundle_(ss, dd);
-
-    const initPayload = {
-      config: cfg,
-      serviceOptions: (dd && Array.isArray(dd.service)) ? dd.service : [],
-      targetOptions: (dd && Array.isArray(dd.target)) ? dd.target : [],
-      studentOptions: bundle.options,
-      studentRecords: bundle.records,
-      defaultStart: Utilities.formatDate(lastMon, tz, 'yyyy-MM-dd'),
-      defaultEnd: Utilities.formatDate(lastSun, tz, 'yyyy-MM-dd')
-    };
-
     const tpl = HtmlService.createTemplateFromFile('CalendarSyncModal');
-    tpl.initDataJson = JSON.stringify(initPayload);
+    tpl.initDataJson = 'null';
     const html = tpl.evaluate()
       .setWidth(1020)
       .setHeight(680)
@@ -210,6 +187,37 @@ function openListCalendarSyncModal() {
     return { ok: true };
   } catch (e) {
     return { ok: false, error: '無法開啟日曆同步視窗：' + e.message };
+  }
+}
+
+function getListCalendarSyncInitData() {
+  try {
+    const cfg = loadListCalendarSyncConfig_();
+    const dd = (typeof getDropdownOptions === 'function') ? getDropdownOptions() : { service: [], target: [], student: [] };
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const tz = ss.getSpreadsheetTimeZone() || 'Asia/Taipei';
+    const now = new Date();
+    const jsDay = now.getDay();
+    const diffToMon = jsDay === 0 ? 6 : (jsDay - 1);
+    const lastMon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMon - 7);
+    const lastSun = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMon - 1);
+
+    const bundle = collectAllPastStudentBundle_(ss, dd);
+
+    return {
+      ok: true,
+      data: {
+        config: cfg,
+        serviceOptions: (dd && Array.isArray(dd.service)) ? dd.service : [],
+        targetOptions: (dd && Array.isArray(dd.target)) ? dd.target : [],
+        studentOptions: bundle.options,
+        studentRecords: bundle.records,
+        defaultStart: Utilities.formatDate(lastMon, tz, 'yyyy-MM-dd'),
+        defaultEnd: Utilities.formatDate(lastSun, tz, 'yyyy-MM-dd')
+      }
+    };
+  } catch (e) {
+    return { ok: false, error: '載入日曆同步設定失敗：' + e.message };
   }
 }
 

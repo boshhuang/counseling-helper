@@ -684,7 +684,7 @@ function openSidebar(skipTriggerEnsure) {
   template.webAppUrl = '';
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.5.0-beta.1', channel: 'local' };
+    : { version: '6.0.0-beta.1', channel: 'local' };
   const html = template.evaluate().setTitle(' ');
   SpreadsheetApp.getUi().showSidebar(html);
 }
@@ -720,6 +720,7 @@ function doGet(e) {
     const tmpl = __createRemoteTemplate_('MonthStudioModal');
     tmpl.initialDataJson = JSON.stringify(data || {});
     tmpl.initialPrintJson = JSON.stringify(printData || {});
+    tmpl.initialSheetName = (data && data.config && data.config.sheetName) || sheetParam || '';
     tmpl.initialTab = ['fill', 'print'].indexOf(tabParam) !== -1 ? tabParam : 'fill';
     return tmpl.evaluate()
       .setTitle('📄 月報表工作台')
@@ -771,7 +772,7 @@ function doGet(e) {
   template.webAppUrl = webUrl;
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.5.0-beta.1', channel: 'local' };
+    : { version: '6.0.0-beta.1', channel: 'local' };
 
   return template.evaluate()
     .setTitle('輔導工作小助手（行動／網頁版）')
@@ -1358,6 +1359,27 @@ function getDropdownOptions() {
   }
 }
 
+// 🌟 側邊欄隱藏彩蛋（連點版本號 5 下）：在「正式版頻道 (main)」與「測試版頻道 (dev)」之間自由切換並立即熱重載
+function switchCoreChannelFromSidebar(targetChannel) {
+  try {
+    const ch = (String(targetChannel || '').trim() === 'dev') ? 'dev' : 'main';
+    const docProps = PropertiesService.getDocumentProperties();
+    if (ch === 'dev') {
+      docProps.setProperty('core_channel', 'dev');
+    } else {
+      docProps.deleteProperty('core_channel');
+    }
+    try {
+      const sc = CacheService.getScriptCache();
+      sc.removeAll(['manifest_main', 'manifest_dev']);
+    } catch (_) {}
+
+    return { ok: true, channel: ch };
+  } catch (e) {
+    return { ok: false, error: '切換頻道失敗：' + e.message };
+  }
+}
+
 // ===== FILE: DataMonth.js =====
 // =========================================================================
 // 🌟 ✅資料 & 📄月報表 側邊欄後端引擎 (DataMonth.js - v6.1)
@@ -1643,15 +1665,11 @@ function launchNewMonthReportFromSidebar() {
   }
 }
 
-// 🌟 開啟「名稱轉換與導師管理」寬敞中央視窗
+// 🌟 開啟「名稱轉換與導師管理」寬敞中央視窗（先瞬間彈窗顯示載入動畫，再由前端非同步載入名單）
 function openStudentDataModal() {
   try {
-    const info = getDataPageInfo();
-    if (!info || info.error) {
-      return { error: (info && info.error) || '讀取「✅資料」失敗' };
-    }
     const tpl = __createRemoteTemplate_('StudentDataModal');
-    tpl.initialStudentsJson = JSON.stringify(info.students || []);
+    tpl.initialStudentsJson = 'null';
     const html = tpl.evaluate().setWidth(920).setHeight(640);
     SpreadsheetApp.getUi().showModalDialog(html, '👥 名稱轉換與導師管理');
     return { ok: true };
@@ -1735,7 +1753,7 @@ function getMonthPageData(preferredSheetName) {
 function saveMonthConfigAndScan(payload) {
   const lock = LockService.getScriptLock();
   try {
-    lock.waitLock(10000);
+    lock.waitLock(20000);
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName(payload.sheetName);
     if (!sheet || !isMonthReportSheet_(sheet)) return { error: '找不到指定的月報表工作表' };
@@ -1779,7 +1797,7 @@ function renameMonthReportSheet(oldName, newName) {
 function updateMonthCellValues(sheetName, updates) {
   const lock = LockService.getScriptLock();
   try {
-    lock.waitLock(10000);
+    lock.waitLock(20000);
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName(sheetName);
     if (!sheet || !isMonthReportSheet_(sheet)) return { error: '找不到指定的月報表工作表' };
@@ -1811,7 +1829,7 @@ function updateMonthCellValues(sheetName, updates) {
 function clearMonthManualRow(sheetName, sectionId, rowIndex) {
   const lock = LockService.getScriptLock();
   try {
-    lock.waitLock(10000);
+    lock.waitLock(20000);
     const spec = MONTH_MANUAL_SPECS[sectionId];
     if (!spec) return { error: '未知的手動區段' };
     const r = Number(rowIndex);
@@ -1877,11 +1895,12 @@ function loadMonthHelperLookups_(ss) {
   const timeOptions = [];
   const teacherOptions = [];
   const studentTeacherMap = {};
+  const studentInfoById = {};
+  const displayToStudentId = {};
   const dataSheet = ss.getSheetByName(DATA_SHEET_NAME);
-  if (!dataSheet) return { timeOptions, teacherOptions, studentTeacherMap };
+  if (!dataSheet) return { timeOptions, teacherOptions, studentTeacherMap, studentInfoById, displayToStudentId };
 
   try {
-    // 讀取 ='✅資料'!$B$10:$C$21 課堂時間下拉清單
     const bcVals = dataSheet.getRange('B10:C21').getDisplayValues();
     bcVals.forEach(row => {
       for (let c = 0; c < row.length; c++) {
@@ -1898,11 +1917,16 @@ function loadMonthHelperLookups_(ss) {
     if (lastR >= 26) {
       // D=自動編號, E=學生代號, F=名稱轉換, G=導師
       const defgVals = dataSheet.getRange(26, 4, lastR - 25, 4).getDisplayValues();
-      defgVals.forEach(r => {
+      defgVals.forEach((r, idx) => {
         const autoId = String(r[0] || '').trim();
         const sid = String(r[1] || '').trim();
         const disp = String(r[2] || '').trim();
         const t = String(r[3] || '').trim();
+        if (sid) {
+          studentInfoById[sid] = { rowIndex: 26 + idx, autoId: autoId, displayName: disp, teacher: t };
+          if (disp) displayToStudentId[disp] = sid;
+          if (autoId) displayToStudentId[autoId] = sid;
+        }
         if (t) {
           if (teacherOptions.indexOf(t) === -1) teacherOptions.push(t);
           if (sid) studentTeacherMap[sid] = t;
@@ -1913,7 +1937,296 @@ function loadMonthHelperLookups_(ss) {
     }
   } catch (_) {}
 
-  return { timeOptions, teacherOptions, studentTeacherMap };
+  return { timeOptions, teacherOptions, studentTeacherMap, studentInfoById, displayToStudentId };
+}
+
+function getMonthSectionServiceMap_(ss, sheet) {
+  const cache = CacheService.getDocumentCache();
+  try {
+    const cached = cache.get('month_sec_svcs_v2');
+    if (cached) return JSON.parse(cached);
+  } catch (_) {}
+
+  let allServices = [];
+  try {
+    const refSheet = ss.getSheetByName('不要碰我!');
+    if (refSheet) {
+      const vals = refSheet.getRange('B3:B25').getDisplayValues();
+      vals.forEach(r => {
+        const s = String(r[0] || '').trim();
+        if (s) allServices.push(s);
+      });
+    }
+  } catch (_) {}
+
+  const bySec = {
+    consult_parent: [],
+    consult_teacher: [],
+    resource: [],
+    group: [],
+    class_talk: [],
+    case_conf: [],
+    crisis: [],
+    other_svc: []
+  };
+
+  // 先嘗試從月報表儲存格公式精準擷取每個區段所對應的服務項目
+  const formulaAnchors = {
+    consult_parent: ['E46'],
+    consult_teacher: ['I46'],
+    resource: ['E99', 'G99'],
+    group: ['E153', 'G153'],
+    class_talk: ['E186'],
+    case_conf: ['E219'],
+    crisis: ['E251'],
+    other_svc: ['E315', 'G315']
+  };
+  const assigned = {};
+  Object.keys(formulaAnchors).forEach(secId => {
+    let fText = '';
+    formulaAnchors[secId].forEach(a1 => {
+      try { fText += ' ' + (sheet.getRange(a1).getFormula() || ''); } catch (_) {}
+    });
+    if (fText && allServices.length) {
+      allServices.forEach(svc => {
+        if (fText.indexOf(svc) !== -1 && bySec[secId].indexOf(svc) === -1) {
+          bySec[secId].push(svc);
+          assigned[svc] = secId;
+        }
+      });
+    }
+  });
+
+  // 若公式為命名函式未直接展開字串，依實際「不要碰我!」名稱關鍵字智慧歸類補齊
+  const classifyByName = svc => {
+    if (/家長諮詢/.test(svc)) return 'consult_parent';
+    if (/教師諮詢/.test(svc)) return 'consult_teacher';
+    if (/團體/.test(svc)) return 'group';
+    if (/入班|班級|宣導|宣講|講座/.test(svc)) return 'class_talk';
+    if (/個案研討|個案會議/.test(svc)) return 'case_conf';
+    if (/安心|臨案|危機/.test(svc)) return 'crisis';
+    if (/資源|社政|衛政|警政|司法|轉介|連結/.test(svc)) return 'resource';
+    return 'other_svc';
+  };
+  allServices.forEach(svc => {
+    if (!assigned[svc]) {
+      const targetSec = classifyByName(svc);
+      if (bySec[targetSec].indexOf(svc) === -1) bySec[targetSec].push(svc);
+      assigned[svc] = targetSec;
+    }
+  });
+
+  // 最後防線（若找不到不要碰我!）
+  const fallback = {
+    consult_parent: ['3.家長諮詢'],
+    consult_teacher: ['4.教師諮詢'],
+    resource: ['外部資源連結相關項目'],
+    group: ['1.團體輔導'],
+    class_talk: ['2.入班輔導', '輔導宣導'],
+    case_conf: ['個案研討會'],
+    crisis: ['安心服務／臨案協處／危機處理'],
+    other_svc: ['17.其他']
+  };
+  Object.keys(fallback).forEach(secId => {
+    if (!bySec[secId].length) bySec[secId] = fallback[secId];
+  });
+
+  const out = { bySec: bySec, allServices: allServices };
+  try { cache.put('month_sec_svcs_v2', JSON.stringify(out), 3600); } catch (_) {}
+  return out;
+}
+
+function classifyListServiceToSec_(serviceItem, secSvcMap) {
+  const s = String(serviceItem || '').trim();
+  if (!s) return 'other_svc';
+  const bySec = (secSvcMap && secSvcMap.bySec) || {};
+  const keys = Object.keys(bySec);
+  for (let i = 0; i < keys.length; i++) {
+    if ((bySec[keys[i]] || []).indexOf(s) !== -1) return keys[i];
+  }
+  if (/家長諮詢/.test(s)) return 'consult_parent';
+  if (/教師諮詢/.test(s)) return 'consult_teacher';
+  if (/團體/.test(s)) return 'group';
+  if (/入班|班級|宣導|宣講|講座/.test(s)) return 'class_talk';
+  if (/個案研討|個案會議/.test(s)) return 'case_conf';
+  if (/安心|臨案|危機/.test(s)) return 'crisis';
+  if (/資源|社政|衛政|警政|司法|轉介|連結/.test(s)) return 'resource';
+  return 'other_svc';
+}
+
+function normMonthDateKey_(str) {
+  const s = String(str || '').trim();
+  if (!s) return '';
+  let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+  if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  m = s.match(/^(\d{2,3})[.\/-](\d{1,2})[.\/-](\d{1,2})/);
+  if (m) return `${Number(m[1]) + 1911}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+  return '';
+}
+
+function loadMonthListRecordsForRange_(ss, startDateYmd, endDateYmd, secSvcMap, tz) {
+  const recordsBySec = {};
+  const anomalies = [];
+  const startDt = parseYmdToDate_(startDateYmd);
+  const endDt = parseYmdToDate_(endDateYmd);
+  if (!startDt || !endDt) return { recordsBySec, anomalies };
+
+  const listSheet = ss.getSheetByName('📋列表');
+  if (!listSheet || listSheet.getLastRow() < 3) return { recordsBySec, anomalies };
+
+  const headerMap = (typeof getHeaderIndexMap_ === 'function') ? getHeaderIndexMap_(listSheet) : {};
+  const findCol = (names, fb) => {
+    for (let i = 0; i < names.length; i++) if (headerMap.hasOwnProperty(names[i])) return headerMap[names[i]];
+    return fb;
+  };
+  const idxDate = findCol(['日期'], 1);
+  const idxStu = findCol(['學生代號', '學生姓名', '姓名'], 2);
+  const idxOpt = findCol(['選項', '類別', '選項 (類別)', '選項(類別)'], 3);
+  const idxSvc = findCol(['服務項目', '相關服務'], 5);
+  const idxTgt = findCol(['對象', '服務對象'], 6);
+  const idxM = findCol(['服務人次(生理男)', '男'], 7);
+  const idxF = findCol(['服務人次(生理女)', '女'], 8);
+  const idxO = findCol(['服務人次(其他)', '其他'], 9);
+  const idxNote = findCol(['相關服務備註', '備註'], 10);
+
+  const lastRow = listSheet.getLastRow();
+  const lastCol = listSheet.getLastColumn();
+  const vals = listSheet.getRange(3, 1, lastRow - 2, lastCol).getValues();
+  const startMs = startDt.getTime();
+  const endMs = endDt.getTime();
+
+  const secTitleMap = {
+    consult_parent: '家長諮詢服務',
+    consult_teacher: '教師諮詢服務',
+    resource: '外部資源連結',
+    group: '團體輔導',
+    class_talk: '班級輔導及輔導宣講',
+    case_conf: '個案研討會',
+    crisis: '安心服務.臨案協處與危機處理',
+    other_svc: '其他相關服務'
+  };
+
+  for (let i = 0; i < vals.length; i++) {
+    const row = vals[i];
+    const opt = String(row[idxOpt] || '').trim();
+    if (opt !== '相關服務') continue;
+    const dObj = toLocalDateOnly_(row[idxDate]);
+    if (!dObj) continue;
+    const dMs = dObj.getTime();
+    if (dMs < startMs || dMs > endMs) continue;
+
+    const dateYmd = formatDateYmd_(dObj, tz);
+    const studentId = String(row[idxStu] || '').trim();
+    const serviceItem = String(row[idxSvc] || '').trim();
+    const target = String(row[idxTgt] || '').trim();
+    const male = Number(row[idxM]) || 0;
+    const female = Number(row[idxF]) || 0;
+    const other = Number(row[idxO]) || 0;
+    const totalCount = male + female + other;
+    const note = String(row[idxNote] || '').trim();
+    const secId = classifyListServiceToSec_(serviceItem, secSvcMap);
+
+    // 偵測常見對應異常（例：教師諮詢對應到非教職員、家長諮詢對應到非家長、漏填對象或 0 人次）
+    const issues = [];
+    if (/教師諮詢/.test(serviceItem) && (!target || !/教職員|導師|教師|老師/.test(target))) {
+      issues.push(`「教師諮詢」的對象目前為「${target || '未填'}」，通常應為「教職員」`);
+    } else if (/家長諮詢/.test(serviceItem) && (!target || !/家長/.test(target))) {
+      issues.push(`「家長諮詢」的對象目前為「${target || '未填'}」，通常應為「家長」`);
+    } else if (!target) {
+      issues.push('尚未選擇「服務對象」');
+    }
+    if (totalCount <= 0) {
+      issues.push('服務人次合計為 0，請確認人數');
+    }
+    const anomalyMsg = issues.join('；');
+
+    const rec = {
+      listRow: i + 3,
+      secId: secId,
+      secTitle: secTitleMap[secId] || '相關服務',
+      dateYmd: dateYmd,
+      studentId: studentId,
+      serviceItem: serviceItem,
+      target: target,
+      male: male,
+      female: female,
+      other: other,
+      totalCount: totalCount,
+      note: note,
+      anomalyMsg: anomalyMsg,
+      _used: false
+    };
+    if (!recordsBySec[secId]) recordsBySec[secId] = [];
+    recordsBySec[secId].push(rec);
+    if (anomalyMsg) {
+      anomalies.push({
+        listRow: rec.listRow,
+        secId: rec.secId,
+        secTitle: rec.secTitle,
+        dateYmd: rec.dateYmd,
+        studentId: rec.studentId,
+        serviceItem: rec.serviceItem,
+        target: rec.target,
+        male: rec.male,
+        female: rec.female,
+        other: rec.other,
+        note: rec.note,
+        reason: anomalyMsg
+      });
+    }
+  }
+  return { recordsBySec, anomalies };
+}
+
+function matchListRecordForCard_(secId, dateDisp, studentDisp, cntDisp, svcDisp, recordsBySec, lookups) {
+  const pool = (recordsBySec && recordsBySec[secId]) || [];
+  if (!pool.length) return null;
+  const dKey = normMonthDateKey_(dateDisp);
+  const cNum = Number(String(cntDisp || '').replace(/[^\d]/g, '')) || 0;
+  const mappedSid = (lookups && lookups.displayToStudentId && lookups.displayToStudentId[studentDisp]) || '';
+
+  let best = null;
+  let bestScore = -1;
+  for (let i = 0; i < pool.length; i++) {
+    const r = pool[i];
+    if (r._used) continue;
+    let score = 0;
+    if (dKey && r.dateYmd === dKey) score += 10;
+    else if (dKey && r.dateYmd !== dKey) continue; // 日期不同就不強配
+    if (studentDisp && (r.studentId === studentDisp || (mappedSid && r.studentId === mappedSid))) score += 8;
+    if (svcDisp && r.serviceItem === svcDisp) score += 5;
+    if (cNum > 0 && r.totalCount === cNum) score += 3;
+    if (score > bestScore) {
+      bestScore = score;
+      best = r;
+    }
+  }
+  if (best) best._used = true;
+  return best;
+}
+
+function getMonthTeacherVerifiedSet_(sheetName) {
+  const set = {};
+  try {
+    const raw = PropertiesService.getDocumentProperties().getProperty('month_tver_' + sheetName);
+    if (raw) {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) arr.forEach(k => { if (k) set[String(k)] = true; });
+    }
+  } catch (_) {}
+  return set;
+}
+
+function setMonthTeacherVerified(sheetName, verifyKeys) {
+  try {
+    if (!sheetName) return { ok: false, error: '缺少工作表名稱' };
+    const clean = Array.isArray(verifyKeys) ? verifyKeys.map(k => String(k || '').trim()).filter(Boolean) : [];
+    const uniq = Array.from(new Set(clean)).slice(0, 300);
+    PropertiesService.getDocumentProperties().setProperty('month_tver_' + sheetName, JSON.stringify(uniq));
+    return { ok: true, count: uniq.length };
+  } catch (e) {
+    return { ok: false, error: '儲存檢核狀態失敗：' + e.message };
+  }
 }
 
 function toInputDateVal_(rawVal, displayVal, tz) {
@@ -1937,18 +2250,67 @@ function buildMonthPageResponse_(ss, sheet, monthSheets) {
   };
 
   const lookups = loadMonthHelperLookups_(ss);
+  const secSvcMap = getMonthSectionServiceMap_(ss, sheet);
+  const listBundle = loadMonthListRecordsForRange_(ss, config.startDate, config.endDate, secSvcMap, tz);
+  const teacherVerifiedSet = getMonthTeacherVerifiedSet_(sheet.getName());
 
   const maxR = Math.min(sheet.getMaxRows(), 412);
   const rawGrid = sheet.getRange(1, 1, maxR, 13).getValues();
   const grid = sheet.getRange(1, 1, maxR, 13).getDisplayValues();
 
   const cellD = (r, cIdx) => String((grid[r - 1] && grid[r - 1][cIdx]) || '').trim();
-  const cellR = (r, cIdx) => (rawGrid[r - 1] ? rawGrid[r - 1][cIdx] : '');
   const isActiveA = r => {
     const a = cellD(r, 0);
     return a === '有資料' || a === '待填';
   };
   const colIdx = ch => ch.charCodeAt(0) - 65; // 'A'->0 .. 'M'->12
+
+  const scopeTextFor = secId => {
+    const items = (secSvcMap.bySec && secSvcMap.bySec[secId]) || [];
+    return items.length ? ('包含相關服務：' + items.join('、')) : '';
+  };
+  const defaultSvcFor = secId => {
+    const items = (secSvcMap.bySec && secSvcMap.bySec[secId]) || [];
+    return items.length ? items[0] : '';
+  };
+
+  // 共用：將每張自動帶入卡片對照 📋列表 原始紀錄，修正「未填學生資訊」顯示為原學生代號並掛載異常與編輯資料
+  const enrichAutoCard = (secId, card, dateDisp, stuDisp, cntDisp, svcDisp) => {
+    const rec = matchListRecordForCard_(secId, dateDisp, stuDisp, cntDisp, svcDisp, listBundle.recordsBySec, lookups);
+    const primaryNow = String(card.metaPrimary || '').trim();
+    const isUnfilledStuText = primaryNow.indexOf('未填學生資訊') !== -1 || primaryNow === '未填個案';
+    const rawSid = rec ? rec.studentId : (lookups.displayToStudentId[primaryNow] || (!isUnfilledStuText ? primaryNow : ''));
+    const stuInfo = rawSid ? (lookups.studentInfoById[rawSid] || null) : null;
+
+    if (isUnfilledStuText && rawSid) {
+      card.metaPrimary = rawSid;
+      card.isRawStudentId = true;
+    } else if (rawSid && config.displayMode === '👶🏻學生代號') {
+      card.isRawStudentId = false;
+    } else if (isUnfilledStuText) {
+      card.isRawStudentId = false;
+    }
+    card.rawStudentId = rawSid || '';
+    card.inDataSheet = !!stuInfo;
+    card.studentConvName = stuInfo ? stuInfo.displayName : '';
+    card.studentTeacher = stuInfo ? stuInfo.teacher : '';
+
+    if (rec) {
+      card.listRec = {
+        listRow: rec.listRow,
+        date: rec.dateYmd,
+        studentId: rec.studentId,
+        serviceItem: rec.serviceItem,
+        target: rec.target,
+        male: rec.male,
+        female: rec.female,
+        other: rec.other,
+        note: rec.note
+      };
+      if (rec.anomalyMsg) card.anomalyMsg = rec.anomalyMsg;
+    }
+    return card;
+  };
 
   const sections = [];
 
@@ -1956,6 +2318,7 @@ function buildMonthPageResponse_(ss, sheet, monthSheets) {
   sections.push({
     id: 'basic',
     title: '基本資料',
+    serviceScope: '月報表工作表名稱、統計日期區間、學生名稱顯示方式與表頭資訊',
     manual: false,
     cards: [{
       row: 8,
@@ -1977,7 +2340,7 @@ function buildMonthPageResponse_(ss, sheet, monthSheets) {
     const pDate = cellD(r, colIdx('F'));
     const pCnt = cellD(r, colIdx('G'));
     if (pStudent || pDate) {
-      parentConsultCards.push({
+      parentConsultCards.push(enrichAutoCard('consult_parent', {
         row: r,
         metaPrimary: pStudent || '未填個案',
         metaSub: pDate,
@@ -1987,7 +2350,7 @@ function buildMonthPageResponse_(ss, sheet, monthSheets) {
         fields: [
           { a1: `H${r}`, label: '家長姓名或關係', placeholder: '請填入家長姓名或關係（例：案母）', type: 'text', value: cellD(r, colIdx('H')) }
         ]
-      });
+      }, pDate, pStudent, pCnt, ''));
     }
     const tStudent = cellD(r, colIdx('I'));
     const tDate = cellD(r, colIdx('J'));
@@ -1998,8 +2361,11 @@ function buildMonthPageResponse_(ss, sheet, monthSheets) {
         const stripped = tStudent.replace(/^[A-Za-z]+/, '');
         if (stripped && lookups.studentTeacherMap[stripped]) defaultTeacher = lookups.studentTeacherMap[stripped];
       }
-      teacherConsultCards.push({
+      const verifyKey = `r${r}:${tDate || ''}:${tStudent || ''}`;
+      const tCard = enrichAutoCard('consult_teacher', {
         row: r,
+        verifyKey: verifyKey,
+        needsVerify: !teacherVerifiedSet[verifyKey],
         metaPrimary: tStudent || '未填個案',
         metaSub: tDate,
         metaCount: tCnt ? (tCnt + '人次') : '',
@@ -2008,18 +2374,30 @@ function buildMonthPageResponse_(ss, sheet, monthSheets) {
         fields: [
           { a1: `L${r}`, label: '諮詢老師姓名', placeholder: '請填入諮詢老師姓名', type: 'teacher', value: cellD(r, colIdx('L')), defaultTeacher: defaultTeacher }
         ]
-      });
+      }, tDate, tStudent, tCnt, '');
+      // 若剛從原列表解析出 rawStudentId，也順便補查預設導師
+      if (!tCard.fields[0].defaultTeacher && tCard.studentTeacher) {
+        tCard.fields[0].defaultTeacher = tCard.studentTeacher;
+      }
+      teacherConsultCards.push(tCard);
     }
   }
   sections.push({
     id: 'consult_parent',
     title: '家長諮詢服務',
+    serviceScope: scopeTextFor('consult_parent'),
+    defaultServiceItem: defaultSvcFor('consult_parent'),
+    defaultTargetHint: '家長',
     manual: false,
     cards: parentConsultCards
   });
   sections.push({
     id: 'consult_teacher',
     title: '教師諮詢服務',
+    serviceScope: scopeTextFor('consult_teacher') + '（預設標記為待檢核，請確認諮詢對象是否為導師或改填其他教師）',
+    defaultServiceItem: defaultSvcFor('consult_teacher'),
+    defaultTargetHint: '教職員',
+    requireVerify: true,
     manual: false,
     cards: teacherConsultCards
   });
@@ -2028,18 +2406,32 @@ function buildMonthPageResponse_(ss, sheet, monthSheets) {
   const resourceCards = [];
   for (let r = 99; r <= 149 && r <= maxR; r++) {
     if (!isActiveA(r)) continue;
-    const ctx = [cellD(r, colIdx('E')), cellD(r, colIdx('F')), cellD(r, colIdx('G')), cellD(r, colIdx('H'))].filter(Boolean).join(' · ');
+    const rStu = cellD(r, colIdx('E'));
+    const rDate = cellD(r, colIdx('F'));
+    const rSvc = cellD(r, colIdx('G'));
+    const rCnt = cellD(r, colIdx('H'));
+    const ctx = [rStu, rDate, rSvc, rCnt ? rCnt + '人次' : ''].filter(Boolean).join(' · ');
     if (!ctx && !cellD(r, colIdx('I'))) continue;
-    resourceCards.push({
+    resourceCards.push(enrichAutoCard('resource', {
       row: r,
+      metaPrimary: rStu || rSvc || `第 ${r} 列`,
+      metaSub: [rDate, rStu ? rSvc : ''].filter(Boolean).join(' · '),
+      metaCount: rCnt ? (rCnt + '人次') : '',
       context: ctx || `第 ${r} 列`,
       originNote: cellD(r, colIdx('M')),
       fields: [
         { a1: `I${r}`, label: '職稱與姓名', placeholder: '請填入職稱與姓名', type: 'text', value: cellD(r, colIdx('I')) }
       ]
-    });
+    }, rDate, rStu, rCnt, rSvc));
   }
-  sections.push({ id: 'resource', title: '外部資源連結', manual: false, cards: resourceCards });
+  sections.push({
+    id: 'resource',
+    title: '外部資源連結',
+    serviceScope: scopeTextFor('resource'),
+    defaultServiceItem: defaultSvcFor('resource'),
+    manual: false,
+    cards: resourceCards
+  });
 
   // 3. 團體輔導（E153:F183 主題, H153:I183 團體時間, K153:L183 參加對象）
   const groupCards = [];
@@ -2051,8 +2443,11 @@ function buildMonthPageResponse_(ss, sheet, monthSheets) {
     const hVal = cellD(r, colIdx('H'));
     const kVal = cellD(r, colIdx('K'));
     if (!gDate && !gCnt && !eVal && !hVal && !kVal) continue;
-    groupCards.push({
+    groupCards.push(enrichAutoCard('group', {
       row: r,
+      metaPrimary: gDate || `第 ${r} 列`,
+      metaSub: '團體輔導',
+      metaCount: gCnt ? (gCnt + '人次') : '',
       context: [gDate, gCnt ? gCnt + '人次' : ''].filter(Boolean).join(' · ') || `第 ${r} 列`,
       originNote: cellD(r, colIdx('M')),
       fields: [
@@ -2060,36 +2455,61 @@ function buildMonthPageResponse_(ss, sheet, monthSheets) {
         { a1: `H${r}`, label: '團體時間', placeholder: '請選擇或輸入團體時間', type: 'time', value: hVal },
         { a1: `K${r}`, label: '參加對象', placeholder: '請填入參加對象', type: 'text', value: kVal }
       ]
-    });
+    }, gDate, '', gCnt, ''));
   }
-  sections.push({ id: 'group', title: '團體輔導', manual: false, cards: groupCards });
+  sections.push({
+    id: 'group',
+    title: '團體輔導',
+    serviceScope: scopeTextFor('group'),
+    defaultServiceItem: defaultSvcFor('group'),
+    manual: false,
+    cards: groupCards
+  });
 
   // 4. 班級輔導及輔導宣講（F186:G216 主題, J186:K216 時間）
   const classCards = [];
   for (let r = 186; r <= 216 && r <= maxR; r++) {
     if (!isActiveA(r)) continue;
-    const ctx = [cellD(r, colIdx('E')), cellD(r, colIdx('H')), cellD(r, colIdx('L')) ? cellD(r, colIdx('L')) + '人次' : ''].filter(Boolean).join(' · ');
+    const cTgt = cellD(r, colIdx('E'));
+    const cDate = cellD(r, colIdx('H'));
+    const cCnt = cellD(r, colIdx('L'));
+    const ctx = [cTgt, cDate, cCnt ? cCnt + '人次' : ''].filter(Boolean).join(' · ');
     if (!ctx && !cellD(r, colIdx('F'))) continue;
-    classCards.push({
+    classCards.push(enrichAutoCard('class_talk', {
       row: r,
+      metaPrimary: cTgt || cDate || `第 ${r} 列`,
+      metaSub: cTgt ? cDate : '',
+      metaCount: cCnt ? (cCnt + '人次') : '',
       context: ctx || `第 ${r} 列`,
       originNote: cellD(r, colIdx('M')),
       fields: [
         { a1: `F${r}`, label: '主題', placeholder: '請填入主題', type: 'text', value: cellD(r, colIdx('F')) },
         { a1: `J${r}`, label: '時間', placeholder: '請選擇或輸入時間', type: 'time', value: cellD(r, colIdx('J')) }
       ]
-    });
+    }, cDate, cTgt, cCnt, ''));
   }
-  sections.push({ id: 'class_talk', title: '班級輔導及輔導宣講', manual: false, cards: classCards });
+  sections.push({
+    id: 'class_talk',
+    title: '班級輔導及輔導宣講',
+    serviceScope: scopeTextFor('class_talk'),
+    defaultServiceItem: defaultSvcFor('class_talk'),
+    manual: false,
+    cards: classCards
+  });
 
   // 5. 個案研討會（G219:H248 時間, I219:J248 參與人員, K 辦理地點, L 備註, M 原表備註）
   const confCards = [];
   for (let r = 219; r <= 248 && r <= maxR; r++) {
     if (!isActiveA(r)) continue;
-    const ctx = [cellD(r, colIdx('E')), cellD(r, colIdx('F'))].filter(Boolean).join(' · ');
+    const cfStu = cellD(r, colIdx('E'));
+    const cfDate = cellD(r, colIdx('F'));
+    const ctx = [cfStu, cfDate].filter(Boolean).join(' · ');
     if (!ctx && !cellD(r, colIdx('G'))) continue;
-    confCards.push({
+    confCards.push(enrichAutoCard('case_conf', {
       row: r,
+      metaPrimary: cfStu || cfDate || `第 ${r} 列`,
+      metaSub: cfStu ? cfDate : '',
+      metaCount: '',
       context: ctx || `第 ${r} 列`,
       originNote: cellD(r, colIdx('M')),
       fields: [
@@ -2098,18 +2518,30 @@ function buildMonthPageResponse_(ss, sheet, monthSheets) {
         { a1: `K${r}`, label: '辦理地點', placeholder: '請填入辦理地點', type: 'text', value: cellD(r, colIdx('K')) },
         { a1: `L${r}`, label: '備註', placeholder: '請填入備註', type: 'text', value: cellD(r, colIdx('L')) }
       ]
-    });
+    }, cfDate, cfStu, '', ''));
   }
-  sections.push({ id: 'case_conf', title: '個案研討會', manual: false, cards: confCards });
+  sections.push({
+    id: 'case_conf',
+    title: '個案研討會',
+    serviceScope: scopeTextFor('case_conf'),
+    defaultServiceItem: defaultSvcFor('case_conf'),
+    manual: false,
+    cards: confCards
+  });
 
   // 6. 安心服務.臨案協處與危機處理（G251:H280 時間, I251:J280 事件內容概述, K251:L280 處理過程記錄, M 原表備註）
   const crisisCards = [];
   for (let r = 251; r <= 280 && r <= maxR; r++) {
     if (!isActiveA(r)) continue;
-    const ctx = [cellD(r, colIdx('E')), cellD(r, colIdx('F'))].filter(Boolean).join(' · ');
+    const crStu = cellD(r, colIdx('E'));
+    const crDate = cellD(r, colIdx('F'));
+    const ctx = [crStu, crDate].filter(Boolean).join(' · ');
     if (!ctx && !cellD(r, colIdx('G'))) continue;
-    crisisCards.push({
+    crisisCards.push(enrichAutoCard('crisis', {
       row: r,
+      metaPrimary: crStu || crDate || `第 ${r} 列`,
+      metaSub: crStu ? crDate : '',
+      metaCount: '',
       context: ctx || `第 ${r} 列`,
       originNote: cellD(r, colIdx('M')),
       fields: [
@@ -2117,44 +2549,81 @@ function buildMonthPageResponse_(ss, sheet, monthSheets) {
         { a1: `I${r}`, label: '事件內容概述', placeholder: '請填入事件內容概述', type: 'text', value: cellD(r, colIdx('I')) },
         { a1: `K${r}`, label: '處理過程記錄', placeholder: '請填入處理過程記錄', type: 'text', value: cellD(r, colIdx('K')) }
       ]
-    });
+    }, crDate, crStu, '', ''));
   }
-  sections.push({ id: 'crisis', title: '安心服務.臨案協處與危機處理', manual: false, cards: crisisCards });
+  sections.push({
+    id: 'crisis',
+    title: '安心服務.臨案協處與危機處理',
+    serviceScope: scopeTextFor('crisis'),
+    defaultServiceItem: defaultSvcFor('crisis'),
+    manual: false,
+    cards: crisisCards
+  });
 
   // 7. 個案轉介/追蹤輔導（手動區，283..312）
-  sections.push(buildManualSectionObj_('referral', '個案轉介/追蹤輔導', grid, rawGrid, maxR, tz));
+  const refSec = buildManualSectionObj_('referral', '個案轉介/追蹤輔導', grid, rawGrid, maxR, tz);
+  refSec.serviceScope = '手動填寫區（不從 📋列表 自動帶入）';
+  sections.push(refSec);
 
   // 8. 其他相關服務（J315:L346 備註, M 原表備註）
   const otherCards = [];
   for (let r = 315; r <= 346 && r <= maxR; r++) {
     if (!isActiveA(r)) continue;
-    const ctx = [cellD(r, colIdx('E')), cellD(r, colIdx('F')), cellD(r, colIdx('G')), cellD(r, colIdx('I')) ? cellD(r, colIdx('I')) + '人次' : ''].filter(Boolean).join(' · ');
+    const oStu = cellD(r, colIdx('E'));
+    const oDate = cellD(r, colIdx('F'));
+    const oSvc = cellD(r, colIdx('G'));
+    const oCnt = cellD(r, colIdx('I'));
+    const ctx = [oStu, oDate, oSvc, oCnt ? oCnt + '人次' : ''].filter(Boolean).join(' · ');
     if (!ctx && !cellD(r, colIdx('J'))) continue;
-    otherCards.push({
+    otherCards.push(enrichAutoCard('other_svc', {
       row: r,
+      metaPrimary: oStu || oSvc || `第 ${r} 列`,
+      metaSub: [oDate, oSvc].filter(Boolean).join(' · '),
+      metaCount: oCnt ? (oCnt + '人次') : '',
       context: ctx || `第 ${r} 列`,
       originNote: cellD(r, colIdx('M')),
       fields: [
         { a1: `J${r}`, label: '備註', placeholder: '請填入備註', type: 'text', value: cellD(r, colIdx('J')) }
       ]
-    });
+    }, oDate, oStu, oCnt, oSvc));
   }
-  sections.push({ id: 'other_svc', title: '其他相關服務', manual: false, cards: otherCards });
+  sections.push({
+    id: 'other_svc',
+    title: '其他相關服務',
+    serviceScope: scopeTextFor('other_svc'),
+    defaultServiceItem: defaultSvcFor('other_svc'),
+    manual: false,
+    cards: otherCards
+  });
 
   // 9. 擔任學校輔導相關會議成員（手動區，349..368）
-  sections.push(buildManualSectionObj_('meetings', '擔任學校輔導相關會議成員', grid, rawGrid, maxR, tz));
+  const meetSec = buildManualSectionObj_('meetings', '擔任學校輔導相關會議成員', grid, rawGrid, maxR, tz);
+  meetSec.serviceScope = '手動填寫區（不從 📋列表 自動帶入）';
+  sections.push(meetSec);
 
   // 10. 其他輔導室交辦事務（手動區，371..390）
-  sections.push(buildManualSectionObj_('tasks', '其他輔導室交辦事務', grid, rawGrid, maxR, tz));
+  const taskSec = buildManualSectionObj_('tasks', '其他輔導室交辦事務', grid, rawGrid, maxR, tz);
+  taskSec.serviceScope = '手動填寫區（不從 📋列表 自動帶入）';
+  sections.push(taskSec);
 
   // 11. 輔導專業知能進修研習時數（手動區，393..412）
-  sections.push(buildManualSectionObj_('training', '輔導專業知能進修研習時數', grid, rawGrid, maxR, tz));
+  const trainSec = buildManualSectionObj_('training', '輔導專業知能進修研習時數', grid, rawGrid, maxR, tz);
+  trainSec.serviceScope = '手動填寫區（不從 📋列表 自動帶入）';
+  sections.push(trainSec);
 
-  // 計算待填統計（僅計算自動帶出與基本資料中的空白欄位）
+  // 計算待填、待檢核與異常統計
   let emptyCount = 0;
+  let unverifiedCount = 0;
   sections.forEach(sec => {
     let secEmpty = 0;
+    let secUnver = 0;
+    let secAnom = 0;
     sec.cards.forEach(card => {
+      if (card.anomalyMsg) secAnom++;
+      if (sec.requireVerify && card.needsVerify) {
+        secUnver++;
+        unverifiedCount++;
+      }
       card.fields.forEach(f => {
         if (!String(f.value || '').trim()) {
           secEmpty++;
@@ -2163,6 +2632,8 @@ function buildMonthPageResponse_(ss, sheet, monthSheets) {
       });
     });
     sec.emptyCount = secEmpty;
+    sec.unverifiedCount = secUnver;
+    sec.anomalyCount = secAnom;
   });
 
   let isFillStarted = false;
@@ -2183,7 +2654,10 @@ function buildMonthPageResponse_(ss, sheet, monthSheets) {
     timeOptions: lookups.timeOptions,
     teacherOptions: lookups.teacherOptions,
     sections: sections,
-    emptyCount: emptyCount
+    anomalies: listBundle.anomalies || [],
+    teacherVerifiedKeys: Object.keys(teacherVerifiedSet),
+    emptyCount: emptyCount,
+    unverifiedCount: unverifiedCount
   };
 }
 
@@ -2345,28 +2819,51 @@ function getMonthStudioPrintData(sheetName) {
 
 function openMonthStudioModal(sheetName, initialTab) {
   try {
-    const data = getMonthPageData(sheetName);
-    if (!data || data.error || data.noMonthSheet) {
-      return { error: (data && data.error) || '找不到月報表工作表，請先從「✅資料」建立工作月報表。' };
-    }
     const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const sheet = ss.getSheetByName(data.config.sheetName);
-    const printData = sheet ? buildMonthPrintData_(sheet) : null;
+    const monthSheets = getVisibleMonthReportSheets_(ss, false);
+    if (monthSheets.length === 0) {
+      return { error: '找不到月報表工作表，請先建立工作月報表。' };
+    }
+    let resolvedName = '';
+    if (sheetName && monthSheets.indexOf(sheetName) !== -1) resolvedName = sheetName;
+    else {
+      const act = ss.getActiveSheet();
+      resolvedName = (act && isMonthReportSheet_(act)) ? act.getName() : monthSheets[monthSheets.length - 1];
+    }
     const allowed = ['fill', 'print'];
     const startTab = allowed.indexOf(initialTab) !== -1 ? initialTab : 'fill';
 
     const tpl = __createRemoteTemplate_('MonthStudioModal');
-    tpl.initialDataJson = JSON.stringify(data);
-    tpl.initialPrintJson = JSON.stringify(printData || {});
+    tpl.initialDataJson = 'null';
+    tpl.initialPrintJson = 'null';
+    tpl.initialSheetName = resolvedName;
     tpl.initialTab = startTab;
     const html = tpl.evaluate()
       .setWidth(1140)
       .setHeight(720)
-      .setTitle(`📄 月報表編輯與列印工作台 - ${data.config.sheetName}`);
-    SpreadsheetApp.getUi().showModalDialog(html, `📄 月報表編輯與列印工作台 - ${data.config.sheetName}`);
+      .setTitle(`📄 月報表編輯與列印工作台 - ${resolvedName}`);
+    SpreadsheetApp.getUi().showModalDialog(html, `📄 月報表編輯與列印工作台 - ${resolvedName}`);
     return { ok: true };
   } catch (e) {
     return { error: '開啟月報表工作台失敗：' + e.message };
+  }
+}
+
+function getMonthStudioInitData(sheetName, initialTab) {
+  try {
+    const data = getMonthPageData(sheetName);
+    if (!data || data.error || data.noMonthSheet) {
+      return { ok: false, error: (data && data.error) || '找不到月報表工作表' };
+    }
+    let printData = null;
+    if (initialTab === 'print') {
+      const ss = SpreadsheetApp.getActiveSpreadsheet();
+      const sheet = ss.getSheetByName(data.config.sheetName);
+      if (sheet) printData = buildMonthPrintData_(sheet);
+    }
+    return { ok: true, data: data, printData: printData };
+  } catch (e) {
+    return { ok: false, error: '載入月報表工作台資料失敗：' + e.message };
   }
 }
 
@@ -2477,7 +2974,103 @@ function appendRelatedServiceFromMonthStudio(sheetName, rec) {
 }
 
 /**
- * 🌟 月報表工作台：讀取其他月份月報表中指定區段的已填資料，供使用者快速挑選帶入
+ * 🌟 月報表工作台：編輯「📋列表」該筆原始紀錄（日期／學生代號／服務項目／對象／人次／備註），並回傳最新月報表資料
+ */
+function updateListRecordFromMonthStudio(sheetName, listRow, rec) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    const r = rec || {};
+    const targetRow = Number(listRow);
+    if (!targetRow || targetRow < 3) return { ok: false, error: '無效的列表列號' };
+    if (typeof updateRecord !== 'function') return { ok: false, error: '找不到更新函式' };
+
+    const payload = {
+      date: String(r.date || '').trim(),
+      studentName: String(r.studentId || '').trim(),
+      serviceItem: String(r.serviceItem || '').trim(),
+      target: String(r.target || '').trim(),
+      maleCount: r.male !== undefined && r.male !== '' ? Number(r.male) : 0,
+      femaleCount: r.female !== undefined && r.female !== '' ? Number(r.female) : 0,
+      otherCount: r.other !== undefined && r.other !== '' ? Number(r.other) : 0,
+      note: String(r.note || '').trim()
+    };
+    updateRecord(targetRow, payload);
+    SpreadsheetApp.flush();
+    if (typeof bumpSheetRevision_ === 'function') bumpSheetRevision_('rev_list');
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = sheetName ? ss.getSheetByName(sheetName) : ss.getActiveSheet();
+    const monthSheets = getVisibleMonthReportSheets_(ss, false);
+    if (sheet && isMonthReportSheet_(sheet)) {
+      const fresh = buildMonthPageResponse_(ss, sheet, monthSheets);
+      fresh.updatedListRecord = true;
+      return fresh;
+    }
+    return { ok: true, updatedListRecord: true };
+  } catch (e) {
+    return { ok: false, error: '更新列表資料失敗：' + e.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * 🌟 月報表工作台：直接在工作台補填學生的「名稱轉換」與「導師」並寫回「✅資料」
+ */
+function upsertStudentConvertedNameFromMonth(sheetName, studentId, displayName, teacher) {
+  const lock = LockService.getScriptLock();
+  try {
+    lock.waitLock(20000);
+    const sid = String(studentId || '').trim();
+    if (!sid) return { ok: false, error: '缺少學生代號' };
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const dataSheet = ss.getSheetByName(DATA_SHEET_NAME);
+    if (!dataSheet) return { ok: false, error: '找不到「✅資料」工作表' };
+
+    const lastR = dataSheet.getLastRow();
+    let hitRow = -1;
+    if (lastR >= 26) {
+      const eVals = dataSheet.getRange(26, 5, lastR - 25, 1).getDisplayValues();
+      for (let i = 0; i < eVals.length; i++) {
+        if (String(eVals[i][0] || '').trim() === sid) {
+          hitRow = 26 + i;
+          break;
+        }
+      }
+    }
+    if (hitRow === -1) {
+      return {
+        ok: false,
+        error: `「${sid}」尚未出現在「✅資料」名單中（若為班級無需名稱轉換；若為個案請先於「📋列表」新增該生的「填寫學生資訊」）。`
+      };
+    }
+
+    dataSheet.getRange(hitRow, 6).setValue(String(displayName || '').trim());
+    if (teacher !== undefined && teacher !== null && String(teacher).trim() !== '') {
+      dataSheet.getRange(hitRow, 7).setValue(String(teacher).trim());
+    }
+    SpreadsheetApp.flush();
+    if (typeof bumpSheetRevision_ === 'function') bumpSheetRevision_('rev_data');
+
+    const sheet = sheetName ? ss.getSheetByName(sheetName) : ss.getActiveSheet();
+    const monthSheets = getVisibleMonthReportSheets_(ss, false);
+    if (sheet && isMonthReportSheet_(sheet)) {
+      const fresh = buildMonthPageResponse_(ss, sheet, monthSheets);
+      fresh.updatedStudentConv = true;
+      return fresh;
+    }
+    return { ok: true, updatedStudentConv: true };
+  } catch (e) {
+    return { ok: false, error: '寫入名稱轉換失敗：' + e.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * 🌟 月報表工作台（極速版）：僅讀取指定區段的精確列範圍（單次 getDisplayValues），大幅縮短「帶入他月資料」載入時間
  */
 function getOtherMonthSectionRows(otherSheetName, secId) {
   try {
@@ -2486,28 +3079,79 @@ function getOtherMonthSectionRows(otherSheetName, secId) {
     if (!sheet || !isMonthReportSheet_(sheet)) {
       return { ok: false, error: '找不到指定的月報表「' + otherSheetName + '」' };
     }
-    const monthSheets = getVisibleMonthReportSheets_(ss, false);
-    const data = buildMonthPageResponse_(ss, sheet, monthSheets);
-    const sec = (data.sections || []).find(s => s.id === secId);
-    if (!sec) return { ok: true, rows: [], sectionTitle: '' };
 
-    const rows = (sec.cards || [])
-      .filter(c => (c.fields || []).some(f => String(f.value || '').trim() !== ''))
-      .map(c => ({
-        row: c.row,
-        context: c.context || '',
-        fields: (c.fields || []).map(f => ({
-          label: f.label,
-          value: f.value || '',
-          type: f.type || 'text'
-        }))
-      }));
+    const colIdx = ch => ch.charCodeAt(0) - 65;
+    const rows = [];
+    let sectionTitle = '';
+    let isManual = false;
+
+    if (MONTH_MANUAL_SPECS[secId]) {
+      isManual = true;
+      const spec = MONTH_MANUAL_SPECS[secId];
+      const titleMap = {
+        referral: '個案轉介/追蹤輔導',
+        meetings: '擔任學校輔導相關會議成員',
+        tasks: '其他輔導室交辦事務',
+        training: '輔導專業知能進修研習時數'
+      };
+      sectionTitle = titleMap[secId] || secId;
+      const numRows = spec.endRow - spec.startRow + 1;
+      // 僅讀 E..K（7 欄）
+      const vals = sheet.getRange(spec.startRow, 5, numRows, 7).getDisplayValues();
+      for (let i = 0; i < vals.length; i++) {
+        const rArr = vals[i];
+        const fields = spec.fields.map(f => {
+          const v = String(rArr[colIdx(f.col) - 4] || '').trim();
+          return {
+            label: f.label,
+            value: f.type === 'date' ? (normMonthDateKey_(v) || v) : v,
+            type: f.type || 'text'
+          };
+        });
+        if (fields.some(f => f.value !== '')) {
+          rows.push({
+            row: spec.startRow + i,
+            context: `第 ${rows.length + 1} 筆（列 ${spec.startRow + i}）`,
+            fields: fields
+          });
+        }
+      }
+      return { ok: true, sheetName: otherSheetName, sectionTitle: sectionTitle, manual: true, rows: rows };
+    }
+
+    const autoRangeSpecs = {
+      consult_parent: { title: '家長諮詢服務', startRow: 46, endRow: 95, cols: 8, ctx: r => [r[4], r[5], r[6] ? r[6] + '人次' : ''], fields: [{ c: 7, l: '家長姓名或關係', t: 'text' }] },
+      consult_teacher: { title: '教師諮詢服務', startRow: 46, endRow: 95, cols: 12, ctx: r => [r[8], r[9], r[10] ? r[10] + '人次' : ''], fields: [{ c: 11, l: '諮詢老師姓名', t: 'teacher' }] },
+      resource: { title: '外部資源連結', startRow: 99, endRow: 149, cols: 9, ctx: r => [r[4], r[5], r[6], r[7] ? r[7] + '人次' : ''], fields: [{ c: 8, l: '職稱與姓名', t: 'text' }] },
+      group: { title: '團體輔導', startRow: 153, endRow: 183, cols: 11, ctx: r => [r[6], r[9] ? r[9] + '人次' : ''], fields: [{ c: 4, l: '主題', t: 'text' }, { c: 7, l: '團體時間', t: 'time' }, { c: 10, l: '參加對象', t: 'text' }] },
+      class_talk: { title: '班級輔導及輔導宣講', startRow: 186, endRow: 216, cols: 12, ctx: r => [r[4], r[7], r[11] ? r[11] + '人次' : ''], fields: [{ c: 5, l: '主題', t: 'text' }, { c: 9, l: '時間', t: 'time' }] },
+      case_conf: { title: '個案研討會', startRow: 219, endRow: 248, cols: 12, ctx: r => [r[4], r[5]], fields: [{ c: 6, l: '時間', t: 'time' }, { c: 8, l: '參與人員', t: 'text' }, { c: 10, l: '辦理地點', t: 'text' }, { c: 11, l: '備註', t: 'text' }] },
+      crisis: { title: '安心服務.臨案協處與危機處理', startRow: 251, endRow: 280, cols: 11, ctx: r => [r[4], r[5]], fields: [{ c: 6, l: '時間', t: 'time' }, { c: 8, l: '事件內容概述', t: 'text' }, { c: 10, l: '處理過程記錄', t: 'text' }] },
+      other_svc: { title: '其他相關服務', startRow: 315, endRow: 346, cols: 10, ctx: r => [r[4], r[5], r[6], r[8] ? r[8] + '人次' : ''], fields: [{ c: 9, l: '備註', t: 'text' }] }
+    };
+
+    const aSpec = autoRangeSpecs[secId];
+    if (!aSpec) return { ok: true, sheetName: otherSheetName, sectionTitle: '', manual: false, rows: [] };
+
+    const vals = sheet.getRange(aSpec.startRow, 1, aSpec.endRow - aSpec.startRow + 1, aSpec.cols).getDisplayValues();
+    for (let i = 0; i < vals.length; i++) {
+      const rArr = vals[i].map(x => String(x || '').trim());
+      if (rArr[0] !== '有資料' && rArr[0] !== '待填') continue;
+      const fields = aSpec.fields.map(f => ({ label: f.l, value: rArr[f.c] || '', type: f.t }));
+      if (fields.some(f => f.value !== '')) {
+        rows.push({
+          row: aSpec.startRow + i,
+          context: aSpec.ctx(rArr).filter(Boolean).join(' · ') || `第 ${aSpec.startRow + i} 列`,
+          fields: fields
+        });
+      }
+    }
 
     return {
       ok: true,
       sheetName: otherSheetName,
-      sectionTitle: sec.title,
-      manual: !!sec.manual,
+      sectionTitle: aSpec.title,
+      manual: isManual,
       rows: rows
     };
   } catch (e) {
@@ -2729,11 +3373,49 @@ function inspectPartnerSpreadsheet(url) {
 // 4. 核心計算引擎：100% 還原試算表命名函式規則
 // =========================================================================
 
+function getFillPreviewCacheKey_(config) {
+  try {
+    const cache = CacheService.getDocumentCache();
+    const revL = cache.get('rev_list') || '0';
+    const revD = cache.get('rev_data') || '0';
+    const revF = cache.get('rev_fill') || '0';
+    const normPartners = (Array.isArray(config && config.partners) ? config.partners : [])
+      .map(p => p ? `${p.url || ''}|${p.teacherCode || ''}|${p.teacherRole || ''}|${p.displayMode || ''}` : '')
+      .join(';');
+    const raw = [
+      revL, revD, revF,
+      (config && config.startMonth) || '',
+      (config && config.endMonth) || '',
+      (config && config.startDate) || '',
+      (config && config.endDate) || '',
+      (config && config.teacherCode) || '',
+      (config && config.teacherRole) || '',
+      (config && config.displayMode) || '',
+      normPartners
+    ].join('||');
+    const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, raw, Utilities.Charset.UTF_8);
+    const hex = digest.map(b => ('0' + ((b + 256) % 256).toString(16)).slice(-2)).join('');
+    return 'fillprev_' + hex;
+  } catch (_) {
+    return '';
+  }
+}
+
 function previewFillReport(config) {
   try {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const multi = buildMultiMonthFillReport_(ss, config, {});
-    return multi.previewResponse;
+    const resp = multi.previewResponse;
+    if (resp && resp.ok) {
+      try {
+        const key = getFillPreviewCacheKey_(config);
+        const json = JSON.stringify(resp);
+        if (key && json.length < 95000) {
+          CacheService.getDocumentCache().put(key, json, 120);
+        }
+      } catch (_) {}
+    }
+    return resp;
   } catch (e) {
     return { ok: false, error: '預覽檢核失敗：' + e.message };
   }
@@ -3062,46 +3744,86 @@ function executeOneClickReport(payload, suppressModal) {
   }
 }
 
-// 🌟 一鍵整合修正視窗：彙整「缺漏學生資訊 + 輔導老師設定缺漏 + 必填 17/19 其他說明」，修完即可直接輸出
+// 🌟 一鍵整合修正視窗：先瞬間彈出視窗顯示動畫，再由前端非同步載入待修正資料（優先命中快取大幅縮短等待時間）
 function openFillFixModal(config, otherNotes) {
   try {
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const multi = buildMultiMonthFillReport_(ss, config, otherNotes || {});
-    if (!multi.ok) {
-      return { ok: false, error: multi.error || '無法讀取待修正資料' };
-    }
-    const dd = (typeof getDropdownOptions === 'function') ? getDropdownOptions() : {};
-    const refData = loadRefMaps_(ss);
-    const preview = multi.previewResponse || {};
-
-    const initData = {
-      config: config,
-      otherNotes: otherNotes || {},
-      suggestedFileName: preview.suggestedFileName || '',
-      isMultiMonth: !!preview.isMultiMonth,
-      monthCount: preview.monthCount || 1,
-      missingStudents: preview.missingStudents || [],
-      otherNoteItems: preview.otherNoteItems || [],
-      warnings: preview.warnings || [],
-      options: {
-        grade: dd.grade || [],
-        studentId: dd.studentId || [],
-        source: dd.source || [],
-        referral: dd.referral || [],
-        mainCategory: dd.mainCategory || [],
-        subCategory: dd.subCategory || [],
-        teacherRoles: refData.teacherRoles || [],
-        displayModes: FILL_DISPLAY_MODES
-      }
-    };
-
     const tpl = __createRemoteTemplate_('FillFixModal');
-    tpl.initDataJson = JSON.stringify(initData);
+    tpl.initDataJson = 'null';
+    tpl.initRequestJson = JSON.stringify({
+      config: config || {},
+      otherNotes: otherNotes || {}
+    });
     const html = tpl.evaluate().setWidth(940).setHeight(660);
     SpreadsheetApp.getUi().showModalDialog(html, '🛠️ 填報資料整合修正中心');
     return { ok: true };
   } catch (e) {
     return { ok: false, error: '開啟整合修正視窗失敗：' + e.message };
+  }
+}
+
+function getFillFixModalData(config, otherNotes) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const notes = otherNotes || {};
+    let preview = null;
+
+    // 優先命中 120 秒內剛檢核完的 DocumentCache，避免重複讀取多份夥伴試算表
+    try {
+      const key = getFillPreviewCacheKey_(config);
+      if (key) {
+        const cached = CacheService.getDocumentCache().get(key);
+        if (cached) preview = JSON.parse(cached);
+      }
+    } catch (_) {}
+
+    if (!preview || !preview.ok) {
+      const multi = buildMultiMonthFillReport_(ss, config, notes);
+      if (!multi.ok) {
+        return { ok: false, error: multi.error || '無法讀取待修正資料' };
+      }
+      preview = multi.previewResponse || {};
+      try {
+        const key = getFillPreviewCacheKey_(config);
+        const json = JSON.stringify(preview);
+        if (key && json.length < 95000) {
+          CacheService.getDocumentCache().put(key, json, 120);
+        }
+      } catch (_) {}
+    } else if (Array.isArray(preview.otherNoteItems)) {
+      preview.otherNoteItems = preview.otherNoteItems.map(it => {
+        const val = notes.hasOwnProperty(it.key) ? String(notes[it.key] || '').trim() : (it.currentValue || '');
+        return Object.assign({}, it, { currentValue: val });
+      });
+    }
+
+    const dd = (typeof getDropdownOptions === 'function') ? getDropdownOptions() : {};
+    const refData = loadRefMaps_(ss);
+
+    return {
+      ok: true,
+      data: {
+        config: config || {},
+        otherNotes: notes,
+        suggestedFileName: preview.suggestedFileName || '',
+        isMultiMonth: !!preview.isMultiMonth,
+        monthCount: preview.monthCount || 1,
+        missingStudents: preview.missingStudents || [],
+        otherNoteItems: preview.otherNoteItems || [],
+        warnings: preview.warnings || [],
+        options: {
+          grade: dd.grade || [],
+          studentId: dd.studentId || [],
+          source: dd.source || [],
+          referral: dd.referral || [],
+          mainCategory: dd.mainCategory || [],
+          subCategory: dd.subCategory || [],
+          teacherRoles: refData.teacherRoles || [],
+          displayModes: FILL_DISPLAY_MODES
+        }
+      }
+    };
+  } catch (e) {
+    return { ok: false, error: '載入整合修正資料失敗：' + e.message };
   }
 }
 
@@ -4982,32 +5704,48 @@ function openIndivPrintDialog() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName(INDIV_SHEET_NAME);
     if (!sheet) return { error: `找不到「${INDIV_SHEET_NAME}」工作表` };
+    const stuVal = String(sheet.getRange('D7').getDisplayValue() || '').trim();
+    if (!stuVal) {
+      return { error: '請先在側邊欄選取「學生代號」與完整日期區間，再開啟列印排版。' };
+    }
+    const tpl = __createRemoteTemplate_('IndivPrintModal');
+    tpl.printDataJson = 'null';
+    const html = tpl.evaluate().setWidth(840).setHeight(640);
+    SpreadsheetApp.getUi().showModalDialog(html, `🖨️ 個別資料列印預覽 - ${stuVal}`);
+    return { ok: true };
+  } catch (e) {
+    return { error: '開啟列印預覽失敗：' + e.message };
+  }
+}
+
+function getIndivPrintModalData() {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(INDIV_SHEET_NAME);
+    if (!sheet) return { ok: false, error: `找不到「${INDIV_SHEET_NAME}」工作表` };
 
     const data = buildIndivResponse_(ss, sheet);
     if (!data.config.studentDisplay || !data.config.studentRaw) {
-      return { error: '請先在側邊欄選取「學生代號」與完整日期區間，再開啟列印排版。' };
+      return { ok: false, error: '請先在側邊欄選取「學生代號」與完整日期區間，再開啟列印排版。' };
     }
 
     const logs = fetchStudentLogsFromList_(ss, data.config.studentRaw, data.config.startDate, data.config.endDate);
     const tz = ss.getSpreadsheetTimeZone() || 'Asia/Taipei';
-    const printData = {
-      studentDisplay: data.config.studentDisplay,
-      startDate: data.config.startDate,
-      endDate: data.config.endDate,
-      genderMode: data.config.genderMode,
-      printedAt: Utilities.formatDate(new Date(), tz, 'yyyy/MM/dd HH:mm'),
-      profile: data.profile,
-      counselingLogs: logs.counselingLogs,
-      serviceLogs: logs.serviceLogs
+    return {
+      ok: true,
+      data: {
+        studentDisplay: data.config.studentDisplay,
+        startDate: data.config.startDate,
+        endDate: data.config.endDate,
+        genderMode: data.config.genderMode,
+        printedAt: Utilities.formatDate(new Date(), tz, 'yyyy/MM/dd HH:mm'),
+        profile: data.profile,
+        counselingLogs: logs.counselingLogs,
+        serviceLogs: logs.serviceLogs
+      }
     };
-
-    const tpl = __createRemoteTemplate_('IndivPrintModal');
-    tpl.printDataJson = JSON.stringify(printData);
-    const html = tpl.evaluate().setWidth(840).setHeight(640);
-    SpreadsheetApp.getUi().showModalDialog(html, `🖨️ 個別資料列印預覽 - ${data.config.studentDisplay}`);
-    return { ok: true };
   } catch (e) {
-    return { error: '開啟列印預覽失敗：' + e.message };
+    return { ok: false, error: '讀取個別資料列印預覽失敗：' + e.message };
   }
 }
 
@@ -5020,6 +5758,22 @@ function openStatsPrintDialog() {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sheet = ss.getSheetByName(STATS_SHEET_NAME);
     if (!sheet) return { error: `找不到「${STATS_SHEET_NAME}」工作表` };
+
+    const tpl = __createRemoteTemplate_('StatsPrintModal');
+    tpl.printDataJson = 'null';
+    const html = tpl.evaluate().setWidth(840).setHeight(640);
+    SpreadsheetApp.getUi().showModalDialog(html, '🖨️ 統計報表列印預覽（A4）');
+    return { ok: true };
+  } catch (e) {
+    return { error: '開啟統計列印預覽失敗：' + e.message };
+  }
+}
+
+function getStatsPrintModalData() {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = ss.getSheetByName(STATS_SHEET_NAME);
+    if (!sheet) return { ok: false, error: `找不到「${STATS_SHEET_NAME}」工作表` };
 
     const cfg = readStatsConfig_(sheet);
     const grid = sheet.getRange('C16:G60').getDisplayValues();
@@ -5061,26 +5815,23 @@ function openStatsPrintDialog() {
     }
 
     const tz = ss.getSpreadsheetTimeZone() || 'Asia/Taipei';
-    const printData = {
-      config: cfg,
-      printedAt: Utilities.formatDate(new Date(), tz, 'yyyy/MM/dd HH:mm'),
-      indivTotalVisits: indivTotalVisits,
-      maleCases: maleCases,
-      femaleCases: femaleCases,
-      totalCases: totalCases,
-      totalServiceTimes: totalServiceTimes,
-      totalServiceVisits: totalServiceVisits,
-      allServices: allServices,
-      allCats: allCats
+    return {
+      ok: true,
+      data: {
+        config: cfg,
+        printedAt: Utilities.formatDate(new Date(), tz, 'yyyy/MM/dd HH:mm'),
+        indivTotalVisits: indivTotalVisits,
+        maleCases: maleCases,
+        femaleCases: femaleCases,
+        totalCases: totalCases,
+        totalServiceTimes: totalServiceTimes,
+        totalServiceVisits: totalServiceVisits,
+        allServices: allServices,
+        allCats: allCats
+      }
     };
-
-    const tpl = __createRemoteTemplate_('StatsPrintModal');
-    tpl.printDataJson = JSON.stringify(printData);
-    const html = tpl.evaluate().setWidth(840).setHeight(640);
-    SpreadsheetApp.getUi().showModalDialog(html, '🖨️ 統計報表列印預覽（A4）');
-    return { ok: true };
   } catch (e) {
-    return { error: '開啟統計列印預覽失敗：' + e.message };
+    return { ok: false, error: '載入統計報表資料失敗：' + e.message };
   }
 }
 
@@ -5265,31 +6016,8 @@ function collectAllPastStudentOptions_(ss, dd) {
 
 function openListCalendarSyncModal() {
   try {
-    const cfg = loadListCalendarSyncConfig_();
-    const dd = (typeof getDropdownOptions === 'function') ? getDropdownOptions() : { service: [], target: [], student: [] };
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    const tz = ss.getSpreadsheetTimeZone() || 'Asia/Taipei';
-    const now = new Date();
-    const jsDay = now.getDay();
-    const diffToMon = jsDay === 0 ? 6 : (jsDay - 1);
-    // 預設區間：點開時的上一週（上週一～上週日）
-    const lastMon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMon - 7);
-    const lastSun = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMon - 1);
-
-    const bundle = collectAllPastStudentBundle_(ss, dd);
-
-    const initPayload = {
-      config: cfg,
-      serviceOptions: (dd && Array.isArray(dd.service)) ? dd.service : [],
-      targetOptions: (dd && Array.isArray(dd.target)) ? dd.target : [],
-      studentOptions: bundle.options,
-      studentRecords: bundle.records,
-      defaultStart: Utilities.formatDate(lastMon, tz, 'yyyy-MM-dd'),
-      defaultEnd: Utilities.formatDate(lastSun, tz, 'yyyy-MM-dd')
-    };
-
     const tpl = __createRemoteTemplate_('CalendarSyncModal');
-    tpl.initDataJson = JSON.stringify(initPayload);
+    tpl.initDataJson = 'null';
     const html = tpl.evaluate()
       .setWidth(1020)
       .setHeight(680)
@@ -5298,6 +6026,37 @@ function openListCalendarSyncModal() {
     return { ok: true };
   } catch (e) {
     return { ok: false, error: '無法開啟日曆同步視窗：' + e.message };
+  }
+}
+
+function getListCalendarSyncInitData() {
+  try {
+    const cfg = loadListCalendarSyncConfig_();
+    const dd = (typeof getDropdownOptions === 'function') ? getDropdownOptions() : { service: [], target: [], student: [] };
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const tz = ss.getSpreadsheetTimeZone() || 'Asia/Taipei';
+    const now = new Date();
+    const jsDay = now.getDay();
+    const diffToMon = jsDay === 0 ? 6 : (jsDay - 1);
+    const lastMon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMon - 7);
+    const lastSun = new Date(now.getFullYear(), now.getMonth(), now.getDate() - diffToMon - 1);
+
+    const bundle = collectAllPastStudentBundle_(ss, dd);
+
+    return {
+      ok: true,
+      data: {
+        config: cfg,
+        serviceOptions: (dd && Array.isArray(dd.service)) ? dd.service : [],
+        targetOptions: (dd && Array.isArray(dd.target)) ? dd.target : [],
+        studentOptions: bundle.options,
+        studentRecords: bundle.records,
+        defaultStart: Utilities.formatDate(lastMon, tz, 'yyyy-MM-dd'),
+        defaultEnd: Utilities.formatDate(lastSun, tz, 'yyyy-MM-dd')
+      }
+    };
+  } catch (e) {
+    return { ok: false, error: '載入日曆同步設定失敗：' + e.message };
   }
 }
 
@@ -6989,10 +7748,9 @@ function syncNoticeFromCalendar(calendarIdInput) {
 }
 
 function openNoticeBoardModal(initialTab) {
-  var data = getNoticePageData();
   var tmpl = __createRemoteTemplate_('NoticeBoardModal');
-  tmpl.initialDataJson = JSON.stringify(data);
-  var allowed = ['settings', 'board', 'listEdit', 'print'];
+  tmpl.initialDataJson = 'null';
+  var allowed = ['guide', 'settings', 'board', 'listEdit', 'print'];
   tmpl.initialTab = allowed.indexOf(initialTab) !== -1 ? initialTab : 'board';
   var html = tmpl.evaluate()
     .setWidth(1160)
@@ -8626,6 +9384,7 @@ return {
   "bumpSheetRevision_": (typeof bumpSheetRevision_ === 'function' ? bumpSheetRevision_ : undefined),
   "cellStr_": (typeof cellStr_ === 'function' ? cellStr_ : undefined),
   "checkPermissions_AU": (typeof checkPermissions_AU === 'function' ? checkPermissions_AU : undefined),
+  "classifyListServiceToSec_": (typeof classifyListServiceToSec_ === 'function' ? classifyListServiceToSec_ : undefined),
   "clearMonthManualRow": (typeof clearMonthManualRow === 'function' ? clearMonthManualRow : undefined),
   "colToIndex_AM": (typeof colToIndex_AM === 'function' ? colToIndex_AM : undefined),
   "collectAllPastStudentBundle_": (typeof collectAllPastStudentBundle_ === 'function' ? collectAllPastStudentBundle_ : undefined),
@@ -8672,21 +9431,29 @@ return {
   "getDataPageInfo": (typeof getDataPageInfo === 'function' ? getDataPageInfo : undefined),
   "getDefaultListCalendarSyncConfig_": (typeof getDefaultListCalendarSyncConfig_ === 'function' ? getDefaultListCalendarSyncConfig_ : undefined),
   "getDropdownOptions": (typeof getDropdownOptions === 'function' ? getDropdownOptions : undefined),
+  "getFillFixModalData": (typeof getFillFixModalData === 'function' ? getFillFixModalData : undefined),
   "getFillPageInitData": (typeof getFillPageInitData === 'function' ? getFillPageInitData : undefined),
+  "getFillPreviewCacheKey_": (typeof getFillPreviewCacheKey_ === 'function' ? getFillPreviewCacheKey_ : undefined),
   "getHeaderIndexMap_": (typeof getHeaderIndexMap_ === 'function' ? getHeaderIndexMap_ : undefined),
   "getIndivPageData": (typeof getIndivPageData === 'function' ? getIndivPageData : undefined),
+  "getIndivPrintModalData": (typeof getIndivPrintModalData === 'function' ? getIndivPrintModalData : undefined),
   "getLastDataRow_": (typeof getLastDataRow_ === 'function' ? getLastDataRow_ : undefined),
   "getLineSeedFontData": (typeof getLineSeedFontData === 'function' ? getLineSeedFontData : undefined),
+  "getListCalendarSyncInitData": (typeof getListCalendarSyncInitData === 'function' ? getListCalendarSyncInitData : undefined),
   "getListData": (typeof getListData === 'function' ? getListData : undefined),
   "getMonthPageData": (typeof getMonthPageData === 'function' ? getMonthPageData : undefined),
   "getMonthQuickAddOptions": (typeof getMonthQuickAddOptions === 'function' ? getMonthQuickAddOptions : undefined),
+  "getMonthSectionServiceMap_": (typeof getMonthSectionServiceMap_ === 'function' ? getMonthSectionServiceMap_ : undefined),
+  "getMonthStudioInitData": (typeof getMonthStudioInitData === 'function' ? getMonthStudioInitData : undefined),
   "getMonthStudioPrintData": (typeof getMonthStudioPrintData === 'function' ? getMonthStudioPrintData : undefined),
+  "getMonthTeacherVerifiedSet_": (typeof getMonthTeacherVerifiedSet_ === 'function' ? getMonthTeacherVerifiedSet_ : undefined),
   "getMovePageData": (typeof getMovePageData === 'function' ? getMovePageData : undefined),
   "getNoticePageData": (typeof getNoticePageData === 'function' ? getNoticePageData : undefined),
   "getOrCreateSysConfigSheet_": (typeof getOrCreateSysConfigSheet_ === 'function' ? getOrCreateSysConfigSheet_ : undefined),
   "getOtherMonthSectionRows": (typeof getOtherMonthSectionRows === 'function' ? getOtherMonthSectionRows : undefined),
   "getSidebarHeartbeat": (typeof getSidebarHeartbeat === 'function' ? getSidebarHeartbeat : undefined),
   "getStatsPageData": (typeof getStatsPageData === 'function' ? getStatsPageData : undefined),
+  "getStatsPrintModalData": (typeof getStatsPrintModalData === 'function' ? getStatsPrintModalData : undefined),
   "getStudentNameDirectory": (typeof getStudentNameDirectory === 'function' ? getStudentNameDirectory : undefined),
   "getSystemInfo": (typeof getSystemInfo === 'function' ? getSystemInfo : undefined),
   "getTypeFromVersion_AM": (typeof getTypeFromVersion_AM === 'function' ? getTypeFromVersion_AM : undefined),
@@ -8708,17 +9475,20 @@ return {
   "loadKeywordRules": (typeof loadKeywordRules === 'function' ? loadKeywordRules : undefined),
   "loadListCalendarSyncConfig_": (typeof loadListCalendarSyncConfig_ === 'function' ? loadListCalendarSyncConfig_ : undefined),
   "loadMonthHelperLookups_": (typeof loadMonthHelperLookups_ === 'function' ? loadMonthHelperLookups_ : undefined),
+  "loadMonthListRecordsForRange_": (typeof loadMonthListRecordsForRange_ === 'function' ? loadMonthListRecordsForRange_ : undefined),
   "loadMoveSynonyms_": (typeof loadMoveSynonyms_ === 'function' ? loadMoveSynonyms_ : undefined),
   "loadNoticeStoredState_": (typeof loadNoticeStoredState_ === 'function' ? loadNoticeStoredState_ : undefined),
   "loadRefMaps_": (typeof loadRefMaps_ === 'function' ? loadRefMaps_ : undefined),
   "loadStudentDataMaps_": (typeof loadStudentDataMaps_ === 'function' ? loadStudentDataMaps_ : undefined),
   "lookupCode_": (typeof lookupCode_ === 'function' ? lookupCode_ : undefined),
   "markOldToolsAsDeprecated_": (typeof markOldToolsAsDeprecated_ === 'function' ? markOldToolsAsDeprecated_ : undefined),
+  "matchListRecordForCard_": (typeof matchListRecordForCard_ === 'function' ? matchListRecordForCard_ : undefined),
   "matchStudentInDataList_": (typeof matchStudentInDataList_ === 'function' ? matchStudentInDataList_ : undefined),
   "mergeNoticeCategories_": (typeof mergeNoticeCategories_ === 'function' ? mergeNoticeCategories_ : undefined),
   "newLOCK": (typeof newLOCK === 'function' ? newLOCK : undefined),
   "newmonth": (typeof newmonth === 'function' ? newmonth : undefined),
   "newver": (typeof newver === 'function' ? newver : undefined),
+  "normMonthDateKey_": (typeof normMonthDateKey_ === 'function' ? normMonthDateKey_ : undefined),
   "normalizeKeywordsArray_": (typeof normalizeKeywordsArray_ === 'function' ? normalizeKeywordsArray_ : undefined),
   "normalizeMatchKey_": (typeof normalizeMatchKey_ === 'function' ? normalizeMatchKey_ : undefined),
   "normalizeNoticeLocation_": (typeof normalizeNoticeLocation_ === 'function' ? normalizeNoticeLocation_ : undefined),
@@ -8780,6 +9550,7 @@ return {
   "saveNoticeSettings": (typeof saveNoticeSettings === 'function' ? saveNoticeSettings : undefined),
   "saveNoticeStoredState_": (typeof saveNoticeStoredState_ === 'function' ? saveNoticeStoredState_ : undefined),
   "saveStatsConfigAndRead": (typeof saveStatsConfigAndRead === 'function' ? saveStatsConfigAndRead : undefined),
+  "setMonthTeacherVerified": (typeof setMonthTeacherVerified === 'function' ? setMonthTeacherVerified : undefined),
   "showFillResultModal_": (typeof showFillResultModal_ === 'function' ? showFillResultModal_ : undefined),
   "showFinalDialog_AU": (typeof showFinalDialog_AU === 'function' ? showFinalDialog_AU : undefined),
   "showImportSuccessDialog_AM": (typeof showImportSuccessDialog_AM === 'function' ? showImportSuccessDialog_AM : undefined),
@@ -8792,6 +9563,7 @@ return {
   "smartMoveTimeTableByAnchor_": (typeof smartMoveTimeTableByAnchor_ === 'function' ? smartMoveTimeTableByAnchor_ : undefined),
   "sort_list": (typeof sort_list === 'function' ? sort_list : undefined),
   "startAndAuthorizeSystem": (typeof startAndAuthorizeSystem === 'function' ? startAndAuthorizeSystem : undefined),
+  "switchCoreChannelFromSidebar": (typeof switchCoreChannelFromSidebar === 'function' ? switchCoreChannelFromSidebar : undefined),
   "syncNoticeFromCalendar": (typeof syncNoticeFromCalendar === 'function' ? syncNoticeFromCalendar : undefined),
   "thissemester": (typeof thissemester === 'function' ? thissemester : undefined),
   "toInputDateVal_": (typeof toInputDateVal_ === 'function' ? toInputDateVal_ : undefined),
@@ -8802,10 +9574,12 @@ return {
   "triggerAuthorizationFlow": (typeof triggerAuthorizationFlow === 'function' ? triggerAuthorizationFlow : undefined),
   "updateDataPeriods": (typeof updateDataPeriods === 'function' ? updateDataPeriods : undefined),
   "updateDataStudentRow": (typeof updateDataStudentRow === 'function' ? updateDataStudentRow : undefined),
+  "updateListRecordFromMonthStudio": (typeof updateListRecordFromMonthStudio === 'function' ? updateListRecordFromMonthStudio : undefined),
   "updateMonthCellValues": (typeof updateMonthCellValues === 'function' ? updateMonthCellValues : undefined),
   "updateRecord": (typeof updateRecord === 'function' ? updateRecord : undefined),
   "updateSingleDataPeriod": (typeof updateSingleDataPeriod === 'function' ? updateSingleDataPeriod : undefined),
   "upsertStudentConvertedName": (typeof upsertStudentConvertedName === 'function' ? upsertStudentConvertedName : undefined),
+  "upsertStudentConvertedNameFromMonth": (typeof upsertStudentConvertedNameFromMonth === 'function' ? upsertStudentConvertedNameFromMonth : undefined),
   "verifyFillParityWithSheet_": (typeof verifyFillParityWithSheet_ === 'function' ? verifyFillParityWithSheet_ : undefined),
   "welcomeStartAndUnlock": (typeof welcomeStartAndUnlock === 'function' ? welcomeStartAndUnlock : undefined),
   "writeSysConfigJson_": (typeof writeSysConfigJson_ === 'function' ? writeSysConfigJson_ : undefined),

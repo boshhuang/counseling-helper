@@ -8587,6 +8587,44 @@
       } else {
         el.textContent = '版本 v' + v;
       }
+      // ✨ 隱藏彩蛋：連點版本號 5 次可於「正式版 (main)」與「測試版 (dev)」頻道間自由切換
+      var tapCount = 0;
+      var tapTimer = null;
+      el.style.cursor = 'pointer';
+      el.style.userSelect = 'none';
+      el.addEventListener('click', function() {
+        tapCount++;
+        clearTimeout(tapTimer);
+        tapTimer = setTimeout(function() { tapCount = 0; }, 2200);
+        if (tapCount < 5) return;
+        tapCount = 0;
+        var curCh = (window.CORE_VERSION_INFO && window.CORE_VERSION_INFO.channel === 'dev') ? 'dev' : 'main';
+        var nextCh = curCh === 'dev' ? 'main' : 'dev';
+        var msg = nextCh === 'dev'
+          ? '目前位於「🟢 正式版頻道 (main)」。\n要切換為「🧪 測試版頻道 (dev)」參與測試嗎？切換後會自動重新載入側邊欄。'
+          : '目前位於「🧪 測試版頻道 (dev)」。\n要切換回「🟢 正式版頻道 (main)」嗎？切換後會自動重新載入側邊欄。';
+        window.m3Confirm(msg, '切換更新頻道', {
+          confirmText: nextCh === 'dev' ? '切換至測試版 (dev)' : '切回正式版 (main)',
+          cancelText: '維持目前頻道',
+          icon: 'science'
+        }).then(function(ok) {
+          if (!ok) return;
+          window.m3Toast('正在切換更新頻道並重新載入...', 'info', 4000);
+          google.script.run
+            .withSuccessHandler(function(res) {
+              if (!res || !res.ok) {
+                window.m3Toast((res && res.error) || '切換失敗', 'error');
+                return;
+              }
+              window.m3Toast('已切換至 ' + (res.channel === 'dev' ? '測試版 (dev)' : '正式版 (main)') + '，正在重載側邊欄...', 'success', 4000);
+              google.script.run.openSidebar(true);
+            })
+            .withFailureHandler(function(err) {
+              window.m3Toast('切換失敗：' + (err && err.message || err), 'error');
+            })
+            .switchCoreChannelFromSidebar(nextCh);
+        });
+      });
     })();
 
     window.openWebAppSubView = function(view, tab, title) {
