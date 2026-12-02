@@ -370,13 +370,14 @@
   }
   .fill-select-trigger {
     width: 100%;
+    height: 40px;
     box-sizing: border-box;
-    padding: 7px 10px;
-    border-radius: 10px;
-    border: 1px solid var(--md-sys-color-outline-variant);
-    background-color: #ffffff;
+    padding: 0 10px 0 12px;
+    border-radius: 12px;
+    border: 1px solid var(--md-sys-color-outline);
+    background-color: var(--md-sys-color-surface-container-lowest);
     color: var(--md-sys-color-on-surface);
-    font-size: 12.5px;
+    font-size: 13px;
     font-family: 'Noto Sans TC', sans-serif;
     display: flex;
     align-items: center;
@@ -1065,7 +1066,7 @@
         <h3>檢核與一鍵填報</h3>
       </div>
       <div style="display:flex; align-items:center; gap:4px;">
-        <button type="button" class="fill-icon-refresh" id="btnPreviewFill" onclick="event.stopPropagation();runFillPreviewOnly()" title="重新檢核">
+        <button type="button" class="m3-icon-refresh-btn" id="btnPreviewFill" onclick="event.stopPropagation();runFillPreviewOnly()" title="重新檢核" aria-label="重新檢核">
           <span class="material-symbols-outlined" style="font-size:16px;">refresh</span>
         </button>
         <span class="material-symbols-outlined" id="fillStep3Chevron" style="font-size:18px; color:var(--md-sys-color-on-surface-variant);">expand_more</span>

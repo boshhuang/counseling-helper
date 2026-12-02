@@ -5,12 +5,90 @@
  * 設計原則：
  * 1. 診斷階段 100% 唯讀（Read-Only），絕不更動任何資料。
  * 2. 所有診斷報告完全去識別化（只記錄工作表名稱、欄位格位、公式錯誤碼），絕不包含學生姓名或個案內容。
- * 3. 所有一鍵修復動作皆採「白名單安全修復」，絕不刪除老師填寫的紀錄列。
+ * 3. 自動深度檢查陣列／QUERY／FILTER 等 #REF! 展開遮擋（例如 G27 被 H29 手動輸入擋住）與貼上錯誤訊息解析。
+ * 4. 所有一鍵修復皆採「白名單安全修復」：清除遮擋儲存格前必先檢查該格「絕對不含公式」，絕不誤刪公式或老師正常紀錄列。
  * =========================================================================
  */
 
 var SHEET_DOCTOR_ERRORS = ['#REF!', '#NAME?', '#VALUE!', '#N/A', '#DIV/0!', '#ERROR!', '#NUM!'];
 var SHEET_DOCTOR_CORE_SHEETS = ['📋列表', '✅資料', '⌛填報', '🧮統計', '📋個別', '不要碰我!'];
+var SHEET_DOCTOR_SPILL_FN_RE = /\b(QUERY|FILTER|ARRAYFORMULA|SORT|UNIQUE|VSTACK|HSTACK|TRANSPOSE|SPLIT|IMPORTRANGE|SORTN|CHOOSECOLS|CHOOSEROWS|FLATTEN|SEQUENCE|MAKEARRAY)\s*\(|\{[^}]*[;,][^}]*\}/i;
+
+function colIndexToLetter_(col) {
+  var s = '';
+  var n = col;
+  while (n > 0) {
+    var rem = (n - 1) % 26;
+    s = String.fromCharCode(65 + rem) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
+function estimateSpillWidth_(formula, maxAvailableCols) {
+  var fm = String(formula || '');
+  var width = 8;
+  // 若為 QUERY 且有 select ... 子句，嘗試估算輸出欄數
+  var selMatch = fm.match(/\bselect\s+([^"']+?)(?:\bwhere\b|\bgroup\b|\border\b|\blimit\b|\blabel\b|\bformat\b|["']|$)/i);
+  if (selMatch && selMatch[1]) {
+    var colsPart = selMatch[1].trim();
+    if (colsPart !== '*') {
+      var cnt = colsPart.split(',').length;
+      if (cnt >= 1 && cnt <= 20) width = Math.max(cnt, 2);
+    }
+  }
+  return Math.max(1, Math.min(width, maxAvailableCols || 10));
+}
+
+/**
+ * 針對 #REF! 的陣列／QUERY／FILTER 公式，自動掃描展開範圍內被「手動輸入（不含公式）」擋住的儲存格
+ */
+function detectSpillBlockers_(sheet, errRow, errCol, formula) {
+  var blockers = [];
+  if (!sheet || !formula || !SHEET_DOCTOR_SPILL_FN_RE.test(formula)) return blockers;
+
+  var maxR = sheet.getMaxRows();
+  var maxC = sheet.getMaxColumns();
+  var availCols = Math.min(10, maxC - errCol + 1);
+  var scanCols = estimateSpillWidth_(formula, availCols);
+  var scanRows = Math.min(Math.max(sheet.getLastRow() - errRow + 4, 24), 85, maxR - errRow + 1);
+  if (scanRows <= 0 || scanCols <= 0) return blockers;
+
+  var rng = sheet.getRange(errRow, errCol, scanRows, scanCols);
+  var disp = rng.getDisplayValues();
+  var forms = rng.getFormulas();
+
+  // 若同一列右側遇到另一個獨立公式，代表該欄起屬於隔壁區塊，自動限縮水平掃描寬度
+  var effectiveCols = scanCols;
+  for (var c = 1; c < scanCols; c++) {
+    if (String(forms[0][c] || '').trim()) {
+      effectiveCols = c;
+      break;
+    }
+  }
+
+  // 逐欄往下找：遇到其他獨立公式即停，遇到非空純文字／數字（無公式）就是擋住展開的兇手！
+  for (var colOffset = 0; colOffset < effectiveCols; colOffset++) {
+    for (var rowOffset = 0; rowOffset < scanRows; rowOffset++) {
+      if (rowOffset === 0 && colOffset === 0) continue;
+      var fStr = String(forms[rowOffset][colOffset] || '').trim();
+      if (fStr) break; // 下方遇到其他公式區就停止，不跨區誤判
+      var vStr = String(disp[rowOffset][colOffset] || '').trim();
+      if (vStr) {
+        var rNum = errRow + rowOffset;
+        var cNum = errCol + colOffset;
+        blockers.push({
+          sheet: sheet.getName(),
+          a1: colIndexToLetter_(cNum) + rNum,
+          row: rNum,
+          col: cNum
+        });
+        if (blockers.length >= 10) return blockers;
+      }
+    }
+  }
+  return blockers;
+}
 
 function scanSheetFormulaErrors_(sheet, maxRows, maxCols) {
   var hits = [];
@@ -29,12 +107,15 @@ function scanSheetFormulaErrors_(sheet, maxRows, maxCols) {
       if (!v || v.charAt(0) !== '#') continue;
       for (var e = 0; e < SHEET_DOCTOR_ERRORS.length; e++) {
         if (v.indexOf(SHEET_DOCTOR_ERRORS[e]) === 0) {
-          var a1 = sheet.getRange(r + 1, c + 1).getA1Notation();
+          var a1 = colIndexToLetter_(c + 1) + (r + 1);
           hits.push({
             sheet: name,
             a1: a1,
+            row: r + 1,
+            col: c + 1,
             error: SHEET_DOCTOR_ERRORS[e],
-            hasFormula: !!forms[r][c]
+            hasFormula: !!forms[r][c],
+            formula: String(forms[r][c] || '')
           });
           if (hits.length >= 15) return hits;
           break;
@@ -45,21 +126,133 @@ function scanSheetFormulaErrors_(sheet, maxRows, maxCols) {
   return hits;
 }
 
-function diagnoseSheetIssue(sheetChoice, symptomChoice, detailText) {
+/**
+ * 解析使用者從 Google 試算表滑鼠懸停複製貼上的錯誤訊息（支援繁中與英文）
+ */
+function parsePastedSheetError_(ss, targetSheet, rawText, findings, addRepair, qnaTips) {
+  var txt = String(rawText || '').trim();
+  if (!txt) return;
+
+  // 1. 陣列展開覆寫擋格（繁中：覆寫 H29 中的資料 / 英文：overwrite data in H29）
+  var overwriteMatch = txt.match(/覆寫\s*['"]?([A-Za-z]{1,2}\d{1,5})['"]?\s*中/)
+    || txt.match(/overwrite\s+data\s+in\s+['"]?([A-Za-z]{1,2}\d{1,5})['"]?/i)
+    || txt.match(/無法展開[\s\S]{0,20}?([A-Za-z]{1,2}\d{1,5})/);
+
+  if (overwriteMatch && overwriteMatch[1]) {
+    var blockA1 = overwriteMatch[1].toUpperCase();
+    var sh = targetSheet || ss.getActiveSheet();
+    var shName = sh ? sh.getName() : '';
+    var hasFormulaAtBlocker = false;
+    var hasValueAtBlocker = false;
+    if (sh) {
+      try {
+        var bRng = sh.getRange(blockA1);
+        hasFormulaAtBlocker = !!String(bRng.getFormula() || '').trim();
+        hasValueAtBlocker = !!String(bRng.getDisplayValue() || '').trim();
+      } catch (_) {}
+    }
+    findings.unshift({
+      level: 'error',
+      title: '精準判讀結果：' + (shName ? (shName + '!') : '') + blockA1 + ' 的資料擋住了公式展開！',
+      detail: hasFormulaAtBlocker
+        ? ('訊息指出公式展開會覆寫 ' + blockA1 + '，但該格本身含有公式，系統為安全起見不自動清除；請檢視是否誤貼重複公式，或複製報告聯絡我們。')
+        : (hasValueAtBlocker
+            ? ('原因確認：' + blockA1 + ' 屬於系統公式的自動輸出區（不可手動輸入），目前該格被填入了內容，導致上方／左側的公式卡住變成 #REF!。點下方按鈕即可安全清空 ' + blockA1 + '！')
+            : ('訊息指出原本是 ' + blockA1 + ' 的資料擋住展開（目前該格看來已清空，若仍顯示 #REF! 可點下方重算試算表）。'))
+    });
+    if (sh && !hasFormulaAtBlocker && hasValueAtBlocker) {
+      addRepair(
+        'clearBlockingCells',
+        '🧹 清除擋住公式的 ' + blockA1 + ' 資料',
+        '安全清空「' + shName + '」' + blockA1 + ' 的手動輸入內容（已確認該格無公式），讓 #REF! 公式立即恢復展開。',
+        JSON.stringify({ sheet: shName, cells: [blockA1] })
+      );
+    }
+    return;
+  }
+
+  // 2. 循環參照
+  if (/循環參照|circular\s+dependency/i.test(txt)) {
+    findings.unshift({
+      level: 'error',
+      title: '精準判讀結果：偵測到「循環參照」',
+      detail: '公式間接或直接參考到自己所在的儲存格，常見原因為不小心把公式貼錯位置。建議先按 Ctrl+Z 復原剛剛的貼上動作。'
+    });
+    return;
+  }
+
+  // 3. 參照的工作表或欄列被刪除
+  if (/參照不存在|reference\s+does\s+not\s+exist|unresolved\s+sheet|找不到工作表/i.test(txt)) {
+    findings.unshift({
+      level: 'error',
+      title: '精準判讀結果：公式參照的工作表或欄列已遭刪除／改名',
+      detail: '常見原因為核心工作表被改名（例如刪掉名稱前的 Emoji）或不小心刪除整欄。請檢查底部頁籤名稱，或透過 Google 試算表「檔案 → 版本紀錄」還原。'
+    });
+    return;
+  }
+
+  // 4. IMPORTRANGE 權限
+  if (/存取權|connect\s+these\s+sheets|allow\s+access/i.test(txt)) {
+    findings.unshift({
+      level: 'warn',
+      title: '精準判讀結果：外部試算表尚未按下「允許存取」',
+      detail: '請把滑鼠移到該 #REF! 儲存格上，直接點擊藍色按鈕「允許存取」即可恢復讀取。'
+    });
+    return;
+  }
+
+  // 5. #NAME? 未知函式或範圍
+  if (/未知的範圍|unknown\s+range|unknown\s+function/i.test(txt)) {
+    findings.unshift({
+      level: 'error',
+      title: '精準判讀結果：公式內含有拼錯的名稱或遺失的範圍（#NAME?）',
+      detail: '可能是公式被不小心改到英文字母或全形符號，建議按 Ctrl+Z 復原，或複製下方診斷報告交給開發者協助補回原公式。'
+    });
+    return;
+  }
+
+  // 6. #N/A 查無符合資料
+  if (/找不到|did\s+not\s+find|評估.*找不到/i.test(txt)) {
+    findings.unshift({
+      level: 'warn',
+      title: '精準判讀結果：公式查詢找不到對應資料（#N/A）',
+      detail: '通常是選取的學生在該日期區間沒有紀錄，或尚未在「📋列表」建立「填寫學生資訊」。請先確認日期區間與學生代號。'
+    });
+    return;
+  }
+
+  // 7. 公式語法解析錯誤
+  if (/公式剖析錯誤|formula\s+parse\s+error/i.test(txt)) {
+    findings.unshift({
+      level: 'error',
+      title: '精準判讀結果：公式語法被改壞（#ERROR!）',
+      detail: '儲存格內的括號、逗號或引號可能被不小心刪到，建議使用「檔案 → 版本紀錄」復原該儲存格公式，或複製報告聯絡我們。'
+    });
+    return;
+  }
+
+  // 8. 其他未命中關鍵字但有貼上文字
+  qnaTips.push('已將你貼上的錯誤說明納入下方診斷報告，若問題仍在可直接複製報告後按「聯絡我們」！');
+}
+
+function diagnoseSheetIssue(sheetChoice, symptomChoice, detailText, pastedErrText) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var targetChoice = String(sheetChoice || '').trim() || '整個檔案';
     var symptom = String(symptomChoice || '').trim() || 'general';
     var detail = String(detailText || '').trim();
+    var pastedErr = String(pastedErrText || '').trim();
+    var combinedUserErr = [pastedErr, detail].filter(Boolean).join(' ');
 
     var findings = [];
     var repairs = [];
     var repairSeen = {};
     var qnaTips = [];
-    var addRepair = function (id, label, desc) {
-      if (repairSeen[id]) return;
-      repairSeen[id] = true;
-      repairs.push({ id: id, label: label, desc: desc });
+    var addRepair = function (id, label, desc, payload) {
+      var uniqKey = id + '::' + (payload || '');
+      if (repairSeen[uniqKey]) return;
+      repairSeen[uniqKey] = true;
+      repairs.push({ id: id, label: label, desc: desc, payload: payload || '' });
     };
 
     // 1. 檢查核心工作表存在與隱藏狀態
@@ -87,7 +280,6 @@ function diagnoseSheetIssue(sheetChoice, symptomChoice, detailText) {
       addRepair('showCoreSheets', '恢復顯示隱藏的核心工作表', '將被隱藏的 ' + hiddenCore.join('、') + ' 重新顯示出來。');
     }
 
-    // 檢查系統設定表
     var sysSh = ss.getSheetByName('⚙️系統設定');
     if (!sysSh) {
       findings.push({
@@ -129,28 +321,59 @@ function diagnoseSheetIssue(sheetChoice, symptomChoice, detailText) {
       }
     }
 
-    // 3. 若使用者有填特定格位（例如 E5、C12），精準檢查該格位
-    var cellMatch = detail.match(/\b([A-Za-z]{1,2}\d{1,4})\b/);
+    // 3. 若使用者有貼上 Google 試算表的懸停錯誤說明，最優先精準判讀！
+    if (combinedUserErr) {
+      parsePastedSheetError_(ss, targetSheet, combinedUserErr, findings, addRepair, qnaTips);
+    }
+
+    // 4. 若使用者有填特定格位（例如 G27、E5），深度檢查該格位與自動偵測展開遮擋
+    var cellMatch = detail.match(/\b([A-Za-z]{1,2}\d{1,5})\b/);
+    var inspectedA1Key = '';
     if (cellMatch && targetSheet) {
       var refA1 = cellMatch[1].toUpperCase();
+      inspectedA1Key = targetSheet.getName() + '!' + refA1;
       try {
         var rng = targetSheet.getRange(refA1);
         var dv = String(rng.getDisplayValue() || '').trim();
         var fm = String(rng.getFormula() || '').trim();
         var hasValRule = !!rng.getDataValidation();
         var isErr = SHEET_DOCTOR_ERRORS.some(function (e) { return dv.indexOf(e) === 0; });
-        findings.push({
-          level: isErr ? 'error' : 'ok',
-          title: '指定格位檢查：' + targetSheet.getName() + '!' + refA1,
-          detail: (isErr ? ('偵測到錯誤碼 ' + dv + '；') : '目前顯示正常；') +
-            (fm ? '此格含公式（長度 ' + fm.length + ' 字元）' : '此格目前無公式（純文字或空白）') +
-            (hasValRule ? '，且設有下拉驗證規則。' : '。'),
-          cellRef: targetSheet.getName() + '!' + refA1
-        });
+        if (dv.indexOf('#REF!') === 0 && fm) {
+          var directBlockers = detectSpillBlockers_(targetSheet, rng.getRow(), rng.getColumn(), fm);
+          if (directBlockers.length) {
+            var bList = directBlockers.map(function (b) { return b.a1; });
+            findings.unshift({
+              level: 'error',
+              title: '抓到 ' + targetSheet.getName() + '!' + refA1 + ' 變成 #REF! 的原因：被 ' + bList.join('、') + ' 擋住！',
+              detail: '「' + refA1 + '」是自動展開的系統公式，因為在 ' + bList.join('、') + ' 有手動輸入的資料，導致公式無法展開（這片區域不可手動輸入）。請清空 ' + bList.join('、') + ' 即可恢復！'
+            });
+            addRepair(
+              'clearBlockingCells',
+              '🧹 清除擋住公式的 ' + bList.join('、'),
+              '安全清空「' + targetSheet.getName() + '」' + bList.join('、') + ' 的手動輸入內容（已驗證不含公式），讓 ' + refA1 + ' 立即恢復正常展開。',
+              JSON.stringify({ sheet: targetSheet.getName(), cells: bList })
+            );
+          } else {
+            findings.push({
+              level: 'error',
+              title: '指定格位檢查：' + targetSheet.getName() + '!' + refA1 + '（#REF!）',
+              detail: '此格含公式但無法自動辨識擋住的儲存格。請把滑鼠移到 ' + refA1 + ' 的紅色錯誤上，將彈出的錯誤說明複製貼到下方，波編立刻幫你二次判讀！'
+            });
+          }
+        } else {
+          findings.push({
+            level: isErr ? 'error' : 'ok',
+            title: '指定格位檢查：' + targetSheet.getName() + '!' + refA1,
+            detail: (isErr ? ('偵測到錯誤碼 ' + dv + '；') : '目前顯示正常；') +
+              (fm ? '此格含公式（長度 ' + fm.length + ' 字元）' : '此格目前無公式（純文字或空白）') +
+              (hasValRule ? '，且設有下拉驗證規則。' : '。'),
+            cellRef: targetSheet.getName() + '!' + refA1
+          });
+        }
       } catch (_) {}
     }
 
-    // 4. 公式錯誤掃描（依使用者選擇的目標表或所有核心表）
+    // 5. 公式錯誤全區掃描 ＋ 對每個 #REF! 公式自動抓出展開遮擋儲存格（如 G27 被 H29 擋住）
     var sheetsToScan = targetSheet ? [targetSheet] : SHEET_DOCTOR_CORE_SHEETS.map(function (n) { return ss.getSheetByName(n); }).filter(Boolean);
     var errHits = [];
     sheetsToScan.forEach(function (sh) {
@@ -158,15 +381,41 @@ function diagnoseSheetIssue(sheetChoice, symptomChoice, detailText) {
         errHits = errHits.concat(scanSheetFormulaErrors_(sh, 260, 26));
       }
     });
+
+    var spillFindingsAdded = 0;
     if (errHits.length) {
+      errHits.forEach(function (h) {
+        if (h.error === '#REF!' && h.formula && (h.sheet + '!' + h.a1) !== inspectedA1Key) {
+          var shObj = ss.getSheetByName(h.sheet);
+          var blk = detectSpillBlockers_(shObj, h.row, h.col, h.formula);
+          if (blk.length) {
+            spillFindingsAdded++;
+            var bNames = blk.map(function (b) { return b.a1; });
+            findings.unshift({
+              level: 'error',
+              title: '抓到 #REF! 原因：' + h.sheet + '!' + h.a1 + ' 被 ' + bNames.join('、') + ' 擋住無法展開',
+              detail: '「' + h.a1 + '」是系統自動展開公式，因為 ' + bNames.join('、') + ' 被手動輸入了資料，該區域不可手動輸入。點下方按鈕可安全清空 ' + bNames.join('、') + ' 讓公式恢復！'
+            });
+            addRepair(
+              'clearBlockingCells',
+              '🧹 清除擋住 ' + h.a1 + ' 的儲存格：' + bNames.join('、'),
+              '確認「' + h.sheet + '」' + bNames.join('、') + ' 不含公式後安全清空內容，讓 ' + h.a1 + ' 立即恢復展開。',
+              JSON.stringify({ sheet: h.sheet, cells: bNames })
+            );
+          }
+        }
+      });
+
       var sampleList = errHits.slice(0, 8).map(function (h) { return h.sheet + '!' + h.a1 + ' (' + h.error + ')'; }).join('、');
       findings.push({
         level: 'error',
-        title: '偵測到 ' + errHits.length + ' 處公式錯誤',
-        detail: '位置：' + sampleList + (errHits.length > 8 ? ' 等…' : '') + '。常見原因為誤刪公式儲存格、欄位被剪貼移動，或參考工作表遭改名。'
+        title: '掃描到 ' + errHits.length + ' 處公式錯誤',
+        detail: '位置：' + sampleList + (errHits.length > 8 ? ' 等…' : '') + (spillFindingsAdded > 0
+          ? '。上方已自動抓出擋住展開的儲存格，可直接一鍵安全清除！'
+          : '。若不確定錯誤原因，請將滑鼠移到該 #REF! 儲存格上，把彈出的錯誤訊息複製並貼到下方讓波編判讀。')
       });
       addRepair('clearCachesAndFlush', '清除快取並強制重算試算表', '刷新所有公式計算並清除側邊欄快取。');
-      qnaTips.push('若錯誤為 #REF! 且發生在貼上資料後，請改用「貼上純值（Ctrl+Shift+V）」，避免直接覆蓋公式或剪下貼上。');
+      qnaTips.push('公式輸出區域請勿手動打字；若貼上資料請用「貼上純值（Ctrl+Shift+V）」，避免蓋掉公式或擋住陣列展開。');
     } else {
       findings.push({
         level: 'ok',
@@ -175,7 +424,7 @@ function diagnoseSheetIssue(sheetChoice, symptomChoice, detailText) {
       });
     }
 
-    // 5. 各工作表專屬結構檢查
+    // 6. 各工作表專屬結構檢查
     if (targetChoice === '📋列表' || targetChoice === '整個檔案' || symptom === 'dropdown') {
       var listSh = ss.getSheetByName('📋列表');
       var refSh = ss.getSheetByName('不要碰我!');
@@ -217,12 +466,11 @@ function diagnoseSheetIssue(sheetChoice, symptomChoice, detailText) {
       var dataSh = ss.getSheetByName('✅資料');
       if (dataSh && dataSh.getLastRow() >= 3) {
         var lastR = dataSh.getLastRow();
-        var stuVals = dataSh.getRange(2, 5, lastR - 1, 4).getDisplayValues(); // E:H (代號,名稱轉換,導師,自動編號)
-        var totalStu = 0, noConv = 0, noAuto = 0;
+        var stuVals = dataSh.getRange(2, 5, lastR - 1, 4).getDisplayValues();
+        var noConv = 0, noAuto = 0;
         for (var si = 0; si < stuVals.length; si++) {
           var sid = String(stuVals[si][0] || '').trim();
           if (!sid) continue;
-          totalStu++;
           if (!String(stuVals[si][1] || '').trim()) noConv++;
           if (!String(stuVals[si][3] || '').trim()) noAuto++;
         }
@@ -260,7 +508,7 @@ function diagnoseSheetIssue(sheetChoice, symptomChoice, detailText) {
       }
     }
 
-    // 6. 檢查自動觸發器
+    // 7. 檢查自動觸發器
     try {
       var triggers = ScriptApp.getProjectTriggers();
       var hasOpen = triggers.some(function (t) { return t.getHandlerFunction() === 'onSpreadsheetOpenTrigger_'; });
@@ -274,18 +522,17 @@ function diagnoseSheetIssue(sheetChoice, symptomChoice, detailText) {
       }
     } catch (_) {}
 
-    // 永遠提供安全清除快取選項
     addRepair('clearCachesAndFlush', '清除快取並重新同步試算表', '清除雲端核心與工作表快取並重算公式，常能解決畫面未更新的問題。');
 
     var errCnt = findings.filter(function (f) { return f.level === 'error'; }).length;
     var warnCnt = findings.filter(function (f) { return f.level === 'warn'; }).length;
+    var hasFormulaError = errHits.length > 0 || symptom === 'formula_err';
     var summary = errCnt > 0
-      ? ('發現 ' + errCnt + ' 個需處理的異常與 ' + warnCnt + ' 個提醒，建議優先檢視下方項目並嘗試安全修復。')
+      ? ('發現 ' + errCnt + ' 個異常與 ' + warnCnt + ' 個提醒，請檢視下方原因並可一鍵嘗試安全修復。')
       : (warnCnt > 0
         ? ('未偵測到嚴重公式錯誤，但有 ' + warnCnt + ' 項提醒可依下方建議一鍵調整。')
-        : '系統結構與公式狀態看起來都正常！若畫面仍與預期不同，可試試清除快取，或將下方診斷報告複製後聯絡我們。');
+        : '系統結構與公式狀態看起來都正常！若畫面仍與預期不同，可試試清除快取，或複製診斷報告聯絡我們。');
 
-    // 組裝去識別化診斷報告文字（供使用者一鍵複製貼給開發者）
     var verInfo = (typeof __getCoreVersionInfo_ === 'function') ? __getCoreVersionInfo_() : { version: 'local', channel: 'local' };
     var reportLines = [
       '【波編試算表診斷報告（已去識別化）】',
@@ -293,7 +540,8 @@ function diagnoseSheetIssue(sheetChoice, symptomChoice, detailText) {
       '時間：' + Utilities.formatDate(new Date(), ss.getSpreadsheetTimeZone() || 'Asia/Taipei', 'yyyy-MM-dd HH:mm'),
       '問題工作表：' + targetChoice,
       '問題類型：' + symptom,
-      '使用者補充位置／描述：' + (detail || '（未填寫）'),
+      '補充位置／描述：' + (detail || '（未填寫）'),
+      '貼上的試算表錯誤說明：' + (pastedErr || '（未提供）'),
       '--- 自動掃描結果 ---'
     ];
     findings.forEach(function (f, idx) {
@@ -307,6 +555,7 @@ function diagnoseSheetIssue(sheetChoice, symptomChoice, detailText) {
     return {
       ok: true,
       summary: summary,
+      hasFormulaError: hasFormulaError,
       findings: findings,
       repairs: repairs,
       qnaTips: qnaTips,
@@ -317,10 +566,42 @@ function diagnoseSheetIssue(sheetChoice, symptomChoice, detailText) {
   }
 }
 
-function applySheetDoctorRepair(repairId, sheetChoice) {
+function applySheetDoctorRepair(repairId, sheetChoice, payloadStr) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var id = String(repairId || '').trim();
+
+    if (id === 'clearBlockingCells') {
+      var info = null;
+      try { info = JSON.parse(String(payloadStr || '{}')); } catch (_) { info = {}; }
+      var shName = String((info && info.sheet) || sheetChoice || '').trim();
+      var cells = (info && Array.isArray(info.cells)) ? info.cells : [];
+      var targetSh = shName ? ss.getSheetByName(shName) : ss.getActiveSheet();
+      if (!targetSh) return { ok: false, error: '找不到指定工作表「' + shName + '」。' };
+      if (!cells.length) return { ok: false, error: '未指定要清除的阻擋儲存格。' };
+
+      var cleared = [];
+      var skippedFormulas = [];
+      cells.forEach(function (a1Raw) {
+        var a1 = String(a1Raw || '').trim().toUpperCase();
+        if (!/^[A-Z]{1,2}\d{1,5}$/.test(a1)) return;
+        var rng = targetSh.getRange(a1);
+        // 安全鎖：絕對不清除含有公式的儲存格！
+        if (String(rng.getFormula() || '').trim()) {
+          skippedFormulas.push(a1);
+          return;
+        }
+        rng.clearContent();
+        cleared.push(a1);
+      });
+      SpreadsheetApp.flush();
+      if (!cleared.length && skippedFormulas.length) {
+        return { ok: false, error: '為了安全起見已中止：' + skippedFormulas.join('、') + ' 內含有公式，無法自動清除。' };
+      }
+      var msg = '已安全清除「' + targetSh.getName() + '」的 ' + cleared.join('、') + ' 內容並重算公式！';
+      if (skippedFormulas.length) msg += '（已保護含公式的 ' + skippedFormulas.join('、') + '）';
+      return { ok: true, message: msg };
+    }
 
     if (id === 'showCoreSheets') {
       var shown = [];

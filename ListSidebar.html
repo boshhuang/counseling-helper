@@ -825,14 +825,14 @@
        5. M3 Filter Chips (32px height, 8px radius, 1px outline / secondary-container + 18px check)
        ========================================================================= */
 
-    /* 1. M3 Outlined Text Field（56px 高度、4px 圓角、浮動標籤切口、無跳動 2px 聚焦框） */
+    /* 1. 精巧版 M3 Outlined Text Field（42px 精巧高度、12px 和諧圓角、浮動切口標籤、零跳動 2px 聚焦框） */
     .m3-tf {
       position: relative;
       display: flex;
       align-items: center;
       width: 100%;
-      height: 56px;
-      border-radius: var(--md-sys-shape-corner-extra-small);
+      height: 42px;
+      border-radius: var(--md-sys-shape-corner-medium);
       background: var(--md-sys-color-surface-container-lowest);
       border: 1px solid var(--md-sys-color-outline);
       transition: border-color 160ms var(--md-sys-motion-easing-emphasized),
@@ -857,90 +857,94 @@
       outline: none !important;
       box-shadow: none !important;
       background: transparent !important;
-      padding: 16px 16px 14px 16px;
-      font-size: 15px;
-      line-height: 24px;
+      padding: 10px 12px;
+      font-size: 13px;
+      line-height: 20px;
       font-family: var(--md-sys-typescale-font);
       color: var(--md-sys-color-on-surface);
       box-sizing: border-box;
     }
-    .m3-tf.has-lead .m3-tf-input { padding-left: 12px; }
-    .m3-tf.has-trail .m3-tf-input { padding-right: 12px; }
+    .m3-tf.has-lead .m3-tf-input { padding-left: 8px; }
+    .m3-tf.has-trail .m3-tf-input { padding-right: 6px; }
     .m3-tf-icon {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       color: var(--md-sys-color-on-surface-variant);
       flex-shrink: 0;
-      padding-left: 12px;
-      padding-right: 4px;
+      padding-left: 10px;
+      padding-right: 2px;
     }
     .m3-tf-trail {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding-right: 12px;
-      padding-left: 4px;
+      padding-right: 6px;
+      padding-left: 2px;
       flex-shrink: 0;
     }
     .m3-tf-label {
       position: absolute;
-      left: 12px;
+      left: 10px;
       top: 50%;
       transform: translateY(-50%);
       padding: 0 4px;
       background: var(--md-sys-color-surface-container-lowest);
       color: var(--md-sys-color-on-surface-variant);
-      font-size: 15px;
+      font-size: 13px;
       line-height: 1;
       pointer-events: none;
       transform-origin: left center;
+      white-space: nowrap;
+      max-width: calc(100% - 20px);
+      overflow: hidden;
+      text-overflow: ellipsis;
       transition: top 180ms var(--md-sys-motion-easing-emphasized),
                   transform 180ms var(--md-sys-motion-easing-emphasized),
                   font-size 180ms var(--md-sys-motion-easing-emphasized),
                   color 160ms var(--md-sys-motion-easing-emphasized);
     }
-    .m3-tf.has-lead .m3-tf-label { left: 42px; }
+    .m3-tf.has-lead .m3-tf-label { left: 36px; }
     .m3-tf:focus-within .m3-tf-label,
     .m3-tf.has-value .m3-tf-label,
     .m3-tf.always-float .m3-tf-label {
       top: 0;
-      left: 12px;
+      left: 10px;
       transform: translateY(-50%);
-      font-size: 12px;
-      font-weight: 500;
+      font-size: 11px;
+      font-weight: 600;
     }
     .m3-tf:focus-within .m3-tf-label { color: var(--md-sys-color-primary); }
     .m3-tf.is-error .m3-tf-label { color: var(--md-sys-color-error); }
     .m3-tf-helper {
       margin-top: 4px;
-      padding: 0 16px;
-      font-size: 12px;
-      line-height: 16px;
+      padding: 0 12px;
+      font-size: 11.5px;
+      line-height: 15px;
       color: var(--md-sys-color-on-surface-variant);
     }
     .m3-tf-helper.is-error { color: var(--md-sys-color-error); font-weight: 500; }
 
-    /* 2. M3 Exposed Dropdown Menu（56px 觸發框、4px 圓角、surface-container 面板、48px 選項） */
+    /* 2. 精巧版 M3 Exposed Dropdown Menu（40px 觸發框、12px 圓角、surface-container 面板、38px 選項） */
     .m3-dm-select,
     .m3-exp-select { position: relative; width: 100%; box-sizing: border-box; }
     .m3-dm-trigger,
     .m3-exp-trigger {
       position: relative;
       width: 100%;
-      height: 56px;
+      height: 40px;
       box-sizing: border-box;
-      padding: 0 12px 0 16px;
-      border-radius: var(--md-sys-shape-corner-extra-small);
+      padding: 0 10px 0 12px;
+      border-radius: var(--md-sys-shape-corner-medium);
       border: 1px solid var(--md-sys-color-outline);
       background-color: var(--md-sys-color-surface-container-lowest);
       color: var(--md-sys-color-on-surface);
-      font-size: 14px;
+      font-size: 13px;
       font-family: var(--md-sys-typescale-font);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       cursor: pointer;
       text-align: left;
       transition: border-color 160ms var(--md-sys-motion-easing-emphasized),
@@ -958,7 +962,7 @@
     }
     .m3-dm-arrow,
     .m3-exp-arrow {
-      font-size: 20px !important;
+      font-size: 19px !important;
       color: var(--md-sys-color-on-surface-variant);
       transition: transform 220ms var(--md-sys-motion-easing-spring-spatial);
       flex-shrink: 0;
@@ -973,12 +977,13 @@
       left: 0;
       right: 0;
       z-index: 160;
-      max-height: 280px;
+      max-height: 240px;
       overflow-y: auto;
       background-color: var(--md-sys-color-surface-container);
-      border-radius: var(--md-sys-shape-corner-extra-small);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      border-radius: var(--md-sys-shape-corner-medium);
       box-shadow: var(--md-sys-elevation-2);
-      padding: 8px 0;
+      padding: 6px 0;
       animation: m3ExpressiveDialogIn 180ms var(--md-sys-motion-easing-emphasized-decelerate) both;
     }
     .m3-dm-select.open .m3-dm-menu,
@@ -988,13 +993,13 @@
       position: relative;
       overflow: hidden;
       width: 100%;
-      min-height: 48px;
+      min-height: 38px;
       box-sizing: border-box;
       border: none;
       background: transparent;
       border-radius: 0;
-      padding: 0 12px;
-      font-size: 13.5px;
+      padding: 6px 12px;
+      font-size: 13px;
       font-family: var(--md-sys-typescale-font);
       color: var(--md-sys-color-on-surface);
       display: flex;
@@ -1026,7 +1031,7 @@
     }
     .m3-dm-tooltip {
       margin: 6px 8px 2px;
-      padding: 8px 10px;
+      padding: 7px 9px;
       border-radius: var(--md-sys-shape-corner-small);
       background-color: var(--md-sys-color-surface-container-lowest);
       border: 1px solid var(--md-sys-color-outline-variant);
@@ -1040,7 +1045,7 @@
       margin-bottom: 2px;
     }
 
-    /* 3. M3 Custom Checkbox (18x18, r=2px) & Radio (20x20) + 40x40 圓形狀態層光暈 */
+    /* 3. M3 Custom Checkbox (18x18, r=3px) & Radio (20x20) + 圓形狀態層光暈 */
     input[type="checkbox"]:not(.m3-switch-input) {
       -webkit-appearance: none;
       appearance: none;
@@ -1049,9 +1054,9 @@
       height: 18px !important;
       min-width: 18px;
       min-height: 18px;
-      margin: 11px !important;
+      margin: 6px !important;
       border: 2px solid var(--md-sys-color-on-surface-variant);
-      border-radius: 2px;
+      border-radius: 3px;
       background: transparent;
       cursor: pointer;
       display: inline-grid;
@@ -1063,8 +1068,8 @@
     input[type="checkbox"]:not(.m3-switch-input)::before {
       content: '';
       position: absolute;
-      width: 40px;
-      height: 40px;
+      width: 36px;
+      height: 36px;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%) scale(0.85);
@@ -1074,14 +1079,8 @@
       pointer-events: none;
       transition: opacity 160ms ease, transform 220ms var(--md-sys-motion-easing-spring-spatial);
     }
-    input[type="checkbox"]:not(.m3-switch-input):hover::before {
-      opacity: 0.08;
-      transform: translate(-50%, -50%) scale(1);
-    }
-    input[type="checkbox"]:not(.m3-switch-input):active::before {
-      opacity: 0.12;
-      transform: translate(-50%, -50%) scale(1.06);
-    }
+    input[type="checkbox"]:not(.m3-switch-input):hover::before { opacity: 0.08; transform: translate(-50%, -50%) scale(1); }
+    input[type="checkbox"]:not(.m3-switch-input):active::before { opacity: 0.12; transform: translate(-50%, -50%) scale(1.06); }
     input[type="checkbox"]:not(.m3-switch-input):checked {
       background-color: var(--md-sys-color-primary);
       border-color: var(--md-sys-color-primary);
@@ -1103,7 +1102,7 @@
       height: 20px !important;
       min-width: 20px;
       min-height: 20px;
-      margin: 10px !important;
+      margin: 6px !important;
       border: 2px solid var(--md-sys-color-on-surface-variant);
       border-radius: 50%;
       background: transparent;
@@ -1116,8 +1115,8 @@
     input[type="radio"]::before {
       content: '';
       position: absolute;
-      width: 40px;
-      height: 40px;
+      width: 36px;
+      height: 36px;
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%) scale(0.85);
@@ -1138,64 +1137,53 @@
       background: var(--md-sys-color-primary);
     }
 
-    /* 4. M3 Switch（52x32 軌道、OFF: 16px 圓點 + 2px outline / ON: 24px 圓點 + 勾選 + 彈性過衝） */
-    .m3-switch {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      cursor: pointer;
-      user-select: none;
-    }
-    .m3-switch-input {
-      position: absolute;
-      opacity: 0;
-      width: 0;
-      height: 0;
-      pointer-events: none;
-    }
+    /* 4. M3 Switch */
+    .m3-switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+    .m3-switch-input { position: absolute; opacity: 0; width: 0; height: 0; pointer-events: none; }
     .m3-switch-track {
-      position: relative;
-      width: 52px;
-      height: 32px;
-      border-radius: var(--md-sys-shape-corner-full);
-      background: var(--md-sys-color-surface-container-highest);
-      border: 2px solid var(--md-sys-color-outline);
-      box-sizing: border-box;
-      display: inline-flex;
-      align-items: center;
-      transition: background-color 220ms var(--md-sys-motion-easing-emphasized),
-                  border-color 220ms var(--md-sys-motion-easing-emphasized);
+      position: relative; width: 52px; height: 32px; border-radius: var(--md-sys-shape-corner-full);
+      background: var(--md-sys-color-surface-container-highest); border: 2px solid var(--md-sys-color-outline);
+      box-sizing: border-box; display: inline-flex; align-items: center;
+      transition: background-color 220ms var(--md-sys-motion-easing-emphasized), border-color 220ms var(--md-sys-motion-easing-emphasized);
     }
     .m3-switch-thumb {
-      position: absolute;
-      left: 6px;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: var(--md-sys-color-outline);
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
+      position: absolute; left: 6px; width: 16px; height: 16px; border-radius: 50%;
+      background: var(--md-sys-color-outline); display: inline-flex; align-items: center; justify-content: center;
       color: var(--md-sys-color-primary);
-      transition: transform 280ms var(--md-sys-motion-easing-spring-spatial),
-                  width 240ms var(--md-sys-motion-easing-spring-spatial),
-                  height 240ms var(--md-sys-motion-easing-spring-spatial),
-                  background-color 200ms ease;
+      transition: transform 280ms var(--md-sys-motion-easing-spring-spatial), width 240ms var(--md-sys-motion-easing-spring-spatial), height 240ms var(--md-sys-motion-easing-spring-spatial), background-color 200ms ease;
     }
     .m3-switch-thumb .m3-sw-chk { opacity: 0; font-size: 16px; transform: scale(0.4); transition: opacity 150ms ease, transform 240ms var(--md-sys-motion-easing-spring-spatial); }
-    .m3-switch-input:checked + .m3-switch-track {
-      background: var(--md-sys-color-primary);
-      border-color: var(--md-sys-color-primary);
-    }
-    .m3-switch-input:checked + .m3-switch-track .m3-switch-thumb {
-      width: 24px;
-      height: 24px;
-      transform: translateX(18px);
-      background: var(--md-sys-color-on-primary);
-    }
+    .m3-switch-input:checked + .m3-switch-track { background: var(--md-sys-color-primary); border-color: var(--md-sys-color-primary); }
+    .m3-switch-input:checked + .m3-switch-track .m3-switch-thumb { width: 24px; height: 24px; transform: translateX(18px); background: var(--md-sys-color-on-primary); }
     .m3-switch-input:checked + .m3-switch-track .m3-sw-chk { opacity: 1; transform: scale(1); }
 
-    /* 5. M3 Filter Chips（嚴格 32px 高度、8px 圓角、1px outline / secondary-container + 18px 勾選） */
+    /* 5. 精準置中的圓形刷新圖示按鈕（徹底避免被 chip padding 推偏） */
+    .m3-icon-refresh-btn {
+      width: 28px !important;
+      height: 28px !important;
+      min-width: 28px !important;
+      min-height: 28px !important;
+      padding: 0 !important;
+      margin: 0;
+      border-radius: 999px !important;
+      border: 1px solid var(--md-sys-color-outline-variant) !important;
+      background-color: var(--md-sys-color-surface-container-low) !important;
+      color: var(--md-sys-color-on-surface-variant) !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      line-height: 1 !important;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+    .m3-icon-refresh-btn:hover {
+      background-color: var(--md-sys-color-secondary-container) !important;
+      color: var(--md-sys-color-on-secondary-container) !important;
+      border-color: transparent !important;
+    }
+
+    /* 6. M3 Filter Chips（30px 精巧高度、10px 和諧圓角、完整對齊不干擾純圖示按鈕） */
     .m3-filter-chip,
     .sort-chip,
     .fill-preset-chip,
@@ -1208,15 +1196,15 @@
       display: inline-flex !important;
       align-items: center !important;
       justify-content: center;
-      gap: 6px;
-      height: 32px !important;
-      padding: 0 16px !important;
-      border-radius: var(--md-sys-shape-corner-small) !important;
-      border: 1px solid var(--md-sys-color-outline) !important;
-      background: transparent !important;
+      gap: 5px;
+      height: 30px !important;
+      padding: 0 11px !important;
+      border-radius: 10px !important;
+      border: 1px solid var(--md-sys-color-outline-variant) !important;
+      background: var(--md-sys-color-surface-container-low) !important;
       color: var(--md-sys-color-on-surface-variant) !important;
-      font-size: 12.5px !important;
-      font-weight: 500 !important;
+      font-size: 12px !important;
+      font-weight: 600 !important;
       font-family: var(--md-sys-typescale-font) !important;
       cursor: pointer;
       white-space: nowrap;
@@ -1234,7 +1222,8 @@
     .fill-chip-btn:hover,
     .stats-chip-btn:hover,
     .indiv-chip-btn:hover {
-      background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent) !important;
+      background: color-mix(in srgb, var(--md-sys-color-primary) 10%, var(--md-sys-color-surface-container-low)) !important;
+      border-color: var(--md-sys-color-outline) !important;
     }
     .m3-filter-chip.active,
     .sort-chip.active,
@@ -1251,33 +1240,42 @@
       padding-left: 8px !important;
       font-weight: 700 !important;
     }
-    /* 全側邊欄單行表單輸入框強制符合 M3 Outlined Text Field（56px、4px 圓角、無跳動 2px 聚焦框） */
+
+    /* 全側邊欄單行表單輸入框：38px 精巧高度＋12px 和諧圓角＋零跳動 M3 2px 聚焦框 */
     .sheet-page input[type="text"]:not(.search-input):not(.m3-tf-input):not([data-compact]),
     .sheet-page input[type="date"]:not(.m3-tf-input),
     .sheet-page input[type="month"]:not(.m3-tf-input),
     .sheet-page input[type="url"]:not(.m3-tf-input),
     .sheet-page input[type="number"]:not(.m3-tf-input) {
-      height: 56px !important;
-      min-height: 56px !important;
-      padding: 16px 16px 14px 16px !important;
-      border-radius: 4px !important;
+      height: 38px !important;
+      min-height: 38px !important;
+      padding: 6px 11px !important;
+      border-radius: var(--md-sys-shape-corner-medium) !important;
       border: 1px solid var(--md-sys-color-outline) !important;
       background: var(--md-sys-color-surface-container-lowest) !important;
       color: var(--md-sys-color-on-surface) !important;
-      font-size: 14px !important;
+      font-size: 13px !important;
       box-sizing: border-box !important;
       transition: border-color 160ms ease, box-shadow 160ms ease !important;
+    }
+    .sheet-page .fill-month-wrap input[type="text"] {
+      padding-right: 32px !important;
+    }
+    .sheet-page #indivStudentComboInput {
+      padding-right: 30px !important;
     }
     .sheet-page input[type="text"]:not(.search-input):not(.m3-tf-input):not([data-compact]):hover,
     .sheet-page input[type="date"]:not(.m3-tf-input):hover,
     .sheet-page input[type="month"]:not(.m3-tf-input):hover,
-    .sheet-page input[type="url"]:not(.m3-tf-input):hover {
+    .sheet-page input[type="url"]:not(.m3-tf-input):hover,
+    .sheet-page input[type="number"]:not(.m3-tf-input):hover {
       border-color: var(--md-sys-color-on-surface) !important;
     }
     .sheet-page input[type="text"]:not(.search-input):not(.m3-tf-input):not([data-compact]):focus,
     .sheet-page input[type="date"]:not(.m3-tf-input):focus,
     .sheet-page input[type="month"]:not(.m3-tf-input):focus,
-    .sheet-page input[type="url"]:not(.m3-tf-input):focus {
+    .sheet-page input[type="url"]:not(.m3-tf-input):focus,
+    .sheet-page input[type="number"]:not(.m3-tf-input):focus {
       outline: none !important;
       border-color: var(--md-sys-color-primary) !important;
       box-shadow: inset 0 0 0 1px var(--md-sys-color-primary) !important;
@@ -1508,7 +1506,73 @@
       top: 10px;
       bottom: auto;
     }
+    .bobian-card-wrap.is-dragged {
+      left: auto;
+      right: auto;
+      bottom: auto;
+      width: min(336px, calc(100vw - 16px));
+    }
     .bobian-card-wrap.open { display: flex; }
+    .bobian-card-wrap.is-collapsed .bobian-card { display: none; }
+    .bobian-mini-pill {
+      display: none;
+      pointer-events: auto;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px 6px 8px;
+      border-radius: 999px;
+      border: 1.5px solid var(--md-sys-color-primary);
+      background: var(--md-sys-color-surface-container-lowest);
+      color: var(--md-sys-color-primary);
+      box-shadow: var(--md-sys-elevation-3);
+      font-size: 12px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      animation: m3ExpressiveDialogIn 200ms var(--md-sys-motion-easing-spring-spatial) both;
+    }
+    .bobian-card-wrap.is-collapsed .bobian-mini-pill { display: inline-flex; }
+    .bobian-hdr.is-draggable { cursor: grab; user-select: none; touch-action: none; }
+    .bobian-hdr.is-draggable:active { cursor: grabbing; }
+    .bobian-hdr-tools { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+    .bobian-qa-list { display: flex; flex-direction: column; gap: 8px; }
+    .bobian-qa-row { display: flex; align-items: flex-start; gap: 7px; }
+    .bobian-pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.45;
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-top: 1px;
+      transition: background-color 260ms ease, color 260ms ease, border-color 260ms ease;
+    }
+    .bobian-pill-tag.what {
+      background: var(--md-sys-color-primary);
+      color: var(--md-sys-color-on-primary);
+    }
+    .bobian-pill-tag.how {
+      background: var(--md-sys-color-tertiary-container);
+      color: var(--md-sys-color-on-tertiary-container);
+      border: 1px solid color-mix(in srgb, var(--md-sys-color-tertiary) 32%, transparent);
+    }
+    .bobian-qa-txt { flex: 1; min-width: 0; font-size: 12.4px; line-height: 1.56; color: var(--md-sys-color-on-surface); }
+    .bobian-card, .bobian-step-title, .bobian-badge, .bobian-avatar, .bobian-btn {
+      transition: background-color 260ms ease, color 260ms ease, border-color 260ms ease;
+    }
+    .doc-err-paste-box {
+      padding: 9px 10px;
+      border-radius: var(--md-sys-shape-corner-medium);
+      background: var(--md-sys-color-surface-container-low);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
     .bobian-card {
       pointer-events: auto;
       width: 100%;
@@ -2022,42 +2086,36 @@
     </div>
   </div>
 
-  <!-- 🦊 功能導覽小助手「波編」聚光燈與互動導覽卡片 -->
+  <!-- 🐵 功能導覽小助手「波編」聚光燈、可拖曳與可收合互動導覽卡片 -->
   <div id="bobianSpotlightRing" class="bobian-spotlight-ring" aria-hidden="true"></div>
   <div id="bobianCardWrap" class="bobian-card-wrap">
-    <div class="bobian-card" role="dialog" aria-modal="false" aria-labelledby="bobianStepTitle">
-      <div class="bobian-hdr">
+    <button type="button" id="bobianMiniPill" class="bobian-mini-pill" onclick="toggleBobianCollapsed(false)" title="點我展開波編導覽">
+      <span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);"><svg viewBox="0 0 100 100" width="22" height="22" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M53.6 4.7Q54.4 4.4 55.3 4.4Q56.1 4.3 57.0 4.8Q57.9 5.3 58.4 6.2Q58.9 7.2 58.9 8.0Q58.9 8.9 57.7 10.5Q56.5 12.2 53.8 14.2Q51.1 16.2 50.6 16.4Q50.1 16.5 49.4 16.2Q48.7 15.9 46.8 14.5Q44.9 13.1 43.6 11.6Q42.3 10.1 42.3 8.5Q42.3 6.9 42.7 6.4Q43.1 5.8 43.8 5.4Q44.6 5.0 45.8 5.0Q47.0 4.9 48.7 5.9Q50.5 6.9 51.6 6.0Q52.7 5.1 53.6 4.7ZM31.5 13.0Q33.1 12.5 34.9 12.4Q36.7 12.3 38.1 12.6Q39.5 12.8 42.1 14.1Q44.6 15.3 46.6 17.4Q48.6 19.4 49.0 20.4Q49.5 21.4 49.4 22.7Q49.3 24.0 48.6 24.7Q47.9 25.4 46.4 25.8Q44.9 26.3 42.1 25.1Q39.4 23.9 38.1 23.8Q36.8 23.7 33.9 25.6Q30.9 27.4 29.0 29.2Q27.0 31.1 26.5 31.1Q25.9 31.2 24.7 30.8Q23.4 30.3 21.5 28.7Q19.5 27.1 18.6 25.5Q17.6 23.8 17.5 23.1Q17.5 22.4 20.8 19.6Q24.1 16.7 27.0 15.2Q29.9 13.6 31.5 13.0ZM59.6 13.6Q62.5 12.5 64.9 12.5Q67.4 12.5 69.3 13.2Q71.2 13.9 74.0 15.5Q76.9 17.2 79.9 20.0Q82.9 22.9 82.3 24.4Q81.6 25.9 79.8 27.7Q78.1 29.5 76.1 30.4Q74.2 31.2 73.7 31.1Q73.1 30.9 69.8 28.1Q66.4 25.3 64.8 24.5Q63.2 23.7 62.1 23.8Q61.1 23.9 58.1 25.1Q55.2 26.4 53.5 25.8Q51.8 25.2 51.2 24.0Q50.6 22.7 50.9 21.5Q51.3 20.2 52.0 19.0Q52.7 17.9 54.7 16.3Q56.6 14.7 59.6 13.6ZM12.9 27.2Q15.1 24.8 15.5 24.9Q15.9 25.0 16.8 26.5Q17.6 28.1 19.2 29.6Q20.7 31.1 22.5 32.2Q24.4 33.2 24.6 33.6Q24.8 34.1 23.5 37.2Q22.1 40.4 19.9 41.5Q17.7 42.6 16.9 43.9Q16.1 45.3 15.1 45.9Q14.1 46.6 13.4 47.5Q12.7 48.5 12.5 50.0Q12.3 51.5 11.7 52.4Q11.0 53.4 10.6 54.7Q10.2 55.9 10.3 57.3Q10.3 58.6 11.1 60.2Q11.8 61.7 11.5 63.1Q11.1 64.5 11.1 65.4Q11.2 66.3 11.7 67.6Q12.3 68.8 12.0 69.1Q11.7 69.4 10.8 68.5Q9.9 67.6 8.2 64.8Q6.5 61.9 5.5 58.4Q4.5 54.9 4.3 51.2Q4.0 47.4 4.5 44.6Q5.0 41.8 5.9 39.1Q6.8 36.5 8.8 33.0Q10.8 29.5 12.9 27.2ZM83.0 27.1Q84.4 24.9 85.3 25.2Q86.1 25.5 89.1 29.4Q92.0 33.3 92.7 34.8Q93.5 36.2 94.7 40.4Q96.0 44.6 96.0 48.8Q96.0 53.1 95.4 55.6Q94.9 58.1 93.7 61.2Q92.5 64.3 90.4 67.3Q88.3 70.4 88.0 70.1Q87.7 69.8 88.3 68.1Q88.9 66.4 88.4 64.7Q88.0 63.1 88.9 60.7Q89.8 58.3 89.5 56.7Q89.2 55.2 88.4 53.8Q87.7 52.4 87.1 50.3Q86.6 48.2 85.3 47.1Q84.1 46.1 83.2 44.3Q82.3 42.6 80.4 41.6Q78.5 40.7 77.1 37.4Q75.6 34.1 75.9 33.6Q76.1 33.2 77.9 32.1Q79.7 31.1 80.7 30.2Q81.7 29.3 83.0 27.1ZM40.9 29.8Q45.0 28.6 50.1 28.5Q55.1 28.5 58.7 29.5Q62.2 30.5 65.0 31.9Q67.8 33.3 71.3 36.5Q74.8 39.7 76.1 41.9Q77.4 44.2 78.6 44.2Q79.7 44.3 80.3 44.8Q80.9 45.4 81.2 46.7Q81.6 48.1 82.4 48.4Q83.3 48.7 83.9 49.3Q84.4 50.0 84.4 51.9Q84.4 53.8 85.2 54.2Q85.9 54.6 86.4 55.5Q86.9 56.5 86.6 58.5Q86.3 60.5 85.4 61.6Q84.4 62.7 85.2 64.1Q86.0 65.5 85.2 66.9Q84.3 68.4 84.6 69.6Q84.8 70.8 84.1 71.7Q83.5 72.6 83.9 73.4Q84.4 74.1 84.5 75.0Q84.5 75.8 83.0 77.4Q81.5 78.9 81.6 80.0Q81.7 81.0 81.2 82.0Q80.8 82.9 79.3 83.8Q77.8 84.6 77.3 86.0Q76.8 87.5 75.4 87.9Q73.9 88.4 73.1 89.4Q72.3 90.5 71.3 91.0Q70.3 91.4 69.5 91.4Q68.7 91.3 68.1 92.1Q67.5 92.9 66.2 93.2Q64.9 93.6 63.6 94.4Q62.3 95.2 60.5 94.9Q58.7 94.6 57.9 95.1Q57.0 95.7 55.7 95.4Q54.4 95.1 53.5 95.6Q52.7 96.1 51.8 96.1Q51.0 96.2 49.8 95.8Q48.6 95.3 47.2 95.8Q45.7 96.2 44.0 95.6Q42.3 94.9 40.6 95.0Q38.8 95.1 37.3 94.1Q35.8 93.1 34.2 93.1Q32.6 93.2 31.7 92.2Q30.8 91.3 29.8 91.3Q28.8 91.3 28.2 91.0Q27.6 90.7 27.1 89.5Q26.5 88.4 25.2 88.1Q23.8 87.8 23.2 87.2Q22.7 86.6 22.5 85.6Q22.3 84.7 21.5 84.7Q20.8 84.7 20.2 84.3Q19.6 84.0 19.2 83.2Q18.8 82.4 18.8 81.1Q18.9 79.8 17.7 79.1Q16.6 78.5 16.2 77.8Q15.9 77.2 16.1 75.6Q16.2 74.0 15.7 73.4Q15.1 72.8 14.8 72.0Q14.5 71.1 15.1 69.7Q15.7 68.3 14.9 67.5Q14.1 66.6 13.9 65.8Q13.6 64.9 14.4 63.3Q15.2 61.6 14.4 60.4Q13.5 59.2 13.2 58.3Q13.0 57.3 13.2 55.9Q13.5 54.5 14.6 53.5Q15.7 52.6 15.3 51.6Q15.0 50.7 15.3 49.8Q15.6 49.0 16.0 48.5Q16.5 48.1 17.4 47.8Q18.3 47.5 18.6 46.6Q18.9 45.7 19.5 45.1Q20.0 44.4 21.4 44.4Q22.7 44.3 24.7 41.3Q26.7 38.3 28.9 36.3Q31.2 34.3 34.0 32.6Q36.9 31.0 40.9 29.8ZM39.2 38.6Q38.0 38.6 36.5 38.8Q35.0 39.0 32.5 40.3Q30.0 41.6 28.5 43.4Q26.9 45.2 26.2 47.0Q25.4 48.9 25.1 50.3Q24.9 51.7 25.2 53.7Q25.5 55.7 26.5 56.9Q27.5 58.0 27.8 58.9Q28.1 59.8 29.0 60.7Q29.9 61.6 28.3 64.2Q26.6 66.7 26.0 69.2Q25.4 71.6 25.4 73.0Q25.4 74.4 26.2 76.9Q26.9 79.5 28.1 81.2Q29.3 82.8 30.7 84.0Q32.2 85.2 36.1 87.0Q40.1 88.9 46.2 89.5Q52.4 90.1 55.9 89.6Q59.4 89.1 62.7 87.8Q66.0 86.6 68.1 84.9Q70.3 83.3 71.7 81.6Q73.1 79.9 74.1 76.9Q75.1 73.9 74.3 70.2Q73.5 66.5 71.8 64.1Q70.1 61.6 71.0 60.7Q71.9 59.8 72.4 58.7Q72.9 57.5 73.7 56.6Q74.5 55.8 74.4 55.2Q74.4 54.6 75.0 53.3Q75.5 52.1 74.8 49.1Q74.0 46.2 72.2 43.9Q70.5 41.6 67.8 40.3Q65.1 38.9 63.0 38.7Q61.0 38.5 59.1 38.7Q57.3 39.0 55.6 39.7Q54.0 40.5 52.0 42.2Q50.0 43.9 48.9 42.8Q47.7 41.6 46.4 40.8Q45.1 40.0 42.7 39.3Q40.4 38.6 39.2 38.6ZM39.0 50.4Q39.7 49.9 40.6 49.9Q41.4 49.8 42.1 50.1Q42.7 50.4 43.5 51.5Q44.2 52.7 44.0 54.0Q43.7 55.3 42.5 56.0Q41.4 56.8 40.1 56.5Q38.8 56.2 38.0 54.9Q37.3 53.5 37.8 52.2Q38.3 50.9 39.0 50.4ZM57.3 50.7Q58.2 49.9 59.5 49.9Q60.7 50.0 61.7 51.1Q62.7 52.2 62.7 53.5Q62.6 54.8 61.3 55.8Q59.9 56.8 58.6 56.5Q57.3 56.2 56.6 55.1Q55.9 53.9 56.1 52.6Q56.4 51.4 57.3 50.7ZM51.5 56.9Q52.6 56.1 53.2 56.2Q53.9 56.3 54.2 57.0Q54.5 57.7 52.5 59.4Q50.4 61.1 48.6 60.1Q46.9 59.1 46.2 58.4Q45.5 57.7 45.7 57.2Q46.0 56.6 46.6 56.5Q47.1 56.4 48.8 57.1Q50.4 57.7 51.5 56.9ZM38.0 59.7Q41.1 58.5 43.2 60.1Q45.3 61.6 47.6 62.5Q50.0 63.5 52.3 62.7Q54.6 61.9 56.6 60.2Q58.7 58.6 61.1 59.2Q63.6 59.9 65.6 61.2Q67.7 62.5 68.6 63.4Q69.5 64.4 70.6 66.2Q71.6 68.0 71.9 69.7Q72.2 71.5 72.0 71.7Q71.8 71.9 64.5 71.1Q57.1 70.3 51.4 70.2Q45.7 70.2 37.1 71.0Q28.4 71.8 28.4 70.3Q28.4 68.9 29.5 66.7Q30.7 64.6 32.8 62.7Q35.0 60.8 38.0 59.7ZM35.9 72.9Q42.6 72.2 49.1 72.1Q55.7 72.1 59.7 72.3Q63.7 72.5 67.5 73.0Q71.3 73.5 71.7 74.2Q72.2 74.8 71.1 77.3Q70.0 79.7 67.6 81.8Q65.2 83.9 63.4 84.8Q61.7 85.6 59.1 86.4Q56.6 87.2 52.1 87.4Q47.6 87.7 44.6 87.1Q41.6 86.6 37.8 84.9Q34.0 83.3 32.3 81.5Q30.5 79.7 29.4 77.5Q28.3 75.3 28.3 74.7Q28.4 74.1 28.8 73.8Q29.2 73.5 35.9 72.9Z"/></svg></span>
+      <span id="bobianMiniLabel">波編導覽中 · 點此展開</span>
+      <span class="material-symbols-outlined" style="font-size:16px;">open_in_full</span>
+    </button>
+    <div class="bobian-card" id="bobianCardBox" role="dialog" aria-modal="false" aria-labelledby="bobianStepTitle">
+      <div class="bobian-hdr is-draggable" id="bobianDragHandle" title="按住可拖曳移動波編位置">
         <div class="bobian-identity">
           <div class="bobian-avatar" aria-hidden="true" style="color:var(--md-sys-color-on-primary-container);">
-            <!-- 🐵 波編（依原圖設計之單色極簡線稿小猴子圖示） -->
-            <svg viewBox="0 0 64 64" width="36" height="36" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-              <!-- 外圈澎澎腮幫子＋下巴毛輪廓 -->
-              <path d="M16 20 C11 16 6 20 7 27 C5 31 6 38 10 42 C10 49 17 55 26 56 C30 57 34 57 38 56 C47 55 54 49 54 42 C58 38 59 31 57 27 C58 20 53 16 48 20"/>
-              <!-- 圓潤頭頂弧線 -->
-              <path d="M16 23 C17 12 24 8 32 8 C40 8 47 12 48 23"/>
-              <!-- 心型眼眶面罩線條 -->
-              <path d="M17 27 C17 19 25 16 32 21 C39 16 47 19 47 27"/>
-              <!-- 圓點雙眼（單色實心） -->
-              <circle cx="25.5" cy="26" r="2.7" fill="currentColor" stroke="none"/>
-              <circle cx="38.5" cy="26" r="2.7" fill="currentColor" stroke="none"/>
-              <!-- 小巧愛心 V 形鼻子 -->
-              <path d="M29.5 30.2 L32 32.8 L34.5 30.2" stroke-width="2.2"/>
-              <!-- 大圓嘴部輪廓與微笑弧線 -->
-              <path d="M19 37 C17 44 22 51 32 51 C42 51 47 44 45 37 C43 32 38 30 35 30.5 M29 30.5 C26 30 21 32 19 37"/>
-              <path d="M19.5 41.5 Q32 39.2 44.5 41.5" stroke-width="2"/>
-            </svg>
+            <svg viewBox="0 0 100 100" width="34" height="34" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M53.6 4.7Q54.4 4.4 55.3 4.4Q56.1 4.3 57.0 4.8Q57.9 5.3 58.4 6.2Q58.9 7.2 58.9 8.0Q58.9 8.9 57.7 10.5Q56.5 12.2 53.8 14.2Q51.1 16.2 50.6 16.4Q50.1 16.5 49.4 16.2Q48.7 15.9 46.8 14.5Q44.9 13.1 43.6 11.6Q42.3 10.1 42.3 8.5Q42.3 6.9 42.7 6.4Q43.1 5.8 43.8 5.4Q44.6 5.0 45.8 5.0Q47.0 4.9 48.7 5.9Q50.5 6.9 51.6 6.0Q52.7 5.1 53.6 4.7ZM31.5 13.0Q33.1 12.5 34.9 12.4Q36.7 12.3 38.1 12.6Q39.5 12.8 42.1 14.1Q44.6 15.3 46.6 17.4Q48.6 19.4 49.0 20.4Q49.5 21.4 49.4 22.7Q49.3 24.0 48.6 24.7Q47.9 25.4 46.4 25.8Q44.9 26.3 42.1 25.1Q39.4 23.9 38.1 23.8Q36.8 23.7 33.9 25.6Q30.9 27.4 29.0 29.2Q27.0 31.1 26.5 31.1Q25.9 31.2 24.7 30.8Q23.4 30.3 21.5 28.7Q19.5 27.1 18.6 25.5Q17.6 23.8 17.5 23.1Q17.5 22.4 20.8 19.6Q24.1 16.7 27.0 15.2Q29.9 13.6 31.5 13.0ZM59.6 13.6Q62.5 12.5 64.9 12.5Q67.4 12.5 69.3 13.2Q71.2 13.9 74.0 15.5Q76.9 17.2 79.9 20.0Q82.9 22.9 82.3 24.4Q81.6 25.9 79.8 27.7Q78.1 29.5 76.1 30.4Q74.2 31.2 73.7 31.1Q73.1 30.9 69.8 28.1Q66.4 25.3 64.8 24.5Q63.2 23.7 62.1 23.8Q61.1 23.9 58.1 25.1Q55.2 26.4 53.5 25.8Q51.8 25.2 51.2 24.0Q50.6 22.7 50.9 21.5Q51.3 20.2 52.0 19.0Q52.7 17.9 54.7 16.3Q56.6 14.7 59.6 13.6ZM12.9 27.2Q15.1 24.8 15.5 24.9Q15.9 25.0 16.8 26.5Q17.6 28.1 19.2 29.6Q20.7 31.1 22.5 32.2Q24.4 33.2 24.6 33.6Q24.8 34.1 23.5 37.2Q22.1 40.4 19.9 41.5Q17.7 42.6 16.9 43.9Q16.1 45.3 15.1 45.9Q14.1 46.6 13.4 47.5Q12.7 48.5 12.5 50.0Q12.3 51.5 11.7 52.4Q11.0 53.4 10.6 54.7Q10.2 55.9 10.3 57.3Q10.3 58.6 11.1 60.2Q11.8 61.7 11.5 63.1Q11.1 64.5 11.1 65.4Q11.2 66.3 11.7 67.6Q12.3 68.8 12.0 69.1Q11.7 69.4 10.8 68.5Q9.9 67.6 8.2 64.8Q6.5 61.9 5.5 58.4Q4.5 54.9 4.3 51.2Q4.0 47.4 4.5 44.6Q5.0 41.8 5.9 39.1Q6.8 36.5 8.8 33.0Q10.8 29.5 12.9 27.2ZM83.0 27.1Q84.4 24.9 85.3 25.2Q86.1 25.5 89.1 29.4Q92.0 33.3 92.7 34.8Q93.5 36.2 94.7 40.4Q96.0 44.6 96.0 48.8Q96.0 53.1 95.4 55.6Q94.9 58.1 93.7 61.2Q92.5 64.3 90.4 67.3Q88.3 70.4 88.0 70.1Q87.7 69.8 88.3 68.1Q88.9 66.4 88.4 64.7Q88.0 63.1 88.9 60.7Q89.8 58.3 89.5 56.7Q89.2 55.2 88.4 53.8Q87.7 52.4 87.1 50.3Q86.6 48.2 85.3 47.1Q84.1 46.1 83.2 44.3Q82.3 42.6 80.4 41.6Q78.5 40.7 77.1 37.4Q75.6 34.1 75.9 33.6Q76.1 33.2 77.9 32.1Q79.7 31.1 80.7 30.2Q81.7 29.3 83.0 27.1ZM40.9 29.8Q45.0 28.6 50.1 28.5Q55.1 28.5 58.7 29.5Q62.2 30.5 65.0 31.9Q67.8 33.3 71.3 36.5Q74.8 39.7 76.1 41.9Q77.4 44.2 78.6 44.2Q79.7 44.3 80.3 44.8Q80.9 45.4 81.2 46.7Q81.6 48.1 82.4 48.4Q83.3 48.7 83.9 49.3Q84.4 50.0 84.4 51.9Q84.4 53.8 85.2 54.2Q85.9 54.6 86.4 55.5Q86.9 56.5 86.6 58.5Q86.3 60.5 85.4 61.6Q84.4 62.7 85.2 64.1Q86.0 65.5 85.2 66.9Q84.3 68.4 84.6 69.6Q84.8 70.8 84.1 71.7Q83.5 72.6 83.9 73.4Q84.4 74.1 84.5 75.0Q84.5 75.8 83.0 77.4Q81.5 78.9 81.6 80.0Q81.7 81.0 81.2 82.0Q80.8 82.9 79.3 83.8Q77.8 84.6 77.3 86.0Q76.8 87.5 75.4 87.9Q73.9 88.4 73.1 89.4Q72.3 90.5 71.3 91.0Q70.3 91.4 69.5 91.4Q68.7 91.3 68.1 92.1Q67.5 92.9 66.2 93.2Q64.9 93.6 63.6 94.4Q62.3 95.2 60.5 94.9Q58.7 94.6 57.9 95.1Q57.0 95.7 55.7 95.4Q54.4 95.1 53.5 95.6Q52.7 96.1 51.8 96.1Q51.0 96.2 49.8 95.8Q48.6 95.3 47.2 95.8Q45.7 96.2 44.0 95.6Q42.3 94.9 40.6 95.0Q38.8 95.1 37.3 94.1Q35.8 93.1 34.2 93.1Q32.6 93.2 31.7 92.2Q30.8 91.3 29.8 91.3Q28.8 91.3 28.2 91.0Q27.6 90.7 27.1 89.5Q26.5 88.4 25.2 88.1Q23.8 87.8 23.2 87.2Q22.7 86.6 22.5 85.6Q22.3 84.7 21.5 84.7Q20.8 84.7 20.2 84.3Q19.6 84.0 19.2 83.2Q18.8 82.4 18.8 81.1Q18.9 79.8 17.7 79.1Q16.6 78.5 16.2 77.8Q15.9 77.2 16.1 75.6Q16.2 74.0 15.7 73.4Q15.1 72.8 14.8 72.0Q14.5 71.1 15.1 69.7Q15.7 68.3 14.9 67.5Q14.1 66.6 13.9 65.8Q13.6 64.9 14.4 63.3Q15.2 61.6 14.4 60.4Q13.5 59.2 13.2 58.3Q13.0 57.3 13.2 55.9Q13.5 54.5 14.6 53.5Q15.7 52.6 15.3 51.6Q15.0 50.7 15.3 49.8Q15.6 49.0 16.0 48.5Q16.5 48.1 17.4 47.8Q18.3 47.5 18.6 46.6Q18.9 45.7 19.5 45.1Q20.0 44.4 21.4 44.4Q22.7 44.3 24.7 41.3Q26.7 38.3 28.9 36.3Q31.2 34.3 34.0 32.6Q36.9 31.0 40.9 29.8ZM39.2 38.6Q38.0 38.6 36.5 38.8Q35.0 39.0 32.5 40.3Q30.0 41.6 28.5 43.4Q26.9 45.2 26.2 47.0Q25.4 48.9 25.1 50.3Q24.9 51.7 25.2 53.7Q25.5 55.7 26.5 56.9Q27.5 58.0 27.8 58.9Q28.1 59.8 29.0 60.7Q29.9 61.6 28.3 64.2Q26.6 66.7 26.0 69.2Q25.4 71.6 25.4 73.0Q25.4 74.4 26.2 76.9Q26.9 79.5 28.1 81.2Q29.3 82.8 30.7 84.0Q32.2 85.2 36.1 87.0Q40.1 88.9 46.2 89.5Q52.4 90.1 55.9 89.6Q59.4 89.1 62.7 87.8Q66.0 86.6 68.1 84.9Q70.3 83.3 71.7 81.6Q73.1 79.9 74.1 76.9Q75.1 73.9 74.3 70.2Q73.5 66.5 71.8 64.1Q70.1 61.6 71.0 60.7Q71.9 59.8 72.4 58.7Q72.9 57.5 73.7 56.6Q74.5 55.8 74.4 55.2Q74.4 54.6 75.0 53.3Q75.5 52.1 74.8 49.1Q74.0 46.2 72.2 43.9Q70.5 41.6 67.8 40.3Q65.1 38.9 63.0 38.7Q61.0 38.5 59.1 38.7Q57.3 39.0 55.6 39.7Q54.0 40.5 52.0 42.2Q50.0 43.9 48.9 42.8Q47.7 41.6 46.4 40.8Q45.1 40.0 42.7 39.3Q40.4 38.6 39.2 38.6ZM39.0 50.4Q39.7 49.9 40.6 49.9Q41.4 49.8 42.1 50.1Q42.7 50.4 43.5 51.5Q44.2 52.7 44.0 54.0Q43.7 55.3 42.5 56.0Q41.4 56.8 40.1 56.5Q38.8 56.2 38.0 54.9Q37.3 53.5 37.8 52.2Q38.3 50.9 39.0 50.4ZM57.3 50.7Q58.2 49.9 59.5 49.9Q60.7 50.0 61.7 51.1Q62.7 52.2 62.7 53.5Q62.6 54.8 61.3 55.8Q59.9 56.8 58.6 56.5Q57.3 56.2 56.6 55.1Q55.9 53.9 56.1 52.6Q56.4 51.4 57.3 50.7ZM51.5 56.9Q52.6 56.1 53.2 56.2Q53.9 56.3 54.2 57.0Q54.5 57.7 52.5 59.4Q50.4 61.1 48.6 60.1Q46.9 59.1 46.2 58.4Q45.5 57.7 45.7 57.2Q46.0 56.6 46.6 56.5Q47.1 56.4 48.8 57.1Q50.4 57.7 51.5 56.9ZM38.0 59.7Q41.1 58.5 43.2 60.1Q45.3 61.6 47.6 62.5Q50.0 63.5 52.3 62.7Q54.6 61.9 56.6 60.2Q58.7 58.6 61.1 59.2Q63.6 59.9 65.6 61.2Q67.7 62.5 68.6 63.4Q69.5 64.4 70.6 66.2Q71.6 68.0 71.9 69.7Q72.2 71.5 72.0 71.7Q71.8 71.9 64.5 71.1Q57.1 70.3 51.4 70.2Q45.7 70.2 37.1 71.0Q28.4 71.8 28.4 70.3Q28.4 68.9 29.5 66.7Q30.7 64.6 32.8 62.7Q35.0 60.8 38.0 59.7ZM35.9 72.9Q42.6 72.2 49.1 72.1Q55.7 72.1 59.7 72.3Q63.7 72.5 67.5 73.0Q71.3 73.5 71.7 74.2Q72.2 74.8 71.1 77.3Q70.0 79.7 67.6 81.8Q65.2 83.9 63.4 84.8Q61.7 85.6 59.1 86.4Q56.6 87.2 52.1 87.4Q47.6 87.7 44.6 87.1Q41.6 86.6 37.8 84.9Q34.0 83.3 32.3 81.5Q30.5 79.7 29.4 77.5Q28.3 75.3 28.3 74.7Q28.4 74.1 28.8 73.8Q29.2 73.5 35.9 72.9Z"/></svg>
           </div>
           <div style="min-width:0;">
             <div class="bobian-name-row">
               <span class="bobian-name">波編</span>
               <span class="bobian-badge" id="bobianModeBadge">功能導覽小助手</span>
             </div>
-            <div class="bobian-sub" id="bobianSubTxt">隨時陪你熟悉新版操作</div>
+            <div class="bobian-sub" id="bobianSubTxt">按住頂列可拖曳，隨時收合查看底下</div>
           </div>
         </div>
-        <button type="button" class="bobian-close-btn" onclick="closeBobianGuide()" title="關閉波編導覽" aria-label="關閉波編導覽">
-          <span class="material-symbols-outlined" style="font-size:18px;">close</span>
-        </button>
+        <div class="bobian-hdr-tools" onpointerdown="event.stopPropagation()">
+          <button type="button" class="bobian-close-btn" id="bobianCollapseBtn" onclick="toggleBobianCollapsed(true)" title="收合波編以檢視下方畫面" aria-label="收合波編">
+            <span class="material-symbols-outlined" style="font-size:18px;">unfold_less</span>
+          </button>
+          <button type="button" class="bobian-close-btn" onclick="closeBobianGuide()" title="關閉波編導覽" aria-label="關閉波編導覽">
+            <span class="material-symbols-outlined" style="font-size:18px;">close</span>
+          </button>
+        </div>
       </div>
       <div id="bobianStepTitle" class="bobian-step-title"></div>
       <div id="bobianContentArea"></div>
@@ -2582,7 +2640,8 @@
             }
           }
           // 忽略在手動瞬切途中發出的舊檢查結果，避免畫面閃回
-          if (!pinnedEmptyMonthTab && !isSwitchingSheet && checkStartedAt >= lastManualSwitchAt) {
+          const inBobianFullTour = (typeof bobianState !== "undefined" && bobianState.active && bobianState.mode === "full");
+          if (!inBobianFullTour && !pinnedEmptyMonthTab && !isSwitchingSheet && checkStartedAt >= lastManualSwitchAt) {
             if (sheetName && sheetName !== currentActiveSheet) {
               lastSwitchTime = Date.now();
               applySheetPage(sheetName, null, true, activeIsMonth);
@@ -2839,37 +2898,8 @@
       requestAnimationFrame(tick);
     }
 
-    /* 🌟 [M3 Outlined Text Field（56px 浮動標籤切口）＋ Exposed Dropdown Menu 自動增強器] */
+    /* 🌟 [精巧版 M3 Exposed Dropdown Menu 自動增強器（保留原欄位圖示標籤不破圖）] */
     window.initM3SidebarFormSpecs = function() {
-      // 1. 將表單內「<label> + 單行 <input>」自動升級為標準 56px M3 Outlined Text Field 附浮動切口標籤
-      var formInputs = document.querySelectorAll('.sheet-page input[type="text"]:not(.search-input):not([data-m3-tf]):not([data-compact]), .sheet-page input[type="date"]:not([data-m3-tf]), .sheet-page input[type="month"]:not([data-m3-tf]), .sheet-page input[type="url"]:not([data-m3-tf])');
-      formInputs.forEach(function(inp) {
-        if (!inp.parentNode || inp.closest('.m3-tf') || inp.closest('.search-bar') || inp.closest('.indiv-combo-wrap')) return;
-        var prev = inp.previousElementSibling;
-        if (!prev || prev.tagName !== 'LABEL') return;
-        var lblText = String(prev.textContent || '').trim();
-        if (!lblText || lblText.length > 26) return;
-        inp.setAttribute('data-m3-tf', '1');
-        var tf = document.createElement('div');
-        var isAlwaysFloat = (inp.type === 'date' || inp.type === 'month' || !!inp.value || !!inp.placeholder);
-        tf.className = 'm3-tf' + (isAlwaysFloat ? ' has-value' : '') + ((inp.type === 'date' || inp.type === 'month') ? ' always-float' : '');
-        var fl = document.createElement('label');
-        fl.className = 'm3-tf-label';
-        if (inp.id) fl.setAttribute('for', inp.id);
-        fl.textContent = lblText;
-        prev.style.display = 'none';
-        inp.parentNode.insertBefore(tf, inp);
-        inp.classList.add('m3-tf-input');
-        tf.appendChild(inp);
-        tf.appendChild(fl);
-        var syncVal = function() {
-          tf.classList.toggle('has-value', !!(inp.value || inp.placeholder));
-        };
-        inp.addEventListener('input', syncVal);
-        inp.addEventListener('change', syncVal);
-        syncVal();
-      });
-
       // 2. 將原生 <select> 自動升級為 M3 Exposed Dropdown Menu（56px 觸發框、4px surface-container 面板、48px 項目）
       var selects = document.querySelectorAll('.sheet-page select:not([data-m3-enhanced]):not([data-skip-m3])');
       selects.forEach(function(sel) {
@@ -3092,59 +3122,123 @@
     })();
 
     /* =========================================================================
-       🐵 功能導覽小助手「波編」：精簡聚焦「做什麼」與「怎麼操作」，自動避讓不遮擋！
+       🐵 功能導覽小助手「波編」：精簡「做什麼 / 怎麼用」彩色膠囊、可拖曳收合、
+       全導覽真實切頁變色、本頁導覽自動展開收合區、支援預覽初次歡迎、智慧檢修 #REF!
        ========================================================================= */
-    var BOBIAN_FULL_TOUR_STEPS = [
-      {
-        title: '切換各功能頁面',
-        selector: '#quickTabShell',
-        body: '<strong>做什麼：</strong>在各張工作表工具之間快速切換。<br><strong>怎麼用：</strong>點分頁或在分頁列轉動滑鼠滾輪左右捲動；點試算表下方分頁也會自動跟隨切換。'
-      },
-      {
-        title: '📋列表：登記每日服務',
-        selector: '.quick-tab[data-sheet="📋列表"]',
-        body: '<strong>做什麼：</strong>新增、修改、搜尋個別輔導與相關服務紀錄。<br><strong>怎麼用：</strong>點「新增紀錄」填寫，或點「從日曆同步」直接匯入 Google 日曆行程。'
-      },
-      {
-        title: '⌛填報：產出國教署 Excel',
-        selector: '.quick-tab[data-sheet="⌛填報"]',
-        body: '<strong>做什麼：</strong>單月或多月一次匯出國教署填報檔。<br><strong>怎麼用：</strong>選好起訖月份與顯示名稱；若有漏填，點底部「修正資料」補齊即可下載。'
-      },
-      {
-        title: '🧮統計 & 📋個別：查數據、印報表',
-        selector: '.quick-tab[data-sheet="🧮統計"]',
-        body: '<strong>做什麼：</strong>查看期間總人次或單一學生歷程並排版列印。<br><strong>怎麼用：</strong>選日期（或學生）→ 點「列印報表」，勾選要顯示的項目就能輸出 PDF。'
-      },
-      {
-        title: '✅資料、📄月報表 & 📢通知',
-        selector: '.quick-tab[data-sheet="__MONTH__"]',
-        body: '<strong>做什麼：</strong>管理名稱轉換／導師／節次、填寫月報表、排課印通知單。<br><strong>怎麼用：</strong>進對應分頁點「啟動工作台」開啟大視窗操作。'
-      },
-      {
-        title: '隨時點「？」看本頁教學',
-        selector: '#btnOpenBobianGuide',
-        body: '<strong>做什麼：</strong>查看當下所在頁面每個區塊的操作步驟。<br><strong>怎麼用：</strong>任何時候點右上角「<strong>？</strong>」，波編就會逐區帶你操作！'
+    function formatBobianQA(whatText, howText, extraHtml) {
+      return '<div class="bobian-qa-list">' +
+        '<div class="bobian-qa-row"><span class="bobian-pill-tag what">做什麼</span><span class="bobian-qa-txt">' + whatText + '</span></div>' +
+        '<div class="bobian-qa-row"><span class="bobian-pill-tag how">怎麼用</span><span class="bobian-qa-txt">' + howText + '</span></div>' +
+        (extraHtml || '') +
+      '</div>';
+    }
+
+    function ensureExpandedById(bodyId, chevronId) {
+      var b = document.getElementById(bodyId);
+      if (b && b.classList.contains('collapsed')) {
+        b.classList.remove('collapsed');
+        var ch = chevronId ? document.getElementById(chevronId) : null;
+        if (ch) ch.classList.add('rotated');
       }
-    ];
+    }
+
+    function getBobianFullTourSteps() {
+      var steps = [
+        {
+          title: '認識上方功能分頁列',
+          selector: '#quickTabShell',
+          what: '集中所有工作表的小助手分頁，點一下就能秒切。',
+          how: '直接點擊分頁或在分頁列轉動滑鼠滾輪左右捲動；切換試算表底部頁籤也會自動跟著換頁。'
+        },
+        {
+          title: '📋列表：登記每日服務',
+          targetSheet: '📋列表',
+          selector: '#page-list .action-buttons',
+          what: '新增、修改、搜尋個別輔導與相關服務紀錄。',
+          how: '點「新增一筆紀錄」填寫，或按下方「從日曆同步活動到列表」一次匯入行程。'
+        },
+        {
+          title: '⌛填報：產出國教署 Excel',
+          targetSheet: '⌛填報',
+          selector: '#fillMonthRangeBadge',
+          fallbackSelector: '#page-fill .fill-card',
+          what: '單月或多個月一次產出國教署填報 Excel，並支援多位專輔合併。',
+          how: '依序展開「月份設定」與「輔導老師資料」，有漏填時點底部「修正資料」補齊即可下載。'
+        },
+        {
+          title: '🧮統計：查總人次與列印',
+          targetSheet: '🧮統計',
+          selector: '#page-stats .stats-card',
+          what: '自動統計指定區間的個別輔導人次、生理性別與相關服務排名。',
+          how: '展開「統計篩選條件」選日期與顯示名稱，再點「列印報表」自訂欄位輸出 PDF。'
+        },
+        {
+          title: '📋個別：查單一學生歷程',
+          targetSheet: '📋個別',
+          selector: '#page-indiv .indiv-card',
+          what: '調閱單一學生的個案基本檔案、歷次個輔與相關服務。',
+          how: '展開查詢條件搜尋並選學生，檢視摘要後即可點「列印報表」輸出。'
+        },
+        {
+          title: '✅資料：名稱轉換與節次時間',
+          targetSheet: '✅資料',
+          selector: '#btnOpenStudentDataModal',
+          what: '集中管理學生的「名稱轉換」、導師姓名與各節上課時間。',
+          how: '點「編輯名稱轉換與導師」在中央視窗一次補齊，並可展開下方設定各節次時鐘。'
+        },
+        {
+          title: '📄月報表：建立與工作台填寫',
+          targetSheet: '__MONTH__',
+          selector: '#btnLaunchNewMonthFromMonthPage',
+          what: '快速建立月報表、分區高密度補填，並直接排版列印 A4 PDF。',
+          how: '點「啟動新月報表」建立月份後，再按「開啟月報表工作台」在寬敞視窗完成填寫。'
+        }
+      ];
+      if (dynamicTabState && dynamicTabState.noticeSheetVisible) {
+        steps.push({
+          title: '📢通知：拖拉排課與印通知單',
+          targetSheet: '📢通知',
+          selector: '#btnNtOpenModal',
+          what: '管理通知單版型、拖拉排定個輔／小團體／班輔，同步日曆並批次列印。',
+          how: '點「開啟通知單工作台」，照上方 ①→②→③→④ 分頁順序就能快速完成。'
+        });
+      }
+      steps.push({
+        title: '隨時點「？」看本頁教學或檢修',
+        selector: '#btnOpenBobianGuide',
+        what: '查看當下頁面的逐區聚光燈說明，或幫試算表檢查 #REF! 等異常。',
+        how: '任何時候點右上角「？」就能呼叫波編；若擋到畫面可按住頂列拖曳或按收合！'
+      });
+      return steps;
+    }
 
     var BOBIAN_PAGE_GUIDES = {
       '📋列表': {
         pageName: '📋列表',
         steps: [
           {
-            title: '新增紀錄 / 從日曆同步',
+            title: '新增紀錄與批次改代號',
             selector: '#page-list .action-buttons',
-            body: '<strong>做什麼：</strong>新增輔導紀錄，或從 Google 日曆批次匯入行程。<br><strong>怎麼用：</strong>點「新增紀錄」選類型填寫；或點右側「從日曆同步」抓行程。'
+            what: '登記新的個輔／相關服務／學生資訊，或一次修正多位學生代號。',
+            how: '點「新增一筆紀錄」選擇類別填寫；想改舊代號點右側「批次修改代號」。'
           },
           {
-            title: '搜尋、篩選、排序與刷新',
+            title: '從日曆同步活動到列表',
+            selector: '#btnOpenListCalSync',
+            what: '直接抓取 Google 日曆的輔導行程，省去一筆筆手動輸入。',
+            how: '點此按鈕開啟同步工作台，先勾選日曆與關鍵字規則，就能預覽並批次寫回列表。'
+          },
+          {
+            title: '刷新、篩選、排序與搜尋',
             selector: '#page-list .notion-toolbar',
-            body: '<strong>做什麼：</strong>快速找到特定學生或日期的紀錄。<br><strong>怎麼用：</strong>點放大鏡搜尋關鍵字、點漏斗篩選對象、點排序切換日期／代號順序。'
+            what: '快速在大量紀錄中找出特定學生、對象或日期。',
+            how: '點右側四個小圖示可重新同步、篩選類別／對象、切換日期或代號排序、關鍵字搜尋。'
           },
           {
-            title: '紀錄卡片（點擊即編輯）',
+            title: '紀錄卡片清單',
             selector: '#cardContainer',
-            body: '<strong>做什麼：</strong>列出目前所有服務紀錄。<br><strong>怎麼用：</strong>點任一張卡片就能修改或刪除；若上方有紅色提醒條，點一下即可篩出異常項目。'
+            what: '列出目前符合條件的所有輔導與相關服務紀錄。',
+            how: '點任一張卡片就能立即編輯或刪除；若有紅色異常提示條，點一下即可快速定位。'
           }
         ]
       },
@@ -3152,19 +3246,34 @@
         pageName: '⌛填報',
         steps: [
           {
-            title: '選擇月份區間與顯示名稱',
-            selector: '#fillMonthRangeBadge',
-            body: '<strong>做什麼：</strong>決定要填報哪些月份與學生名稱格式。<br><strong>怎麼用：</strong>點開「月份與顯示設定」，點選快捷月份或起訖月（選多月會自動分月下載）。'
+            title: '① 月份區間與顯示名稱',
+            selector: '#fillStep1Body',
+            fallbackSelector: '#fillMonthRangeBadge',
+            beforeShow: function() { ensureExpandedById('fillStep1Body', 'fillStep1Chevron'); },
+            what: '決定要填報單月或多個月，以及國教署檔內的學生代號呈現方式。',
+            how: '點快捷月份按鈕，或直接點選／輸入起訖月份；多位專輔合併時顯示名稱請選「👥二專以上」。'
           },
           {
-            title: '教師編碼與多人合併填報',
-            selector: '#fillTeacherCountBadge',
-            body: '<strong>做什麼：</strong>設定你的教師編碼，或加入同校專輔夥伴合併匯出。<br><strong>怎麼用：</strong>點開輸入編碼；若有多位專輔點「新增夥伴」即可。'
+            title: '② 輔導老師編碼與夥伴合併',
+            selector: '#fillTeacherSection',
+            fallbackSelector: '#fillTeacherCountBadge',
+            beforeShow: function() {
+              if (typeof fillTeacherExpanded !== 'undefined' && !fillTeacherExpanded && typeof toggleFillTeacherSection === 'function') {
+                toggleFillTeacherSection();
+              } else {
+                ensureExpandedById('fillTeacherSection', 'fillTeacherChevron');
+              }
+            },
+            what: '設定自己的教師編碼與身分，或加入同校專輔夥伴的試算表合併填報。',
+            how: '填好上方「教師編碼」與「身分」；若要多人合併點下方「新增夥伴」貼上對方網址並按驗證。'
           },
           {
-            title: '檢核修正與下載 Excel',
-            selector: '#page-fill .fill-body',
-            body: '<strong>做什麼：</strong>檢查漏填欄位並匯出國教署 Excel。<br><strong>怎麼用：</strong>有紅色項目時點底部「修正資料」一次補齊，檢核完成後點底部按鈕下載。'
+            title: '③ 檢核修正與一鍵產出',
+            selector: '#btnOneClickExport',
+            fallbackSelector: '#fillStep3Body',
+            beforeShow: function() { ensureExpandedById('fillStep3Body', 'fillStep3Chevron'); },
+            what: '自動檢查缺漏的「其他說明」或學生資訊，確認無誤後產出 Excel。',
+            how: '若有待補項目，按鈕會變為「修正資料」，點開中央視窗補完即可直接下載各月 Excel。'
           }
         ]
       },
@@ -3172,19 +3281,27 @@
         pageName: '🧮統計',
         steps: [
           {
-            title: '設定統計日期與顯示名稱',
-            selector: '#statsFilterChevron',
-            body: '<strong>做什麼：</strong>指定要統計的日期區間與呈現方式。<br><strong>怎麼用：</strong>點開選好起訖日期與顯示名稱，下方數據會立刻更新。'
+            title: '設定統計日期與顯示條件',
+            selector: '#statsFilterWrap',
+            fallbackSelector: '#page-stats .stats-card',
+            beforeShow: function() { ensureExpandedById('statsFilterWrap', 'statsFilterChevron'); },
+            what: '指定要統計的起訖日期、資料類別、人次性別與學生顯示名稱。',
+            how: '點上方快捷區間或選起訖日期，變更後會自動同步寫入「🧮統計」工作表並更新數據。'
           },
           {
-            title: '服務人次與分類摘要',
-            selector: '#statsSummaryChevron',
-            body: '<strong>做什麼：</strong>快速查看總人次、生理性別分佈與主要個案類別。<br><strong>怎麼用：</strong>展開直接檢視，或按「複製摘要文字」貼進報告。'
+            title: '查看重點數據與前五排行',
+            selector: '#statsSummaryWrap',
+            fallbackSelector: '#statsKpiVisits',
+            beforeShow: function() { ensureExpandedById('statsSummaryWrap', 'statsSummaryChevron'); },
+            what: '一眼掌握期間個別輔導總人次、生理性別分佈與前五項相關服務／個案議題。',
+            how: '可直接檢視下方統計卡，或按「複製純文字統計摘要」快速貼入會議報告。'
           },
           {
-            title: '列印報表',
+            title: '列印 A4 統計報表',
             selector: '#btnStatsPrint',
-            body: '<strong>做什麼：</strong>輸出排版好的統計報表。<br><strong>怎麼用：</strong>點「列印報表」，自由勾選要顯示或隱藏的項目後列印／另存 PDF。'
+            beforeShow: function() { ensureExpandedById('statsSummaryWrap', 'statsSummaryChevron'); },
+            what: '開啟排版預覽視窗，自由決定要印出的統計區塊。',
+            how: '點「列印報表」，勾選想顯示的欄位（如 KPI、性別、簽核欄）後按列印／另存 PDF。'
           }
         ]
       },
@@ -3192,19 +3309,27 @@
         pageName: '📋個別',
         steps: [
           {
-            title: '挑選學生與日期區間',
-            selector: '#indivFilterChevron',
-            body: '<strong>做什麼：</strong>指定要查詢的學生與時間範圍。<br><strong>怎麼用：</strong>點開後可直接打字搜尋或下拉選學生；選單內就能直接「編輯名稱轉換」。'
+            title: '選擇顯示名稱、日期與學生',
+            selector: '#indivFilterWrap',
+            fallbackSelector: '#page-indiv .indiv-card',
+            beforeShow: function() { ensureExpandedById('indivFilterWrap', 'indivFilterChevron'); },
+            what: '鎖定要查詢的學生與時間區間，即時同步到「📋個別」工作表。',
+            how: '在「學生」欄位可直接打字搜尋或下拉挑選；下拉選單內也能直接點「編輯名稱轉換」。'
           },
           {
-            title: '個案檔案與紀錄摘要',
-            selector: '#indivProfileChevron',
-            body: '<strong>做什麼：</strong>查看該生的基本身分、個案類別與總服務次數。<br><strong>怎麼用：</strong>展開「個案檔案」即可快速瀏覽。'
+            title: '檢視個案基本摘要',
+            selector: '#indivProfileWrap',
+            fallbackSelector: '#indivProfileContainer',
+            beforeShow: function() { ensureExpandedById('indivProfileWrap', 'indivProfileChevron'); },
+            what: '快速瀏覽該生年級、性別、個案類別與期間服務總次數。',
+            how: '選好學生後此區會自動更新；若顯示查無資料，請確認該日期區間內是否有服務紀錄。'
           },
           {
-            title: '列印個別報表',
+            title: '列印個別輔導報表',
             selector: '#btnIndivPrint',
-            body: '<strong>做什麼：</strong>將該生輔導歷程輸出成紙本或 PDF。<br><strong>怎麼用：</strong>點「列印報表」，勾選要印出的欄位即可輸出。'
+            beforeShow: function() { ensureExpandedById('indivProfileWrap', 'indivProfileChevron'); },
+            what: '將該生的基本資料、個輔與相關服務歷程排版成紙本或 PDF。',
+            how: '點「列印報表」，在預覽視窗勾選要顯示的欄位與簽名欄即可列印。'
           }
         ]
       },
@@ -3214,12 +3339,16 @@
           {
             title: '編輯名稱轉換與導師',
             selector: '#btnOpenStudentDataModal',
-            body: '<strong>做什麼：</strong>集中填寫每位學生的對應名稱與導師姓名。<br><strong>怎麼用：</strong>點按鈕開啟中央視窗，篩選「未填名稱」一次補齊並儲存。'
+            what: '在寬敞表格中一次補齊所有學生的「轉換名稱」與「導師姓名」。',
+            how: '點此按鈕開啟中央視窗，可用上方篩選挑出「未填名稱」或「未填導師」批次填寫儲存。'
           },
           {
             title: '設定學校各節次時間',
-            selector: '#dataPeriodsChevron',
-            body: '<strong>做什麼：</strong>設定每節上課時間，讓日曆同步自動對到正確節次。<br><strong>怎麼用：</strong>展開「節次時間」，點任一節次用時鐘選開始與結束時間。'
+            selector: '#dataPeriodsWrap',
+            fallbackSelector: '#dataPeriodsChevron',
+            beforeShow: function() { ensureExpandedById('dataPeriodsWrap', 'dataPeriodsChevron'); },
+            what: '設定早自修至第 8 節的起訖時間，讓日曆同步與通知單自動對應節次。',
+            how: '點任一節次按鈕會跳出時鐘選擇器，選好小時與分鐘按套用即自動寫回「✅資料」。'
           }
         ]
       },
@@ -3227,14 +3356,24 @@
         pageName: '📄月報表',
         steps: [
           {
-            title: '啟動新月報表',
+            title: '月報表啟動中心',
             selector: '#btnLaunchNewMonthFromMonthPage',
-            body: '<strong>做什麼：</strong>建立指定月份的月報表並自動抓入「📋列表」紀錄。<br><strong>怎麼用：</strong>點按鈕選年份與月份即可建立。'
+            what: '建立新月份的工作月報表，並自動帶入「📋列表」該月紀錄。',
+            how: '點「啟動新月報表」並選擇年、月，系統會自動產生對應工作表。'
           },
           {
-            title: '啟動工作台填寫與列印',
+            title: '開啟月報表工作台填寫',
             selector: '#btnOpenMonthStudio',
-            body: '<strong>做什麼：</strong>開啟分區填寫表格，完成補填、檢核與列印。<br><strong>怎麼用：</strong>選好上方月報表 → 點「啟動工作台」；工作台內也能新增相關服務直接回填列表。'
+            fallbackSelector: '#monthEmptyState',
+            what: '在中央大視窗分區填寫所有表單，並能即時新增相關服務回填列表。',
+            how: '上方選好月份後點「開啟月報表工作台」；若尚未建立月報表，先按上方啟動按鈕即可。'
+          },
+          {
+            title: '直接預覽與列印 A4 PDF',
+            selector: '#btnOpenMonthPrint',
+            fallbackSelector: '#monthEmptyState',
+            what: '直接開啟月報表的排版列印預覽頁。',
+            how: '點「直接預覽與列印」，確認所有區塊與簽核欄後即可列印或另存 PDF。'
           }
         ]
       },
@@ -3242,14 +3381,17 @@
         pageName: '📢通知',
         steps: [
           {
-            title: '本週排課統計',
+            title: '本週排課統計總覽',
             selector: '#ntWeekRangePill',
-            body: '<strong>做什麼：</strong>顯示目前通知單週次與已排入的個輔／小團體／班輔數量。<br><strong>怎麼用：</strong>確認週次無誤即可點下方按鈕進入排課與列印。'
+            fallbackSelector: '#ntRoot .nt-card',
+            what: '檢視目前設定的通知單週次，以及已排定的個輔／小團體／班輔數量。',
+            how: '點右上角刷新圖示可重新讀取「📢通知」工作表最新數據。'
           },
           {
             title: '開啟通知單工作台',
             selector: '#btnNtOpenModal',
-            body: '<strong>做什麼：</strong>調整通知單版型、拖拉排課、同步日曆與批次列印。<br><strong>怎麼用：</strong>點按鈕開啟工作台，依上方 ①→②→③→④ 順序操作即可。'
+            what: '進行版型文字設定、拖拉排課、日曆同步與批次列印通知單。',
+            how: '點此按鈕開啟中央大視窗，照上方 ①版型 → ②排課 → ③清單編輯 → ④列印預覽 操作。'
           }
         ]
       },
@@ -3257,9 +3399,18 @@
         pageName: '🚚搬資料',
         steps: [
           {
-            title: '匯入舊版試算表資料',
-            selector: '#moveMainChevron',
-            body: '<strong>做什麼：</strong>把舊版輔導工具的紀錄一鍵搬進這份新版。<br><strong>怎麼用：</strong>展開貼上舊版網址 → 點「檢查」 → 按下方執行搬移；若全新使用直接點「略過」即可。'
+            title: '第一次使用直接略過',
+            selector: '#btnFirstTimeSkip',
+            what: '若你是全新啟用、沒有舊版試算表資料需要搬移，可隱藏此分頁。',
+            how: '直接點「我是第一次用，不必搬資料」，系統會收起搬資料頁籤並直接切到「📋列表」。'
+          },
+          {
+            title: '貼上舊版網址一鍵搬移',
+            selector: '#moveMainBody',
+            fallbackSelector: '#moveMainChevron',
+            beforeShow: function() { ensureExpandedById('moveMainBody', 'moveMainChevron'); },
+            what: '把舊版輔導工具的紀錄與學生資料無痛搬進這份新版。',
+            how: '貼上舊版試算表網址 → 點右側 🛡️ 檢查權限與版本 → 點底部「開始搬移舊資料」。'
           }
         ]
       }
@@ -3270,45 +3421,138 @@
       mode: 'page',
       steps: [],
       index: 0,
-      pageKey: ''
+      pageKey: '',
+      collapsed: false,
+      dragged: false,
+      returnSheet: ''
     };
 
+    /* 🖐️ 波編卡片自由拖曳（支援滑鼠與觸控，防止拖出可視區） */
+    (function initBobianDrag() {
+      var handle = document.getElementById('bobianDragHandle');
+      var wrap = document.getElementById('bobianCardWrap');
+      if (!handle || !wrap) return;
+      var dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+      handle.addEventListener('pointerdown', function(e) {
+        if (e.target && e.target.closest('button')) return;
+        var rect = wrap.getBoundingClientRect();
+        dragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+        origLeft = rect.left;
+        origTop = rect.top;
+        bobianState.dragged = true;
+        wrap.classList.remove('dock-top');
+        wrap.classList.add('is-dragged');
+        wrap.style.left = origLeft + 'px';
+        wrap.style.top = origTop + 'px';
+        try { handle.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      handle.addEventListener('pointermove', function(e) {
+        if (!dragging) return;
+        var dx = e.clientX - startX;
+        var dy = e.clientY - startY;
+        var vw = window.innerWidth;
+        var vh = window.innerHeight;
+        var cardW = wrap.offsetWidth || 280;
+        var cardH = wrap.offsetHeight || 220;
+        var nl = Math.max(6, Math.min(vw - cardW - 6, origLeft + dx));
+        var nt = Math.max(6, Math.min(vh - Math.min(cardH, 120) - 6, origTop + dy));
+        wrap.style.left = nl + 'px';
+        wrap.style.top = nt + 'px';
+      });
+
+      var endDrag = function(e) {
+        if (!dragging) return;
+        dragging = false;
+        try { handle.releasePointerCapture(e.pointerId); } catch (_) {}
+      };
+      handle.addEventListener('pointerup', endDrag);
+      handle.addEventListener('pointercancel', endDrag);
+    })();
+
+    function toggleBobianCollapsed(forceVal) {
+      var wrap = document.getElementById('bobianCardWrap');
+      var ring = document.getElementById('bobianSpotlightRing');
+      if (!wrap) return;
+      var next = (typeof forceVal === 'boolean') ? forceVal : !bobianState.collapsed;
+      bobianState.collapsed = next;
+      wrap.classList.toggle('is-collapsed', next);
+      if (next) {
+        if (ring) ring.classList.remove('active');
+        var lbl = document.getElementById('bobianMiniLabel');
+        if (lbl) {
+          var badge = document.getElementById('bobianModeBadge');
+          lbl.textContent = (badge ? badge.textContent : '波編導覽') + ' · 點此展開';
+        }
+      } else {
+        if (bobianState.active && (bobianState.mode === 'page' || bobianState.mode === 'full')) {
+          var st = bobianState.steps[bobianState.index];
+          if (st) positionBobianSpotlight(st.selector, st.fallbackSelector);
+        }
+      }
+    }
+
     function markBobianSeenRemote() {
-      try {
-        google.script.run.markBobianTourCompleted();
-      } catch (_) {}
+      try { google.script.run.markBobianTourCompleted(); } catch (_) {}
     }
 
     function clearBobianSpotlight() {
       var ring = document.getElementById('bobianSpotlightRing');
       if (ring) ring.classList.remove('active');
       var wrap = document.getElementById('bobianCardWrap');
-      if (wrap) wrap.classList.remove('dock-top');
+      if (wrap && !bobianState.dragged) wrap.classList.remove('dock-top');
     }
 
-    function positionBobianSpotlight(selector) {
+    function resetBobianPosition() {
+      bobianState.dragged = false;
+      bobianState.collapsed = false;
+      var wrap = document.getElementById('bobianCardWrap');
+      if (wrap) {
+        wrap.classList.remove('is-dragged', 'is-collapsed', 'dock-top');
+        wrap.style.left = '';
+        wrap.style.top = '';
+      }
+    }
+
+    function resolveVisibleElement(selector, fallbackSelector) {
+      var tryList = [];
+      if (selector) tryList.push(selector);
+      if (fallbackSelector) tryList.push(fallbackSelector);
+      for (var i = 0; i < tryList.length; i++) {
+        var el = document.querySelector(tryList[i]);
+        if (el) {
+          var r = el.getBoundingClientRect();
+          if (r.width > 4 && r.height > 4) return el;
+        }
+      }
+      return null;
+    }
+
+    function positionBobianSpotlight(selector, fallbackSelector) {
       var ring = document.getElementById('bobianSpotlightRing');
       var wrap = document.getElementById('bobianCardWrap');
-      if (!ring) return;
-      if (!selector) {
+      if (!ring || bobianState.collapsed) return;
+      if (!selector && !fallbackSelector) {
         ring.classList.remove('active');
-        if (wrap) wrap.classList.remove('dock-top');
+        if (wrap && !bobianState.dragged) wrap.classList.remove('dock-top');
         return;
       }
-      var el = document.querySelector(selector);
+      var el = resolveVisibleElement(selector, fallbackSelector);
       if (!el) {
         ring.classList.remove('active');
-        if (wrap) wrap.classList.remove('dock-top');
+        if (wrap && !bobianState.dragged) wrap.classList.remove('dock-top');
         return;
       }
-      // 立即同步捲動定位，避免平滑捲動中途量測造成框線歪斜
       try { el.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' }); } catch (_) {}
 
       requestAnimationFrame(function() {
+        if (bobianState.collapsed) return;
         var r = el.getBoundingClientRect();
         if (r.width <= 0 || r.height <= 0) {
           ring.classList.remove('active');
-          if (wrap) wrap.classList.remove('dock-top');
           return;
         }
         var pad = 5;
@@ -3319,9 +3563,8 @@
         var width = Math.min(vw - left - 2, r.width + pad * 2);
         var height = Math.min(vh - top - 2, r.height + pad * 2);
 
-        // 自動匹配目標元件的圓角（膠囊按鈕就用膠囊框、卡片就用卡片圓角）
         var elRadius = parseFloat(window.getComputedStyle(el).borderRadius) || 12;
-        var ringRadius = elRadius >= 40 ? '9999px' : Math.min(24, Math.round(elRadius + pad)) + 'px';
+        var ringRadius = elRadius >= 40 ? '9999px' : Math.min(22, Math.round(elRadius + pad)) + 'px';
 
         ring.style.left = left.toFixed(1) + 'px';
         ring.style.top = top.toFixed(1) + 'px';
@@ -3330,8 +3573,7 @@
         ring.style.borderRadius = ringRadius;
         ring.classList.add('active');
 
-        // 智慧避讓：若被框選區塊在畫面下半部（會被底部卡片擋住），波編自動移到上方！
-        if (wrap) {
+        if (wrap && !bobianState.dragged) {
           var cardEl = wrap.querySelector('.bobian-card');
           var cardH = (cardEl && cardEl.offsetHeight) ? cardEl.offsetHeight : 230;
           var wouldOverlapBottom = (top + height) > (vh - cardH - 22);
@@ -3342,28 +3584,45 @@
       });
     }
 
-    function openBobianFirstTimeWelcome() {
-      markBobianSeenRemote();
-      bobianState = { active: true, mode: 'welcome', steps: [], index: 0, pageKey: '' };
+    function openBobianFirstTimeWelcome(isPreview) {
+      if (!isPreview) markBobianSeenRemote();
+      resetBobianPosition();
+      bobianState = { active: true, mode: 'welcome', steps: [], index: 0, pageKey: '', collapsed: false, dragged: false, returnSheet: '' };
       clearBobianSpotlight();
-      document.getElementById('bobianModeBadge').textContent = '初次見面';
-      document.getElementById('bobianSubTxt').textContent = '第一次開啟新版工具';
-      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">waving_hand</span><span>嗨！我是波編</span>';
+      document.getElementById('bobianModeBadge').textContent = isPreview ? '初次歡迎預覽' : '初次見面';
+      document.getElementById('bobianSubTxt').textContent = '第一次開啟新版輔住你工具';
+      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">waving_hand</span><span>嗨！我是波編，歡迎使用新版工具</span>';
       document.getElementById('bobianContentArea').innerHTML =
         '<div class="bobian-body">' +
-          '要花 <strong>30 秒</strong>讓我帶你快速看一遍每個頁面怎麼操作嗎？' +
-          '<div class="bobian-tip-box">隨時點右上角「<strong>？</strong>」都能看當下頁面的操作說明。</div>' +
+          formatBobianQA(
+            '陪你用 <strong>30 秒</strong>走過各個分頁（列表、填報、統計、個別、資料、月報表），實際切頁帶你看重點！',
+            '隨時點右上角「<strong>？</strong>」可看本頁教學或呼叫試算表檢修；導覽時若擋住畫面，可按住頂列拖曳或按右上收合。'
+          ) +
         '</div>';
       document.getElementById('bobianDots').innerHTML = '';
       document.getElementById('bobianActions').innerHTML =
         '<button type="button" class="bobian-btn text" onclick="closeBobianGuide()">先略過</button>' +
-        '<button type="button" class="bobian-btn primary" onclick="startBobianFullTour()"><span class="material-symbols-outlined" style="font-size:16px;">play_arrow</span>帶我看一遍</button>';
+        '<div style="display:flex;gap:5px;">' +
+          '<button type="button" class="bobian-btn tonal" onclick="openBobianPageGuide(false)">看本頁就好</button>' +
+          '<button type="button" class="bobian-btn primary" onclick="startBobianFullTour()"><span class="material-symbols-outlined" style="font-size:16px;">play_arrow</span>帶我看一遍</button>' +
+        '</div>';
       document.getElementById('bobianCardWrap').classList.add('open');
     }
 
     function startBobianFullTour() {
       markBobianSeenRemote();
-      bobianState = { active: true, mode: 'full', steps: BOBIAN_FULL_TOUR_STEPS, index: 0, pageKey: '' };
+      resetBobianPosition();
+      var fullSteps = getBobianFullTourSteps();
+      bobianState = {
+        active: true,
+        mode: 'full',
+        steps: fullSteps,
+        index: 0,
+        pageKey: '',
+        collapsed: false,
+        dragged: false,
+        returnSheet: currentActiveSheet || '📋列表'
+      };
       document.getElementById('bobianCardWrap').classList.add('open');
       renderBobianStep();
     }
@@ -3389,6 +3648,7 @@
     }
 
     function openBobianPageGuide(startInOverview) {
+      resetBobianPosition();
       var key = resolveCurrentGuidePageKey();
       var g = BOBIAN_PAGE_GUIDES[key] || BOBIAN_PAGE_GUIDES['📋列表'];
       bobianState = {
@@ -3396,7 +3656,10 @@
         mode: startInOverview ? 'overview' : 'page',
         steps: g.steps,
         index: 0,
-        pageKey: key
+        pageKey: key,
+        collapsed: false,
+        dragged: false,
+        returnSheet: ''
       };
       document.getElementById('bobianCardWrap').classList.add('open');
       if (startInOverview) renderBobianOverview();
@@ -3405,26 +3668,29 @@
 
     function renderBobianOverview() {
       clearBobianSpotlight();
+      bobianState.mode = 'overview';
       var g = BOBIAN_PAGE_GUIDES[bobianState.pageKey] || BOBIAN_PAGE_GUIDES['📋列表'];
       document.getElementById('bobianModeBadge').textContent = '本頁總覽';
-      document.getElementById('bobianSubTxt').textContent = g.pageName;
-      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">menu_book</span><span>點任一項目查看操作方式</span>';
+      document.getElementById('bobianSubTxt').textContent = g.pageName + ' · 點任一項立即聚光燈導覽';
+      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">menu_book</span><span>' + g.pageName + ' 操作項目</span>';
       document.getElementById('bobianContentArea').innerHTML =
         '<div class="bobian-overview-list">' +
           g.steps.map(function(st, i) {
-            var plain = st.body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
             return '<button type="button" class="bobian-overview-item" onclick="jumpBobianStep(' + i + ')">' +
               '<div class="bobian-overview-item-t"><span>' + (i + 1) + '. ' + st.title + '</span><span class="material-symbols-outlined" style="font-size:16px;">arrow_forward</span></div>' +
-              '<div class="bobian-overview-item-d">' + plain.slice(0, 68) + (plain.length > 68 ? '…' : '') + '</div>' +
+              '<div class="bobian-overview-item-d">' + st.what + '</div>' +
             '</button>';
           }).join('') +
         '</div>';
       document.getElementById('bobianDots').innerHTML = '';
       document.getElementById('bobianActions').innerHTML =
-        '<div style="display:flex;gap:4px;flex-wrap:wrap;width:100%;margin-bottom:4px;">' +
+        '<div style="display:flex;gap:5px;flex-wrap:wrap;width:100%;margin-bottom:4px;">' +
           '<button type="button" class="bobian-btn tonal" style="width:100%;" onclick="openBobianDoctor()"><span class="material-symbols-outlined" style="font-size:16px;">build</span>問問看波編這個怎麼了（試算表檢修）</button>' +
         '</div>' +
-        '<button type="button" class="bobian-btn text" onclick="startBobianFullTour()"><span class="material-symbols-outlined" style="font-size:15px;">explore</span>全工具導覽</button>' +
+        '<div style="display:flex;gap:4px;align-items:center;">' +
+          '<button type="button" class="bobian-btn text" onclick="startBobianFullTour()" title="實際切頁走一遍全部功能"><span class="material-symbols-outlined" style="font-size:15px;">explore</span>全導覽</button>' +
+          '<button type="button" class="bobian-btn text" onclick="openBobianFirstTimeWelcome(true)" title="檢視第一次開啟時的歡迎畫面"><span class="material-symbols-outlined" style="font-size:15px;">waving_hand</span>初次歡迎</button>' +
+        '</div>' +
         '<button type="button" class="bobian-btn primary" onclick="jumpBobianStep(0)">逐項帶我看</button>';
     }
 
@@ -3439,12 +3705,26 @@
       if (!st) { closeBobianGuide(); return; }
       var total = bobianState.steps.length;
       var isFull = bobianState.mode === 'full';
+
+      // ✨ 全導覽自動切換到對應頁面＋跟隨變換主題色！
+      if (isFull && st.targetSheet) {
+        var isM = (st.targetSheet === '__MONTH__');
+        applySheetPage(st.targetSheet, null, true, isM);
+      }
+
+      // ✨ 本頁導覽自動展開目標收合區塊，避免目標寬高為 0！
+      if (typeof st.beforeShow === 'function') {
+        try { st.beforeShow(); } catch (_) {}
+      }
+
       var g = BOBIAN_PAGE_GUIDES[bobianState.pageKey];
-      document.getElementById('bobianModeBadge').textContent = (isFull ? '總導覽 ' : '操作說明 ') + (bobianState.index + 1) + '/' + total;
-      document.getElementById('bobianSubTxt').textContent = isFull ? '各分頁快速上手' : (g ? g.pageName : '本頁操作說明');
+      document.getElementById('bobianModeBadge').textContent = (isFull ? '全工具導覽 ' : '本頁導覽 ') + (bobianState.index + 1) + '/' + total;
+      document.getElementById('bobianSubTxt').textContent = isFull
+        ? (st.targetSheet ? ('正為你切換展示：' + (st.targetSheet === '__MONTH__' ? '📄月報表' : st.targetSheet)) : '按住頂列可拖曳，隨時收合查看底下')
+        : ((g ? g.pageName : '本頁說明') + ' · 按住頂列可拖曳位置');
       document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">tips_and_updates</span><span>' + st.title + '</span>';
       document.getElementById('bobianContentArea').innerHTML =
-        '<div class="bobian-body">' + st.body + '</div>' +
+        '<div class="bobian-body">' + formatBobianQA(st.what, st.how) + '</div>' +
         (!isFull ? '<button type="button" class="bobian-btn tonal" style="width:100%;margin-top:8px;" onclick="openBobianDoctor()"><span class="material-symbols-outlined" style="font-size:16px;">build</span>遇到異常？問問看波編這個怎麼了</button>' : '');
       document.getElementById('bobianDots').innerHTML = bobianState.steps.map(function(_, i) {
         return '<span class="bobian-dot ' + (i === bobianState.index ? 'active' : '') + '"></span>';
@@ -3454,11 +3734,11 @@
       var isLast = bobianState.index === total - 1;
       var leftBtn = isFirst
         ? (isFull
-            ? '<button type="button" class="bobian-btn text" onclick="closeBobianGuide()">略過</button>'
+            ? '<button type="button" class="bobian-btn text" onclick="closeBobianGuide()">結束</button>'
             : '<button type="button" class="bobian-btn text" onclick="renderBobianOverview()">本頁總覽</button>')
         : '<button type="button" class="bobian-btn tonal" onclick="stepBobian(-1)">上一步</button>';
       var midBtn = !isFull
-        ? '<button type="button" class="bobian-btn text" onclick="startBobianFullTour()" title="重播全工具導覽">全導覽</button>'
+        ? '<button type="button" class="bobian-btn text" onclick="startBobianFullTour()" title="實際切頁重播全工具導覽">全導覽</button>'
         : '';
       var rightBtn = isLast
         ? '<button type="button" class="bobian-btn primary" onclick="closeBobianGuide()"><span class="material-symbols-outlined" style="font-size:16px;">check</span>完成</button>'
@@ -3466,16 +3746,21 @@
       document.getElementById('bobianActions').innerHTML =
         '<div style="display:flex;gap:4px;">' + leftBtn + midBtn + '</div>' + rightBtn;
 
-      positionBobianSpotlight(st.selector);
+      setTimeout(function() {
+        if (bobianState.active && !bobianState.collapsed) {
+          positionBobianSpotlight(st.selector, st.fallbackSelector);
+        }
+      }, isFull ? 160 : 50);
     }
 
     /* =========================================================================
-       🔧 波編試算表檢修精靈（「問問看波編這個怎麼了」→ 選工作表 → 選位置症狀 → 自動診斷與一鍵修復 → 複製報告聯絡我們）
+       🔧 波編試算表檢修精靈（「問問看波編這個怎麼了」＋ 自動偵測 #REF! 擋格 ＋ 貼上錯誤訊息二次精準研判）
        ========================================================================= */
     var doctorState = {
       sheet: '📋列表',
       symptom: 'formula_err',
       detail: '',
+      pastedErr: '',
       lastReportText: '',
       repairsTried: []
     };
@@ -3493,11 +3778,13 @@
 
     function openBobianDoctor() {
       clearBobianSpotlight();
+      resetBobianPosition();
       bobianState.active = true;
       bobianState.mode = 'doctor';
       doctorState.sheet = resolveCurrentGuidePageKey() || '📋列表';
       doctorState.symptom = 'formula_err';
       doctorState.detail = '';
+      doctorState.pastedErr = '';
       doctorState.repairsTried = [];
       document.getElementById('bobianCardWrap').classList.add('open');
       renderDoctorStep1();
@@ -3513,13 +3800,13 @@
             DOCTOR_SHEETS.map(function(s) {
               var act = doctorState.sheet === s;
               return '<button type="button" class="doc-chip ' + (act ? 'active' : '') + '" onclick="doctorState.sheet=\'' + s + '\';renderDoctorStep1()">' +
-                (act ? '<span class="material-symbols-outlined" style="font-size:18px;">check</span>' : '') + s + '</button>';
+                (act ? '<span class="material-symbols-outlined" style="font-size:17px;">check</span>' : '') + s + '</button>';
             }).join('') +
           '</div>' +
         '</div>';
       document.getElementById('bobianDots').innerHTML = '<span class="bobian-dot active"></span><span class="bobian-dot"></span><span class="bobian-dot"></span>';
       document.getElementById('bobianActions').innerHTML =
-        '<button type="button" class="bobian-btn text" onclick="openBobianPageGuide()">返回教學</button>' +
+        '<button type="button" class="bobian-btn text" onclick="openBobianPageGuide(false)">返回教學</button>' +
         '<button type="button" class="bobian-btn primary" onclick="renderDoctorStep2()">下一步：選狀況</button>';
     }
 
@@ -3532,13 +3819,13 @@
           '<div class="doc-chip-grid">' +
             DOCTOR_SYMPTOMS.map(function(sy) {
               var act = doctorState.symptom === sy.id;
-              return '<button type="button" class="doc-chip ' + (act ? 'active' : '') + '" style="height:auto !important;min-height:32px;padding:4px 12px !important;white-space:normal;text-align:left;" onclick="doctorState.symptom=\'' + sy.id + '\';renderDoctorStep2()">' +
-                (act ? '<span class="material-symbols-outlined" style="font-size:18px;flex-shrink:0;">check</span>' : '') + '<span>' + sy.label + '</span></button>';
+              return '<button type="button" class="doc-chip ' + (act ? 'active' : '') + '" style="height:auto !important;min-height:30px;padding:4px 10px !important;white-space:normal;text-align:left;" onclick="doctorState.symptom=\'' + sy.id + '\';renderDoctorStep2()">' +
+                (act ? '<span class="material-symbols-outlined" style="font-size:16px;flex-shrink:0;">check</span>' : '') + '<span>' + sy.label + '</span></button>';
             }).join('') +
           '</div>' +
           '<div class="m3-tf has-value">' +
-            '<input type="text" id="docDetailInp" class="m3-tf-input" value="' + String(doctorState.detail || '').replace(/"/g, '&quot;') + '" placeholder="例：E5 變 #REF!、第 3 欄沒選單" oninput="doctorState.detail=this.value">' +
-            '<label class="m3-tf-label" for="docDetailInp">補充位置或狀況（選填）</label>' +
+            '<input type="text" id="docDetailInp" class="m3-tf-input" value="' + String(doctorState.detail || '').replace(/"/g, '&quot;') + '" placeholder="例：G27 變 #REF!，或貼上滑鼠移到紅框的錯誤字" oninput="doctorState.detail=this.value">' +
+            '<label class="m3-tf-label" for="docDetailInp">補充位置或錯誤訊息（選填）</label>' +
           '</div>' +
         '</div>';
       document.getElementById('bobianDots').innerHTML = '<span class="bobian-dot"></span><span class="bobian-dot active"></span><span class="bobian-dot"></span>';
@@ -3549,12 +3836,12 @@
 
     function runBobianDoctorScan() {
       document.getElementById('bobianModeBadge').textContent = '診斷中';
-      document.getElementById('bobianSubTxt').textContent = '正在讀取 ' + doctorState.sheet + ' 結構與公式...';
-      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">troubleshoot</span><span>波編正在幫你檢查試算表</span>';
+      document.getElementById('bobianSubTxt').textContent = '正在讀取 ' + doctorState.sheet + ' 公式與格位...';
+      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">troubleshoot</span><span>波編正在深度檢查試算表</span>';
       document.getElementById('bobianContentArea').innerHTML =
         '<div class="bobian-body" style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 12px;text-align:center;">' +
           M3E_LOADER_HTML +
-          '<div style="font-size:12.5px;font-weight:700;color:var(--md-sys-color-primary);">正在掃描工作表公式、選單與設定...</div>' +
+          '<div style="font-size:12.5px;font-weight:700;color:var(--md-sys-color-primary);">正在分析公式、展開遮擋格位與驗證規則...</div>' +
         '</div>';
       document.getElementById('bobianDots').innerHTML = '<span class="bobian-dot"></span><span class="bobian-dot"></span><span class="bobian-dot active"></span>';
       document.getElementById('bobianActions').innerHTML = '';
@@ -3580,7 +3867,18 @@
             '<button type="button" class="bobian-btn tonal" onclick="renderDoctorStep2()">返回</button>' +
             '<button type="button" class="bobian-btn primary" onclick="closeBobianGuide()">關閉</button>';
         })
-        .diagnoseSheetIssue(doctorState.sheet, doctorState.symptom, doctorState.detail);
+        .diagnoseSheetIssue(doctorState.sheet, doctorState.symptom, doctorState.detail, doctorState.pastedErr || '');
+    }
+
+    function analyzePastedDoctorError() {
+      var inp = document.getElementById('docPasteErrInp');
+      var txt = String((inp && inp.value) || '').trim();
+      if (!txt) {
+        window.m3Toast('請先貼上滑鼠移到 #REF! 上看到的錯誤文字喔！', 'error');
+        return;
+      }
+      doctorState.pastedErr = txt;
+      runBobianDoctorScan();
     }
 
     function renderDoctorResult(res) {
@@ -3588,16 +3886,17 @@
       document.getElementById('bobianSubTxt').textContent = '已完成 ' + doctorState.sheet + ' 健檢';
       document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">assignment_turned_in</span><span>波編檢查結果與建議</span>';
 
-      var escD = function(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); };
+      var escD = function(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
       var findingsHtml = (res.findings || []).map(function(f) {
         var cls = f.level === 'error' ? 'is-error' : (f.level === 'warn' ? 'is-warn' : 'is-ok');
         return '<div class="doc-finding-item ' + cls + '"><strong>' + escD(f.title) + '</strong><div>' + escD(f.detail) + '</div></div>';
       }).join('');
 
+      doctorState.lastRepairs = res.repairs || [];
       var repairsHtml = (res.repairs && res.repairs.length)
-        ? ('<div style="font-size:11.5px;font-weight:800;color:var(--md-sys-color-primary);margin-top:4px;">可立即嘗試的安全修復（不刪紀錄）：</div>' +
-          res.repairs.map(function(rp) {
-            return '<button type="button" class="doc-repair-btn" onclick="runBobianDoctorRepair(\'' + escD(rp.id) + '\', \'' + escD(rp.label) + '\')">' +
+        ? ('<div style="font-size:11.5px;font-weight:800;color:var(--md-sys-color-primary);margin-top:4px;">可立即嘗試的安全修復：</div>' +
+          res.repairs.map(function(rp, rIdx) {
+            return '<button type="button" class="doc-repair-btn" onclick="runBobianDoctorRepairByIdx(' + rIdx + ')">' +
               '<span style="font-size:12.5px;font-weight:700;">🔧 ' + escD(rp.label) + '</span>' +
               '<span style="font-size:11px;opacity:0.86;">' + escD(rp.desc) + '</span>' +
             '</button>';
@@ -3608,9 +3907,21 @@
         ? ('<div class="bobian-tip-box">' + res.qnaTips.map(function(t) { return '💡 ' + escD(t); }).join('<br>') + '</div>')
         : '';
 
+      // ✨ 貼上 Google 試算表滑鼠懸停錯誤訊息的二次精準解析區
+      var pasteHintHtml = res.hasFormulaError
+        ? ('<div class="doc-err-paste-box">' +
+            '<div style="font-size:11.5px;font-weight:700;color:var(--md-sys-color-primary);">🔍 想讓波編更精準判斷？請將滑鼠移到試算表紅框錯誤（例：#REF!）上，複製彈出的錯誤說明貼到下方：</div>' +
+            '<div class="m3-tf has-value">' +
+              '<input type="text" id="docPasteErrInp" class="m3-tf-input" value="' + escD(doctorState.pastedErr || '') + '" placeholder="例：陣列結果無法展開，因為它會覆寫 H29 中的資料">' +
+              '<label class="m3-tf-label" for="docPasteErrInp">貼上試算表錯誤說明</label>' +
+            '</div>' +
+            '<button type="button" class="bobian-btn primary" style="width:100%;" onclick="analyzePastedDoctorError()"><span class="material-symbols-outlined" style="font-size:16px;">auto_fix_high</span>請波編依這段錯誤訊息精準研判</button>' +
+          '</div>')
+        : '';
+
       var contactHtml =
         '<div class="doc-contact-box">' +
-          '<div><strong>還沒解決問題嗎？</strong>可先複製這份已去除學生個資的診斷報告，再點「聯絡我們」直接貼給開發者快速排查：</div>' +
+          '<div><strong>還是無法解決嗎？</strong>先複製這份已去除學生個資的診斷報告，再點「聯絡我們」直接貼給開發者快速排查：</div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
             '<button type="button" class="bobian-btn tonal" style="flex:1;" onclick="copyBobianDoctorReport()"><span class="material-symbols-outlined" style="font-size:15px;">content_copy</span>複製診斷報告</button>' +
             '<a href="http://bit.ly/GMTrobot" target="_blank" class="bobian-btn primary" style="flex:1;text-decoration:none;"><span class="material-symbols-outlined" style="font-size:15px;">support_agent</span>聯絡我們</a>' +
@@ -3620,7 +3931,7 @@
       document.getElementById('bobianContentArea').innerHTML =
         '<div style="display:flex;flex-direction:column;gap:7px;">' +
           '<div style="font-size:12px;color:var(--md-sys-color-on-surface);font-weight:600;">' + escD(res.summary) + '</div>' +
-          findingsHtml + qnaHtml + repairsHtml + contactHtml +
+          findingsHtml + pasteHintHtml + qnaHtml + repairsHtml + contactHtml +
         '</div>';
       document.getElementById('bobianDots').innerHTML = '';
       document.getElementById('bobianActions').innerHTML =
@@ -3628,7 +3939,13 @@
         '<button type="button" class="bobian-btn primary" onclick="closeBobianGuide()">完成</button>';
     }
 
-    function runBobianDoctorRepair(repairId, label) {
+    function runBobianDoctorRepairByIdx(idx) {
+      var rp = (doctorState.lastRepairs || [])[idx];
+      if (!rp) return;
+      runBobianDoctorRepair(rp.id, rp.label, rp.payload || '');
+    }
+
+    function runBobianDoctorRepair(repairId, label, payload) {
       window.m3Toast('正在執行安全修復：' + label + '...', 'info', 3000);
       google.script.run
         .withSuccessHandler(function(res) {
@@ -3637,13 +3954,13 @@
             return;
           }
           doctorState.repairsTried.push(label + '（成功）');
-          window.m3Toast('✓ ' + (res.message || '修復完成'), 'success', 3500);
+          window.m3Toast('✓ ' + (res.message || '修復完成'), 'success', 3800);
           runBobianDoctorScan();
         })
         .withFailureHandler(function(err) {
           window.m3Toast('修復失敗：' + (err && err.message || err), 'error');
         })
-        .applySheetDoctorRepair(repairId, doctorState.sheet);
+        .applySheetDoctorRepair(repairId, doctorState.sheet, payload || '');
     }
 
     function copyBobianDoctorReport() {
@@ -3677,15 +3994,16 @@
 
     function closeBobianGuide() {
       bobianState.active = false;
+      bobianState.collapsed = false;
       clearBobianSpotlight();
       var wrap = document.getElementById('bobianCardWrap');
-      if (wrap) wrap.classList.remove('open');
+      if (wrap) wrap.classList.remove('open', 'is-collapsed');
     }
 
     window.addEventListener('resize', function() {
-      if (bobianState.active && (bobianState.mode === 'page' || bobianState.mode === 'full')) {
+      if (bobianState.active && !bobianState.collapsed && (bobianState.mode === 'page' || bobianState.mode === 'full')) {
         var st = bobianState.steps[bobianState.index];
-        if (st && st.selector) positionBobianSpotlight(st.selector);
+        if (st) positionBobianSpotlight(st.selector, st.fallbackSelector);
       }
     });
 

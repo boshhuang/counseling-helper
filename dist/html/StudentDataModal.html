@@ -255,6 +255,61 @@
     @media print { .mb-help-btn, .mb-guide-backdrop { display: none !important; } }
 
 
+        /* 🐵 工作台波編聚光燈、拖曳與收合＋彩色膠囊樣式 */
+    .mb-spotlight-ring {
+      position: fixed; box-sizing: border-box; z-index: 9985; pointer-events: none;
+      border: 2.5px solid var(--primary, var(--md-sys-color-primary, #427332));
+      border-radius: 16px;
+      box-shadow: 0 0 0 9999px rgba(15, 14, 22, 0.42), 0 0 0 5px rgba(66, 115, 50, 0.22);
+      display: none;
+      transition: top 260ms cubic-bezier(0.34, 1.32, 0.64, 1), left 260ms cubic-bezier(0.34, 1.32, 0.64, 1), width 260ms cubic-bezier(0.34, 1.32, 0.64, 1), height 260ms cubic-bezier(0.34, 1.32, 0.64, 1), border-radius 180ms ease;
+    }
+    .mb-spotlight-ring.active { display: block; }
+    .mb-guide-backdrop {
+      position: fixed !important; left: auto !important; top: auto !important; right: 18px !important; bottom: 18px !important;
+      inset: auto 18px 18px auto !important;
+      width: min(390px, calc(100vw - 24px)) !important;
+      background: transparent !important; backdrop-filter: none !important;
+      padding: 0 !important; pointer-events: none !important; z-index: 9992 !important;
+      display: none;
+    }
+    .mb-guide-backdrop.open { display: block !important; }
+    .mb-guide-backdrop.dock-top { top: 16px !important; bottom: auto !important; }
+    .mb-guide-backdrop.is-dragged { right: auto !important; bottom: auto !important; }
+    .mb-guide-backdrop.is-collapsed .mb-guide-card { display: none !important; }
+    .mb-guide-card {
+      pointer-events: auto; width: 100% !important; max-height: 78vh; overflow-y: auto;
+      border: 1px solid rgba(0,0,0,0.08);
+    }
+    .mb-guide-hdr.is-draggable { cursor: grab; user-select: none; touch-action: none; }
+    .mb-guide-hdr.is-draggable:active { cursor: grabbing; }
+    .mb-mini-pill {
+      display: none; pointer-events: auto; align-items: center; gap: 7px;
+      padding: 7px 14px 7px 9px; border-radius: 999px;
+      border: 1.5px solid var(--primary, var(--md-sys-color-primary, #427332));
+      background: #ffffff; color: var(--primary, var(--md-sys-color-primary, #427332));
+      box-shadow: 0 6px 20px rgba(0,0,0,0.22); font-size: 12.5px; font-weight: 800; font-family: inherit; cursor: pointer;
+    }
+    .mb-guide-backdrop.is-collapsed .mb-mini-pill { display: inline-flex; }
+    .mb-qa-list { display: flex; flex-direction: column; gap: 8px; }
+    .mb-qa-row { display: flex; align-items: flex-start; gap: 7px; }
+    .mb-pill-tag {
+      display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; line-height: 1.45; white-space: nowrap; flex-shrink: 0; margin-top: 1px;
+    }
+    .mb-pill-tag.what { background: var(--primary, var(--md-sys-color-primary, #427332)); color: #ffffff; }
+    .mb-pill-tag.how { background: #fde8cd; color: #7c2d12; border: 1px solid rgba(124, 45, 18, 0.2); }
+    .mb-qa-txt { flex: 1; font-size: 12.6px; line-height: 1.56; color: #202124; }
+    .mb-dots { display: flex; align-items: center; justify-content: center; gap: 5px; }
+    .mb-dot { width: 6px; height: 6px; border-radius: 999px; background: #dadce0; transition: width 220ms ease, background-color 200ms ease; }
+    .mb-dot.active { width: 18px; background: var(--primary, var(--md-sys-color-primary, #427332)); }
+    .mb-guide-ftr { display: flex !important; align-items: center; justify-content: space-between !important; gap: 8px; }
+    .mb-btn-tonal {
+      border: none; border-radius: 999px; height: 34px; padding: 0 14px;
+      background: #eef1f4; color: #202124; font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer;
+    }
+    @media print { .mb-spotlight-ring, .mb-guide-backdrop { display: none !important; } }
+
     /* 🌟 [M3 Official Form & Option Specs — Checkbox / Radio / Switch / Filter Chips / Text Fields / Exposed Dropdown] */
     .mb-guide-avatar { color: var(--on-primary-container, var(--primary, #1d1b20)); }
 
@@ -342,7 +397,7 @@
 
     /* M3 Outlined Text Fields (4px corner radius, hover on-surface, inset 2px primary focus without layout jump) */
     .ms-inp, .ms-sel, .edit-inp, .board-search, .inp, .search-inp {
-      border-radius: 4px !important;
+      border-radius: 10px !important;
       border: 1px solid var(--md-sys-color-outline, var(--outline, #79747e)) !important;
       transition: border-color 160ms ease, box-shadow 160ms ease !important;
     }
@@ -356,7 +411,7 @@
     }
     /* M3 Exposed Dropdown Menu (.dm-picker) — 56px trigger, 4px surface-container Menu, 48px Menu Items */
     .dm-trigger {
-      height: 56px !important; border-radius: 4px !important; padding: 0 12px 0 16px !important;
+      height: 56px !important; border-radius: 10px !important; padding: 0 12px 0 16px !important;
       border: 1px solid var(--md-sys-color-outline, var(--outline, #79747e)) !important;
     }
     .dm-picker.open .dm-trigger, .dm-trigger:focus {
@@ -364,13 +419,13 @@
       box-shadow: inset 0 0 0 1px var(--primary, #6750a4) !important;
     }
     .dm-menu {
-      border-radius: 4px !important;
+      border-radius: 10px !important;
       background: var(--md-sys-color-surface-container, var(--surface-low, #f3edf7)) !important;
       padding: 8px 0 !important;
       box-shadow: var(--md-sys-elevation-2, 0 2px 6px 2px rgba(0,0,0,0.12)) !important;
     }
     .dm-opt {
-      min-height: 48px !important; padding: 0 12px !important; border-radius: 0 !important;
+      min-height: 38px !important; padding: 0 12px !important; border-radius: 0 !important;
     }
     .dm-opt.selected {
       background: var(--secondary-container, #e8def8) !important;
@@ -635,33 +690,37 @@
     }
   </script>
 
-  <div id="modalBobianBackdrop" class="mb-guide-backdrop" onclick="if(event.target===this)closeModalBobianGuide()">
-    <div class="mb-guide-card" role="dialog" aria-modal="true">
-      <div class="mb-guide-hdr">
+  <div id="mbSpotlightRing" class="mb-spotlight-ring" aria-hidden="true"></div>
+  <div id="modalBobianBackdrop" class="mb-guide-backdrop">
+    <button type="button" id="mbMiniPill" class="mb-mini-pill" onclick="toggleModalBobianCollapsed(false)" title="展開波編導覽">
+      <span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--primary-container, #eaddff);"><svg viewBox="0 0 100 100" width="22" height="22" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M53.6 4.7Q54.4 4.4 55.3 4.4Q56.1 4.3 57.0 4.8Q57.9 5.3 58.4 6.2Q58.9 7.2 58.9 8.0Q58.9 8.9 57.7 10.5Q56.5 12.2 53.8 14.2Q51.1 16.2 50.6 16.4Q50.1 16.5 49.4 16.2Q48.7 15.9 46.8 14.5Q44.9 13.1 43.6 11.6Q42.3 10.1 42.3 8.5Q42.3 6.9 42.7 6.4Q43.1 5.8 43.8 5.4Q44.6 5.0 45.8 5.0Q47.0 4.9 48.7 5.9Q50.5 6.9 51.6 6.0Q52.7 5.1 53.6 4.7ZM31.5 13.0Q33.1 12.5 34.9 12.4Q36.7 12.3 38.1 12.6Q39.5 12.8 42.1 14.1Q44.6 15.3 46.6 17.4Q48.6 19.4 49.0 20.4Q49.5 21.4 49.4 22.7Q49.3 24.0 48.6 24.7Q47.9 25.4 46.4 25.8Q44.9 26.3 42.1 25.1Q39.4 23.9 38.1 23.8Q36.8 23.7 33.9 25.6Q30.9 27.4 29.0 29.2Q27.0 31.1 26.5 31.1Q25.9 31.2 24.7 30.8Q23.4 30.3 21.5 28.7Q19.5 27.1 18.6 25.5Q17.6 23.8 17.5 23.1Q17.5 22.4 20.8 19.6Q24.1 16.7 27.0 15.2Q29.9 13.6 31.5 13.0ZM59.6 13.6Q62.5 12.5 64.9 12.5Q67.4 12.5 69.3 13.2Q71.2 13.9 74.0 15.5Q76.9 17.2 79.9 20.0Q82.9 22.9 82.3 24.4Q81.6 25.9 79.8 27.7Q78.1 29.5 76.1 30.4Q74.2 31.2 73.7 31.1Q73.1 30.9 69.8 28.1Q66.4 25.3 64.8 24.5Q63.2 23.7 62.1 23.8Q61.1 23.9 58.1 25.1Q55.2 26.4 53.5 25.8Q51.8 25.2 51.2 24.0Q50.6 22.7 50.9 21.5Q51.3 20.2 52.0 19.0Q52.7 17.9 54.7 16.3Q56.6 14.7 59.6 13.6ZM12.9 27.2Q15.1 24.8 15.5 24.9Q15.9 25.0 16.8 26.5Q17.6 28.1 19.2 29.6Q20.7 31.1 22.5 32.2Q24.4 33.2 24.6 33.6Q24.8 34.1 23.5 37.2Q22.1 40.4 19.9 41.5Q17.7 42.6 16.9 43.9Q16.1 45.3 15.1 45.9Q14.1 46.6 13.4 47.5Q12.7 48.5 12.5 50.0Q12.3 51.5 11.7 52.4Q11.0 53.4 10.6 54.7Q10.2 55.9 10.3 57.3Q10.3 58.6 11.1 60.2Q11.8 61.7 11.5 63.1Q11.1 64.5 11.1 65.4Q11.2 66.3 11.7 67.6Q12.3 68.8 12.0 69.1Q11.7 69.4 10.8 68.5Q9.9 67.6 8.2 64.8Q6.5 61.9 5.5 58.4Q4.5 54.9 4.3 51.2Q4.0 47.4 4.5 44.6Q5.0 41.8 5.9 39.1Q6.8 36.5 8.8 33.0Q10.8 29.5 12.9 27.2ZM83.0 27.1Q84.4 24.9 85.3 25.2Q86.1 25.5 89.1 29.4Q92.0 33.3 92.7 34.8Q93.5 36.2 94.7 40.4Q96.0 44.6 96.0 48.8Q96.0 53.1 95.4 55.6Q94.9 58.1 93.7 61.2Q92.5 64.3 90.4 67.3Q88.3 70.4 88.0 70.1Q87.7 69.8 88.3 68.1Q88.9 66.4 88.4 64.7Q88.0 63.1 88.9 60.7Q89.8 58.3 89.5 56.7Q89.2 55.2 88.4 53.8Q87.7 52.4 87.1 50.3Q86.6 48.2 85.3 47.1Q84.1 46.1 83.2 44.3Q82.3 42.6 80.4 41.6Q78.5 40.7 77.1 37.4Q75.6 34.1 75.9 33.6Q76.1 33.2 77.9 32.1Q79.7 31.1 80.7 30.2Q81.7 29.3 83.0 27.1ZM40.9 29.8Q45.0 28.6 50.1 28.5Q55.1 28.5 58.7 29.5Q62.2 30.5 65.0 31.9Q67.8 33.3 71.3 36.5Q74.8 39.7 76.1 41.9Q77.4 44.2 78.6 44.2Q79.7 44.3 80.3 44.8Q80.9 45.4 81.2 46.7Q81.6 48.1 82.4 48.4Q83.3 48.7 83.9 49.3Q84.4 50.0 84.4 51.9Q84.4 53.8 85.2 54.2Q85.9 54.6 86.4 55.5Q86.9 56.5 86.6 58.5Q86.3 60.5 85.4 61.6Q84.4 62.7 85.2 64.1Q86.0 65.5 85.2 66.9Q84.3 68.4 84.6 69.6Q84.8 70.8 84.1 71.7Q83.5 72.6 83.9 73.4Q84.4 74.1 84.5 75.0Q84.5 75.8 83.0 77.4Q81.5 78.9 81.6 80.0Q81.7 81.0 81.2 82.0Q80.8 82.9 79.3 83.8Q77.8 84.6 77.3 86.0Q76.8 87.5 75.4 87.9Q73.9 88.4 73.1 89.4Q72.3 90.5 71.3 91.0Q70.3 91.4 69.5 91.4Q68.7 91.3 68.1 92.1Q67.5 92.9 66.2 93.2Q64.9 93.6 63.6 94.4Q62.3 95.2 60.5 94.9Q58.7 94.6 57.9 95.1Q57.0 95.7 55.7 95.4Q54.4 95.1 53.5 95.6Q52.7 96.1 51.8 96.1Q51.0 96.2 49.8 95.8Q48.6 95.3 47.2 95.8Q45.7 96.2 44.0 95.6Q42.3 94.9 40.6 95.0Q38.8 95.1 37.3 94.1Q35.8 93.1 34.2 93.1Q32.6 93.2 31.7 92.2Q30.8 91.3 29.8 91.3Q28.8 91.3 28.2 91.0Q27.6 90.7 27.1 89.5Q26.5 88.4 25.2 88.1Q23.8 87.8 23.2 87.2Q22.7 86.6 22.5 85.6Q22.3 84.7 21.5 84.7Q20.8 84.7 20.2 84.3Q19.6 84.0 19.2 83.2Q18.8 82.4 18.8 81.1Q18.9 79.8 17.7 79.1Q16.6 78.5 16.2 77.8Q15.9 77.2 16.1 75.6Q16.2 74.0 15.7 73.4Q15.1 72.8 14.8 72.0Q14.5 71.1 15.1 69.7Q15.7 68.3 14.9 67.5Q14.1 66.6 13.9 65.8Q13.6 64.9 14.4 63.3Q15.2 61.6 14.4 60.4Q13.5 59.2 13.2 58.3Q13.0 57.3 13.2 55.9Q13.5 54.5 14.6 53.5Q15.7 52.6 15.3 51.6Q15.0 50.7 15.3 49.8Q15.6 49.0 16.0 48.5Q16.5 48.1 17.4 47.8Q18.3 47.5 18.6 46.6Q18.9 45.7 19.5 45.1Q20.0 44.4 21.4 44.4Q22.7 44.3 24.7 41.3Q26.7 38.3 28.9 36.3Q31.2 34.3 34.0 32.6Q36.9 31.0 40.9 29.8ZM39.2 38.6Q38.0 38.6 36.5 38.8Q35.0 39.0 32.5 40.3Q30.0 41.6 28.5 43.4Q26.9 45.2 26.2 47.0Q25.4 48.9 25.1 50.3Q24.9 51.7 25.2 53.7Q25.5 55.7 26.5 56.9Q27.5 58.0 27.8 58.9Q28.1 59.8 29.0 60.7Q29.9 61.6 28.3 64.2Q26.6 66.7 26.0 69.2Q25.4 71.6 25.4 73.0Q25.4 74.4 26.2 76.9Q26.9 79.5 28.1 81.2Q29.3 82.8 30.7 84.0Q32.2 85.2 36.1 87.0Q40.1 88.9 46.2 89.5Q52.4 90.1 55.9 89.6Q59.4 89.1 62.7 87.8Q66.0 86.6 68.1 84.9Q70.3 83.3 71.7 81.6Q73.1 79.9 74.1 76.9Q75.1 73.9 74.3 70.2Q73.5 66.5 71.8 64.1Q70.1 61.6 71.0 60.7Q71.9 59.8 72.4 58.7Q72.9 57.5 73.7 56.6Q74.5 55.8 74.4 55.2Q74.4 54.6 75.0 53.3Q75.5 52.1 74.8 49.1Q74.0 46.2 72.2 43.9Q70.5 41.6 67.8 40.3Q65.1 38.9 63.0 38.7Q61.0 38.5 59.1 38.7Q57.3 39.0 55.6 39.7Q54.0 40.5 52.0 42.2Q50.0 43.9 48.9 42.8Q47.7 41.6 46.4 40.8Q45.1 40.0 42.7 39.3Q40.4 38.6 39.2 38.6ZM39.0 50.4Q39.7 49.9 40.6 49.9Q41.4 49.8 42.1 50.1Q42.7 50.4 43.5 51.5Q44.2 52.7 44.0 54.0Q43.7 55.3 42.5 56.0Q41.4 56.8 40.1 56.5Q38.8 56.2 38.0 54.9Q37.3 53.5 37.8 52.2Q38.3 50.9 39.0 50.4ZM57.3 50.7Q58.2 49.9 59.5 49.9Q60.7 50.0 61.7 51.1Q62.7 52.2 62.7 53.5Q62.6 54.8 61.3 55.8Q59.9 56.8 58.6 56.5Q57.3 56.2 56.6 55.1Q55.9 53.9 56.1 52.6Q56.4 51.4 57.3 50.7ZM51.5 56.9Q52.6 56.1 53.2 56.2Q53.9 56.3 54.2 57.0Q54.5 57.7 52.5 59.4Q50.4 61.1 48.6 60.1Q46.9 59.1 46.2 58.4Q45.5 57.7 45.7 57.2Q46.0 56.6 46.6 56.5Q47.1 56.4 48.8 57.1Q50.4 57.7 51.5 56.9ZM38.0 59.7Q41.1 58.5 43.2 60.1Q45.3 61.6 47.6 62.5Q50.0 63.5 52.3 62.7Q54.6 61.9 56.6 60.2Q58.7 58.6 61.1 59.2Q63.6 59.9 65.6 61.2Q67.7 62.5 68.6 63.4Q69.5 64.4 70.6 66.2Q71.6 68.0 71.9 69.7Q72.2 71.5 72.0 71.7Q71.8 71.9 64.5 71.1Q57.1 70.3 51.4 70.2Q45.7 70.2 37.1 71.0Q28.4 71.8 28.4 70.3Q28.4 68.9 29.5 66.7Q30.7 64.6 32.8 62.7Q35.0 60.8 38.0 59.7ZM35.9 72.9Q42.6 72.2 49.1 72.1Q55.7 72.1 59.7 72.3Q63.7 72.5 67.5 73.0Q71.3 73.5 71.7 74.2Q72.2 74.8 71.1 77.3Q70.0 79.7 67.6 81.8Q65.2 83.9 63.4 84.8Q61.7 85.6 59.1 86.4Q56.6 87.2 52.1 87.4Q47.6 87.7 44.6 87.1Q41.6 86.6 37.8 84.9Q34.0 83.3 32.3 81.5Q30.5 79.7 29.4 77.5Q28.3 75.3 28.3 74.7Q28.4 74.1 28.8 73.8Q29.2 73.5 35.9 72.9Z"/></svg></span>
+      <span id="mbMiniLabel">波編導覽中 · 點此展開</span>
+    </button>
+    <div class="mb-guide-card" role="dialog" aria-modal="false">
+      <div class="mb-guide-hdr is-draggable" id="mbDragHandle" title="按住可拖曳移動波編位置">
         <div class="mb-guide-id">
-          <div class="mb-guide-avatar"><svg viewBox="0 0 64 64" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <path d="M16 20 C11 16 6 20 7 27 C5 31 6 38 10 42 C10 49 17 55 26 56 C30 57 34 57 38 56 C47 55 54 49 54 42 C58 38 59 31 57 27 C58 20 53 16 48 20"/>
-  <path d="M16 23 C17 12 24 8 32 8 C40 8 47 12 48 23"/>
-  <path d="M17 27 C17 19 25 16 32 21 C39 16 47 19 47 27"/>
-  <circle cx="25.5" cy="26" r="2.7" fill="currentColor" stroke="none"/>
-  <circle cx="38.5" cy="26" r="2.7" fill="currentColor" stroke="none"/>
-  <path d="M29.5 30.2 L32 32.8 L34.5 30.2" stroke-width="2.2"/>
-  <path d="M19 37 C17 44 22 51 32 51 C42 51 47 44 45 37 C43 32 38 30 35 30.5 M29 30.5 C26 30 21 32 19 37"/>
-  <path d="M19.5 41.5 Q32 39.2 44.5 41.5" stroke-width="2"/>
-</svg></div>
+          <div class="mb-guide-avatar"><svg viewBox="0 0 100 100" width="32" height="32" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M53.6 4.7Q54.4 4.4 55.3 4.4Q56.1 4.3 57.0 4.8Q57.9 5.3 58.4 6.2Q58.9 7.2 58.9 8.0Q58.9 8.9 57.7 10.5Q56.5 12.2 53.8 14.2Q51.1 16.2 50.6 16.4Q50.1 16.5 49.4 16.2Q48.7 15.9 46.8 14.5Q44.9 13.1 43.6 11.6Q42.3 10.1 42.3 8.5Q42.3 6.9 42.7 6.4Q43.1 5.8 43.8 5.4Q44.6 5.0 45.8 5.0Q47.0 4.9 48.7 5.9Q50.5 6.9 51.6 6.0Q52.7 5.1 53.6 4.7ZM31.5 13.0Q33.1 12.5 34.9 12.4Q36.7 12.3 38.1 12.6Q39.5 12.8 42.1 14.1Q44.6 15.3 46.6 17.4Q48.6 19.4 49.0 20.4Q49.5 21.4 49.4 22.7Q49.3 24.0 48.6 24.7Q47.9 25.4 46.4 25.8Q44.9 26.3 42.1 25.1Q39.4 23.9 38.1 23.8Q36.8 23.7 33.9 25.6Q30.9 27.4 29.0 29.2Q27.0 31.1 26.5 31.1Q25.9 31.2 24.7 30.8Q23.4 30.3 21.5 28.7Q19.5 27.1 18.6 25.5Q17.6 23.8 17.5 23.1Q17.5 22.4 20.8 19.6Q24.1 16.7 27.0 15.2Q29.9 13.6 31.5 13.0ZM59.6 13.6Q62.5 12.5 64.9 12.5Q67.4 12.5 69.3 13.2Q71.2 13.9 74.0 15.5Q76.9 17.2 79.9 20.0Q82.9 22.9 82.3 24.4Q81.6 25.9 79.8 27.7Q78.1 29.5 76.1 30.4Q74.2 31.2 73.7 31.1Q73.1 30.9 69.8 28.1Q66.4 25.3 64.8 24.5Q63.2 23.7 62.1 23.8Q61.1 23.9 58.1 25.1Q55.2 26.4 53.5 25.8Q51.8 25.2 51.2 24.0Q50.6 22.7 50.9 21.5Q51.3 20.2 52.0 19.0Q52.7 17.9 54.7 16.3Q56.6 14.7 59.6 13.6ZM12.9 27.2Q15.1 24.8 15.5 24.9Q15.9 25.0 16.8 26.5Q17.6 28.1 19.2 29.6Q20.7 31.1 22.5 32.2Q24.4 33.2 24.6 33.6Q24.8 34.1 23.5 37.2Q22.1 40.4 19.9 41.5Q17.7 42.6 16.9 43.9Q16.1 45.3 15.1 45.9Q14.1 46.6 13.4 47.5Q12.7 48.5 12.5 50.0Q12.3 51.5 11.7 52.4Q11.0 53.4 10.6 54.7Q10.2 55.9 10.3 57.3Q10.3 58.6 11.1 60.2Q11.8 61.7 11.5 63.1Q11.1 64.5 11.1 65.4Q11.2 66.3 11.7 67.6Q12.3 68.8 12.0 69.1Q11.7 69.4 10.8 68.5Q9.9 67.6 8.2 64.8Q6.5 61.9 5.5 58.4Q4.5 54.9 4.3 51.2Q4.0 47.4 4.5 44.6Q5.0 41.8 5.9 39.1Q6.8 36.5 8.8 33.0Q10.8 29.5 12.9 27.2ZM83.0 27.1Q84.4 24.9 85.3 25.2Q86.1 25.5 89.1 29.4Q92.0 33.3 92.7 34.8Q93.5 36.2 94.7 40.4Q96.0 44.6 96.0 48.8Q96.0 53.1 95.4 55.6Q94.9 58.1 93.7 61.2Q92.5 64.3 90.4 67.3Q88.3 70.4 88.0 70.1Q87.7 69.8 88.3 68.1Q88.9 66.4 88.4 64.7Q88.0 63.1 88.9 60.7Q89.8 58.3 89.5 56.7Q89.2 55.2 88.4 53.8Q87.7 52.4 87.1 50.3Q86.6 48.2 85.3 47.1Q84.1 46.1 83.2 44.3Q82.3 42.6 80.4 41.6Q78.5 40.7 77.1 37.4Q75.6 34.1 75.9 33.6Q76.1 33.2 77.9 32.1Q79.7 31.1 80.7 30.2Q81.7 29.3 83.0 27.1ZM40.9 29.8Q45.0 28.6 50.1 28.5Q55.1 28.5 58.7 29.5Q62.2 30.5 65.0 31.9Q67.8 33.3 71.3 36.5Q74.8 39.7 76.1 41.9Q77.4 44.2 78.6 44.2Q79.7 44.3 80.3 44.8Q80.9 45.4 81.2 46.7Q81.6 48.1 82.4 48.4Q83.3 48.7 83.9 49.3Q84.4 50.0 84.4 51.9Q84.4 53.8 85.2 54.2Q85.9 54.6 86.4 55.5Q86.9 56.5 86.6 58.5Q86.3 60.5 85.4 61.6Q84.4 62.7 85.2 64.1Q86.0 65.5 85.2 66.9Q84.3 68.4 84.6 69.6Q84.8 70.8 84.1 71.7Q83.5 72.6 83.9 73.4Q84.4 74.1 84.5 75.0Q84.5 75.8 83.0 77.4Q81.5 78.9 81.6 80.0Q81.7 81.0 81.2 82.0Q80.8 82.9 79.3 83.8Q77.8 84.6 77.3 86.0Q76.8 87.5 75.4 87.9Q73.9 88.4 73.1 89.4Q72.3 90.5 71.3 91.0Q70.3 91.4 69.5 91.4Q68.7 91.3 68.1 92.1Q67.5 92.9 66.2 93.2Q64.9 93.6 63.6 94.4Q62.3 95.2 60.5 94.9Q58.7 94.6 57.9 95.1Q57.0 95.7 55.7 95.4Q54.4 95.1 53.5 95.6Q52.7 96.1 51.8 96.1Q51.0 96.2 49.8 95.8Q48.6 95.3 47.2 95.8Q45.7 96.2 44.0 95.6Q42.3 94.9 40.6 95.0Q38.8 95.1 37.3 94.1Q35.8 93.1 34.2 93.1Q32.6 93.2 31.7 92.2Q30.8 91.3 29.8 91.3Q28.8 91.3 28.2 91.0Q27.6 90.7 27.1 89.5Q26.5 88.4 25.2 88.1Q23.8 87.8 23.2 87.2Q22.7 86.6 22.5 85.6Q22.3 84.7 21.5 84.7Q20.8 84.7 20.2 84.3Q19.6 84.0 19.2 83.2Q18.8 82.4 18.8 81.1Q18.9 79.8 17.7 79.1Q16.6 78.5 16.2 77.8Q15.9 77.2 16.1 75.6Q16.2 74.0 15.7 73.4Q15.1 72.8 14.8 72.0Q14.5 71.1 15.1 69.7Q15.7 68.3 14.9 67.5Q14.1 66.6 13.9 65.8Q13.6 64.9 14.4 63.3Q15.2 61.6 14.4 60.4Q13.5 59.2 13.2 58.3Q13.0 57.3 13.2 55.9Q13.5 54.5 14.6 53.5Q15.7 52.6 15.3 51.6Q15.0 50.7 15.3 49.8Q15.6 49.0 16.0 48.5Q16.5 48.1 17.4 47.8Q18.3 47.5 18.6 46.6Q18.9 45.7 19.5 45.1Q20.0 44.4 21.4 44.4Q22.7 44.3 24.7 41.3Q26.7 38.3 28.9 36.3Q31.2 34.3 34.0 32.6Q36.9 31.0 40.9 29.8ZM39.2 38.6Q38.0 38.6 36.5 38.8Q35.0 39.0 32.5 40.3Q30.0 41.6 28.5 43.4Q26.9 45.2 26.2 47.0Q25.4 48.9 25.1 50.3Q24.9 51.7 25.2 53.7Q25.5 55.7 26.5 56.9Q27.5 58.0 27.8 58.9Q28.1 59.8 29.0 60.7Q29.9 61.6 28.3 64.2Q26.6 66.7 26.0 69.2Q25.4 71.6 25.4 73.0Q25.4 74.4 26.2 76.9Q26.9 79.5 28.1 81.2Q29.3 82.8 30.7 84.0Q32.2 85.2 36.1 87.0Q40.1 88.9 46.2 89.5Q52.4 90.1 55.9 89.6Q59.4 89.1 62.7 87.8Q66.0 86.6 68.1 84.9Q70.3 83.3 71.7 81.6Q73.1 79.9 74.1 76.9Q75.1 73.9 74.3 70.2Q73.5 66.5 71.8 64.1Q70.1 61.6 71.0 60.7Q71.9 59.8 72.4 58.7Q72.9 57.5 73.7 56.6Q74.5 55.8 74.4 55.2Q74.4 54.6 75.0 53.3Q75.5 52.1 74.8 49.1Q74.0 46.2 72.2 43.9Q70.5 41.6 67.8 40.3Q65.1 38.9 63.0 38.7Q61.0 38.5 59.1 38.7Q57.3 39.0 55.6 39.7Q54.0 40.5 52.0 42.2Q50.0 43.9 48.9 42.8Q47.7 41.6 46.4 40.8Q45.1 40.0 42.7 39.3Q40.4 38.6 39.2 38.6ZM39.0 50.4Q39.7 49.9 40.6 49.9Q41.4 49.8 42.1 50.1Q42.7 50.4 43.5 51.5Q44.2 52.7 44.0 54.0Q43.7 55.3 42.5 56.0Q41.4 56.8 40.1 56.5Q38.8 56.2 38.0 54.9Q37.3 53.5 37.8 52.2Q38.3 50.9 39.0 50.4ZM57.3 50.7Q58.2 49.9 59.5 49.9Q60.7 50.0 61.7 51.1Q62.7 52.2 62.7 53.5Q62.6 54.8 61.3 55.8Q59.9 56.8 58.6 56.5Q57.3 56.2 56.6 55.1Q55.9 53.9 56.1 52.6Q56.4 51.4 57.3 50.7ZM51.5 56.9Q52.6 56.1 53.2 56.2Q53.9 56.3 54.2 57.0Q54.5 57.7 52.5 59.4Q50.4 61.1 48.6 60.1Q46.9 59.1 46.2 58.4Q45.5 57.7 45.7 57.2Q46.0 56.6 46.6 56.5Q47.1 56.4 48.8 57.1Q50.4 57.7 51.5 56.9ZM38.0 59.7Q41.1 58.5 43.2 60.1Q45.3 61.6 47.6 62.5Q50.0 63.5 52.3 62.7Q54.6 61.9 56.6 60.2Q58.7 58.6 61.1 59.2Q63.6 59.9 65.6 61.2Q67.7 62.5 68.6 63.4Q69.5 64.4 70.6 66.2Q71.6 68.0 71.9 69.7Q72.2 71.5 72.0 71.7Q71.8 71.9 64.5 71.1Q57.1 70.3 51.4 70.2Q45.7 70.2 37.1 71.0Q28.4 71.8 28.4 70.3Q28.4 68.9 29.5 66.7Q30.7 64.6 32.8 62.7Q35.0 60.8 38.0 59.7ZM35.9 72.9Q42.6 72.2 49.1 72.1Q55.7 72.1 59.7 72.3Q63.7 72.5 67.5 73.0Q71.3 73.5 71.7 74.2Q72.2 74.8 71.1 77.3Q70.0 79.7 67.6 81.8Q65.2 83.9 63.4 84.8Q61.7 85.6 59.1 86.4Q56.6 87.2 52.1 87.4Q47.6 87.7 44.6 87.1Q41.6 86.6 37.8 84.9Q34.0 83.3 32.3 81.5Q30.5 79.7 29.4 77.5Q28.3 75.3 28.3 74.7Q28.4 74.1 28.8 73.8Q29.2 73.5 35.9 72.9Z"/></svg></div>
           <div>
-            <div style="font-size:14.5px;font-weight:800;">波編・操作說明</div>
-            <div style="font-size:11.5px;color:#5f6368;">名稱轉換與導師管理・這該怎麼用</div>
+            <div style="font-size:14.5px;font-weight:800;display:flex;align-items:center;gap:6px;">
+              <span>波編</span>
+              <span id="mbStepBadge" style="font-size:10.5px;padding:2px 8px;border-radius:999px;background:var(--primary-container, #eaddff);color:var(--on-primary-container, var(--primary, #1d1b20));">導覽</span>
+            </div>
+            <div id="mbSubTxt" style="font-size:11.5px;color:#5f6368;">名稱轉換與導師・互動導覽</div>
           </div>
         </div>
-        <button type="button" style="width:30px;height:30px;border:none;border-radius:50%;background:#f1f3f4;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;" onclick="closeModalBobianGuide()" aria-label="關閉">
-          <span class="material-symbols-rounded" style="font-size:18px;">close</span>
-        </button>
+        <div style="display:inline-flex;gap:4px;" onpointerdown="event.stopPropagation()">
+          <button type="button" style="width:30px;height:30px;border:none;border-radius:50%;background:#f1f3f4;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;" onclick="toggleModalBobianCollapsed(true)" title="收合檢視下方畫面" aria-label="收合">
+            <span class="material-symbols-rounded" style="font-size:18px;">unfold_less</span>
+          </button>
+          <button type="button" style="width:30px;height:30px;border:none;border-radius:50%;background:#f1f3f4;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;" onclick="closeModalBobianGuide()" title="關閉導覽" aria-label="關閉">
+            <span class="material-symbols-rounded" style="font-size:18px;">close</span>
+          </button>
+        </div>
       </div>
-      <div class="mb-guide-list"><div class="mb-guide-item"><div class="mb-guide-item-title">篩選與搜尋學生</div><div><strong>做什麼：</strong>快速找出還沒填名稱轉換或導師的學生。<br><strong>怎麼用：</strong>點上方「本學期」＋「缺名稱或導師」膠囊，或直接打字搜尋。</div></div><div class="mb-guide-item"><div class="mb-guide-item-title">批次編輯並同步</div><div><strong>做什麼：</strong>將對應名稱與導師寫回「✅資料」。<br><strong>怎麼用：</strong>直接在表格內輸入，離開欄位或按儲存就會自動同步到全工具使用。</div></div></div>
-      <div class="mb-guide-ftr">
-        <button type="button" class="mb-guide-ok" onclick="closeModalBobianGuide()">我知道了</button>
-      </div>
+      <div id="mbStepTitle" class="mb-guide-item-title" style="font-size:14px;margin:0;"></div>
+      <div id="mbStepBody" class="mb-guide-item"></div>
+      <div id="mbDots" class="mb-dots"></div>
+      <div id="mbFooter" class="mb-guide-ftr"></div>
     </div>
   </div>
   <script>
@@ -738,14 +797,145 @@
       }
       requestAnimationFrame(tick);
     })();
+    var _mbTourSteps = [
+      { title: "① 搜尋與篩選未填項目", selector: "#stuSearchInp", fallback: "#hdrMissingPill", action: function(){  }, what: "快速找到特定學生，或一次篩出還沒填寫「名稱轉換／導師」的學生。", how: "點上方篩選膠囊（例如「未填名稱」）或在搜尋欄打班級／姓名即時過濾。" },
+      { title: "② 集中編輯名稱轉換與導師", selector: "#stuTableBody", fallback: "table", action: function(){  }, what: "直接於表格修改每位學生的對外顯示名稱與班級導師。", how: "改完欄位後會自動標示為已變更，填好全部學生再點右上／底部「儲存變更」同步寫回「✅資料」。" }
+    ];
+    var _mbTourState = { active: false, index: 0, collapsed: false, dragged: false };
+
+    (function initModalBobianDrag() {
+      var h = document.getElementById('mbDragHandle');
+      var w = document.getElementById('modalBobianBackdrop');
+      if (!h || !w) return;
+      var dragging = false, sx = 0, sy = 0, ol = 0, ot = 0;
+      h.addEventListener('pointerdown', function(e) {
+        if (e.target && e.target.closest('button')) return;
+        var r = w.getBoundingClientRect();
+        dragging = true; sx = e.clientX; sy = e.clientY; ol = r.left; ot = r.top;
+        _mbTourState.dragged = true;
+        w.classList.remove('dock-top'); w.classList.add('is-dragged');
+        w.style.left = ol + 'px'; w.style.top = ot + 'px';
+        try { h.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      h.addEventListener('pointermove', function(e) {
+        if (!dragging) return;
+        var vw = window.innerWidth, vh = window.innerHeight;
+        var cw = w.offsetWidth || 360, ch = w.offsetHeight || 220;
+        w.style.left = Math.max(8, Math.min(vw - cw - 8, ol + (e.clientX - sx))) + 'px';
+        w.style.top = Math.max(8, Math.min(vh - Math.min(ch, 120) - 8, ot + (e.clientY - sy))) + 'px';
+      });
+      var end = function(e) { if (!dragging) return; dragging = false; try { h.releasePointerCapture(e.pointerId); } catch (_) {} };
+      h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+    })();
+
+    function _mbPositionSpotlight(sel, fb) {
+      var ring = document.getElementById('mbSpotlightRing');
+      var wrap = document.getElementById('modalBobianBackdrop');
+      if (!ring || _mbTourState.collapsed) return;
+      var el = null;
+      var list = [sel, fb].filter(Boolean);
+      for (var i = 0; i < list.length; i++) {
+        var c = document.querySelector(list[i]);
+        if (c) { var rr = c.getBoundingClientRect(); if (rr.width > 6 && rr.height > 6) { el = c; break; } }
+      }
+      if (!el) { ring.classList.remove('active'); return; }
+      try { el.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' }); } catch (_) {}
+      requestAnimationFrame(function() {
+        if (_mbTourState.collapsed) return;
+        var r = el.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) { ring.classList.remove('active'); return; }
+        var pad = 6, vw = window.innerWidth, vh = window.innerHeight;
+        var l = Math.max(4, r.left - pad), t = Math.max(4, r.top - pad);
+        var w = Math.min(vw - l - 4, r.width + pad * 2);
+        var h = Math.min(vh - t - 4, r.height + pad * 2);
+        var rad = parseFloat(window.getComputedStyle(el).borderRadius) || 12;
+        ring.style.left = l.toFixed(1) + 'px'; ring.style.top = t.toFixed(1) + 'px';
+        ring.style.width = Math.max(28, w).toFixed(1) + 'px'; ring.style.height = Math.max(28, h).toFixed(1) + 'px';
+        ring.style.borderRadius = rad >= 40 ? '9999px' : Math.min(22, Math.round(rad + pad)) + 'px';
+        ring.classList.add('active');
+        if (wrap && !_mbTourState.dragged) {
+          var overlapBR = (l + w > vw - 410) && (t + h > vh - 280);
+          wrap.classList.toggle('dock-top', overlapBR);
+        }
+      });
+    }
+
+    function _mbRenderStep() {
+      var st = _mbTourSteps[_mbTourState.index];
+      if (!st) { closeModalBobianGuide(); return; }
+      if (typeof st.action === 'function') { try { st.action(); } catch (_) {} }
+      var total = _mbTourSteps.length;
+      document.getElementById('mbStepBadge').textContent = '導覽 ' + (_mbTourState.index + 1) + '/' + total;
+      document.getElementById('mbStepTitle').textContent = st.title;
+      document.getElementById('mbStepBody').innerHTML =
+        '<div class="mb-qa-list">' +
+          '<div class="mb-qa-row"><span class="mb-pill-tag what">做什麼</span><span class="mb-qa-txt">' + st.what + '</span></div>' +
+          '<div class="mb-qa-row"><span class="mb-pill-tag how">怎麼用</span><span class="mb-qa-txt">' + st.how + '</span></div>' +
+        '</div>';
+      document.getElementById('mbDots').innerHTML = _mbTourSteps.map(function(_, i) {
+        return '<span class="mb-dot ' + (i === _mbTourState.index ? 'active' : '') + '"></span>';
+      }).join('');
+      var isFirst = _mbTourState.index === 0, isLast = _mbTourState.index === total - 1;
+      document.getElementById('mbFooter').innerHTML =
+        (isFirst
+          ? '<button type="button" class="mb-btn-tonal" onclick="closeModalBobianGuide()">結束</button>'
+          : '<button type="button" class="mb-btn-tonal" onclick="stepModalBobian(-1)">上一步</button>') +
+        (isLast
+          ? '<button type="button" class="mb-guide-ok" onclick="closeModalBobianGuide()">完成導覽</button>'
+          : '<button type="button" class="mb-guide-ok" onclick="stepModalBobian(1)">下一步</button>');
+      setTimeout(function() { if (_mbTourState.active && !_mbTourState.collapsed) _mbPositionSpotlight(st.selector, st.fallback); }, 140);
+    }
+
+    function stepModalBobian(delta) {
+      var n = _mbTourState.index + delta;
+      if (n < 0) n = 0;
+      if (n >= _mbTourSteps.length) { closeModalBobianGuide(); return; }
+      _mbTourState.index = n;
+      _mbRenderStep();
+    }
+
+    function toggleModalBobianCollapsed(forceVal) {
+      var w = document.getElementById('modalBobianBackdrop');
+      var ring = document.getElementById('mbSpotlightRing');
+      if (!w) return;
+      var next = (typeof forceVal === 'boolean') ? forceVal : !_mbTourState.collapsed;
+      _mbTourState.collapsed = next;
+      w.classList.toggle('is-collapsed', next);
+      if (next) {
+        if (ring) ring.classList.remove('active');
+        var lbl = document.getElementById('mbMiniLabel');
+        if (lbl) lbl.textContent = '導覽 ' + (_mbTourState.index + 1) + '/' + _mbTourSteps.length + ' · 點此展開';
+      } else {
+        var st = _mbTourSteps[_mbTourState.index];
+        if (st) _mbPositionSpotlight(st.selector, st.fallback);
+      }
+    }
+
     function openModalBobianGuide() {
-      var bd = document.getElementById('modalBobianBackdrop');
-      if (bd) bd.classList.add('open');
+      var w = document.getElementById('modalBobianBackdrop');
+      if (!w) return;
+      _mbTourState = { active: true, index: 0, collapsed: false, dragged: false };
+      w.classList.remove('is-collapsed', 'is-dragged', 'dock-top');
+      w.style.left = ''; w.style.top = '';
+      w.classList.add('open');
+      _mbRenderStep();
     }
+
     function closeModalBobianGuide() {
-      var bd = document.getElementById('modalBobianBackdrop');
-      if (bd) bd.classList.remove('open');
+      _mbTourState.active = false;
+      _mbTourState.collapsed = false;
+      var w = document.getElementById('modalBobianBackdrop');
+      var ring = document.getElementById('mbSpotlightRing');
+      if (w) w.classList.remove('open', 'is-collapsed');
+      if (ring) ring.classList.remove('active');
     }
+
+    window.addEventListener('resize', function() {
+      if (_mbTourState.active && !_mbTourState.collapsed) {
+        var st = _mbTourSteps[_mbTourState.index];
+        if (st) _mbPositionSpotlight(st.selector, st.fallback);
+      }
+    });
 </script>
 
 </body>
