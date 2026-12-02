@@ -316,71 +316,6 @@
       --header-link-color: #ffe8a3;
     }
 
-    /* 🌙 [M3 Dark Theme Tokens] 降飽和強調色 ＋ 深灰五階表面（禁用純黑 #000000） */
-    :root[data-color-scheme="dark"] {
-      --md-sys-color-surface: #141218;
-      --md-sys-color-surface-container-lowest: #1c1a22;
-      --md-sys-color-surface-container-low: #211f26;
-      --md-sys-color-surface-container: #26242c;
-      --md-sys-color-surface-container-high: #2e2c35;
-      --md-sys-color-surface-container-highest: #383540;
-      --md-sys-color-on-surface: #e6e0e9;
-      --md-sys-color-on-surface-variant: #cac4d0;
-      --md-sys-color-outline: #938f99;
-      --md-sys-color-outline-variant: #49454f;
-
-      --md-sys-color-primary: #d0bcff;
-      --md-sys-color-on-primary: #381e72;
-      --md-sys-color-primary-container: #4f378b;
-      --md-sys-color-on-primary-container: #eaddff;
-      --md-sys-color-secondary: #ccc2dc;
-      --md-sys-color-on-secondary: #332d41;
-      --md-sys-color-secondary-container: #4a4458;
-      --md-sys-color-on-secondary-container: #e8def8;
-      --md-sys-color-tertiary: #efb8c8;
-      --md-sys-color-on-tertiary: #492532;
-      --md-sys-color-tertiary-container: #633b48;
-      --md-sys-color-on-tertiary-container: #ffd8e4;
-      --md-sys-color-error: #f2b8b5;
-      --md-sys-color-on-error: #601410;
-      --md-sys-color-error-container: #8c1d18;
-      --md-sys-color-on-error-container: #f9dedc;
-      --md-sys-color-scrim: rgba(0, 0, 0, 0.56);
-    }
-    :root[data-color-scheme="dark"][data-theme="amber"] {
-      --md-sys-color-primary: #ffb77c; --md-sys-color-on-primary: #4c2700;
-      --md-sys-color-primary-container: #6d3a00; --md-sys-color-on-primary-container: #ffdcbe;
-      --md-sys-color-secondary-container: #553f31; --md-sys-color-on-secondary-container: #fde1c9;
-    }
-    :root[data-color-scheme="dark"][data-theme="green"] {
-      --md-sys-color-primary: #aad394; --md-sys-color-on-primary: #143809;
-      --md-sys-color-primary-container: #2b501d; --md-sys-color-on-primary-container: #c5efae;
-      --md-sys-color-secondary-container: #3c4b37; --md-sys-color-on-secondary-container: #d8e8cb;
-    }
-    :root[data-color-scheme="dark"][data-theme="gold"] {
-      --md-sys-color-primary: #e8c456; --md-sys-color-on-primary: #3f2e00;
-      --md-sys-color-primary-container: #5d4500; --md-sys-color-on-primary-container: #ffe699;
-      --md-sys-color-secondary-container: #504528; --md-sys-color-on-secondary-container: #f5e5b8;
-    }
-    :root[data-color-scheme="dark"][data-theme="teal"] {
-      --md-sys-color-primary: #82d3e0; --md-sys-color-on-primary: #00363d;
-      --md-sys-color-primary-container: #004f58; --md-sys-color-on-primary-container: #9eeffd;
-      --md-sys-color-secondary-container: #334b4f; --md-sys-color-on-secondary-container: #cde7ec;
-    }
-    :root[data-color-scheme="dark"][data-theme="indigo"] {
-      --md-sys-color-primary: #aec6ff; --md-sys-color-on-primary: #0d2c5e;
-      --md-sys-color-primary-container: #1f4178; --md-sys-color-on-primary-container: #d8e5fb;
-      --md-sys-color-secondary-container: #39465b; --md-sys-color-on-secondary-container: #dfe8f7;
-    }
-    :root[data-color-scheme="dark"] input,
-    :root[data-color-scheme="dark"] select,
-    :root[data-color-scheme="dark"] textarea,
-    :root[data-color-scheme="dark"] .m3-dm-trigger {
-      background-color: var(--md-sys-color-surface-container-low) !important;
-      color: var(--md-sys-color-on-surface) !important;
-      border-color: var(--md-sys-color-outline-variant) !important;
-    }
-
     /* 📱 [M3 Window Size Classes] Compact (<600px) / Medium (600–839px) / Expanded (>=840px) */
     body.is-webapp {
       background: var(--md-sys-color-surface-container-high);
@@ -487,7 +422,7 @@
       to { transform: scale(2.4); opacity: 0; }
     }
 
-    /* ✨ [M3 Expressive Shape Morph Loading Indicator — 48px 容器 + 38px 連續形變主色幾何] */
+    /* ✨ [M3 Expressive 72-Vertex Polar Spring Loading Indicator] */
     .m3e-loader {
       width: 48px;
       height: 48px;
@@ -498,23 +433,80 @@
       justify-content: center;
       flex-shrink: 0;
       box-shadow: var(--md-sys-elevation-1);
-      animation: m3eBadgePulse 2.4s var(--md-sys-motion-easing-spring-spatial) infinite;
     }
-    .m3e-loader svg {
+    .m3e-loader svg,
+    .m3e-loader-bare svg {
       width: 38px;
       height: 38px;
-      animation: m3eSpin 6.4s linear infinite;
+      display: block;
     }
-    .m3e-loader path {
+    .m3e-loader-bare {
+      width: 38px;
+      height: 38px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .m3e-morph-path {
       fill: var(--md-sys-color-primary);
     }
-    @keyframes m3eSpin {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
+    /* ✨ M3 載入動畫即時預覽浮動卡片（右上角，可隨時點 × 關閉） */
+    .m3e-preview-float {
+      position: fixed;
+      top: 52px;
+      right: 10px;
+      z-index: 9950;
+      background: var(--md-sys-color-surface-container-lowest);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      border-radius: var(--md-sys-shape-corner-large);
+      padding: 10px 12px;
+      box-shadow: var(--md-sys-elevation-3);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 176px;
+      animation: m3ExpressiveDialogIn 300ms var(--md-sys-motion-easing-spring-spatial) both;
     }
-    @keyframes m3eBadgePulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.06); }
+    .m3e-preview-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--md-sys-color-primary);
+    }
+    .m3e-preview-close {
+      width: 22px;
+      height: 22px;
+      border: none;
+      border-radius: 50%;
+      background: var(--md-sys-color-surface-container-high);
+      color: var(--md-sys-color-on-surface-variant);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+    }
+    .m3e-preview-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 8px;
+      padding: 6px 4px;
+      border-radius: var(--md-sys-shape-corner-medium);
+      background: var(--md-sys-color-surface-container-low);
+    }
+    .m3e-preview-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--md-sys-color-on-surface-variant);
     }
     @keyframes m3ExpressiveDialogIn {
       from { opacity: 0; transform: translateY(10px) scale(0.92); }
@@ -1093,10 +1085,15 @@
       left: 10px;
       right: 10px;
       bottom: 12px;
+      top: auto;
       z-index: 9975;
       display: none;
       justify-content: center;
       pointer-events: none;
+    }
+    .bobian-card-wrap.dock-top {
+      top: 10px;
+      bottom: auto;
     }
     .bobian-card-wrap.open { display: flex; }
     .bobian-card {
@@ -1437,7 +1434,7 @@
 </head>
 <body>
 
-  <!-- 🌟 共用頂欄（標題與 M3 主色調會依工作表以同心圓動畫切換，含深淺色切換與波編「這該怎麼用」） -->
+  <!-- 🌟 共用頂欄（標題與 M3 主色調會依工作表以同心圓動畫切換，含波編「？」使用說明） -->
   <div class="top-purple-header" id="topHeader">
     <div class="header-ripple-layer" id="headerRippleLayer" aria-hidden="true"></div>
     <div class="top-branding">
@@ -1446,12 +1443,8 @@
         <h1 id="headerTitle">列表小助手</h1>
       </div>
       <div class="top-branding-tools">
-        <button type="button" class="hdr-util-btn icon-only" id="btnToggleColorScheme" onclick="toggleColorScheme()" title="切換淺色／深色模式" aria-label="切換深淺色模式">
-          <span class="material-symbols-outlined" id="colorSchemeIcon" style="font-size:16px;">dark_mode</span>
-        </button>
-        <button type="button" class="hdr-util-btn" id="btnOpenBobianGuide" onclick="openBobianPageGuide()" title="呼叫功能導覽小助手「波編」查看本頁教學">
-          <span class="material-symbols-outlined" style="font-size:15px;">help</span>
-          <span>這該怎麼用</span>
+        <button type="button" class="hdr-util-btn icon-only" id="btnOpenBobianGuide" onclick="openBobianPageGuide()" title="這該怎麼用？（點我呼叫波編教學）" aria-label="這該怎麼用">
+          <span class="material-symbols-outlined" style="font-size:18px;">help</span>
         </button>
       </div>
     </div>
@@ -1460,6 +1453,26 @@
       <span class="material-symbols-outlined marquee-icon">campaign</span>
       <div class="marquee-viewport" id="marqueeViewport">
         <span class="marquee-content" id="marqueeText">載入公告中...</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✨ M3 Expressive 72 頂點變形載入動畫預覽浮動卡片（右上角，同時展示無底框與有圓形底框，可隨時關閉） -->
+  <div id="m3ePreviewCard" class="m3e-preview-float">
+    <div class="m3e-preview-hdr">
+      <span>M3 載入動畫預覽</span>
+      <button type="button" class="m3e-preview-close" onclick="document.getElementById('m3ePreviewCard').style.display='none'" title="關閉預覽" aria-label="關閉預覽">
+        <span class="material-symbols-outlined" style="font-size:15px;">close</span>
+      </button>
+    </div>
+    <div class="m3e-preview-row">
+      <div class="m3e-preview-col">
+        <div class="m3e-loader-bare" aria-hidden="true"><svg viewBox="0 0 48 48"><path class="m3e-morph-path"/></svg></div>
+        <span>無底框 38px</span>
+      </div>
+      <div class="m3e-preview-col">
+        <div class="m3e-loader" aria-hidden="true"><svg viewBox="0 0 48 48"><path class="m3e-morph-path"/></svg></div>
+        <span>圓形底框 48px</span>
       </div>
     </div>
   </div>
@@ -8554,13 +8567,31 @@
       <div class="bobian-hdr">
         <div class="bobian-identity">
           <div class="bobian-avatar" aria-hidden="true">
-            <svg viewBox="0 0 40 40" width="32" height="32">
-              <path d="M8 14 C6 8 11 5 15 9 C18 7 22 7 25 9 C29 5 34 8 32 14 C35 18 35 26 30 31 C26 35 14 35 10 31 C5 26 5 18 8 14 Z" fill="var(--md-sys-color-primary)"/>
-              <circle cx="15.5" cy="20" r="2.2" fill="var(--md-sys-color-on-primary)"/>
-              <circle cx="24.5" cy="20" r="2.2" fill="var(--md-sys-color-on-primary)"/>
-              <path d="M16.5 25.5 Q20 28.5 23.5 25.5" fill="none" stroke="var(--md-sys-color-on-primary)" stroke-width="2" stroke-linecap="round"/>
-              <circle cx="11.5" cy="23" r="1.8" fill="var(--md-sys-color-tertiary-container)" opacity="0.85"/>
-              <circle cx="28.5" cy="23" r="1.8" fill="var(--md-sys-color-tertiary-container)" opacity="0.85"/>
+            <!-- 🐵 波編（灰毛澎澎臉頰小猴子插畫） -->
+            <svg viewBox="0 0 64 64" width="38" height="38">
+              <!-- 左右耳朵 -->
+              <circle cx="13" cy="27" r="7.5" fill="#e9ded1" stroke="#cfc4b6" stroke-width="1"/>
+              <circle cx="51" cy="27" r="7.5" fill="#e9ded1" stroke="#cfc4b6" stroke-width="1"/>
+              <circle cx="13.5" cy="27.5" r="4.2" fill="#dec8bc"/>
+              <circle cx="50.5" cy="27.5" r="4.2" fill="#dec8bc"/>
+              <!-- 左右澎澎白毛腮幫子 -->
+              <path d="M12 29 C7 31 6 38 10 42 C9 46 14 50 19 49 L45 49 C50 50 55 46 54 42 C58 38 57 31 52 29 C53 23 48 16 32 16 C16 16 11 23 12 29 Z" fill="#f3efe6"/>
+              <!-- 灰毛頭頂 -->
+              <path d="M15 26 C15 15 22 10 32 10 C42 10 49 15 49 26 C46 21 40 19 32 22 C24 19 18 21 15 26 Z" fill="#9c9ea3"/>
+              <!-- 米色眼眶面罩 -->
+              <path d="M17 31 C17 22 25 19 32 24 C39 19 47 22 47 31 C47 37 41 40 32 40 C23 40 17 37 17 31 Z" fill="#efe3d3"/>
+              <!-- 亮亮圓圓黑珠眼 -->
+              <circle cx="25.5" cy="29" r="3.4" fill="#18181b"/>
+              <circle cx="38.5" cy="29" r="3.4" fill="#18181b"/>
+              <circle cx="24.4" cy="27.8" r="1.2" fill="#ffffff"/>
+              <circle cx="37.4" cy="27.8" r="1.2" fill="#ffffff"/>
+              <!-- 大大的灰藍圓嘴巴 -->
+              <ellipse cx="32" cy="43.5" rx="13.5" ry="11.2" fill="#bbc3c8"/>
+              <path d="M21 48 C25 53 39 53 43 48" fill="none" stroke="#a3adb4" stroke-width="1.4" stroke-linecap="round"/>
+              <!-- 米色小鼻子與溫暖鼻孔 -->
+              <path d="M27.5 34.5 Q32 30.8 36.5 34.5 Q36.2 37.4 32 37.2 Q27.8 37.4 27.5 34.5 Z" fill="#efe3d3"/>
+              <ellipse cx="29.8" cy="35.3" rx="1.6" ry="0.95" transform="rotate(-14 29.8 35.3)" fill="#b87e52"/>
+              <ellipse cx="34.2" cy="35.3" rx="1.6" ry="0.95" transform="rotate(14 34.2 35.3)" fill="#b87e52"/>
             </svg>
           </div>
           <div style="min-width:0;">
@@ -9040,6 +9071,10 @@
         document.getElementById('headerTitle').innerText = '工作表小助手';
         document.getElementById('otherSheetBadge').innerText = `目前工作表：${sheetName}`;
       }
+      // 🐵 若波編目前開著本頁教學，切換頁面時自動換成新頁面的操作說明
+      if (typeof bobianState !== 'undefined' && bobianState.active && (bobianState.mode === 'page' || bobianState.mode === 'overview')) {
+        setTimeout(function() { openBobianPageGuide(bobianState.mode === 'overview'); }, 60);
+      }
     }
 
     function jumpToSheet(sheetName, clickEvent = null, forceIsMonth = false) {
@@ -9170,8 +9205,8 @@
     });
 
     window.onload = function() {
-      initColorScheme();
       upgradeSidebarLoadersToM3E();
+      startM3EMorphLoop();
       initGlobalM3Ripple();
 
       const tabBar = document.getElementById('quickTabBar');
@@ -9224,50 +9259,8 @@
       }
     };
 
-    /* 🌙 [M3 Dark / Light Mode 切換與系統偏好偵測] */
-    function applyColorScheme(mode) {
-      var dark = mode === 'dark';
-      document.documentElement.setAttribute('data-color-scheme', dark ? 'dark' : 'light');
-      var icon = document.getElementById('colorSchemeIcon');
-      if (icon) icon.textContent = dark ? 'light_mode' : 'dark_mode';
-      var btn = document.getElementById('btnToggleColorScheme');
-      if (btn) btn.title = dark ? '切換為淺色模式' : '切換為深色模式';
-    }
-    function initColorScheme() {
-      var saved = '';
-      try { saved = localStorage.getItem('m3_color_scheme') || ''; } catch (_) {}
-      if (saved === 'dark' || saved === 'light') {
-        applyColorScheme(saved);
-      } else {
-        applyColorScheme('light');
-      }
-    }
-    function toggleColorScheme() {
-      var isDark = document.documentElement.getAttribute('data-color-scheme') === 'dark';
-      var next = isDark ? 'light' : 'dark';
-      applyColorScheme(next);
-      try { localStorage.setItem('m3_color_scheme', next); } catch (_) {}
-      window.m3Toast(next === 'dark' ? '已切換為 M3 深色模式' : '已切換為 M3 淺色模式', 'info', 1800);
-    }
-
-    /* ✨ [M3 Expressive Loading Indicator 自動注入所有側邊欄載入畫面] */
-    var M3E_LOADER_HTML = '<div class="m3e-loader" aria-hidden="true">' +
-      '<svg viewBox="0 0 48 48">' +
-        '<path>' +
-          '<animate attributeName="d" dur="3.6s" repeatCount="indefinite" calcMode="spline" ' +
-          'keyTimes="0;0.2;0.4;0.6;0.8;1" ' +
-          'keySplines="0.34 1.25 0.64 1;0.34 1.25 0.64 1;0.34 1.25 0.64 1;0.34 1.25 0.64 1;0.34 1.25 0.64 1" ' +
-          'values="' +
-          'M 42.0,24.0 C 42.0,26.8 41.3,29.5 40.0,32.0 C 38.7,34.4 36.8,36.5 34.6,38.2 C 32.3,39.8 29.7,41.0 27.0,41.6 C 24.3,42.1 21.4,42.0 18.8,41.2 C 16.1,40.4 13.7,39.0 11.7,37.1 C 9.7,35.2 8.1,32.8 7.1,30.2 C 6.2,27.6 5.8,24.8 6.1,22.0 C 6.4,19.2 7.4,16.5 8.9,14.2 C 10.4,11.9 12.5,9.9 14.9,8.5 C 17.3,7.1 20.0,6.2 22.8,6.0 C 25.6,5.9 28.4,6.4 30.9,7.4 C 33.5,8.5 35.8,10.2 37.6,12.3 C 39.4,14.4 40.7,16.9 41.4,19.6 C 41.8,21.0 42.0,22.5 42.0,24.0 Z;' +
-          'M 41.2,24.0 C 41.2,27.8 41.2,31.4 39.5,34.4 C 37.9,37.4 34.9,39.6 31.4,40.6 C 28.0,41.5 24.2,41.3 20.6,41.1 C 17.1,40.9 13.7,40.5 11.1,38.4 C 8.5,36.2 7.1,32.7 6.7,29.0 C 6.4,25.4 6.7,21.6 6.9,18.0 C 7.2,14.4 7.8,11.0 10.2,8.7 C 12.5,6.5 16.1,6.4 19.7,6.4 C 23.3,6.4 27.0,6.4 30.6,6.9 C 34.1,7.5 37.4,8.9 39.2,11.8 C 41.0,14.6 41.2,18.3 41.2,21.9 C 41.2,22.6 41.2,23.3 41.2,24.0 C 41.2,24.0 41.2,24.0 41.2,24.0 C 41.2,24.0 41.2,24.0 41.2,24.0 Z;' +
-          'M 34.4,24.0 C 37.8,26.8 41.3,30.2 40.1,34.8 C 38.8,39.3 33.8,41.0 29.8,38.2 C 26.5,35.9 25.0,34.2 24.0,34.2 C 23.0,34.2 21.5,35.9 18.2,38.2 C 14.2,41.0 9.2,39.3 7.9,34.8 C 6.7,30.2 10.2,26.8 13.6,24.0 C 10.2,21.2 6.7,17.8 7.9,13.2 C 9.2,8.7 14.2,7.0 18.2,9.8 C 21.5,12.1 23.0,13.8 24.0,13.8 C 25.0,13.8 26.5,12.1 29.8,9.8 C 33.8,7.0 38.8,8.7 40.1,13.2 C 41.3,17.8 37.8,21.2 34.4,24.0 C 34.4,24.0 34.4,24.0 34.4,24.0 C 34.4,24.0 34.4,24.0 34.4,24.0 Z;' +
-          'M 42.5,24.0 C 41.0,26.8 36.8,27.8 36.2,30.4 C 35.6,33.1 38.4,36.2 36.0,38.4 C 33.6,40.5 29.8,38.0 27.2,39.2 C 24.7,40.4 23.8,43.2 20.6,42.5 C 17.4,41.8 17.5,37.8 15.0,36.5 C 12.6,35.2 8.8,36.8 7.1,34.0 C 5.5,31.2 8.7,28.1 8.5,25.3 C 8.3,22.5 5.3,19.7 6.8,16.8 C 8.4,13.9 12.4,15.3 14.6,13.5 C 16.7,11.7 16.4,7.6 19.6,6.8 C 22.8,6.0 24.4,9.6 27.1,10.2 C 29.8,10.7 32.8,7.8 35.4,9.8 C 37.9,11.8 36.0,15.6 37.6,18.0 C 39.2,20.3 43.3,21.3 42.5,24.0 Z;' +
-          'M 43.0,24.0 C 43.0,28.8 39.2,33.0 34.0,33.6 C 29.8,34.1 26.8,34.0 24.0,34.0 C 21.2,34.0 18.2,34.1 14.0,33.6 C 8.8,33.0 5.0,28.8 5.0,24.0 C 5.0,19.2 8.8,15.0 14.0,14.4 C 18.2,13.9 21.2,14.0 24.0,14.0 C 26.8,14.0 29.8,13.9 34.0,14.4 C 39.2,15.0 43.0,19.2 43.0,24.0 C 43.0,24.0 43.0,24.0 43.0,24.0 C 43.0,24.0 43.0,24.0 43.0,24.0 C 43.0,24.0 43.0,24.0 43.0,24.0 C 43.0,24.0 43.0,24.0 43.0,24.0 C 43.0,24.0 43.0,24.0 43.0,24.0 C 43.0,24.0 43.0,24.0 43.0,24.0 Z;' +
-          'M 42.0,24.0 C 42.0,26.8 41.3,29.5 40.0,32.0 C 38.7,34.4 36.8,36.5 34.6,38.2 C 32.3,39.8 29.7,41.0 27.0,41.6 C 24.3,42.1 21.4,42.0 18.8,41.2 C 16.1,40.4 13.7,39.0 11.7,37.1 C 9.7,35.2 8.1,32.8 7.1,30.2 C 6.2,27.6 5.8,24.8 6.1,22.0 C 6.4,19.2 7.4,16.5 8.9,14.2 C 10.4,11.9 12.5,9.9 14.9,8.5 C 17.3,7.1 20.0,6.2 22.8,6.0 C 25.6,5.9 28.4,6.4 30.9,7.4 C 33.5,8.5 35.8,10.2 37.6,12.3 C 39.4,14.4 40.7,16.9 41.4,19.6 C 41.8,21.0 42.0,22.5 42.0,24.0 Z"' +
-          '/>' +
-        '</path>' +
-      '</svg>' +
-    '</div>';
+    /* ✨ [M3 Expressive 72 頂點極座標插值 ＋ Spring Physics (Damping 0.8, Stiffness 380) 載入器] */
+    var M3E_LOADER_HTML = '<div class="m3e-loader" aria-hidden="true"><svg viewBox="0 0 48 48"><path class="m3e-morph-path"/></svg></div>';
 
     function upgradeSidebarLoadersToM3E() {
       var ids = ['listLoadingOverlay', 'fillLoadingOverlay', 'statsLoadingOverlay', 'indivLoadingOverlay', 'dataLoadingOverlay', 'moveLoadingOverlay'];
@@ -9284,6 +9277,90 @@
           ov.insertBefore(loaderEl, ov.firstChild);
         }
       });
+    }
+
+    var _m3eLoopStarted = false;
+    function startM3EMorphLoop() {
+      if (_m3eLoopStarted) return;
+      _m3eLoopStarted = true;
+      var N = 72, CX = 24, CY = 24, R = 16.5;
+      var THETAS = [];
+      for (var i = 0; i < N; i++) THETAS.push((i * 2 * Math.PI) / N);
+
+      function buildShapeRadii(idx) {
+        var out = new Float64Array(N);
+        for (var i = 0; i < N; i++) {
+          var t = THETAS[i], c = Math.cos(t), s = Math.sin(t);
+          if (idx === 0) out[i] = R;
+          else if (idx === 1) out[i] = R * (1 + 0.18 * Math.cos(4 * t));
+          else if (idx === 2) out[i] = (R / Math.pow(Math.pow(Math.abs(c), 4) + Math.pow(Math.abs(s), 4), 0.25)) * 0.9;
+          else if (idx === 3) out[i] = R * (1 + 0.14 * Math.cos(7 * t));
+          else if (idx === 4) out[i] = (R * 1.15 * 0.72) / Math.sqrt(Math.pow(0.72 * c, 2) + Math.pow(1.15 * s, 2));
+          else if (idx === 5) out[i] = R * (1 + 0.16 * Math.cos(5 * t));
+          else out[i] = R * (1 + 0.15 * Math.cos(3 * t));
+        }
+        return out;
+      }
+
+      var SHAPES = [0, 1, 2, 3, 4, 5, 6].map(buildShapeRadii);
+      var curR = new Float64Array(SHAPES[0]);
+      var velR = new Float64Array(N);
+      var shapeIdx = 0, lastSwitch = 0, lastTs = 0, rotDeg = 0;
+      var STIFFNESS = 380, DAMPING = 2 * 0.8 * Math.sqrt(380);
+
+      function buildSmoothPath(radii) {
+        var pts = new Array(N);
+        for (var i = 0; i < N; i++) {
+          pts[i] = [CX + radii[i] * Math.cos(THETAS[i]), CY + radii[i] * Math.sin(THETAS[i])];
+        }
+        var d = 'M ' + pts[0][0].toFixed(2) + ' ' + pts[0][1].toFixed(2);
+        for (var j = 0; j < N; j++) {
+          var p0 = pts[(j - 1 + N) % N];
+          var p1 = pts[j];
+          var p2 = pts[(j + 1) % N];
+          var p3 = pts[(j + 2) % N];
+          var c1x = p1[0] + (p2[0] - p0[0]) / 6;
+          var c1y = p1[1] + (p2[1] - p0[1]) / 6;
+          var c2x = p2[0] - (p3[0] - p1[0]) / 6;
+          var c2y = p2[1] - (p3[1] - p1[1]) / 6;
+          d += ' C ' + c1x.toFixed(2) + ' ' + c1y.toFixed(2) + ',' + c2x.toFixed(2) + ' ' + c2y.toFixed(2) + ',' + p2[0].toFixed(2) + ' ' + p2[1].toFixed(2);
+        }
+        return d + ' Z';
+      }
+
+      function tick(ts) {
+        if (!lastTs) { lastTs = ts; lastSwitch = ts; }
+        var dt = Math.min(0.032, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        if (ts - lastSwitch >= 700) {
+          shapeIdx = (shapeIdx + 1) % SHAPES.length;
+          lastSwitch = ts;
+        }
+        var paths = document.querySelectorAll('.m3e-morph-path');
+        var visible = [];
+        for (var k = 0; k < paths.length; k++) {
+          var svg = paths[k].ownerSVGElement;
+          if (svg && svg.getBoundingClientRect().width > 0) visible.push(paths[k]);
+        }
+        if (visible.length) {
+          var target = SHAPES[shapeIdx];
+          for (var i = 0; i < N; i++) {
+            var disp = target[i] - curR[i];
+            var acc = STIFFNESS * disp - DAMPING * velR[i];
+            velR[i] += acc * dt;
+            curR[i] += velR[i] * dt;
+          }
+          rotDeg = (rotDeg + 60 * dt) % 360;
+          var dStr = buildSmoothPath(curR);
+          var tf = 'rotate(' + rotDeg.toFixed(2) + ' 24 24)';
+          for (var v = 0; v < visible.length; v++) {
+            visible[v].setAttribute('d', dStr);
+            visible[v].setAttribute('transform', tf);
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
     }
 
     /* ✨ [M3 Interactive Ripple Effect — 全站按鈕與頁籤點擊水波紋擴散] */
@@ -9435,207 +9512,174 @@
     })();
 
     /* =========================================================================
-       🦊 功能導覽小助手「波編」：
-       1. 首次開啟新版工具自動偵測（UserProperties），主動介紹新版功能
-       2. 每個側邊欄分頁專屬「這該怎麼用」互動聚光燈導覽 ＋ 全區塊一覽
+       🐵 功能導覽小助手「波編」：精簡聚焦「做什麼」與「怎麼操作」，自動避讓不遮擋！
        ========================================================================= */
     var BOBIAN_FULL_TOUR_STEPS = [
       {
-        title: '歡迎認識全新 M3 版小助手！',
-        selector: '#topHeader',
-        body: '嗨！我是 <strong>波編</strong> 👋 新版介面全面升級為 Google Material Design 3 動態配色，每個工作表都有專屬主題色，右上角還能隨時切換 <strong>淺色／深色模式</strong>！',
-        tip: '所有輸入與報表都會直接寫回你的 Google 試算表，安全又同步。'
-      },
-      {
-        title: '頂部快捷分頁列（支援滑鼠滾輪橫滑）',
+        title: '切換各功能頁面',
         selector: '#quickTabShell',
-        body: '這裡可 0 秒瞬切 <strong>📋列表、⌛填報、🧮統計、📋個別、✅資料、📄月報表、📢通知</strong> 等工具；當你在下方點選試算表工作表時，側邊欄也會自動切換對應工具！',
-        tip: '把滑鼠移到分頁列上轉動滾輪，就可以輕鬆左右捲動所有分頁。'
+        body: '<strong>做什麼：</strong>在各張工作表工具之間快速切換。<br><strong>怎麼用：</strong>點分頁或在分頁列轉動滑鼠滾輪左右捲動；點試算表下方分頁也會自動跟隨切換。'
       },
       {
-        title: '📋列表：快速登錄 ＋ 日曆同步',
+        title: '📋列表：登記每日服務',
         selector: '.quick-tab[data-sheet="📋列表"]',
-        body: '日常服務紀錄都在這裡新增、編輯、搜尋與篩選；還可點擊「<strong>從日曆同步</strong>」一鍵把 Google 日曆上的輔導行程匯入列表！',
-        tip: '所有填入或修改的資料都會自動整理為 Noto Sans TC 置中格式。'
+        body: '<strong>做什麼：</strong>新增、修改、搜尋個別輔導與相關服務紀錄。<br><strong>怎麼用：</strong>點「新增紀錄」填寫，或點「從日曆同步」直接匯入 Google 日曆行程。'
       },
       {
-        title: '⌛填報：多月一次填報與中央檢核修正',
+        title: '⌛填報：產出國教署 Excel',
         selector: '.quick-tab[data-sheet="⌛填報"]',
-        body: '支援選擇「起始月份～結束月份」<strong>一次分月下載多份 Excel</strong>！若有缺漏或必填待補，底部按鈕會直接帶你開啟中央修正視窗一次修好。',
-        tip: '多人同校也支援「新增夥伴」合併多位專輔一起填報。'
+        body: '<strong>做什麼：</strong>單月或多月一次匯出國教署填報檔。<br><strong>怎麼用：</strong>選好起訖月份與顯示名稱；若有漏填，點底部「修正資料」補齊即可下載。'
       },
       {
-        title: '🧮統計 & 📋個別：即時數據與一鍵列印',
+        title: '🧮統計 & 📋個別：查數據、印報表',
         selector: '.quick-tab[data-sheet="🧮統計"]',
-        body: '切換日期區間與顯示名稱，側邊欄即時顯示服務人次與生理性別統計；按「<strong>列印報表</strong>」即可開啟排版預覽並自訂要顯示或隱藏的欄位！',
-        tip: '「📋個別」的學生選單同時支援下拉與打字搜尋，還能直接在選單中編輯名稱轉換。'
+        body: '<strong>做什麼：</strong>查看期間總人次或單一學生歷程並排版列印。<br><strong>怎麼用：</strong>選日期（或學生）→ 點「列印報表」，勾選要顯示的項目就能輸出 PDF。'
       },
       {
-        title: '✅資料、📄月報表 & 📢通知工作台',
+        title: '✅資料、📄月報表 & 📢通知',
         selector: '.quick-tab[data-sheet="__MONTH__"]',
-        body: '<strong>✅資料</strong>整合了名稱轉換、導師與節次時間；<strong>📄月報表</strong>常駐分頁，打開中央工作台即可分區填寫與列印；<strong>📢通知</strong>則可拖拉排課、自訂版型與一次列印通知單！',
-        tip: '月報表工作台還能直接把漏填的相關服務回填進「📋列表」最下方！'
+        body: '<strong>做什麼：</strong>管理名稱轉換／導師／節次、填寫月報表、排課印通知單。<br><strong>怎麼用：</strong>進對應分頁點「啟動工作台」開啟大視窗操作。'
       },
       {
-        title: '隨時點右上角「這該怎麼用」找波編！',
+        title: '隨時點「？」看本頁教學',
         selector: '#btnOpenBobianGuide',
-        body: '忘記某個功能怎麼操作嗎？只要點右上角「<strong>這該怎麼用</strong>」，波編就會針對你<strong>當下所在的工作表</strong>，逐區亮燈介紹每個區塊在幹嘛、怎麼用！',
-        tip: '祝你輔導紀錄事半功倍，隨時需要我就叫我喔 ✨'
+        body: '<strong>做什麼：</strong>查看當下所在頁面每個區塊的操作步驟。<br><strong>怎麼用：</strong>任何時候點右上角「<strong>？</strong>」，波編就會逐區帶你操作！'
       }
     ];
 
     var BOBIAN_PAGE_GUIDES = {
       '📋列表': {
-        pageName: '📋列表（日常紀錄與搜尋）',
+        pageName: '📋列表',
         steps: [
           {
-            title: '新增紀錄與日曆同步',
+            title: '新增紀錄 / 從日曆同步',
             selector: '#page-list .action-buttons',
-            body: '<strong>這在幹嘛：</strong>快速新增一筆個別輔導、相關服務或學生基本資料；右側按鈕可開啟「<strong>從日曆同步</strong>」視窗。<br><strong>怎麼用：</strong>點「新增紀錄」選取類型即可填寫，或用日曆同步將 Google 日曆行程批次帶入。',
-            tip: '在列表新增或修改的每一列都會自動套用 Noto Sans TC 字體與置中對齊。'
+            body: '<strong>做什麼：</strong>新增輔導紀錄，或從 Google 日曆批次匯入行程。<br><strong>怎麼用：</strong>點「新增紀錄」選類型填寫；或點右側「從日曆同步」抓行程。'
           },
           {
-            title: '即時篩選、排序與搜尋工具列',
+            title: '搜尋、篩選、排序與刷新',
             selector: '#page-list .notion-toolbar',
-            body: '<strong>這在幹嘛：</strong>快速找出特定學生或日期的紀錄，並支援重新整理與一鍵排序。<br><strong>怎麼用：</strong>點放大鏡輸入關鍵字搜尋、點漏斗依對象篩選、點排序切換「日期（新→舊／舊→新）」或「學生代號（A→Z／Z→A）」。',
-            tip: '排序膠囊區支援直接用滑鼠滾輪左右捲動！'
+            body: '<strong>做什麼：</strong>快速找到特定學生或日期的紀錄。<br><strong>怎麼用：</strong>點放大鏡搜尋關鍵字、點漏斗篩選對象、點排序切換日期／代號順序。'
           },
           {
-            title: '紀錄卡片與快速編輯',
+            title: '紀錄卡片（點擊即編輯）',
             selector: '#cardContainer',
-            body: '<strong>這在幹嘛：</strong>以精簡卡片列出每筆輔導紀錄（顯示日期、學生、服務項目與對象）。<br><strong>怎麼用：</strong>點任一張卡片即可展開修改或刪除；若列表出現紅色提醒橫幅，點一下就能快速篩出有異常的項目！',
-            tip: '刪除後底下會有「上一步」復原通知，不怕誤刪。'
+            body: '<strong>做什麼：</strong>列出目前所有服務紀錄。<br><strong>怎麼用：</strong>點任一張卡片就能修改或刪除；若上方有紅色提醒條，點一下即可篩出異常項目。'
           }
         ]
       },
       '⌛填報': {
-        pageName: '⌛填報（國教署報表產生與檢核）',
+        pageName: '⌛填報',
         steps: [
           {
-            title: '月份區間與顯示名稱設定',
-            selector: '#fillStartMonth',
-            body: '<strong>這在幹嘛：</strong>設定要產生填報的單月或多月範圍，以及學生顯示名稱模式（如學生代號、名稱轉換、自動編號、二專以上）。<br><strong>怎麼用：</strong>直接點「上個月／本月／近 3 個月／本學期」快捷膠囊，或點起訖月份挑選；選多個月會自動分月產出獨立檔案！',
-            tip: '多月填報同樣支援多位專輔合併填報喔！'
+            title: '選擇月份區間與顯示名稱',
+            selector: '#fillMonthRangeBadge',
+            body: '<strong>做什麼：</strong>決定要填報哪些月份與學生名稱格式。<br><strong>怎麼用：</strong>點開「月份與顯示設定」，點選快捷月份或起訖月（選多月會自動分月下載）。'
           },
           {
-            title: '教師編碼與多位專輔夥伴設定',
+            title: '教師編碼與多人合併填報',
             selector: '#fillTeacherCountBadge',
-            body: '<strong>這在幹嘛：</strong>設定本人的教師編碼與角色，若同校有 2 位以上專輔可在此點「<strong>新增夥伴</strong>」合併填報。<br><strong>怎麼用：</strong>展開區塊輸入編碼；多人合併時會自動在自動編號前加上編碼避免撞號。',
-            tip: '單一專輔使用「自動編號」即可，兩位以上建議選「二專以上」。'
+            body: '<strong>做什麼：</strong>設定你的教師編碼，或加入同校專輔夥伴合併匯出。<br><strong>怎麼用：</strong>點開輸入編碼；若有多位專輔點「新增夥伴」即可。'
           },
           {
-            title: '檢核修正與產生填報 Excel',
+            title: '檢核修正與下載 Excel',
             selector: '#page-fill .fill-body',
-            body: '<strong>這在幹嘛：</strong>自動檢查所選月份內是否有缺漏年級、性別、個案類別或必填「其他說明」。<br><strong>怎麼用：</strong>若有紅色檢核提醒，最下方按鈕會變成「<strong>修正資料</strong>」，點開中央視窗一次補齊後，就能直接產出國教署格式 Excel！',
-            tip: '全部檢核通過後，直接按底部按鈕即可下載檔案。'
+            body: '<strong>做什麼：</strong>檢查漏填欄位並匯出國教署 Excel。<br><strong>怎麼用：</strong>有紅色項目時點底部「修正資料」一次補齊，檢核完成後點底部按鈕下載。'
           }
         ]
       },
       '🧮統計': {
-        pageName: '🧮統計（期間服務統計與列印）',
+        pageName: '🧮統計',
         steps: [
           {
-            title: '篩選日期區間與顯示設定',
-            selector: '#statsStartDate',
-            body: '<strong>這在幹嘛：</strong>設定統計的起訖日期、顯示名稱格式與生理性別顯示方式。<br><strong>怎麼用：</strong>調整日期或快捷區間後，工作表與側邊欄摘要會自動即時同步更新。',
-            tip: '切換顯示名稱後，報表內的學生呈現方式也會同步變更。'
+            title: '設定統計日期與顯示名稱',
+            selector: '#statsFilterChevron',
+            body: '<strong>做什麼：</strong>指定要統計的日期區間與呈現方式。<br><strong>怎麼用：</strong>點開選好起訖日期與顯示名稱，下方數據會立刻更新。'
           },
           {
-            title: '即時服務人次與分類摘要',
-            selector: '#statsKpiVisits',
-            body: '<strong>這在幹嘛：</strong>一目了然查看區間內的總服務人次（生理男／生理女／其他）、相關服務次數與熱門個案類別排行。<br><strong>怎麼用：</strong>展開摘要區塊即可快速檢視，無須來回捲動大片試算表。',
-            tip: '也可點下方「複製摘要文字」快速貼進會議紀錄或簡報。'
+            title: '服務人次與分類摘要',
+            selector: '#statsSummaryChevron',
+            body: '<strong>做什麼：</strong>快速查看總人次、生理性別分佈與主要個案類別。<br><strong>怎麼用：</strong>展開直接檢視，或按「複製摘要文字」貼進報告。'
           },
           {
-            title: '自訂欄位並一鍵列印報表',
+            title: '列印報表',
             selector: '#btnStatsPrint',
-            body: '<strong>這在幹嘛：</strong>開啟精美的統計報表排版列印視窗。<br><strong>怎麼用：</strong>點擊「<strong>列印報表</strong>」後，可細部勾選要顯示或隱藏的統計欄位與圖表，再列印或另存 PDF。',
-            tip: '直印／橫印與字體縮放都能在預覽視窗微調。'
+            body: '<strong>做什麼：</strong>輸出排版好的統計報表。<br><strong>怎麼用：</strong>點「列印報表」，自由勾選要顯示或隱藏的項目後列印／另存 PDF。'
           }
         ]
       },
       '📋個別': {
-        pageName: '📋個別（單一學生完整歷程）',
+        pageName: '📋個別',
         steps: [
           {
-            title: '選擇學生（搜尋＋下拉整合）',
-            selector: '#indivStudentComboInput',
-            body: '<strong>這在幹嘛：</strong>挑選要查詢的個別學生，並可設定查詢區間與顯示名稱。<br><strong>怎麼用：</strong>直接打字搜尋或點開下拉選單選擇學生；在選單內就能直接點「<strong>編輯名稱轉換</strong>」補填學生對應名稱！',
-            tip: '支援同時用學生代號或名稱轉換關鍵字搜尋。'
+            title: '挑選學生與日期區間',
+            selector: '#indivFilterChevron',
+            body: '<strong>做什麼：</strong>指定要查詢的學生與時間範圍。<br><strong>怎麼用：</strong>點開後可直接打字搜尋或下拉選學生；選單內就能直接「編輯名稱轉換」。'
           },
           {
-            title: '個案基本資料與服務紀錄一覽',
-            selector: '#indivProfileContainer',
-            body: '<strong>這在幹嘛：</strong>整理該生在區間內的所有輔導紀錄、基本身分、個案類別與總計次數。<br><strong>怎麼用：</strong>點開「個案檔案」區塊即可在側邊欄快速查閱所有重點資訊。',
-            tip: '若出現常見問題提醒，可依提示補齊學生資料。'
+            title: '個案檔案與紀錄摘要',
+            selector: '#indivProfileChevron',
+            body: '<strong>做什麼：</strong>查看該生的基本身分、個案類別與總服務次數。<br><strong>怎麼用：</strong>展開「個案檔案」即可快速瀏覽。'
           },
           {
-            title: '細緻化列印個別報表',
+            title: '列印個別報表',
             selector: '#btnIndivPrint',
-            body: '<strong>這在幹嘛：</strong>將單一學生的輔導歷程排版成乾淨易讀的紙本／PDF 報表。<br><strong>怎麼用：</strong>點「<strong>列印報表</strong>」開啟預覽視窗，自由勾選要顯示或隱藏的區塊後即可輸出。',
-            tip: '適合個案會議、結案報告或督導討論使用！'
+            body: '<strong>做什麼：</strong>將該生輔導歷程輸出成紙本或 PDF。<br><strong>怎麼用：</strong>點「列印報表」，勾選要印出的欄位即可輸出。'
           }
         ]
       },
       '✅資料': {
-        pageName: '✅資料（學生名稱轉換、導師與節次）',
+        pageName: '✅資料',
         steps: [
           {
-            title: '名稱轉換與導師管理中心',
+            title: '編輯名稱轉換與導師',
             selector: '#btnOpenStudentDataModal',
-            body: '<strong>這在幹嘛：</strong>集中管理每位學生的「名稱轉換（對照真實姓名或暱稱）」與「導師姓名」，讓月報表、通知單與填報都能自動套用！<br><strong>怎麼用：</strong>點按鈕開啟中央管理視窗，可篩選「未填名稱」快速批次補齊並自動寫回「✅資料」。',
-            tip: '平時在月報表或通知單工作台內也能直接補填並同步回這裡。'
+            body: '<strong>做什麼：</strong>集中填寫每位學生的對應名稱與導師姓名。<br><strong>怎麼用：</strong>點按鈕開啟中央視窗，篩選「未填名稱」一次補齊並儲存。'
           },
           {
-            title: '學校各節次上課時間設定',
-            selector: '#dataPeriodsWrap',
-            body: '<strong>這在幹嘛：</strong>設定早自修、第 1～7 節、午休等各節起訖時間，供 Google 日曆同步時精準對位節次。<br><strong>怎麼用：</strong>展開「節次上課時間」後點任一節次，用圓盤時鐘挑選開始與結束時間即可自動寫回試算表！',
-            tip: '設定好正確的學校鐘聲時間，日曆同步通知單就會自動排進對的節次。'
+            title: '設定學校各節次時間',
+            selector: '#dataPeriodsChevron',
+            body: '<strong>做什麼：</strong>設定每節上課時間，讓日曆同步自動對到正確節次。<br><strong>怎麼用：</strong>展開「節次時間」，點任一節次用時鐘選開始與結束時間。'
           }
         ]
       },
       '📄月報表': {
-        pageName: '📄月報表（啟動、分區填寫與列印）',
+        pageName: '📄月報表',
         steps: [
           {
-            title: '建立新月份月報表',
+            title: '啟動新月報表',
             selector: '#btnLaunchNewMonthFromMonthPage',
-            body: '<strong>這在幹嘛：</strong>從標準範本快速開啟指定月份的新月報表工作表，並自動從「📋列表」帶入當月所有服務紀錄。<br><strong>怎麼用：</strong>點「<strong>啟動新月報表</strong>」選擇年份與月份，完成後就能立即進入月報表工作台！',
-            tip: '就算底下目前還沒有月報表工作表，📄月報表分頁也會常駐方便隨時建立。'
+            body: '<strong>做什麼：</strong>建立指定月份的月報表並自動抓入「📋列表」紀錄。<br><strong>怎麼用：</strong>點按鈕選年份與月份即可建立。'
           },
           {
-            title: '月報表工作台（分區填寫 ＋ 檢核）',
+            title: '啟動工作台填寫與列印',
             selector: '#btnOpenMonthStudio',
-            body: '<strong>這在幹嘛：</strong>免在試算表裡辛苦調欄寬與跨格輸入，直接用高密度分區表格完成月報表填寫與檢核！<br><strong>怎麼用：</strong>點「<strong>啟動工作台</strong>」依序填寫基本資料與各項服務；支援「只顯示待填」、「從他月帶入」、「新增相關服務回填列表」與「列印／下載 PDF」。',
-            tip: '教師諮詢區塊內建「導師」勾選框，勾起自動帶導師姓名、取消立刻清空方便改填其他老師！'
+            body: '<strong>做什麼：</strong>開啟分區填寫表格，完成補填、檢核與列印。<br><strong>怎麼用：</strong>選好上方月報表 → 點「啟動工作台」；工作台內也能新增相關服務直接回填列表。'
           }
         ]
       },
       '📢通知': {
-        pageName: '📢通知（版型設計、排課與批次列印）',
+        pageName: '📢通知',
         steps: [
           {
-            title: '本週排課統計總覽',
+            title: '本週排課統計',
             selector: '#ntWeekRangePill',
-            body: '<strong>這在幹嘛：</strong>快速顯示通知單目標週間、目前排入的個輔／小團體／班級輔導數量與待排人數。<br><strong>怎麼用：</strong>確認週次無誤後，點擊下方主按鈕開啟全螢幕通知單工作台。',
-            tip: '通知單工作台同時支援同步 Google 日曆行程自動排進週課表。'
+            body: '<strong>做什麼：</strong>顯示目前通知單週次與已排入的個輔／小團體／班輔數量。<br><strong>怎麼用：</strong>確認週次無誤即可點下方按鈕進入排課與列印。'
           },
           {
-            title: '啟動通知單排課與列印工作台',
+            title: '開啟通知單工作台',
             selector: '#btnNtOpenModal',
-            body: '<strong>這在幹嘛：</strong>一站完成 ① 預設版型與活動類別設計（含視覺化拖拉調整小插圖）、② 拖拉排課與日曆同步、③ 清單批次微調、④ A4 橫式不跨列列印！<br><strong>怎麼用：</strong>點「<strong>開啟通知單工作台</strong>」，依上方 ①→②→③→④ 步驟即可快速印出精美通知單。',
-            tip: '工作台內支援「↶ 上一步」復原，放心拖拉調整版型與課表！'
+            body: '<strong>做什麼：</strong>調整通知單版型、拖拉排課、同步日曆與批次列印。<br><strong>怎麼用：</strong>點按鈕開啟工作台，依上方 ①→②→③→④ 順序操作即可。'
           }
         ]
       },
       '🚚搬資料': {
-        pageName: '🚚搬資料（舊版資料一鍵無痛搬家）',
+        pageName: '🚚搬資料',
         steps: [
           {
-            title: '貼上舊版試算表連結與檢查版本',
-            selector: '#moveOldUrl',
-            body: '<strong>這在幹嘛：</strong>協助使用過舊版輔導工具的老師，把過去累積的列表與學生資料安全匯入這份新版工具。<br><strong>怎麼用：</strong>貼上舊版試算表網址 → 點「檢查」確認來源版本 → 按最下方按鈕執行搬移即可！',
-            tip: '若是全新第一次使用的老師，可直接按「我是第一次使用，略過搬資料」隱藏此頁。'
+            title: '匯入舊版試算表資料',
+            selector: '#moveMainChevron',
+            body: '<strong>做什麼：</strong>把舊版輔導工具的紀錄一鍵搬進這份新版。<br><strong>怎麼用：</strong>展開貼上舊版網址 → 點「檢查」 → 按下方執行搬移；若全新使用直接點「略過」即可。'
           }
         ]
       }
@@ -9643,7 +9687,7 @@
 
     var bobianState = {
       active: false,
-      mode: 'page', // 'welcome' | 'full' | 'page' | 'overview'
+      mode: 'page',
       steps: [],
       index: 0,
       pageKey: ''
@@ -9658,60 +9702,102 @@
     function clearBobianSpotlight() {
       var ring = document.getElementById('bobianSpotlightRing');
       if (ring) ring.classList.remove('active');
+      var wrap = document.getElementById('bobianCardWrap');
+      if (wrap) wrap.classList.remove('dock-top');
     }
 
     function positionBobianSpotlight(selector) {
       var ring = document.getElementById('bobianSpotlightRing');
+      var wrap = document.getElementById('bobianCardWrap');
       if (!ring) return;
-      if (!selector) { ring.classList.remove('active'); return; }
+      if (!selector) {
+        ring.classList.remove('active');
+        if (wrap) wrap.classList.remove('dock-top');
+        return;
+      }
       var el = document.querySelector(selector);
-      if (!el) { ring.classList.remove('active'); return; }
-      var rect = el.getBoundingClientRect();
-      if (rect.width <= 0 || rect.height <= 0) { ring.classList.remove('active'); return; }
-      // 若目標元素在可捲動區塊內，自動捲動到視線上方避免被底部的波編卡片遮住
-      try {
-        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      } catch (_) {}
-      setTimeout(function() {
-        var r2 = el.getBoundingClientRect();
-        if (r2.width <= 0 || r2.height <= 0) { ring.classList.remove('active'); return; }
+      if (!el) {
+        ring.classList.remove('active');
+        if (wrap) wrap.classList.remove('dock-top');
+        return;
+      }
+      // 立即同步捲動定位，避免平滑捲動中途量測造成框線歪斜
+      try { el.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' }); } catch (_) {}
+
+      requestAnimationFrame(function() {
+        var r = el.getBoundingClientRect();
+        if (r.width <= 0 || r.height <= 0) {
+          ring.classList.remove('active');
+          if (wrap) wrap.classList.remove('dock-top');
+          return;
+        }
         var pad = 4;
-        ring.style.top = Math.max(2, r2.top - pad) + 'px';
-        ring.style.left = Math.max(2, r2.left - pad) + 'px';
-        ring.style.width = Math.min(window.innerWidth - 4, r2.width + pad * 2) + 'px';
-        ring.style.height = (r2.height + pad * 2) + 'px';
+        var vw = window.innerWidth;
+        var vh = window.innerHeight;
+        var left = Math.max(2, Math.round(r.left - pad));
+        var top = Math.max(2, Math.round(r.top - pad));
+        var width = Math.min(vw - left - 2, Math.round(r.width + pad * 2));
+        var height = Math.min(vh - top - 2, Math.round(r.height + pad * 2));
+
+        ring.style.left = left + 'px';
+        ring.style.top = top + 'px';
+        ring.style.width = Math.max(20, width) + 'px';
+        ring.style.height = Math.max(20, height) + 'px';
         ring.classList.add('active');
-      }, 120);
+
+        // 智慧避讓：若被框選區塊在畫面下半部（會被底部卡片擋住），波編自動移到上方！
+        if (wrap) {
+          var cardEl = wrap.querySelector('.bobian-card');
+          var cardH = (cardEl && cardEl.offsetHeight) ? cardEl.offsetHeight : 230;
+          var wouldOverlapBottom = (top + height) > (vh - cardH - 22);
+          var targetCenterY = top + height / 2;
+          var dockTop = wouldOverlapBottom && (targetCenterY > vh * 0.42 || top > cardH + 24);
+          wrap.classList.toggle('dock-top', dockTop);
+        }
+      });
     }
 
     function openBobianFirstTimeWelcome() {
       markBobianSeenRemote();
       bobianState = { active: true, mode: 'welcome', steps: [], index: 0, pageKey: '' };
       clearBobianSpotlight();
-      document.getElementById('bobianModeBadge').textContent = '首次見面';
-      document.getElementById('bobianSubTxt').textContent = '偵測到這是你第一次開啟新版工具';
-      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">waving_hand</span><span>嗨！我是功能導覽小助手「波編」</span>';
+      document.getElementById('bobianModeBadge').textContent = '初次見面';
+      document.getElementById('bobianSubTxt').textContent = '第一次開啟新版工具';
+      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">waving_hand</span><span>嗨！我是波編</span>';
       document.getElementById('bobianContentArea').innerHTML =
         '<div class="bobian-body">' +
-          '歡迎來到全新 <strong>Material 3 輔導工作小助手</strong>！介面與工作台都全面升級囉 ✨<br><br>' +
-          '要不要花 <strong>1 分鐘</strong>，讓我帶你快速逛過一遍新版有哪些好用功能？' +
-          '<div class="bobian-tip-box">💡 之後在任何分頁，只要點右上角「<strong>這該怎麼用</strong>」，波編都會針對當下頁面一步步教學！</div>' +
+          '要花 <strong>30 秒</strong>讓我帶你快速看一遍每個頁面怎麼操作嗎？' +
+          '<div class="bobian-tip-box">隨時點右上角「<strong>？</strong>」都能看當下頁面的操作說明。</div>' +
         '</div>';
       document.getElementById('bobianDots').innerHTML = '';
       document.getElementById('bobianActions').innerHTML =
-        '<button type="button" class="bobian-btn text" onclick="closeBobianGuide()">先自己探索</button>' +
-        '<button type="button" class="bobian-btn primary" onclick="startBobianFullTour()"><span class="material-symbols-outlined" style="font-size:16px;">play_arrow</span>開始 1 分鐘導覽</button>';
+        '<button type="button" class="bobian-btn text" onclick="closeBobianGuide()">先略過</button>' +
+        '<button type="button" class="bobian-btn primary" onclick="startBobianFullTour()"><span class="material-symbols-outlined" style="font-size:16px;">play_arrow</span>帶我看一遍</button>';
       document.getElementById('bobianCardWrap').classList.add('open');
     }
 
     function startBobianFullTour() {
       markBobianSeenRemote();
       bobianState = { active: true, mode: 'full', steps: BOBIAN_FULL_TOUR_STEPS, index: 0, pageKey: '' };
-      renderBobianStep();
       document.getElementById('bobianCardWrap').classList.add('open');
+      renderBobianStep();
     }
 
     function resolveCurrentGuidePageKey() {
+      var pageMap = [
+        ['page-list', '📋列表'],
+        ['page-fill', '⌛填報'],
+        ['page-stats', '🧮統計'],
+        ['page-indiv', '📋個別'],
+        ['page-data', '✅資料'],
+        ['page-month', '📄月報表'],
+        ['page-notice', '📢通知'],
+        ['page-move', '🚚搬資料']
+      ];
+      for (var i = 0; i < pageMap.length; i++) {
+        var el = document.getElementById(pageMap[i][0]);
+        if (el && el.classList.contains('active')) return pageMap[i][1];
+      }
       if (currentActiveSheet === '__MONTH__') return '📄月報表';
       if (BOBIAN_PAGE_GUIDES[currentActiveSheet]) return currentActiveSheet;
       return '📋列表';
@@ -9727,31 +9813,31 @@
         index: 0,
         pageKey: key
       };
+      document.getElementById('bobianCardWrap').classList.add('open');
       if (startInOverview) renderBobianOverview();
       else renderBobianStep();
-      document.getElementById('bobianCardWrap').classList.add('open');
     }
 
     function renderBobianOverview() {
       clearBobianSpotlight();
       var g = BOBIAN_PAGE_GUIDES[bobianState.pageKey] || BOBIAN_PAGE_GUIDES['📋列表'];
-      document.getElementById('bobianModeBadge').textContent = '本頁區塊總覽';
+      document.getElementById('bobianModeBadge').textContent = '本頁總覽';
       document.getElementById('bobianSubTxt').textContent = g.pageName;
-      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">menu_book</span><span>點任一區塊，波編立刻帶你看</span>';
+      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">menu_book</span><span>點任一項目查看操作方式</span>';
       document.getElementById('bobianContentArea').innerHTML =
         '<div class="bobian-overview-list">' +
           g.steps.map(function(st, i) {
             var plain = st.body.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
             return '<button type="button" class="bobian-overview-item" onclick="jumpBobianStep(' + i + ')">' +
               '<div class="bobian-overview-item-t"><span>' + (i + 1) + '. ' + st.title + '</span><span class="material-symbols-outlined" style="font-size:16px;">arrow_forward</span></div>' +
-              '<div class="bobian-overview-item-d">' + plain.slice(0, 72) + (plain.length > 72 ? '…' : '') + '</div>' +
+              '<div class="bobian-overview-item-d">' + plain.slice(0, 68) + (plain.length > 68 ? '…' : '') + '</div>' +
             '</button>';
           }).join('') +
         '</div>';
       document.getElementById('bobianDots').innerHTML = '';
       document.getElementById('bobianActions').innerHTML =
-        '<button type="button" class="bobian-btn text" onclick="startBobianFullTour()"><span class="material-symbols-outlined" style="font-size:15px;">explore</span>新版全導覽</button>' +
-        '<button type="button" class="bobian-btn primary" onclick="jumpBobianStep(0)">一步步導覽</button>';
+        '<button type="button" class="bobian-btn text" onclick="startBobianFullTour()"><span class="material-symbols-outlined" style="font-size:15px;">explore</span>全工具導覽</button>' +
+        '<button type="button" class="bobian-btn primary" onclick="jumpBobianStep(0)">逐項帶我看</button>';
     }
 
     function jumpBobianStep(idx) {
@@ -9766,11 +9852,11 @@
       var total = bobianState.steps.length;
       var isFull = bobianState.mode === 'full';
       var g = BOBIAN_PAGE_GUIDES[bobianState.pageKey];
-      document.getElementById('bobianModeBadge').textContent = (isFull ? '新版總導覽 ' : '這該怎麼用 ') + (bobianState.index + 1) + '/' + total;
-      document.getElementById('bobianSubTxt').textContent = isFull ? '快速掌握新版小助手重點功能' : (g ? g.pageName : '本頁操作說明');
+      document.getElementById('bobianModeBadge').textContent = (isFull ? '總導覽 ' : '操作說明 ') + (bobianState.index + 1) + '/' + total;
+      document.getElementById('bobianSubTxt').textContent = isFull ? '各分頁快速上手' : (g ? g.pageName : '本頁操作說明');
       document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">tips_and_updates</span><span>' + st.title + '</span>';
       document.getElementById('bobianContentArea').innerHTML =
-        '<div class="bobian-body">' + st.body + (st.tip ? '<div class="bobian-tip-box">✨ ' + st.tip + '</div>' : '') + '</div>';
+        '<div class="bobian-body">' + st.body + '</div>';
       document.getElementById('bobianDots').innerHTML = bobianState.steps.map(function(_, i) {
         return '<span class="bobian-dot ' + (i === bobianState.index ? 'active' : '') + '"></span>';
       }).join('');
@@ -9780,13 +9866,13 @@
       var leftBtn = isFirst
         ? (isFull
             ? '<button type="button" class="bobian-btn text" onclick="closeBobianGuide()">略過</button>'
-            : '<button type="button" class="bobian-btn text" onclick="renderBobianOverview()">全部區塊</button>')
+            : '<button type="button" class="bobian-btn text" onclick="renderBobianOverview()">本頁總覽</button>')
         : '<button type="button" class="bobian-btn tonal" onclick="stepBobian(-1)">上一步</button>';
       var midBtn = !isFull
-        ? '<button type="button" class="bobian-btn text" onclick="startBobianFullTour()" title="重播新版全導覽">總導覽</button>'
+        ? '<button type="button" class="bobian-btn text" onclick="startBobianFullTour()" title="重播全工具導覽">全導覽</button>'
         : '';
       var rightBtn = isLast
-        ? '<button type="button" class="bobian-btn primary" onclick="closeBobianGuide()"><span class="material-symbols-outlined" style="font-size:16px;">check</span>我知道了！</button>'
+        ? '<button type="button" class="bobian-btn primary" onclick="closeBobianGuide()"><span class="material-symbols-outlined" style="font-size:16px;">check</span>完成</button>'
         : '<button type="button" class="bobian-btn primary" onclick="stepBobian(1)">下一步</button>';
       document.getElementById('bobianActions').innerHTML =
         '<div style="display:flex;gap:4px;">' + leftBtn + midBtn + '</div>' + rightBtn;

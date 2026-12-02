@@ -151,17 +151,70 @@
     .m3-loader-sub { font-size: 12px; color: #43483e; }
     @keyframes m3eSpin { to { transform: rotate(360deg); } }
     @keyframes m3ePulse { from { transform: scale(0.95); } to { transform: scale(1.05); } }
-  </style>
+  
+    /* ✨ [M3 Expressive 72-Vertex Polar Spring Loader + 波編「？」操作說明彈窗] */
+    .m3e-loader {
+      width: 48px !important; height: 48px !important; border-radius: 50% !important;
+      background: var(--md-sys-color-surface-container-highest, var(--primary-container, #e6e0e9)) !important;
+      display: inline-flex !important; align-items: center !important; justify-content: center !important;
+      animation: none !important;
+    }
+    .m3e-loader svg { width: 38px !important; height: 38px !important; animation: none !important; display: block; }
+    .m3e-morph-path { fill: var(--md-sys-color-primary, var(--primary, #6750a4)); }
+    .mb-help-btn {
+      width: 30px; height: 30px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.34); background: rgba(255,255,255,0.16); color: #ffffff;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; padding: 0; flex-shrink: 0;
+      transition: transform 180ms cubic-bezier(0.34, 1.4, 0.64, 1), background-color 160ms ease;
+    }
+    .mb-help-btn:hover { background: rgba(255,255,255,0.28); transform: scale(1.06); }
+    .mb-help-btn.light-surface {
+      border-color: var(--md-sys-color-outline-variant, #c3c8bb);
+      background: #f1f5eb; color: var(--md-sys-color-primary, #427332);
+    }
+    .mb-help-btn.light-surface:hover { background: #d8e8cb; }
+    .mb-guide-backdrop {
+      position: fixed; inset: 0; z-index: 9990; background: rgba(0, 0, 0, 0.32); backdrop-filter: blur(2px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .mb-guide-backdrop.open { display: flex; }
+    .mb-guide-card {
+      width: min(440px, 94vw); max-height: 84vh; overflow-y: auto;
+      background: #ffffff; color: #1d1b20; border-radius: 28px; padding: 20px 22px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.22);
+      display: flex; flex-direction: column; gap: 12px;
+      animation: mbGuidePop 300ms cubic-bezier(0.34, 1.4, 0.64, 1) both;
+    }
+    @keyframes mbGuidePop { from { opacity: 0; transform: translateY(10px) scale(0.92); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .mb-guide-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .mb-guide-id { display: flex; align-items: center; gap: 10px; }
+    .mb-guide-avatar {
+      width: 42px; height: 42px; border-radius: 16px;
+      background: var(--primary-container, #eaddff);
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .mb-guide-list { display: flex; flex-direction: column; gap: 8px; }
+    .mb-guide-item {
+      padding: 10px 12px; border-radius: 14px;
+      background: var(--surface-low, #f5f5f5); border: 1px solid var(--outline, #dadce0);
+      font-size: 12.5px; line-height: 1.58; color: #202124;
+    }
+    .mb-guide-item-title { font-size: 13px; font-weight: 800; color: var(--primary, #427332); margin-bottom: 3px; }
+    .mb-guide-item strong { color: var(--primary, #427332); }
+    .mb-guide-ftr { display: flex; justify-content: flex-end; }
+    .mb-guide-ok {
+      border: none; border-radius: 999px; height: 36px; padding: 0 18px;
+      background: var(--primary, #427332); color: #ffffff;
+      font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer;
+    }
+    @media print { .mb-help-btn, .mb-guide-backdrop { display: none !important; } }
+
+</style>
 </head>
 <body>
   <div id="modalLoader" class="m3-modal-loader">
-    <div class="m3e-loader" aria-label="載入中">
-      <svg viewBox="0 0 48 48" class="m3e-loader-svg">
-        <path class="m3e-loader-shape" d="M 24.00 6.50 C 25.65 6.50, 26.87 11.23, 28.94 12.08 C 31.00 12.94, 35.21 10.46, 36.37 11.63 C 37.54 12.79, 35.06 17.00, 35.92 19.06 C 36.77 21.13, 41.50 22.35, 41.50 24.00 C 41.50 25.65, 36.77 26.87, 35.92 28.94 C 35.06 31.00, 37.54 35.21, 36.37 36.37 C 35.21 37.54, 31.00 35.06, 28.94 35.92 C 26.87 36.77, 25.65 41.50, 24.00 41.50 C 22.35 41.50, 21.13 36.77, 19.06 35.92 C 17.00 35.06, 12.79 37.54, 11.63 36.37 C 10.46 35.21, 12.94 31.00, 12.08 28.94 C 11.23 26.87, 6.50 25.65, 6.50 24.00 C 6.50 22.35, 11.23 21.13, 12.08 19.06 C 12.94 17.00, 10.46 12.79, 11.63 11.63 C 12.79 10.46, 17.00 12.94, 19.06 12.08 C 21.13 11.23, 22.35 6.50, 24.00 6.50 Z">
-          <animate attributeName="d" dur="3.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.2;0.4;0.6;0.8;1" keySplines="0.42 0 0.2 1;0.42 0 0.2 1;0.42 0 0.2 1;0.42 0 0.2 1;0.42 0 0.2 1" values="M 24.00 6.50 C 25.65 6.50, 26.87 11.23, 28.94 12.08 C 31.00 12.94, 35.21 10.46, 36.37 11.63 C 37.54 12.79, 35.06 17.00, 35.92 19.06 C 36.77 21.13, 41.50 22.35, 41.50 24.00 C 41.50 25.65, 36.77 26.87, 35.92 28.94 C 35.06 31.00, 37.54 35.21, 36.37 36.37 C 35.21 37.54, 31.00 35.06, 28.94 35.92 C 26.87 36.77, 25.65 41.50, 24.00 41.50 C 22.35 41.50, 21.13 36.77, 19.06 35.92 C 17.00 35.06, 12.79 37.54, 11.63 36.37 C 10.46 35.21, 12.94 31.00, 12.08 28.94 C 11.23 26.87, 6.50 25.65, 6.50 24.00 C 6.50 22.35, 11.23 21.13, 12.08 19.06 C 12.94 17.00, 10.46 12.79, 11.63 11.63 C 12.79 10.46, 17.00 12.94, 19.06 12.08 C 21.13 11.23, 22.35 6.50, 24.00 6.50 Z;M 24.00 6.20 C 25.81 6.20, 28.18 9.16, 29.43 10.88 C 30.68 12.60, 30.21 15.22, 31.50 16.50 C 32.78 17.79, 35.40 17.32, 37.12 18.57 C 38.84 19.82, 41.80 22.19, 41.80 24.00 C 41.80 25.81, 38.84 28.18, 37.12 29.43 C 35.40 30.68, 32.78 30.21, 31.50 31.50 C 30.21 32.78, 30.68 35.40, 29.43 37.12 C 28.18 38.84, 25.81 41.80, 24.00 41.80 C 22.19 41.80, 19.82 38.84, 18.57 37.12 C 17.32 35.40, 17.79 32.78, 16.50 31.50 C 15.22 30.21, 12.60 30.68, 10.88 29.43 C 9.16 28.18, 6.20 25.81, 6.20 24.00 C 6.20 22.19, 9.16 19.82, 10.88 18.57 C 12.60 17.32, 15.22 17.79, 16.50 16.50 C 17.79 15.22, 17.32 12.60, 18.57 10.88 C 19.82 9.16, 22.19 6.20, 24.00 6.20 Z;M 24.00 8.23 C 25.85 8.62, 27.50 10.71, 29.06 11.78 C 30.62 12.85, 31.77 13.62, 33.35 14.65 C 34.94 15.68, 37.50 16.41, 38.57 17.96 C 39.64 19.52, 40.16 22.15, 39.77 24.00 C 39.38 25.85, 37.29 27.50, 36.22 29.06 C 35.15 30.62, 34.38 31.77, 33.35 33.35 C 32.32 34.94, 31.59 37.50, 30.04 38.57 C 28.48 39.64, 25.85 40.16, 24.00 39.77 C 22.15 39.38, 20.50 37.29, 18.94 36.22 C 17.38 35.15, 16.23 34.38, 14.65 33.35 C 13.06 32.32, 10.50 31.59, 9.43 30.04 C 8.36 28.48, 7.84 25.85, 8.23 24.00 C 8.62 22.15, 10.71 20.50, 11.78 18.94 C 12.85 17.38, 13.62 16.23, 14.65 14.65 C 15.68 13.06, 16.41 10.50, 17.96 9.43 C 19.52 8.36, 22.15 7.84, 24.00 8.23 Z;M 24.00 14.50 C 25.37 14.50, 26.49 14.13, 28.10 14.11 C 29.70 14.09, 31.76 13.79, 33.62 14.38 C 35.47 14.98, 37.90 16.08, 39.24 17.69 C 40.59 19.29, 41.70 21.90, 41.70 24.00 C 41.70 26.10, 40.59 28.71, 39.24 30.31 C 37.90 31.92, 35.47 33.02, 33.62 33.62 C 31.76 34.21, 29.70 33.91, 28.10 33.89 C 26.49 33.87, 25.37 33.50, 24.00 33.50 C 22.63 33.50, 21.51 33.87, 19.90 33.89 C 18.30 33.91, 16.24 34.21, 14.38 33.62 C 12.53 33.02, 10.10 31.92, 8.76 30.31 C 7.41 28.71, 6.30 26.10, 6.30 24.00 C 6.30 21.90, 7.41 19.29, 8.76 17.69 C 10.10 16.08, 12.53 14.98, 14.38 14.38 C 16.24 13.79, 18.30 14.09, 19.90 14.11 C 21.51 14.13, 22.63 14.50, 24.00 14.50 Z;M 24.00 7.61 C 25.66 8.65, 26.54 13.53, 27.68 15.13 C 28.81 16.73, 28.88 16.77, 30.79 17.21 C 32.70 17.64, 37.55 16.59, 39.15 17.73 C 40.75 18.86, 41.44 22.34, 40.39 24.00 C 39.35 25.66, 34.47 26.54, 32.87 27.68 C 31.27 28.81, 31.23 28.88, 30.79 30.79 C 30.36 32.70, 31.41 37.55, 30.27 39.15 C 29.14 40.75, 25.66 41.44, 24.00 40.39 C 22.34 39.35, 21.46 34.47, 20.32 32.87 C 19.19 31.27, 19.12 31.23, 17.21 30.79 C 15.30 30.36, 10.45 31.41, 8.85 30.27 C 7.25 29.14, 6.56 25.66, 7.61 24.00 C 8.65 22.34, 13.53 21.46, 15.13 20.32 C 16.73 19.19, 16.77 19.12, 17.21 17.21 C 17.64 15.30, 16.59 10.45, 17.73 8.85 C 18.86 7.25, 22.34 6.56, 24.00 7.61 Z;M 24.00 6.50 C 25.65 6.50, 26.87 11.23, 28.94 12.08 C 31.00 12.94, 35.21 10.46, 36.37 11.63 C 37.54 12.79, 35.06 17.00, 35.92 19.06 C 36.77 21.13, 41.50 22.35, 41.50 24.00 C 41.50 25.65, 36.77 26.87, 35.92 28.94 C 35.06 31.00, 37.54 35.21, 36.37 36.37 C 35.21 37.54, 31.00 35.06, 28.94 35.92 C 26.87 36.77, 25.65 41.50, 24.00 41.50 C 22.35 41.50, 21.13 36.77, 19.06 35.92 C 17.00 35.06, 12.79 37.54, 11.63 36.37 C 10.46 35.21, 12.94 31.00, 12.08 28.94 C 11.23 26.87, 6.50 25.65, 6.50 24.00 C 6.50 22.35, 11.23 21.13, 12.08 19.06 C 12.94 17.00, 10.46 12.79, 11.63 11.63 C 12.79 10.46, 17.00 12.94, 19.06 12.08 C 21.13 11.23, 22.35 6.50, 24.00 6.50 Z" />
-        </path>
-      </svg>
-    </div>
+    <div class="m3e-loader" aria-label="載入中"><svg viewBox="0 0 48 48"><path class="m3e-morph-path"/></svg></div>
     <div class="m3-loader-title">正在彙整輔導統計報表...</div>
     <div class="m3-loader-sub">正在排版 A4 列印預覽，請稍候</div>
   </div>
@@ -190,6 +243,7 @@
       <div class="toolbar-actions">
         <button type="button" class="btn-chip" onclick="applyStatsPreset('all')">全選</button>
         <button type="button" class="btn-chip" onclick="applyStatsPreset('compact')">精簡版</button>
+      <button type="button" class="mb-help-btn light-surface" onclick="openModalBobianGuide()" title="這該怎麼用？（點我呼叫波編）" aria-label="這該怎麼用"><span class="material-symbols-outlined" style="font-size:18px;">help</span></button>
         <button type="button" class="btn btn-outlined" style="height:28px;padding:0 11px;font-size:12px;" onclick="google.script.host.close()">關閉</button>
       </div>
       <button type="button" class="btn btn-primary" onclick="window.print()">
@@ -402,5 +456,120 @@
         .getStatsPrintModalData();
     }
   </script>
+
+  <div id="modalBobianBackdrop" class="mb-guide-backdrop" onclick="if(event.target===this)closeModalBobianGuide()">
+    <div class="mb-guide-card" role="dialog" aria-modal="true">
+      <div class="mb-guide-hdr">
+        <div class="mb-guide-id">
+          <div class="mb-guide-avatar"><svg viewBox="0 0 64 64" width="36" height="36" aria-hidden="true">
+  <circle cx="13" cy="27" r="7.5" fill="#e9ded1" stroke="#cfc4b6" stroke-width="1"/>
+  <circle cx="51" cy="27" r="7.5" fill="#e9ded1" stroke="#cfc4b6" stroke-width="1"/>
+  <circle cx="13.5" cy="27.5" r="4.2" fill="#dec8bc"/>
+  <circle cx="50.5" cy="27.5" r="4.2" fill="#dec8bc"/>
+  <path d="M12 29 C7 31 6 38 10 42 C9 46 14 50 19 49 L45 49 C50 50 55 46 54 42 C58 38 57 31 52 29 C53 23 48 16 32 16 C16 16 11 23 12 29 Z" fill="#f3efe6"/>
+  <path d="M15 26 C15 15 22 10 32 10 C42 10 49 15 49 26 C46 21 40 19 32 22 C24 19 18 21 15 26 Z" fill="#9c9ea3"/>
+  <path d="M17 31 C17 22 25 19 32 24 C39 19 47 22 47 31 C47 37 41 40 32 40 C23 40 17 37 17 31 Z" fill="#efe3d3"/>
+  <circle cx="25.5" cy="29" r="3.4" fill="#18181b"/>
+  <circle cx="38.5" cy="29" r="3.4" fill="#18181b"/>
+  <circle cx="24.4" cy="27.8" r="1.2" fill="#ffffff"/>
+  <circle cx="37.4" cy="27.8" r="1.2" fill="#ffffff"/>
+  <ellipse cx="32" cy="43.5" rx="13.5" ry="11.2" fill="#bbc3c8"/>
+  <path d="M21 48 C25 53 39 53 43 48" fill="none" stroke="#a3adb4" stroke-width="1.4" stroke-linecap="round"/>
+  <path d="M27.5 34.5 Q32 30.8 36.5 34.5 Q36.2 37.4 32 37.2 Q27.8 37.4 27.5 34.5 Z" fill="#efe3d3"/>
+  <ellipse cx="29.8" cy="35.3" rx="1.6" ry="0.95" transform="rotate(-14 29.8 35.3)" fill="#b87e52"/>
+  <ellipse cx="34.2" cy="35.3" rx="1.6" ry="0.95" transform="rotate(14 34.2 35.3)" fill="#b87e52"/>
+</svg></div>
+          <div>
+            <div style="font-size:14.5px;font-weight:800;">波編・操作說明</div>
+            <div style="font-size:11.5px;color:#5f6368;">統計報表列印・這該怎麼用</div>
+          </div>
+        </div>
+        <button type="button" style="width:30px;height:30px;border:none;border-radius:50%;background:#f1f3f4;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;" onclick="closeModalBobianGuide()" aria-label="關閉">
+          <span class="material-symbols-outlined" style="font-size:18px;">close</span>
+        </button>
+      </div>
+      <div class="mb-guide-list"><div class="mb-guide-item"><div class="mb-guide-item-title">勾選要印出的區塊與細項</div><div><strong>做什麼：</strong>決定報表要顯示哪些統計表格與欄位。<br><strong>怎麼用：</strong>勾選上方「顯示區塊」與「細項控制」，或直接點「全選／精簡版」快速套用。</div></div><div class="mb-guide-item"><div class="mb-guide-item-title">列印 / 存成 PDF</div><div><strong>做什麼：</strong>輸出排版完成的 A4 統計報表。<br><strong>怎麼用：</strong>預覽確認無誤後，點右上角「立即列印 / 存成 PDF」。</div></div></div>
+      <div class="mb-guide-ftr">
+        <button type="button" class="mb-guide-ok" onclick="closeModalBobianGuide()">我知道了</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    /* ✨ [M3 Expressive 72 頂點極座標插值 ＋ Spring Physics (Damping 0.8, Stiffness 380)] */
+    (function startModalM3EMorphLoop() {
+      var N = 72, CX = 24, CY = 24, R = 16.5;
+      var THETAS = [];
+      for (var i = 0; i < N; i++) THETAS.push((i * 2 * Math.PI) / N);
+      function buildR(idx) {
+        var out = new Float64Array(N);
+        for (var i = 0; i < N; i++) {
+          var t = THETAS[i], c = Math.cos(t), s = Math.sin(t);
+          if (idx === 0) out[i] = R;
+          else if (idx === 1) out[i] = R * (1 + 0.18 * Math.cos(4 * t));
+          else if (idx === 2) out[i] = (R / Math.pow(Math.pow(Math.abs(c), 4) + Math.pow(Math.abs(s), 4), 0.25)) * 0.9;
+          else if (idx === 3) out[i] = R * (1 + 0.14 * Math.cos(7 * t));
+          else if (idx === 4) out[i] = (R * 1.15 * 0.72) / Math.sqrt(Math.pow(0.72 * c, 2) + Math.pow(1.15 * s, 2));
+          else if (idx === 5) out[i] = R * (1 + 0.16 * Math.cos(5 * t));
+          else out[i] = R * (1 + 0.15 * Math.cos(3 * t));
+        }
+        return out;
+      }
+      var SHAPES = [0,1,2,3,4,5,6].map(buildR);
+      var curR = new Float64Array(SHAPES[0]);
+      var velR = new Float64Array(N);
+      var shapeIdx = 0, lastSwitch = 0, lastTs = 0, rotDeg = 0;
+      var STIFFNESS = 380, DAMPING = 2 * 0.8 * Math.sqrt(380);
+      function buildPath(radii) {
+        var pts = new Array(N);
+        for (var i = 0; i < N; i++) pts[i] = [CX + radii[i] * Math.cos(THETAS[i]), CY + radii[i] * Math.sin(THETAS[i])];
+        var d = 'M ' + pts[0][0].toFixed(2) + ' ' + pts[0][1].toFixed(2);
+        for (var j = 0; j < N; j++) {
+          var p0 = pts[(j - 1 + N) % N], p1 = pts[j], p2 = pts[(j + 1) % N], p3 = pts[(j + 2) % N];
+          d += ' C ' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(2) + ' ' + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(2) + ',' +
+               (p2[0] - (p3[0] - p1[0]) / 6).toFixed(2) + ' ' + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(2) + ',' +
+               p2[0].toFixed(2) + ' ' + p2[1].toFixed(2);
+        }
+        return d + ' Z';
+      }
+      function tick(ts) {
+        if (!lastTs) { lastTs = ts; lastSwitch = ts; }
+        var dt = Math.min(0.032, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        if (ts - lastSwitch >= 700) { shapeIdx = (shapeIdx + 1) % SHAPES.length; lastSwitch = ts; }
+        var paths = document.querySelectorAll('.m3e-morph-path');
+        var visible = [];
+        for (var k = 0; k < paths.length; k++) {
+          var svg = paths[k].ownerSVGElement;
+          if (svg && svg.getBoundingClientRect().width > 0) visible.push(paths[k]);
+        }
+        if (visible.length) {
+          var target = SHAPES[shapeIdx];
+          for (var i = 0; i < N; i++) {
+            var acc = STIFFNESS * (target[i] - curR[i]) - DAMPING * velR[i];
+            velR[i] += acc * dt;
+            curR[i] += velR[i] * dt;
+          }
+          rotDeg = (rotDeg + 60 * dt) % 360;
+          var dStr = buildPath(curR);
+          var tf = 'rotate(' + rotDeg.toFixed(2) + ' 24 24)';
+          for (var v = 0; v < visible.length; v++) {
+            visible[v].setAttribute('d', dStr);
+            visible[v].setAttribute('transform', tf);
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
+    function openModalBobianGuide() {
+      var bd = document.getElementById('modalBobianBackdrop');
+      if (bd) bd.classList.add('open');
+    }
+    function closeModalBobianGuide() {
+      var bd = document.getElementById('modalBobianBackdrop');
+      if (bd) bd.classList.remove('open');
+    }
+</script>
+
 </body>
 </html>
