@@ -684,7 +684,7 @@ function openSidebar(skipTriggerEnsure) {
   template.webAppUrl = '';
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.0-beta.1', channel: 'local' };
+    : { version: '6.0.0-beta.2', channel: 'local' };
   const html = template.evaluate().setTitle(' ');
   SpreadsheetApp.getUi().showSidebar(html);
 }
@@ -772,7 +772,7 @@ function doGet(e) {
   template.webAppUrl = webUrl;
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.0-beta.1', channel: 'local' };
+    : { version: '6.0.0-beta.2', channel: 'local' };
 
   return template.evaluate()
     .setTitle('輔導工作小助手（行動／網頁版）')
@@ -1360,9 +1360,13 @@ function getDropdownOptions() {
 }
 
 // 🌟 側邊欄隱藏彩蛋（連點版本號 5 下）：在「正式版頻道 (main)」與「測試版頻道 (dev)」之間自由切換並立即熱重載
-function switchCoreChannelFromSidebar(targetChannel) {
+// 進入測試版頻道需驗證通關密碼（gogogo）
+function switchCoreChannelFromSidebar(targetChannel, password) {
   try {
     const ch = (String(targetChannel || '').trim() === 'dev') ? 'dev' : 'main';
+    if (ch === 'dev' && String(password || '').trim() !== 'gogogo') {
+      return { ok: false, error: '通關密碼錯誤，無法切換至測試版頻道' };
+    }
     const docProps = PropertiesService.getDocumentProperties();
     if (ch === 'dev') {
       docProps.setProperty('core_channel', 'dev');
@@ -6675,20 +6679,91 @@ function readAllDataStudentsForNotice_(ss) {
 }
 
 /**
- * 在「✅資料」學生清單中智慧比對（支援忽略空白、O/○/〇 等價、學生代號與名稱轉換雙向比對）
+ * 判斷兩個姓名是否為「遮罩等價」（例：302陳O華 與 302陳小華，或 陳O華 與 陳小華）
+ */
+function isMaskedEquivalent_(aNorm, bNorm) {
+  if (!aNorm || !bNorm || aNorm.length !== bNorm.length || aNorm.length < 2) return false;
+  var hasMask = (aNorm.indexOf('o') !== -1 || bNorm.indexOf('o') !== -1 || aNorm.indexOf('*') !== -1 || bNorm.indexOf('*') !== -1);
+  if (!hasMask) return false;
+  var diff = 0;
+  for (var i = 0; i < aNorm.length; i++) {
+    var ca = aNorm[i], cb = bNorm[i];
+    if (ca === cb) continue;
+    if (ca === 'o' || cb === 'o' || ca === '*' || cb === '*') continue;
+    diff++;
+    if (diff > 0) return false;
+  }
+  return true;
+}
+
+/**
+ * 在「✅資料」學生清單中智慧比對：
+ * 支援結構化活動標題（「4. #七 302 陳小華」）、忽略空白（「302 陳小華」↔「302陳小華」）、
+ * 僅姓名（「陳小華」）、遮罩等價（「302陳O華」↔「302陳小華」）、學生代號／名稱轉換／自動編號多向比對
  */
 function matchStudentInDataList_(queryText, dataStudents) {
-  var qNorm = normalizeMatchKey_(queryText);
-  if (!qNorm || !dataStudents || !dataStudents.length) return null;
+  var raw = String(queryText || '').trim();
+  if (!raw || !dataStudents || !dataStudents.length) return null;
 
-  // 先做完全等值（最快最準）
-  for (var i = 0; i < dataStudents.length; i++) {
-    var st = dataStudents[i];
-    if (normalizeMatchKey_(st.studentId) === qNorm || normalizeMatchKey_(st.convertedName) === qNorm) {
-      return st;
+  var structured = parseStructuredCounselingEvent_(raw);
+  var candidates = [raw];
+  if (structured) {
+    if (structured.cleanStudentKey && candidates.indexOf(structured.cleanStudentKey) === -1) candidates.unshift(structured.cleanStudentKey);
+    if (structured.name && candidates.indexOf(structured.name) === -1) candidates.push(structured.name);
+  }
+  var parsedMeta = parseNoticeStudentMeta_(structured ? structured.cleanStudentKey : raw);
+  if (parsedMeta && parsedMeta.name && candidates.indexOf(parsedMeta.name) === -1) {
+    candidates.push(parsedMeta.name);
+  }
+  var normCandidates = candidates.map(normalizeMatchKey_).filter(Boolean);
+  if (!normCandidates.length) return null;
+
+  // 1. 完全等值比對（學生代號 / 名稱轉換 / 自動編號）
+  for (var c = 0; c < normCandidates.length; c++) {
+    var qn = normCandidates[c];
+    for (var i = 0; i < dataStudents.length; i++) {
+      var st = dataStudents[i];
+      if (normalizeMatchKey_(st.studentId) === qn ||
+          normalizeMatchKey_(st.convertedName) === qn ||
+          (st.autoId && normalizeMatchKey_(st.autoId) === qn)) {
+        return st;
+      }
     }
   }
-  // 再做子字串包含比對（長的優先，避免 608 班誤中 608陳小華）
+
+  // 2. 遮罩等值比對（例：302陳小華 ↔ 302陳O華）
+  for (var c2 = 0; c2 < normCandidates.length; c2++) {
+    var qn2 = normCandidates[c2];
+    for (var i2 = 0; i2 < dataStudents.length; i2++) {
+      var st2 = dataStudents[i2];
+      if (isMaskedEquivalent_(normalizeMatchKey_(st2.studentId), qn2) ||
+          isMaskedEquivalent_(normalizeMatchKey_(st2.convertedName), qn2)) {
+        return st2;
+      }
+    }
+  }
+
+  // 3. 純姓名完全比對或遮罩等值（如僅寫「陳小華」，且優先比對同年班／本學期）
+  var pureNameQ = parsedMeta && parsedMeta.name ? normalizeMatchKey_(parsedMeta.name) : '';
+  if (pureNameQ.length >= 2) {
+    var nameMatches = dataStudents.filter(function (s) {
+      var pn1 = normalizeMatchKey_(s.pureName);
+      var pn2 = normalizeMatchKey_(s.pureNameFromId);
+      return pn1 === pureNameQ || pn2 === pureNameQ ||
+        isMaskedEquivalent_(pn1, pureNameQ) || isMaskedEquivalent_(pn2, pureNameQ);
+    });
+    if (nameMatches.length === 1) return nameMatches[0];
+    if (nameMatches.length > 1 && parsedMeta.grade && parsedMeta.classNum) {
+      var byClass = nameMatches.find(function (s) {
+        return String(s.grade) === String(parsedMeta.grade) && String(s.classNum) === String(parsedMeta.classNum);
+      });
+      if (byClass) return byClass;
+    }
+    if (nameMatches.length > 1) return nameMatches[0]; // dataStudents 已依本學期優先排序
+  }
+
+  // 4. 子字串包含比對（長的優先，避免 608 班誤中 608陳小華）
+  var qNormFull = normCandidates[0];
   var sorted = dataStudents.slice().sort(function (a, b) {
     return normalizeMatchKey_(b.studentId).length - normalizeMatchKey_(a.studentId).length;
   });
@@ -6696,8 +6771,8 @@ function matchStudentInDataList_(queryText, dataStudents) {
     var s = sorted[j];
     var idNorm = normalizeMatchKey_(s.studentId);
     var convNorm = normalizeMatchKey_(s.convertedName);
-    if (idNorm.length >= 3 && qNorm.indexOf(idNorm) !== -1) return s;
-    if (convNorm.length >= 3 && qNorm.indexOf(convNorm) !== -1) return s;
+    if (idNorm.length >= 3 && qNormFull.indexOf(idNorm) !== -1) return s;
+    if (convNorm.length >= 3 && qNormFull.indexOf(convNorm) !== -1) return s;
   }
   return null;
 }
@@ -6745,7 +6820,7 @@ var NOTICE_DEFAULT_CATEGORIES = [
     multiMember: false,
     colorKey: 'yellow',
     enabled: true,
-    locked: true,
+    locked: false,
     builtin: true,
     keywords: [],
     includeInPrint: true
@@ -6845,7 +6920,7 @@ function mergeNoticeCategories_(rawCats, legacyTemplates, legacyStubs, legacySch
       multiMember: tplType === 'person' ? !!c.multiMember : false,
       colorKey: String(c.colorKey || (id === 'group' ? 'pink' : (id === 'class' ? 'blue' : 'yellow'))),
       enabled: isIndiv ? true : (c.enabled !== false),
-      locked: isIndiv,
+      locked: false,
       builtin: isBuiltin,
       keywords: kws,
       includeInPrint: incPrint,
@@ -6853,6 +6928,10 @@ function mergeNoticeCategories_(rawCats, legacyTemplates, legacyStubs, legacySch
       counselorName: c.counselorName !== undefined ? String(c.counselorName || '').trim() : '',
       illustrationUrl: c.illustrationUrl !== undefined ? String(c.illustrationUrl || '').trim() : '',
       customBody: typeof c.customBody === 'string' ? c.customBody : '',
+      customStyle: !!c.customStyle,
+      fontFamily: c.fontFamily ? String(c.fontFamily) : '',
+      titleWeight: c.titleWeight ? String(c.titleWeight) : '',
+      layout: (c.layout && typeof c.layout === 'object') ? sanitizeNoticeLayout_(c.layout) : null,
       defaultMembers: defMembers,
       template: mergedTpl,
       stubs: sanitizeStubList_(srcStubs, tplType)
@@ -6932,6 +7011,7 @@ function loadNoticeStoredState_() {
     bodyWeight: String(s.bodyWeight || defaults.bodyWeight),
     printMode: (s.printMode === 'separate') ? 'separate' : 'together',
     shareTitle: s.shareTitle !== undefined ? !!s.shareTitle : true,
+    defaultTemplateType: (s.defaultTemplateType === 'class') ? 'class' : 'person',
     categories: categories,
     layout: sanitizeNoticeLayout_(s.layout),
     studentMetaMap: metaMap
@@ -6950,6 +7030,7 @@ function saveNoticeStoredState_(state, saveMeta) {
     bodyWeight: state.bodyWeight,
     printMode: (state.printMode === 'separate') ? 'separate' : 'together',
     shareTitle: state.shareTitle !== false,
+    defaultTemplateType: (state.defaultTemplateType === 'class') ? 'class' : 'person',
     categories: mergeNoticeCategories_(state.categories, null, null, '', null),
     layout: sanitizeNoticeLayout_(state.layout)
   };
@@ -7180,13 +7261,17 @@ function getNoticePageData() {
     var fromSheet = sheetSeatRoomMap[key] || {};
     var fromStore = mergedMeta[key] || {};
     var useStore = !isCorruptedNoticeMeta_(fromStore);
+    var matchedStu = matchStudentInDataList_(key, allDataStudents);
+    var useConv = e7Val.indexOf('名稱轉換') !== -1;
+    var resolvedName = (matchedStu && (useConv ? matchedStu.pureName : matchedStu.pureNameFromId)) || auto.name;
 
     mergedMeta[key] = {
-      grade: (useStore && fromStore.grade) ? String(fromStore.grade) : auto.grade,
-      classNum: (useStore && fromStore.classNum) ? String(fromStore.classNum) : auto.classNum,
-      seat: (useStore && fromStore.seat) ? String(fromStore.seat) : (fromSheet.seat || auto.seat),
-      name: (useStore && fromStore.name) ? String(fromStore.name) : auto.name,
-      room: (useStore && fromStore.room) ? String(fromStore.room) : (auto.room || fromSheet.room || '')
+      grade: (useStore && fromStore.grade) ? String(fromStore.grade) : ((matchedStu && matchedStu.grade) || auto.grade),
+      classNum: (useStore && fromStore.classNum) ? String(fromStore.classNum) : ((matchedStu && matchedStu.classNum) || auto.classNum),
+      seat: (useStore && fromStore.seat) ? String(fromStore.seat) : (fromSheet.seat || (matchedStu && matchedStu.seat) || auto.seat),
+      name: (useStore && fromStore.name) ? String(fromStore.name) : resolvedName,
+      room: (useStore && fromStore.room) ? String(fromStore.room) : (auto.room || fromSheet.room || ''),
+      canonicalId: (matchedStu && matchedStu.studentId) || (fromStore && fromStore.canonicalId) || ''
     };
   });
 
@@ -7241,6 +7326,7 @@ function getNoticePageData() {
       bodyWeight: stored.bodyWeight,
       printMode: stored.printMode || 'together',
       shareTitle: stored.shareTitle !== false,
+      defaultTemplateType: stored.defaultTemplateType === 'class' ? 'class' : 'person',
       categories: stored.categories,
       layout: stored.layout
     }
@@ -7278,6 +7364,7 @@ function saveNoticeSettings(payload) {
   if (p.titleWeight !== undefined) stored.titleWeight = String(p.titleWeight).trim() || '700';
   if (p.bodyWeight !== undefined) stored.bodyWeight = String(p.bodyWeight).trim() || '400';
   if (p.shareTitle !== undefined) stored.shareTitle = !!p.shareTitle;
+  if (p.defaultTemplateType !== undefined) stored.defaultTemplateType = (p.defaultTemplateType === 'class') ? 'class' : 'person';
   if (Array.isArray(p.categories)) stored.categories = mergeNoticeCategories_(p.categories, null, null, '', null);
   if (p.layout && typeof p.layout === 'object') stored.layout = sanitizeNoticeLayout_(p.layout);
 
@@ -7362,7 +7449,8 @@ function saveNoticeSchedule(payload) {
         classNum: String(m.classNum || '').trim(),
         seat: String(m.seat || '').trim(),
         name: String(m.name || '').trim(),
-        room: String(m.room || '').trim()
+        room: String(m.room || '').trim(),
+        canonicalId: String(m.canonicalId || '').trim()
       };
     });
     stored.studentMetaMap = merged;
@@ -7381,6 +7469,7 @@ function saveNoticeSchedule(payload) {
     if (st.bodyWeight !== undefined) stored.bodyWeight = String(st.bodyWeight).trim() || '400';
     if (st.printMode !== undefined) stored.printMode = (st.printMode === 'separate') ? 'separate' : 'together';
     if (st.shareTitle !== undefined) stored.shareTitle = !!st.shareTitle;
+    if (st.defaultTemplateType !== undefined) stored.defaultTemplateType = (st.defaultTemplateType === 'class') ? 'class' : 'person';
     if (Array.isArray(st.categories)) stored.categories = mergeNoticeCategories_(st.categories, null, null, '', null);
     if (st.layout && typeof st.layout === 'object') stored.layout = sanitizeNoticeLayout_(st.layout);
   }
@@ -7680,6 +7769,8 @@ function syncNoticeFromCalendar(calendarIdInput) {
         if (!curCell || curCell === rawTitle || normalizeMatchKey_(curCell) === normalizeMatchKey_(rawTitle)) {
           grid[bestRow][colIdx] = stuKey;
           placedCount++;
+          // ✨ 同步後也一併保留在待排清單，讓使用者能在待排名單清楚看到「✓ 已排定」狀態
+          if (extraPool.indexOf(stuKey) === -1) extraPool.push(stuKey);
           // 依辨識類別的版型（班級通知型／多人團體／個人單人）寫入 slotMeta
           if (detectedCat && detectedCat.templateType === 'class') {
             var clsMatch = rawTitle.match(/(\d)(\d{2})/) || stuKey.match(/(\d)(\d{2})/);
@@ -9467,6 +9558,7 @@ return {
   "inspectOldSpreadsheetForMove": (typeof inspectOldSpreadsheetForMove === 'function' ? inspectOldSpreadsheetForMove : undefined),
   "inspectPartnerSpreadsheet": (typeof inspectPartnerSpreadsheet === 'function' ? inspectPartnerSpreadsheet : undefined),
   "isCorruptedNoticeMeta_": (typeof isCorruptedNoticeMeta_ === 'function' ? isCorruptedNoticeMeta_ : undefined),
+  "isMaskedEquivalent_": (typeof isMaskedEquivalent_ === 'function' ? isMaskedEquivalent_ : undefined),
   "isMonthReportSheet_": (typeof isMonthReportSheet_ === 'function' ? isMonthReportSheet_ : undefined),
   "isMoveSheetVisible_": (typeof isMoveSheetVisible_ === 'function' ? isMoveSheetVisible_ : undefined),
   "isSmartVersion_": (typeof isSmartVersion_ === 'function' ? isSmartVersion_ : undefined),

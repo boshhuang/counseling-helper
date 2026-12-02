@@ -7999,10 +7999,12 @@
 
         if (opts.mode === 'prompt') {
           inpEl.style.display = 'block';
+          inpEl.type = opts.inputType || 'text';
           inpEl.value = opts.defaultValue || '';
           inpEl.placeholder = opts.placeholder || '';
         } else {
           inpEl.style.display = 'none';
+          inpEl.type = 'text';
         }
 
         const closeWith = val => {
@@ -8044,8 +8046,8 @@
     window.m3Confirm = function(message, title = '確認操作', opts = {}) {
       return _openM3Dialog(Object.assign({ mode: 'confirm', title: title, message: message }, opts));
     };
-    window.m3Prompt = function(message, defaultValue = '', title = '請輸入內容', placeholder = '') {
-      return _openM3Dialog({ mode: 'prompt', title: title, message: message, defaultValue: defaultValue, placeholder: placeholder, icon: 'edit' });
+    window.m3Prompt = function(message, defaultValue = '', title = '請輸入內容', placeholder = '', opts = {}) {
+      return _openM3Dialog(Object.assign({ mode: 'prompt', title: title, message: message, defaultValue: defaultValue, placeholder: placeholder, icon: 'edit' }, opts || {}));
     };
 
     /* 🌟 全站統一「顯示名稱」自訂下拉選單（含懸停即時說明，跨所有頁面共用） */
@@ -8587,7 +8589,7 @@
       } else {
         el.textContent = '版本 v' + v;
       }
-      // ✨ 隱藏彩蛋：連點版本號 5 次可於「正式版 (main)」與「測試版 (dev)」頻道間自由切換
+      // ✨ 隱藏彩蛋：連點版本號 5 次可於「正式版 (main)」與「測試版 (dev)」頻道間切換（進入測試版需輸入通關密碼）
       var tapCount = 0;
       var tapTimer = null;
       el.style.cursor = 'pointer';
@@ -8600,15 +8602,8 @@
         tapCount = 0;
         var curCh = (window.CORE_VERSION_INFO && window.CORE_VERSION_INFO.channel === 'dev') ? 'dev' : 'main';
         var nextCh = curCh === 'dev' ? 'main' : 'dev';
-        var msg = nextCh === 'dev'
-          ? '目前位於「🟢 正式版頻道 (main)」。\n要切換為「🧪 測試版頻道 (dev)」參與測試嗎？切換後會自動重新載入側邊欄。'
-          : '目前位於「🧪 測試版頻道 (dev)」。\n要切換回「🟢 正式版頻道 (main)」嗎？切換後會自動重新載入側邊欄。';
-        window.m3Confirm(msg, '切換更新頻道', {
-          confirmText: nextCh === 'dev' ? '切換至測試版 (dev)' : '切回正式版 (main)',
-          cancelText: '維持目前頻道',
-          icon: 'science'
-        }).then(function(ok) {
-          if (!ok) return;
+
+        function doSwitchChannel(ch, pwd) {
           window.m3Toast('正在切換更新頻道並重新載入...', 'info', 4000);
           google.script.run
             .withSuccessHandler(function(res) {
@@ -8622,8 +8617,39 @@
             .withFailureHandler(function(err) {
               window.m3Toast('切換失敗：' + (err && err.message || err), 'error');
             })
-            .switchCoreChannelFromSidebar(nextCh);
-        });
+            .switchCoreChannelFromSidebar(ch, pwd || '');
+        }
+
+        if (nextCh === 'dev') {
+          window.m3Prompt(
+            '目前位於「🟢 正式版頻道 (main)」。\n請輸入測試版通關密碼以進入「🧪 測試版頻道 (dev)」：',
+            '',
+            '加入測試版頻道 (dev)',
+            '請輸入通關密碼',
+            { icon: 'lock', inputType: 'password', okText: '驗證並切換', cancelText: '取消' }
+          ).then(function(pwd) {
+            if (pwd === null) return;
+            var cleanPwd = String(pwd || '').trim();
+            if (cleanPwd !== 'gogogo') {
+              window.m3Toast('通關密碼錯誤，無法進入測試版頻道', 'error');
+              return;
+            }
+            doSwitchChannel('dev', cleanPwd);
+          });
+        } else {
+          window.m3Confirm(
+            '目前位於「🧪 測試版頻道 (dev)」。\n要切換回「🟢 正式版頻道 (main)」嗎？切換後會自動重新載入側邊欄。',
+            '切換更新頻道',
+            {
+              okText: '切回正式版 (main)',
+              cancelText: '維持目前頻道',
+              icon: 'science'
+            }
+          ).then(function(ok) {
+            if (!ok) return;
+            doSwitchChannel('main', '');
+          });
+        }
       });
     })();
 

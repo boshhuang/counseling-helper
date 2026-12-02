@@ -272,22 +272,48 @@
     .batch-hint-banner .btn-sm-primary { background: #b3261e; color: #ffffff; }
     .batch-hint-banner .btn-sm-primary:hover { filter: brightness(1.08); }
 
-    /* ✨ M3 載入中動畫遮罩 */
+    /* ✨ M3 Expressive 形狀變化載入動畫遮罩 */
     .m3-modal-loader {
       position: fixed; inset: 0; z-index: 400;
-      background: rgba(255, 251, 240, 0.96);
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      background: rgba(255, 251, 240, 0.94); backdrop-filter: blur(2px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px;
       transition: opacity 0.22s ease;
     }
     .m3-modal-loader.hidden { opacity: 0; pointer-events: none; }
-    .m3-loader-ring {
-      width: 44px; height: 44px; border-radius: 50%;
-      border: 4px solid var(--primary-container); border-top-color: var(--primary);
-      animation: m3spin 0.85s linear infinite;
+    .m3e-loader {
+      width: 62px; height: 62px; border-radius: 50%;
+      background: var(--primary-container);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+      animation: m3ePulse 1.7s cubic-bezier(0.34, 1.4, 0.64, 1) infinite alternate;
     }
+    .m3e-loader-svg { width: 40px; height: 40px; animation: m3eSpin 3.4s linear infinite; }
+    .m3e-loader-shape { fill: var(--primary); }
     .m3-loader-title { font-size: 14.5px; font-weight: 700; color: var(--primary); }
     .m3-loader-sub { font-size: 12px; color: var(--on-surface-var); }
-    @keyframes m3spin { to { transform: rotate(360deg); } }
+    @keyframes m3eSpin { to { transform: rotate(360deg); } }
+    @keyframes m3ePulse { from { transform: scale(0.95); } to { transform: scale(1.05); } }
+
+    /* ✨ 自由文案每行對齊工具列與行容器 */
+    .align-seg-bar { display: inline-flex; align-items: center; border: 1px solid var(--outline); border-radius: 999px; overflow: hidden; background: #fff; }
+    .align-seg-btn {
+      border: none; background: transparent; color: var(--on-surface-var);
+      padding: 3px 9px; font-size: 11px; font-weight: 700; font-family: inherit;
+      display: inline-flex; align-items: center; gap: 3px; cursor: pointer;
+    }
+    .align-seg-btn + .align-seg-btn { border-left: 1px solid var(--outline); }
+    .align-seg-btn:hover { background: var(--surface-low); }
+    .align-seg-btn.active { background: var(--primary); color: #fff; }
+    .tpl-ed-line { min-height: 24px; padding: 1px 2px; border-radius: 4px; }
+    .tpl-ed-line[data-align="center"] { text-align: center; }
+    .tpl-ed-line[data-align="right"] { text-align: right; }
+    .tpl-ed-line[data-align="left"] { text-align: left; }
+    .cat-copy-bar {
+      display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+      background: var(--surface-low); border: 1px solid #ece3ca; border-radius: 12px;
+      padding: 7px 10px; margin-bottom: 9px; font-size: 11.8px;
+    }
+    .cat-style-controls.is-inherited { opacity: 0.52; pointer-events: none; }
 
     /* ✨ M3 互動時鐘選擇器（與 ✅資料 側邊欄時鐘 UI 完全一致！） */
     .m3-clock-card {
@@ -432,13 +458,26 @@
     .sem-chip.in-pool { background: var(--secondary-container); border-color: transparent; opacity: 0.72; }
 
     .pool-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding-right: 2px; }
-    .student-tile { display: flex; align-items: center; justify-content: space-between; gap: 5px; padding: 6px 8px; border-radius: 10px; background: var(--surface-low); border: 1.5px solid transparent; cursor: grab; user-select: none; }
-    .student-tile:hover { border-color: var(--primary); background: #fff4d4; }
-    .student-tile.selected { border-color: var(--primary); background: var(--primary-container); }
+    .student-tile {
+      display: flex; align-items: center; justify-content: space-between; gap: 5px;
+      padding: 6px 8px; border-radius: 11px; background: #ffffff;
+      border: 1.5px solid #e3d6b4; border-left: 4px solid var(--primary);
+      cursor: grab; user-select: none; transition: background 0.16s, border-color 0.16s, opacity 0.16s;
+    }
+    .student-tile:hover { border-color: var(--primary); background: #fff7df; }
+    .student-tile.selected { border-color: var(--primary); background: var(--primary-container); box-shadow: 0 0 0 2px rgba(138,101,0,0.2); }
+    .student-tile.is-scheduled {
+      background: #edf6ef; border-color: #b7d9be; border-left: 4px solid #2e7d32; opacity: 0.78;
+    }
+    .student-tile.is-scheduled:hover { opacity: 1; background: #e2f2e6; border-color: #2e7d32; }
+    .student-tile.is-scheduled .tile-name { color: #2a5331; text-decoration: line-through; text-decoration-color: rgba(46,125,50,0.45); }
     .tile-main { min-width: 0; display: flex; align-items: center; gap: 5px; font-size: 11.8px; font-weight: 700; }
     .tile-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .tile-badge { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 999px; background: var(--primary); color: #fff; flex-shrink: 0; }
+    .tile-badge { font-size: 10px; font-weight: 800; padding: 1px 7px; border-radius: 999px; background: #1e6e36; color: #fff; flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px; }
+    .tile-badge.unsched { background: #fce8e6; color: #8c1d18; border: 1px solid #e5b2ae; }
     .tile-edit-btn { border: none; background: transparent; color: var(--on-surface-var); cursor: pointer; padding: 2px; border-radius: 6px; display: inline-flex; }
+    .tile-edit-btn:hover { background: rgba(0,0,0,0.08); color: var(--primary); }
+    .tile-edit-btn.del:hover { background: #fce8e6; color: var(--danger); }
 
     .cal-sync-bar { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; background: var(--surface-card); border: 1px solid var(--outline); border-radius: 12px; padding: 6px 10px; }
     .cal-help-wrap { position: relative; display: inline-flex; align-items: center; }
@@ -628,9 +667,15 @@
 </head>
 <body>
   <div id="nbModalLoader" class="m3-modal-loader">
-    <div class="m3-loader-ring"></div>
-    <div class="m3-loader-title">正在載入通知單排課與版型設定...</div>
-    <div class="m3-loader-sub">正在讀取課表、待排學生與各類通知單版型，請稍候</div>
+    <div class="m3e-loader" aria-label="載入中">
+      <svg viewBox="0 0 48 48" class="m3e-loader-svg">
+        <path class="m3e-loader-shape" d="M 24.00 6.50 C 25.65 6.50, 26.87 11.23, 28.94 12.08 C 31.00 12.94, 35.21 10.46, 36.37 11.63 C 37.54 12.79, 35.06 17.00, 35.92 19.06 C 36.77 21.13, 41.50 22.35, 41.50 24.00 C 41.50 25.65, 36.77 26.87, 35.92 28.94 C 35.06 31.00, 37.54 35.21, 36.37 36.37 C 35.21 37.54, 31.00 35.06, 28.94 35.92 C 26.87 36.77, 25.65 41.50, 24.00 41.50 C 22.35 41.50, 21.13 36.77, 19.06 35.92 C 17.00 35.06, 12.79 37.54, 11.63 36.37 C 10.46 35.21, 12.94 31.00, 12.08 28.94 C 11.23 26.87, 6.50 25.65, 6.50 24.00 C 6.50 22.35, 11.23 21.13, 12.08 19.06 C 12.94 17.00, 10.46 12.79, 11.63 11.63 C 12.79 10.46, 17.00 12.94, 19.06 12.08 C 21.13 11.23, 22.35 6.50, 24.00 6.50 Z">
+          <animate attributeName="d" dur="3.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.2;0.4;0.6;0.8;1" keySplines="0.42 0 0.2 1;0.42 0 0.2 1;0.42 0 0.2 1;0.42 0 0.2 1;0.42 0 0.2 1" values="M 24.00 6.50 C 25.65 6.50, 26.87 11.23, 28.94 12.08 C 31.00 12.94, 35.21 10.46, 36.37 11.63 C 37.54 12.79, 35.06 17.00, 35.92 19.06 C 36.77 21.13, 41.50 22.35, 41.50 24.00 C 41.50 25.65, 36.77 26.87, 35.92 28.94 C 35.06 31.00, 37.54 35.21, 36.37 36.37 C 35.21 37.54, 31.00 35.06, 28.94 35.92 C 26.87 36.77, 25.65 41.50, 24.00 41.50 C 22.35 41.50, 21.13 36.77, 19.06 35.92 C 17.00 35.06, 12.79 37.54, 11.63 36.37 C 10.46 35.21, 12.94 31.00, 12.08 28.94 C 11.23 26.87, 6.50 25.65, 6.50 24.00 C 6.50 22.35, 11.23 21.13, 12.08 19.06 C 12.94 17.00, 10.46 12.79, 11.63 11.63 C 12.79 10.46, 17.00 12.94, 19.06 12.08 C 21.13 11.23, 22.35 6.50, 24.00 6.50 Z;M 24.00 6.20 C 25.81 6.20, 28.18 9.16, 29.43 10.88 C 30.68 12.60, 30.21 15.22, 31.50 16.50 C 32.78 17.79, 35.40 17.32, 37.12 18.57 C 38.84 19.82, 41.80 22.19, 41.80 24.00 C 41.80 25.81, 38.84 28.18, 37.12 29.43 C 35.40 30.68, 32.78 30.21, 31.50 31.50 C 30.21 32.78, 30.68 35.40, 29.43 37.12 C 28.18 38.84, 25.81 41.80, 24.00 41.80 C 22.19 41.80, 19.82 38.84, 18.57 37.12 C 17.32 35.40, 17.79 32.78, 16.50 31.50 C 15.22 30.21, 12.60 30.68, 10.88 29.43 C 9.16 28.18, 6.20 25.81, 6.20 24.00 C 6.20 22.19, 9.16 19.82, 10.88 18.57 C 12.60 17.32, 15.22 17.79, 16.50 16.50 C 17.79 15.22, 17.32 12.60, 18.57 10.88 C 19.82 9.16, 22.19 6.20, 24.00 6.20 Z;M 24.00 8.23 C 25.85 8.62, 27.50 10.71, 29.06 11.78 C 30.62 12.85, 31.77 13.62, 33.35 14.65 C 34.94 15.68, 37.50 16.41, 38.57 17.96 C 39.64 19.52, 40.16 22.15, 39.77 24.00 C 39.38 25.85, 37.29 27.50, 36.22 29.06 C 35.15 30.62, 34.38 31.77, 33.35 33.35 C 32.32 34.94, 31.59 37.50, 30.04 38.57 C 28.48 39.64, 25.85 40.16, 24.00 39.77 C 22.15 39.38, 20.50 37.29, 18.94 36.22 C 17.38 35.15, 16.23 34.38, 14.65 33.35 C 13.06 32.32, 10.50 31.59, 9.43 30.04 C 8.36 28.48, 7.84 25.85, 8.23 24.00 C 8.62 22.15, 10.71 20.50, 11.78 18.94 C 12.85 17.38, 13.62 16.23, 14.65 14.65 C 15.68 13.06, 16.41 10.50, 17.96 9.43 C 19.52 8.36, 22.15 7.84, 24.00 8.23 Z;M 24.00 14.50 C 25.37 14.50, 26.49 14.13, 28.10 14.11 C 29.70 14.09, 31.76 13.79, 33.62 14.38 C 35.47 14.98, 37.90 16.08, 39.24 17.69 C 40.59 19.29, 41.70 21.90, 41.70 24.00 C 41.70 26.10, 40.59 28.71, 39.24 30.31 C 37.90 31.92, 35.47 33.02, 33.62 33.62 C 31.76 34.21, 29.70 33.91, 28.10 33.89 C 26.49 33.87, 25.37 33.50, 24.00 33.50 C 22.63 33.50, 21.51 33.87, 19.90 33.89 C 18.30 33.91, 16.24 34.21, 14.38 33.62 C 12.53 33.02, 10.10 31.92, 8.76 30.31 C 7.41 28.71, 6.30 26.10, 6.30 24.00 C 6.30 21.90, 7.41 19.29, 8.76 17.69 C 10.10 16.08, 12.53 14.98, 14.38 14.38 C 16.24 13.79, 18.30 14.09, 19.90 14.11 C 21.51 14.13, 22.63 14.50, 24.00 14.50 Z;M 24.00 7.61 C 25.66 8.65, 26.54 13.53, 27.68 15.13 C 28.81 16.73, 28.88 16.77, 30.79 17.21 C 32.70 17.64, 37.55 16.59, 39.15 17.73 C 40.75 18.86, 41.44 22.34, 40.39 24.00 C 39.35 25.66, 34.47 26.54, 32.87 27.68 C 31.27 28.81, 31.23 28.88, 30.79 30.79 C 30.36 32.70, 31.41 37.55, 30.27 39.15 C 29.14 40.75, 25.66 41.44, 24.00 40.39 C 22.34 39.35, 21.46 34.47, 20.32 32.87 C 19.19 31.27, 19.12 31.23, 17.21 30.79 C 15.30 30.36, 10.45 31.41, 8.85 30.27 C 7.25 29.14, 6.56 25.66, 7.61 24.00 C 8.65 22.34, 13.53 21.46, 15.13 20.32 C 16.73 19.19, 16.77 19.12, 17.21 17.21 C 17.64 15.30, 16.59 10.45, 17.73 8.85 C 18.86 7.25, 22.34 6.56, 24.00 7.61 Z;M 24.00 6.50 C 25.65 6.50, 26.87 11.23, 28.94 12.08 C 31.00 12.94, 35.21 10.46, 36.37 11.63 C 37.54 12.79, 35.06 17.00, 35.92 19.06 C 36.77 21.13, 41.50 22.35, 41.50 24.00 C 41.50 25.65, 36.77 26.87, 35.92 28.94 C 35.06 31.00, 37.54 35.21, 36.37 36.37 C 35.21 37.54, 31.00 35.06, 28.94 35.92 C 26.87 36.77, 25.65 41.50, 24.00 41.50 C 22.35 41.50, 21.13 36.77, 19.06 35.92 C 17.00 35.06, 12.79 37.54, 11.63 36.37 C 10.46 35.21, 12.94 31.00, 12.08 28.94 C 11.23 26.87, 6.50 25.65, 6.50 24.00 C 6.50 22.35, 11.23 21.13, 12.08 19.06 C 12.94 17.00, 10.46 12.79, 11.63 11.63 C 12.79 10.46, 17.00 12.94, 19.06 12.08 C 21.13 11.23, 22.35 6.50, 24.00 6.50 Z" />
+        </path>
+      </svg>
+    </div>
+    <div id="nbLoaderTitle" class="m3-loader-title">正在載入通知單排課與版型設定...</div>
+    <div id="nbLoaderSub" class="m3-loader-sub">正在讀取課表、待排學生與各類通知單版型，請稍候</div>
   </div>
   <header class="studio-header">
     <div class="studio-brand">
@@ -697,28 +742,31 @@
           </div>
         </h3>
 
-        <!-- 共用通知單資訊與插圖（可直接套用全類別，亦可在各類別編輯內個別覆寫） -->
-        <div style="background:var(--surface-low);border:1px solid #ece3ca;border-radius:13px;padding:10px 12px;display:flex;flex-direction:column;gap:9px;">
+        <!-- ✨ 預設通知單資訊與插圖（含預設基礎版型、預設字體排版與插圖參數，所有類別可自由沿用或個別覆寫） -->
+        <div style="background:var(--surface-low);border:1px solid #ece3ca;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-            <span style="font-size:12px;font-weight:800;color:var(--primary);display:inline-flex;align-items:center;gap:5px;">
-              <span class="material-symbols-rounded" style="font-size:16px;">tune</span>共用通知單資訊與插圖（各類別可於「編輯版型」中個別微調）
+            <span style="font-size:12.5px;font-weight:800;color:var(--primary);display:inline-flex;align-items:center;gap:5px;">
+              <span class="material-symbols-rounded" style="font-size:17px;">tune</span>預設通知單資訊與插圖
             </span>
-            <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;cursor:pointer;color:var(--primary);">
-              <input type="checkbox" id="stShareTitleChk" checked style="accent-color:var(--primary);width:14px;height:14px;" onchange="onShareTitleToggle()">
-              所有類別共用同一標題
-            </label>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <span id="guideFontStatusPill" class="font-status-pill">字體準備中...</span>
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;cursor:pointer;color:var(--primary);">
+                <input type="checkbox" id="stShareTitleChk" checked style="accent-color:var(--primary);width:14px;height:14px;" onchange="onShareTitleToggle()">
+                所有類別共用同一標題
+              </label>
+            </div>
           </div>
 
           <div class="notice-info-grid">
             <div class="notice-info-col">
               <div id="stTitleSharedWrap">
-                <label class="side-lbl" for="stTitleSharedInp">通知單完整標題</label>
+                <label class="side-lbl" for="stTitleSharedInp">預設通知單標題</label>
                 <input type="text" id="stTitleSharedInp" class="board-search" placeholder="XX國小輔導室通知單" oninput="onTitleInput('shared', this.value)">
               </div>
               <div id="stTitleSplitWrap" style="display:none;flex-direction:column;gap:6px;"></div>
               <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
                 <div>
-                  <label class="side-lbl" for="stCounselorName">輔導老師</label>
+                  <label class="side-lbl" for="stCounselorName">預設輔導老師</label>
                   <input type="text" id="stCounselorName" class="board-search" placeholder="例如：王小明" onchange="saveStudioBasicSettings()">
                 </div>
                 <div>
@@ -729,94 +777,89 @@
             </div>
 
             <div class="notice-info-col">
-              <div>
-                <label class="side-lbl" for="stIllustrationUrl">右下角小插圖（Google Drive 連結）</label>
-                <input type="text" id="stIllustrationUrl" class="board-search" placeholder="留空則不顯示" onchange="saveStudioBasicSettings()">
-                <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
-                  <img id="stIllusThumb" style="width:36px;height:36px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--outline);display:none;" alt="插圖">
-                  <span style="font-size:11px;color:var(--on-surface-var);line-height:1.45;">透明 PNG 1:1 佳，下方預覽可直接拖曳插圖調整位置、縮放與旋轉。</span>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div>
+                  <label class="side-lbl" for="stDefaultTplType">新增類別預設版型</label>
+                  <select id="stDefaultTplType" class="board-search" onchange="onDefaultTplTypeChanged()">
+                    <option value="person">個人報到型</option>
+                    <option value="class">班級通知型</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="side-lbl" for="stIllustrationUrl">預設右下角小插圖（Drive 連結）</label>
+                  <input type="text" id="stIllustrationUrl" class="board-search" placeholder="留空則不顯示" onchange="saveStudioBasicSettings()">
                 </div>
               </div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <img id="stIllusThumb" style="width:34px;height:34px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--outline);display:none;" alt="插圖">
+                <span style="font-size:11px;color:var(--on-surface-var);line-height:1.45;">透明 PNG 1:1 佳；點任一類別的「編輯」可在右側即時預覽直接拖曳、縮放與旋轉插圖，亦可從其他版型複製設定。</span>
+              </div>
             </div>
+          </div>
+
+          <!-- 預設字體、字級與插圖參數 -->
+          <div style="border-top:1px dashed #dfd3b0;padding-top:9px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div class="print-controls">
+              <div class="ctrl-group">
+                <label for="selFontFamily">預設字體</label>
+                <select id="selFontFamily" onchange="onTypographyChanged()">
+                  <option value="LINE Seed TW">LINE Seed TW</option>
+                  <option value="Noto Sans TC">思源黑體</option>
+                  <option value="Noto Serif TC">思源宋體</option>
+                  <option value="DFKai-SB">標楷體</option>
+                </select>
+              </div>
+              <div class="ctrl-group">
+                <label for="selTitleWeight">標題重</label>
+                <select id="selTitleWeight" onchange="onTypographyChanged()">
+                  <option value="800">ExtraBold</option>
+                  <option value="700">Bold</option>
+                  <option value="400">Regular</option>
+                </select>
+              </div>
+              <div class="ctrl-group">
+                <label>標題</label>
+                <button type="button" class="stepper-btn" onclick="nudgeLayout('titlePt', -0.5)">-</button>
+                <span class="stepper-val" id="valTitlePt">15pt</span>
+                <button type="button" class="stepper-btn" onclick="nudgeLayout('titlePt', 0.5)">+</button>
+              </div>
+              <div class="ctrl-group">
+                <label>內文</label>
+                <button type="button" class="stepper-btn" onclick="nudgeLayout('bodyPt', -0.5)">-</button>
+                <span class="stepper-val" id="valBodyPt">13.5pt</span>
+                <button type="button" class="stepper-btn" onclick="nudgeLayout('bodyPt', 0.5)">+</button>
+              </div>
+              <div class="ctrl-group">
+                <label>行距</label>
+                <button type="button" class="stepper-btn" onclick="nudgeLayout('linePt', -1)">-</button>
+                <span class="stepper-val" id="valLinePt">28.5</span>
+                <button type="button" class="stepper-btn" onclick="nudgeLayout('linePt', 1)">+</button>
+              </div>
+              <div class="ctrl-group">
+                <label>插圖</label>
+                <button type="button" class="stepper-btn" onclick="nudgeLayout('illusSizeMm', -1)">-</button>
+                <span class="stepper-val" id="valIllusSize">21.4mm</span>
+                <button type="button" class="stepper-btn" onclick="nudgeLayout('illusSizeMm', 1)">+</button>
+              </div>
+              <div class="ctrl-group">
+                <label>旋轉</label>
+                <button type="button" class="stepper-btn" onclick="nudgeLayout('illusRotateDeg', -3)">-</button>
+                <span class="stepper-val" id="valIllusRot">12.7°</span>
+                <button type="button" class="stepper-btn" onclick="nudgeLayout('illusRotateDeg', 3)">+</button>
+              </div>
+              <div class="ctrl-group">
+                <label>透明度</label>
+                <input type="range" id="rngIllusOpacity" min="10" max="100" step="5" value="35" style="width:54px;accent-color:var(--primary);cursor:pointer;" oninput="setIllusOpacity(this.value)">
+                <span class="stepper-val" id="valIllusOpacity">35%</span>
+              </div>
+            </div>
+            <button type="button" class="btn-sm-tonal" style="padding:4px 9px;font-size:11px;" onclick="resetDefaultLayout()" title="還原預設字級、行距與插圖位置">
+              <span class="material-symbols-rounded" style="font-size:14px;">restart_alt</span>還原字級與插圖
+            </button>
           </div>
         </div>
 
         <div class="cat-mgr-grid" id="catManagerGrid"></div>
-      </div>
-
-      <!-- ✨ 字體、排版、插圖微調與各類別即時單聯樣式預覽（從列印頁整合至此！） -->
-      <div class="st-card">
-        <h3 class="st-card-title">
-          <span style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded">palette</span>字體、插圖與通知單樣式預覽</span>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span id="guideFontStatusPill" class="font-status-pill">字體準備中...</span>
-            <button type="button" class="btn-sm-tonal" style="padding:4px 9px;font-size:11px;" onclick="resetDefaultLayout()" title="還原字級、行距與插圖位置為預設值">
-              <span class="material-symbols-rounded" style="font-size:14px;">restart_alt</span>還原字級與插圖
-            </button>
-          </div>
-        </h3>
-
-        <div class="style-toolbar-card">
-          <div class="print-controls">
-            <div class="ctrl-group">
-              <label for="selFontFamily">字體</label>
-              <select id="selFontFamily" onchange="onTypographyChanged()">
-                <option value="LINE Seed TW">LINE Seed TW</option>
-                <option value="Noto Sans TC">思源黑體</option>
-                <option value="Noto Serif TC">思源宋體</option>
-                <option value="DFKai-SB">標楷體</option>
-              </select>
-            </div>
-            <div class="ctrl-group">
-              <label for="selTitleWeight">標題重</label>
-              <select id="selTitleWeight" onchange="onTypographyChanged()">
-                <option value="800">ExtraBold</option>
-                <option value="700">Bold</option>
-                <option value="400">Regular</option>
-              </select>
-            </div>
-            <div class="ctrl-group">
-              <label>標題</label>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('titlePt', -0.5)">-</button>
-              <span class="stepper-val" id="valTitlePt">15pt</span>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('titlePt', 0.5)">+</button>
-            </div>
-            <div class="ctrl-group">
-              <label>內文</label>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('bodyPt', -0.5)">-</button>
-              <span class="stepper-val" id="valBodyPt">13.5pt</span>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('bodyPt', 0.5)">+</button>
-            </div>
-            <div class="ctrl-group">
-              <label>行距</label>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('linePt', -1)">-</button>
-              <span class="stepper-val" id="valLinePt">28.5</span>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('linePt', 1)">+</button>
-            </div>
-            <div class="ctrl-group">
-              <label>插圖</label>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('illusSizeMm', -1)">-</button>
-              <span class="stepper-val" id="valIllusSize">21.4mm</span>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('illusSizeMm', 1)">+</button>
-            </div>
-            <div class="ctrl-group">
-              <label>旋轉</label>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('illusRotateDeg', -3)">-</button>
-              <span class="stepper-val" id="valIllusRot">12.7°</span>
-              <button type="button" class="stepper-btn" onclick="nudgeLayout('illusRotateDeg', 3)">+</button>
-            </div>
-            <div class="ctrl-group">
-              <label>透明度</label>
-              <input type="range" id="rngIllusOpacity" min="10" max="100" step="5" value="35" style="width:58px;accent-color:var(--primary);cursor:pointer;" oninput="setIllusOpacity(this.value)">
-              <span class="stepper-val" id="valIllusOpacity">35%</span>
-            </div>
-          </div>
-          <div style="font-size:11px;color:var(--on-surface-var);">
-            💡 樣式與文案統一在此設定並自動記憶；點擊下方任一類別的「<strong>編輯版型與文案</strong>」可自由改寫每行文字、插入變數（如 <code>{姓名}</code>、<code>{地點}</code>）及設定留存聯。
-          </div>
-        </div>
-
-        <div class="sample-preview-grid" id="samplePreviewGrid"></div>
       </div>
     </section>
 
@@ -1165,12 +1208,18 @@
       <div class="cat-ed-layout">
         <!-- 左欄：完整設定與膠囊變數文案編輯器 -->
         <div class="cat-ed-form-scroll">
+          <!-- ✨ 從其他版型快速複製全部設定 -->
+          <div class="cat-copy-bar">
+            <span style="font-weight:700;color:var(--primary);display:inline-flex;align-items:center;gap:4px;">
+              <span class="material-symbols-rounded" style="font-size:16px;">content_copy</span>從其他版型複製設定：
+            </span>
+            <select id="catEdCopyFromSel" class="edit-inp" style="width:auto;min-width:150px;padding:4px 8px;font-size:12px;"></select>
+            <button type="button" class="btn-sm-tonal" style="padding:4px 10px;font-size:11.5px;" onclick="copySettingsFromOtherCategory()">套用複製</button>
+          </div>
+
           <div class="cat-ed-sec">
             <div class="cat-ed-sec-title">
               <span>基本資訊與配色</span>
-              <span id="catEdLockPill" class="cat-lock-pill" style="display:none;">
-                <span class="material-symbols-rounded" style="font-size:13px;">lock</span>內建固定・不可變更版型
-              </span>
             </div>
             <div style="margin-bottom:8px;">
               <label class="edit-lbl" for="catEdName">類別名稱</label>
@@ -1178,26 +1227,22 @@
             </div>
             <div style="margin-bottom:6px;">
               <label class="edit-lbl">基礎通知單版型</label>
-              <div id="catTplLockTipWrap" class="locked-tip-wrap" data-tip="「個別輔導」為內建核心類別，版型固定為個人報到型且不可變更">
-                <div class="cat-tpl-radio-grid">
-                  <button type="button" class="cat-tpl-radio active" id="catTplPersonBtn" onclick="setCatEditorTemplateType('person', true)">
-                    <span class="material-symbols-rounded">person</span>
-                    <span>個人報到型</span>
-                  </button>
-                  <button type="button" class="cat-tpl-radio" id="catTplClassBtn" onclick="setCatEditorTemplateType('class', true)">
-                    <span class="material-symbols-rounded">school</span>
-                    <span>班級通知型</span>
-                  </button>
-                </div>
+              <div class="cat-tpl-radio-grid">
+                <button type="button" class="cat-tpl-radio active" id="catTplPersonBtn" onclick="setCatEditorTemplateType('person', true)">
+                  <span class="material-symbols-rounded">person</span>
+                  <span>個人報到型</span>
+                </button>
+                <button type="button" class="cat-tpl-radio" id="catTplClassBtn" onclick="setCatEditorTemplateType('class', true)">
+                  <span class="material-symbols-rounded">school</span>
+                  <span>班級通知型</span>
+                </button>
               </div>
             </div>
             <div id="catEdMultiWrap" style="margin-bottom:8px;">
-              <div id="catMultiLockTipWrap" class="locked-tip-wrap" data-tip="「個別輔導」為單人一對一通知單；如需多位成員同節次請使用或新增「小團體」類別">
-                <label id="catEdMultiLbl" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;color:var(--on-surface);">
-                  <input type="checkbox" id="catEdMultiChk" style="accent-color:var(--primary);width:15px;height:15px;">
-                  允許同一節次加入多位不同班級學生（如小團體，每人各印 1 條且自動記憶成員）
-                </label>
-              </div>
+              <label id="catEdMultiLbl" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;color:var(--on-surface);">
+                <input type="checkbox" id="catEdMultiChk" style="accent-color:var(--primary);width:15px;height:15px;">
+                允許同一節次加入多位不同班級學生（如小團體，每人各印 1 條且自動記憶成員）
+              </label>
             </div>
             <div style="margin-bottom:8px;">
               <label class="edit-lbl">代表柔和配色</label>
@@ -1227,7 +1272,7 @@
                 <input type="text" id="catEdDefaultRoom" class="edit-inp" placeholder="例：諮商室 4 或 輔導室" oninput="renderCatEditorLivePreview()">
               </div>
             </div>
-            <div class="edit-grid-2" style="grid-template-columns:1fr 1.35fr;margin-bottom:0;">
+            <div class="edit-grid-2" style="grid-template-columns:1fr 1fr;margin-bottom:0;">
               <div>
                 <div class="cat-field-hdr">
                   <label class="edit-lbl" for="catEdCounselor">輔導老師</label>
@@ -1245,6 +1290,68 @@
             </div>
           </div>
 
+          <!-- ✨ 獨立整合：各版型專屬字體、字級與插圖大小／旋轉／透明度調整 -->
+          <div class="cat-ed-sec">
+            <div class="cat-ed-sec-title">
+              <span>字體排版與插圖微調</span>
+              <label class="cat-inherit-chk"><input type="checkbox" id="catEdInheritStyle" checked onchange="onCatInheritStyleToggle()">沿用預設樣式</label>
+            </div>
+            <div id="catEdStyleControls" class="print-controls cat-style-controls is-inherited">
+              <div class="ctrl-group">
+                <label for="catEdFontFamily">字體</label>
+                <select id="catEdFontFamily" onchange="onCatEdStyleChange()">
+                  <option value="LINE Seed TW">LINE Seed TW</option>
+                  <option value="Noto Sans TC">思源黑體</option>
+                  <option value="Noto Serif TC">思源宋體</option>
+                  <option value="DFKai-SB">標楷體</option>
+                </select>
+              </div>
+              <div class="ctrl-group">
+                <label for="catEdTitleWeight">標題重</label>
+                <select id="catEdTitleWeight" onchange="onCatEdStyleChange()">
+                  <option value="800">ExtraBold</option>
+                  <option value="700">Bold</option>
+                  <option value="400">Regular</option>
+                </select>
+              </div>
+              <div class="ctrl-group">
+                <label>標題</label>
+                <button type="button" class="stepper-btn" onclick="nudgeCatEdLayout('titlePt', -0.5)">-</button>
+                <span class="stepper-val" id="catValTitlePt">15pt</span>
+                <button type="button" class="stepper-btn" onclick="nudgeCatEdLayout('titlePt', 0.5)">+</button>
+              </div>
+              <div class="ctrl-group">
+                <label>內文</label>
+                <button type="button" class="stepper-btn" onclick="nudgeCatEdLayout('bodyPt', -0.5)">-</button>
+                <span class="stepper-val" id="catValBodyPt">13.5pt</span>
+                <button type="button" class="stepper-btn" onclick="nudgeCatEdLayout('bodyPt', 0.5)">+</button>
+              </div>
+              <div class="ctrl-group">
+                <label>行距</label>
+                <button type="button" class="stepper-btn" onclick="nudgeCatEdLayout('linePt', -1)">-</button>
+                <span class="stepper-val" id="catValLinePt">28.5</span>
+                <button type="button" class="stepper-btn" onclick="nudgeCatEdLayout('linePt', 1)">+</button>
+              </div>
+              <div class="ctrl-group">
+                <label>插圖</label>
+                <button type="button" class="stepper-btn" onclick="nudgeCatEdLayout('illusSizeMm', -1)">-</button>
+                <span class="stepper-val" id="catValIllusSize">21.4mm</span>
+                <button type="button" class="stepper-btn" onclick="nudgeCatEdLayout('illusSizeMm', 1)">+</button>
+              </div>
+              <div class="ctrl-group">
+                <label>旋轉</label>
+                <button type="button" class="stepper-btn" onclick="nudgeCatEdLayout('illusRotateDeg', -3)">-</button>
+                <span class="stepper-val" id="catValIllusRot">12.7°</span>
+                <button type="button" class="stepper-btn" onclick="nudgeCatEdLayout('illusRotateDeg', 3)">+</button>
+              </div>
+              <div class="ctrl-group">
+                <label>透明度</label>
+                <input type="range" id="catRngIllusOpacity" min="10" max="100" step="5" value="35" style="width:50px;accent-color:var(--primary);cursor:pointer;" oninput="setCatEdIllusOpacity(this.value)">
+                <span class="stepper-val" id="catValIllusOpacity">35%</span>
+              </div>
+            </div>
+          </div>
+
           <div class="cat-ed-sec">
             <div class="cat-ed-sec-title">
               <span>留存聯設定（最多 4 聯，同位學生絕不跨列）</span>
@@ -1255,10 +1362,23 @@
 
           <div class="cat-ed-sec" style="margin-bottom:0;">
             <div class="cat-ed-sec-title">
-              <span>自由文案樣板（點擊下方變數加入膠囊方塊，按刪除鍵可整顆移除）</span>
-              <button type="button" class="btn-sm-tonal" style="padding:3px 9px;font-size:11px;" onclick="resetCatEditorBodyToDefault()" title="恢復此版型的預設文案">
-                <span class="material-symbols-rounded" style="font-size:14px;">restart_alt</span>恢復預設
-              </button>
+              <span>自由文案樣板</span>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <div class="align-seg-bar" title="調整游標所在行的文字對齊方式">
+                  <button type="button" class="align-seg-btn" id="btnAlignLeft" onmousedown="event.preventDefault()" onclick="setCatBodyLineAlign('left')">
+                    <span class="material-symbols-rounded" style="font-size:14px;">format_align_left</span>靠左
+                  </button>
+                  <button type="button" class="align-seg-btn" id="btnAlignCenter" onmousedown="event.preventDefault()" onclick="setCatBodyLineAlign('center')">
+                    <span class="material-symbols-rounded" style="font-size:14px;">format_align_center</span>置中
+                  </button>
+                  <button type="button" class="align-seg-btn" id="btnAlignRight" onmousedown="event.preventDefault()" onclick="setCatBodyLineAlign('right')">
+                    <span class="material-symbols-rounded" style="font-size:14px;">format_align_right</span>靠右
+                  </button>
+                </div>
+                <button type="button" class="btn-sm-tonal" style="padding:3px 9px;font-size:11px;" onclick="resetCatEditorBodyToDefault()" title="恢復此版型的預設文案">
+                  <span class="material-symbols-rounded" style="font-size:14px;">restart_alt</span>恢復預設
+                </button>
+              </div>
             </div>
             <div class="var-chip-row">
               <button type="button" class="var-chip" onmousedown="event.preventDefault()" onclick="insertCatBodyToken('{年級}')">+ 年級</button>
@@ -1272,11 +1392,11 @@
               <button type="button" class="var-chip" onmousedown="event.preventDefault()" onclick="insertCatBodyToken('{地點}')">+ 地點</button>
               <button type="button" class="var-chip" onmousedown="event.preventDefault()" onclick="insertCatBodyToken('{輔導老師}')">+ 輔導老師</button>
             </div>
-            <div id="catEdBodyEditor" class="cat-token-editor" contenteditable="true" spellcheck="false" oninput="renderCatEditorLivePreview()" onkeydown="onTokenEditorKeydown(event)"></div>
+            <div id="catEdBodyEditor" class="cat-token-editor" contenteditable="true" spellcheck="false" oninput="renderCatEditorLivePreview()" onkeyup="syncAlignButtonsFromCursor()" onclick="syncAlignButtonsFromCursor()" onkeydown="onTokenEditorKeydown(event)"></div>
           </div>
         </div>
 
-        <!-- 右欄：常駐即時單聯樣式預覽 -->
+        <!-- 右欄：常駐即時單聯樣式預覽（取消沿用預設後可直接拖曳縮放旋轉插圖） -->
         <div class="cat-ed-preview-pane">
           <div style="font-size:12px;font-weight:800;color:var(--primary);display:flex;align-items:center;gap:4px;">
             <span class="material-symbols-rounded" style="font-size:16px;">preview</span>即時單聯樣式預覽
@@ -1286,7 +1406,7 @@
           </div>
           <div class="cat-stub-pill-bar" id="catEdPreviewStubPills"></div>
           <div style="font-size:10.5px;color:var(--on-surface-var);text-align:center;line-height:1.45;">
-            字體大小、行距與插圖位置請於「① 操作與樣式」調整。
+            可直接在上方預覽中拖曳、縮放或旋轉右下角小插圖。
           </div>
         </div>
       </div>
@@ -1369,7 +1489,7 @@
       { id: 'subject', label: '科任老師留存', enabled: false }
     ];
     var FALLBACK_CATEGORIES = [
-      { id: 'indiv', name: '個別輔導', templateType: 'person', multiMember: false, colorKey: 'yellow', enabled: true, locked: true, builtin: true, keywords: [], includeInPrint: true, template: DEFAULT_PERSON_TPL, stubs: DEFAULT_PERSON_STUBS },
+      { id: 'indiv', name: '個別輔導', templateType: 'person', multiMember: false, colorKey: 'yellow', enabled: true, locked: false, builtin: true, keywords: [], includeInPrint: true, template: DEFAULT_PERSON_TPL, stubs: DEFAULT_PERSON_STUBS },
       { id: 'group', name: '小團體', templateType: 'person', multiMember: true, colorKey: 'pink', enabled: true, locked: false, builtin: true, keywords: ['團輔', '團體輔導', '小團體'], includeInPrint: true, template: DEFAULT_PERSON_TPL, stubs: DEFAULT_PERSON_STUBS },
       { id: 'class', name: '班級輔導', templateType: 'class', multiMember: false, colorKey: 'blue', enabled: true, locked: false, builtin: true, keywords: ['班輔', '班級輔導', '入班輔導', '入班'], includeInPrint: true, template: DEFAULT_CLASS_TPL, stubs: DEFAULT_CLASS_STUBS }
     ];
@@ -1535,9 +1655,106 @@
       return { grade: '', classNum: '', seat: '', name: s, room: '' };
     }
 
+    function normalizeClientMatchKey(s) {
+      return String(s || '')
+        .replace(/[\s\u3000\u00A0\u200B-\u200D\uFEFF]+/g, '')
+        .replace(/[○〇Ｏo]/g, 'O')
+        .toLowerCase();
+    }
+    function isClientMaskedEq(a, b) {
+      if (!a || !b || a.length !== b.length || a.length < 2) return false;
+      if (a.indexOf('o') === -1 && b.indexOf('o') === -1 && a.indexOf('*') === -1 && b.indexOf('*') === -1) return false;
+      for (var i = 0; i < a.length; i++) {
+        if (a[i] === b[i] || a[i] === 'o' || b[i] === 'o' || a[i] === '*' || b[i] === '*') continue;
+        return false;
+      }
+      return true;
+    }
+    function findStudentRecordForKey(rawKey) {
+      var raw = String(rawKey || '').trim();
+      var all = state.allDataStudents || [];
+      if (!raw || !all.length) return null;
+
+      var st = parseStructuredLocal(raw);
+      var parsed = autoParseLocal(raw);
+      var cands = [raw];
+      if (st && st.grade && st.classNum && st.name) {
+        cands.unshift(st.grade + ('0' + st.classNum).slice(-2) + st.name);
+        if (cands.indexOf(st.name) === -1) cands.push(st.name);
+      }
+      if (parsed && parsed.name && cands.indexOf(parsed.name) === -1) cands.push(parsed.name);
+      var normCands = cands.map(normalizeClientMatchKey).filter(Boolean);
+
+      for (var c = 0; c < normCands.length; c++) {
+        var q = normCands[c];
+        for (var i = 0; i < all.length; i++) {
+          var s = all[i];
+          if (normalizeClientMatchKey(s.studentId) === q ||
+              normalizeClientMatchKey(s.convertedName) === q ||
+              (s.autoId && normalizeClientMatchKey(s.autoId) === q)) {
+            return s;
+          }
+        }
+      }
+      for (var c2 = 0; c2 < normCands.length; c2++) {
+        var q2 = normCands[c2];
+        for (var i2 = 0; i2 < all.length; i2++) {
+          var s2 = all[i2];
+          if (isClientMaskedEq(normalizeClientMatchKey(s2.studentId), q2) ||
+              isClientMaskedEq(normalizeClientMatchKey(s2.convertedName), q2)) {
+            return s2;
+          }
+        }
+      }
+      var pureQ = parsed && parsed.name ? normalizeClientMatchKey(parsed.name) : '';
+      if (pureQ.length >= 2) {
+        var hits = all.filter(function (s) {
+          var p1 = normalizeClientMatchKey(s.pureName);
+          var p2 = normalizeClientMatchKey(s.pureNameFromId);
+          return p1 === pureQ || p2 === pureQ || isClientMaskedEq(p1, pureQ) || isClientMaskedEq(p2, pureQ);
+        });
+        if (hits.length === 1) return hits[0];
+        if (hits.length > 1 && parsed.grade && parsed.classNum) {
+          var byCls = hits.find(function (s) { return String(s.grade) === String(parsed.grade) && String(s.classNum) === String(parsed.classNum); });
+          if (byCls) return byCls;
+        }
+        if (hits.length > 1) return hits[0];
+      }
+      return null;
+    }
+    function resolveCanonicalStudentId(rawKey) {
+      var meta = state.studentMetaMap && state.studentMetaMap[rawKey];
+      if (meta && meta.canonicalId) return meta.canonicalId;
+      var hit = findStudentRecordForKey(rawKey);
+      return hit ? hit.studentId : '';
+    }
+    function formatStudentForActiveDisplayMode(stObj) {
+      if (!stObj) return '';
+      var dm = String(state.displayMode || '');
+      if (dm.indexOf('名稱轉換') !== -1) return stObj.convertedName || stObj.studentId;
+      if (dm.indexOf('自動編號') !== -1 || dm.indexOf('二專') !== -1) return stObj.autoId || stObj.studentId;
+      return stObj.studentId;
+    }
+
     function getStudentMeta(key) {
       if (!key) return { grade: '', classNum: '', seat: '', name: '', room: '' };
-      if (!state.studentMetaMap[key]) state.studentMetaMap[key] = autoParseLocal(key);
+      if (!state.studentMetaMap[key]) {
+        var auto = autoParseLocal(key);
+        var hit = findStudentRecordForKey(key);
+        if (hit) {
+          var useConv = String(state.displayMode || '').indexOf('名稱轉換') !== -1;
+          state.studentMetaMap[key] = {
+            grade: auto.grade || hit.grade || '',
+            classNum: auto.classNum || hit.classNum || '',
+            seat: auto.seat || hit.seat || '',
+            name: (useConv ? hit.pureName : hit.pureNameFromId) || auto.name || key,
+            room: auto.room || '',
+            canonicalId: hit.studentId
+          };
+        } else {
+          state.studentMetaMap[key] = auto;
+        }
+      }
       return state.studentMetaMap[key];
     }
 
@@ -1548,15 +1765,20 @@
     }
 
     function countScheduledByStudent() {
-      var counts = {}, total = 0;
+      var counts = {}, countsByCanon = {}, total = 0;
       for (var r = 0; r < state.periods.length; r++) {
         var row = state.grid[r] || [];
         for (var c = 0; c < 5; c++) {
           var v = row[c];
-          if (v) { counts[v] = (counts[v] || 0) + 1; total++; }
+          if (v) {
+            counts[v] = (counts[v] || 0) + 1;
+            var canon = resolveCanonicalStudentId(v);
+            if (canon) countsByCanon[canon] = (countsByCanon[canon] || 0) + 1;
+            total++;
+          }
         }
       }
-      return { counts: counts, total: total };
+      return { counts: counts, countsByCanon: countsByCanon, total: total };
     }
 
     /* ── 左側摺疊區塊與顯示名稱懸停說明選單 ── */
@@ -1601,7 +1823,7 @@
       state.displayMode = opt;
       document.getElementById('dmPickerWrap').classList.remove('open');
       renderDmPicker();
-      saveStudioBasicSettings();
+      saveStudioBasicSettings(true);
     }
 
     /* ── 類別查詢輔助與管理 UI ── */
@@ -1765,26 +1987,101 @@
       sp.textContent = TOKEN_LABELS[tok] || tok.replace(/[{}]/g, '');
       return sp;
     }
+    function parseAlignedLine(rawLine) {
+      var s = String(rawLine || '');
+      var m = s.match(/^\[(left|center|right)\](.*)$/);
+      if (m) return { align: m[1], text: m[2] };
+      return { align: 'left', text: s };
+    }
+    function buildLineDiv(rawLine) {
+      var info = parseAlignedLine(rawLine);
+      var div = document.createElement('div');
+      div.className = 'tpl-ed-line';
+      div.setAttribute('data-align', info.align);
+      var re = /(\{(?:年級|班級|座號|姓名|月|日|星期|節次|地點|輔導老師)\})/g;
+      var lastIdx = 0, m, hasChild = false;
+      while ((m = re.exec(info.text)) !== null) {
+        if (m.index > lastIdx) { div.appendChild(document.createTextNode(info.text.slice(lastIdx, m.index))); hasChild = true; }
+        div.appendChild(createTokenPillEl(m[1]));
+        hasChild = true;
+        lastIdx = m.index + m[1].length;
+      }
+      if (lastIdx < info.text.length) { div.appendChild(document.createTextNode(info.text.slice(lastIdx))); hasChild = true; }
+      if (!hasChild) div.appendChild(document.createElement('br'));
+      return div;
+    }
     function renderTokenEditor(rawText) {
       var ed = document.getElementById('catEdBodyEditor');
       if (!ed) return;
       ed.innerHTML = '';
       var lines = String(rawText || '').replace(/\r\n/g, '\n').split('\n');
-      lines.forEach(function (line, li) {
-        if (li > 0) ed.appendChild(document.createElement('br'));
-        var re = /(\{(?:年級|班級|座號|姓名|月|日|星期|節次|地點|輔導老師)\})/g;
-        var lastIdx = 0, m;
-        while ((m = re.exec(line)) !== null) {
-          if (m.index > lastIdx) ed.appendChild(document.createTextNode(line.slice(lastIdx, m.index)));
-          ed.appendChild(createTokenPillEl(m[1]));
-          lastIdx = m.index + m[1].length;
-        }
-        if (lastIdx < line.length) ed.appendChild(document.createTextNode(line.slice(lastIdx)));
+      lines.forEach(function (line) {
+        ed.appendChild(buildLineDiv(line));
       });
+      syncAlignButtonsFromCursor();
+    }
+    function getActiveEditorLineDiv() {
+      var ed = document.getElementById('catEdBodyEditor');
+      if (!ed) return null;
+      var sel = window.getSelection();
+      if (sel && sel.rangeCount > 0 && ed.contains(sel.anchorNode)) {
+        var node = sel.anchorNode;
+        while (node && node !== ed) {
+          if (node.nodeType === 1 && node.classList && node.classList.contains('tpl-ed-line')) return node;
+          node = node.parentNode;
+        }
+      }
+      return ed.querySelector('.tpl-ed-line') || null;
+    }
+    function syncAlignButtonsFromCursor() {
+      var lineDiv = getActiveEditorLineDiv();
+      var al = (lineDiv && lineDiv.getAttribute('data-align')) || 'left';
+      var bL = document.getElementById('btnAlignLeft');
+      var bC = document.getElementById('btnAlignCenter');
+      var bR = document.getElementById('btnAlignRight');
+      if (bL) bL.classList.toggle('active', al === 'left');
+      if (bC) bC.classList.toggle('active', al === 'center');
+      if (bR) bR.classList.toggle('active', al === 'right');
+    }
+    function setCatBodyLineAlign(align) {
+      var ed = document.getElementById('catEdBodyEditor');
+      if (!ed) return;
+      var lineDiv = getActiveEditorLineDiv();
+      if (!lineDiv) {
+        lineDiv = buildLineDiv('');
+        ed.appendChild(lineDiv);
+      }
+      lineDiv.setAttribute('data-align', align || 'left');
+      syncAlignButtonsFromCursor();
+      renderCatEditorLivePreview();
     }
     function serializeTokenEditor() {
       var ed = document.getElementById('catEdBodyEditor');
       if (!ed) return '';
+      var lineDivs = ed.querySelectorAll(':scope > .tpl-ed-line');
+      if (lineDivs.length) {
+        var arr = [];
+        for (var li = 0; li < lineDivs.length; li++) {
+          var div = lineDivs[li];
+          var al = div.getAttribute('data-align') || 'left';
+          var txt = '';
+          (function collect(node) {
+            if (node.nodeType === 3) {
+              txt += node.nodeValue.replace(/\u200B/g, '');
+            } else if (node.nodeType === 1) {
+              if (node.classList && node.classList.contains('tpl-token-pill')) {
+                txt += node.getAttribute('data-token') || '';
+              } else if (node.tagName === 'BR') {
+                // ignore trailing placeholder <br> inside empty line div
+              } else {
+                for (var k = 0; k < node.childNodes.length; k++) collect(node.childNodes[k]);
+              }
+            }
+          })(div);
+          arr.push((al === 'center' || al === 'right') ? ('[' + al + ']' + txt) : txt);
+        }
+        return arr.join('\n').replace(/\n+$/, '');
+      }
       var out = '';
       function walk(node, isTop) {
         if (node.nodeType === 3) {
@@ -1820,7 +2117,9 @@
         sel.removeAllRanges();
         sel.addRange(nextRange);
       } else {
-        ed.appendChild(pill);
+        var lastLine = ed.querySelector('.tpl-ed-line:last-child') || buildLineDiv('');
+        if (!lastLine.parentNode) ed.appendChild(lastLine);
+        lastLine.appendChild(pill);
       }
       renderCatEditorLivePreview();
     }
@@ -1830,18 +2129,36 @@
       if (ev.key === 'Enter') {
         ev.preventDefault();
         var sel = window.getSelection();
-        if (sel && sel.rangeCount > 0) {
+        var curLine = getActiveEditorLineDiv();
+        var curAlign = (curLine && curLine.getAttribute('data-align')) || 'left';
+        var newLine = document.createElement('div');
+        newLine.className = 'tpl-ed-line';
+        newLine.setAttribute('data-align', curAlign);
+        if (sel && sel.rangeCount > 0 && curLine) {
           var range = sel.getRangeAt(0);
           range.deleteContents();
-          var br = document.createElement('br');
-          range.insertNode(br);
-          var nr = document.createRange();
-          nr.setStartAfter(br);
-          nr.collapse(true);
-          sel.removeAllRanges();
-          sel.addRange(nr);
-          renderCatEditorLivePreview();
+          var afterRange = document.createRange();
+          afterRange.setStart(range.endContainer, range.endOffset);
+          afterRange.setEndAfter(curLine.lastChild || curLine);
+          var tailFrag = afterRange.extractContents();
+          newLine.appendChild(tailFrag);
+          if (!newLine.textContent && !newLine.querySelector('.tpl-token-pill')) {
+            newLine.innerHTML = '<br>';
+          }
+          if (!curLine.textContent && !curLine.querySelector('.tpl-token-pill')) {
+            curLine.innerHTML = '<br>';
+          }
+          curLine.parentNode.insertBefore(newLine, curLine.nextSibling);
+        } else {
+          newLine.innerHTML = '<br>';
+          ed.appendChild(newLine);
         }
+        var nr = document.createRange();
+        nr.setStart(newLine, 0);
+        nr.collapse(true);
+        if (sel) { sel.removeAllRanges(); sel.addRange(nr); }
+        syncAlignButtonsFromCursor();
+        renderCatEditorLivePreview();
         return;
       }
       if (ev.key === 'Backspace' || ev.key === 'Delete') {
@@ -1852,8 +2169,8 @@
         var offset = rng.startOffset;
         if (ev.key === 'Backspace') {
           var prevPill = null;
-          if (container === ed && offset > 0) {
-            var n1 = ed.childNodes[offset - 1];
+          if (container.nodeType === 1 && offset > 0) {
+            var n1 = container.childNodes[offset - 1];
             if (n1 && n1.nodeType === 1 && n1.classList.contains('tpl-token-pill')) prevPill = n1;
           } else if (container.nodeType === 3 && offset === 0) {
             var ps = container.previousSibling;
@@ -1866,8 +2183,8 @@
           }
         } else if (ev.key === 'Delete') {
           var nextPill = null;
-          if (container === ed && offset < ed.childNodes.length) {
-            var n2 = ed.childNodes[offset];
+          if (container.nodeType === 1 && offset < container.childNodes.length) {
+            var n2 = container.childNodes[offset];
             if (n2 && n2.nodeType === 1 && n2.classList.contains('tpl-token-pill')) nextPill = n2;
           } else if (container.nodeType === 3 && offset === container.nodeValue.length) {
             var ns = container.nextSibling;
@@ -1923,6 +2240,132 @@
       renderCatEditorLivePreview();
     }
 
+    function resolveFontStack(fam) {
+      if (fam === 'LINE Seed TW') return "'LINE Seed TW', 'Noto Sans TC', sans-serif";
+      if (fam === 'Noto Serif TC') return "'Noto Serif TC', serif";
+      if (fam === 'DFKai-SB') return "'DFKai-SB', 'BiauKai', 'Kaiti TC', serif";
+      return "'Noto Sans TC', sans-serif";
+    }
+    function buildCatStyleAttr(cat) {
+      if (!cat || !cat.customStyle) return '';
+      var fam = cat.fontFamily || state.settings.fontFamily || 'LINE Seed TW';
+      var tw = String(cat.titleWeight || state.settings.titleWeight || '700');
+      var L = Object.assign({}, DEFAULT_LAYOUT, state.settings.layout || {}, cat.layout || {});
+      var op = (L.illusOpacity !== undefined && L.illusOpacity !== null) ? Number(L.illusOpacity) : DEFAULT_LAYOUT.illusOpacity;
+      return 'style="--notice-font:' + resolveFontStack(fam) +
+        ';--notice-title-weight:' + tw +
+        ';--st-title-pt:' + L.titlePt + 'pt' +
+        ';--st-body-pt:' + L.bodyPt + 'pt' +
+        ';--st-line-pt:' + L.linePt + 'pt' +
+        ';--st-counselor-pt:' + L.counselorPt + 'pt' +
+        ';--st-illus-right:' + L.illusRightMm + 'mm' +
+        ';--st-illus-bottom:' + L.illusBottomMm + 'mm' +
+        ';--st-illus-size:' + L.illusSizeMm + 'mm' +
+        ';--st-illus-rot:' + L.illusRotateDeg + 'deg' +
+        ';--st-illus-opacity:' + (Math.min(100, Math.max(10, op)) / 100) + ';"';
+    }
+
+    function syncCatEdStyleReadouts() {
+      var L = state.catEdLayout || Object.assign({}, DEFAULT_LAYOUT, state.settings.layout || {});
+      var setTxt = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('catValTitlePt', L.titlePt + 'pt');
+      setTxt('catValBodyPt', L.bodyPt + 'pt');
+      setTxt('catValLinePt', L.linePt);
+      setTxt('catValIllusSize', L.illusSizeMm + 'mm');
+      setTxt('catValIllusRot', L.illusRotateDeg + '°');
+      var op = (L.illusOpacity !== undefined && L.illusOpacity !== null) ? Number(L.illusOpacity) : DEFAULT_LAYOUT.illusOpacity;
+      var rng = document.getElementById('catRngIllusOpacity');
+      if (rng) rng.value = op;
+      setTxt('catValIllusOpacity', Math.round(op) + '%');
+      var selF = document.getElementById('catEdFontFamily');
+      if (selF) selF.value = state.catEdFontFamily || state.settings.fontFamily || 'LINE Seed TW';
+      var selW = document.getElementById('catEdTitleWeight');
+      if (selW) selW.value = String(state.catEdTitleWeight || state.settings.titleWeight || '700');
+    }
+    function onCatInheritStyleToggle() {
+      var inh = document.getElementById('catEdInheritStyle').checked;
+      var wrap = document.getElementById('catEdStyleControls');
+      if (wrap) wrap.classList.toggle('is-inherited', inh);
+      if (inh) {
+        state.catEdFontFamily = state.settings.fontFamily || 'LINE Seed TW';
+        state.catEdTitleWeight = String(state.settings.titleWeight || '700');
+        state.catEdLayout = Object.assign({}, DEFAULT_LAYOUT, state.settings.layout || {});
+        syncCatEdStyleReadouts();
+      }
+      renderCatEditorLivePreview();
+    }
+    function onCatEdStyleChange() {
+      var selF = document.getElementById('catEdFontFamily');
+      var selW = document.getElementById('catEdTitleWeight');
+      state.catEdFontFamily = selF ? selF.value : (state.settings.fontFamily || 'LINE Seed TW');
+      state.catEdTitleWeight = selW ? selW.value : String(state.settings.titleWeight || '700');
+      renderCatEditorLivePreview();
+    }
+    function nudgeCatEdLayout(key, delta) {
+      var chk = document.getElementById('catEdInheritStyle');
+      if (chk && chk.checked) { chk.checked = false; onCatInheritStyleToggle(); }
+      var L = state.catEdLayout || Object.assign({}, DEFAULT_LAYOUT, state.settings.layout || {});
+      state.catEdLayout = L;
+      var limits = { titlePt: [10, 22], bodyPt: [9, 18], linePt: [16, 40], counselorPt: [7.5, 15], illusSizeMm: [7, 36], illusRotateDeg: [-180, 180] };
+      var lim = limits[key] || [-999, 999];
+      L[key] = Math.round(Math.min(lim[1], Math.max(lim[0], (Number(L[key]) || 0) + delta)) * 10) / 10;
+      syncCatEdStyleReadouts();
+      renderCatEditorLivePreview();
+    }
+    function setCatEdIllusOpacity(val) {
+      var chk = document.getElementById('catEdInheritStyle');
+      if (chk && chk.checked) { chk.checked = false; onCatInheritStyleToggle(); }
+      if (!state.catEdLayout) state.catEdLayout = Object.assign({}, DEFAULT_LAYOUT, state.settings.layout || {});
+      state.catEdLayout.illusOpacity = Math.min(100, Math.max(10, Number(val) || DEFAULT_LAYOUT.illusOpacity));
+      syncCatEdStyleReadouts();
+      renderCatEditorLivePreview();
+    }
+    function copySettingsFromOtherCategory() {
+      var sel = document.getElementById('catEdCopyFromSel');
+      var srcId = sel ? sel.value : '';
+      if (!srcId) return;
+      var src = getCategoryById(srcId);
+      if (!src) return;
+      var sharedTitle = (getIndivCategory().template && getIndivCategory().template.title) || 'XX國小輔導室通知單';
+      var sharedRoom = normalizeLocationValue(state.settings.defaultRoom || '');
+
+      state.catEdTemplateType = src.templateType === 'class' ? 'class' : 'person';
+      document.getElementById('catEdMultiChk').checked = !!src.multiMember;
+      state.catEdStubs = cloneObj(Array.isArray(src.stubs) && src.stubs.length ? src.stubs : (state.catEdTemplateType === 'class' ? DEFAULT_CLASS_STUBS : DEFAULT_PERSON_STUBS));
+
+      var srcTitle = (src.template && src.template.title) || '';
+      var inhT = !srcTitle || (state.settings.shareTitle !== false && srcTitle === sharedTitle);
+      var inhR = !String(src.defaultRoom || '').trim();
+      var inhC = !String(src.counselorName || '').trim();
+      var inhI = !String(src.illustrationUrl || '').trim();
+      document.getElementById('catEdInheritTitle').checked = inhT;
+      document.getElementById('catEdInheritRoom').checked = inhR;
+      document.getElementById('catEdInheritCounselor').checked = inhC;
+      document.getElementById('catEdInheritIllus').checked = inhI;
+      document.getElementById('catEdTitle').value = inhT ? sharedTitle : srcTitle;
+      document.getElementById('catEdDefaultRoom').value = inhR ? sharedRoom : normalizeLocationValue(src.defaultRoom);
+      document.getElementById('catEdCounselor').value = inhC ? (state.settings.counselorName || '') : src.counselorName;
+      document.getElementById('catEdIllusUrl').value = inhI ? (state.settings.illustrationUrl || '') : src.illustrationUrl;
+
+      var inhStyle = !src.customStyle;
+      document.getElementById('catEdInheritStyle').checked = inhStyle;
+      state.catEdFontFamily = src.customStyle ? (src.fontFamily || state.settings.fontFamily || 'LINE Seed TW') : (state.settings.fontFamily || 'LINE Seed TW');
+      state.catEdTitleWeight = src.customStyle ? String(src.titleWeight || state.settings.titleWeight || '700') : String(state.settings.titleWeight || '700');
+      state.catEdLayout = src.customStyle && src.layout
+        ? Object.assign({}, DEFAULT_LAYOUT, state.settings.layout || {}, src.layout)
+        : Object.assign({}, DEFAULT_LAYOUT, state.settings.layout || {});
+      var wrap = document.getElementById('catEdStyleControls');
+      if (wrap) wrap.classList.toggle('is-inherited', inhStyle);
+      syncCatEdStyleReadouts();
+
+      renderTokenEditor(getCategoryBodyText(src));
+      setCatEditorTemplateType(state.catEdTemplateType, false);
+      onCatInheritToggle('all');
+      renderCatEditorStubs();
+      renderCatEditorLivePreview();
+      document.getElementById('studioStatus').textContent = '✓ 已從「' + src.name + '」複製版型設定';
+    }
+
     function openCategoryEditor(catId) {
       var isNew = !catId;
       var cat = isNew ? null : getCategoryById(catId);
@@ -1931,13 +2374,23 @@
       state.catEdId = isNew ? '' : cat.id;
       document.getElementById('catEdHeading').innerHTML = '<span class="material-symbols-rounded">category</span>' + (isNew ? '新增通知單類別與版型' : ('編輯類別與版型：' + esc(cat.name)));
       document.getElementById('catEdName').value = isNew ? '' : cat.name;
-      state.catEdTemplateType = isNew ? 'person' : (cat.templateType === 'class' ? 'class' : 'person');
+      var defTplType = state.settings.defaultTemplateType === 'class' ? 'class' : 'person';
+      state.catEdTemplateType = isNew ? defTplType : (cat.templateType === 'class' ? 'class' : 'person');
       document.getElementById('catEdMultiChk').checked = isNew ? false : !!cat.multiMember;
       state.catEdColorKey = isNew ? 'green' : (cat.colorKey || 'yellow');
       state.catEdKeywords = isNew ? [] : (cat.keywords || []).slice();
       state.catEdStubs = isNew
         ? cloneObj(state.catEdTemplateType === 'class' ? DEFAULT_CLASS_STUBS : DEFAULT_PERSON_STUBS)
         : cloneObj(Array.isArray(cat.stubs) && cat.stubs.length ? cat.stubs : (state.catEdTemplateType === 'class' ? DEFAULT_CLASS_STUBS : DEFAULT_PERSON_STUBS));
+
+      // 填充「從其他版型複製設定」下拉
+      var copySel = document.getElementById('catEdCopyFromSel');
+      if (copySel) {
+        var others = getCategories().filter(function (x) { return isNew || x.id !== cat.id; });
+        copySel.innerHTML = '<option value="">選擇來源版型...</option>' + others.map(function (x) {
+          return '<option value="' + esc(x.id) + '">' + esc(x.name) + '（' + (x.templateType === 'class' ? '班級型' : '個人型') + '）</option>';
+        }).join('');
+      }
 
       var catTitle = isNew ? '' : ((cat.template && cat.template.title) || '');
       var inheritTitle = isNew ? true : (!catTitle || (state.settings.shareTitle !== false && catTitle === sharedTitle));
@@ -1955,19 +2408,23 @@
       document.getElementById('catEdCounselor').value = inheritCounselor ? (state.settings.counselorName || '') : (cat.counselorName || '');
       document.getElementById('catEdIllusUrl').value = inheritIllus ? (state.settings.illustrationUrl || '') : (cat.illustrationUrl || '');
 
+      var inheritStyle = isNew ? true : !cat.customStyle;
+      document.getElementById('catEdInheritStyle').checked = inheritStyle;
+      state.catEdFontFamily = (!inheritStyle && cat.fontFamily) ? cat.fontFamily : (state.settings.fontFamily || 'LINE Seed TW');
+      state.catEdTitleWeight = (!inheritStyle && cat.titleWeight) ? String(cat.titleWeight) : String(state.settings.titleWeight || '700');
+      state.catEdLayout = (!inheritStyle && cat.layout)
+        ? Object.assign({}, DEFAULT_LAYOUT, state.settings.layout || {}, cat.layout)
+        : Object.assign({}, DEFAULT_LAYOUT, state.settings.layout || {});
+      var styleWrap = document.getElementById('catEdStyleControls');
+      if (styleWrap) styleWrap.classList.toggle('is-inherited', inheritStyle);
+      syncCatEdStyleReadouts();
+
       renderTokenEditor(isNew ? getDefaultBodyForCategory(state.catEdTemplateType, null, '') : getCategoryBodyText(cat));
 
-      // 內建 indiv 不可改版型或刪除，視覺明確呈現鎖定狀態＋懸停說明泡泡
-      var isLockedIndiv = !isNew && cat.locked;
-      document.getElementById('catTplPersonBtn').disabled = isLockedIndiv;
-      document.getElementById('catTplClassBtn').disabled = isLockedIndiv;
-      document.getElementById('catEdMultiChk').disabled = isLockedIndiv;
-      document.getElementById('catEdLockPill').style.display = isLockedIndiv ? 'inline-flex' : 'none';
-      document.getElementById('catEdMultiLbl').classList.toggle('cat-multi-locked', isLockedIndiv);
-      var tplTipWrap = document.getElementById('catTplLockTipWrap');
-      if (tplTipWrap) tplTipWrap.classList.toggle('is-locked', isLockedIndiv);
-      var mulTipWrap = document.getElementById('catMultiLockTipWrap');
-      if (mulTipWrap) mulTipWrap.classList.toggle('is-locked', isLockedIndiv);
+      // ✨ 個別輔導也完全解除鎖定，所有類別皆可自由切換版型與多人模式
+      document.getElementById('catTplPersonBtn').disabled = false;
+      document.getElementById('catTplClassBtn').disabled = false;
+      document.getElementById('catEdMultiChk').disabled = false;
       document.getElementById('btnDeleteCat').style.display = (!isNew && !cat.builtin) ? 'inline-flex' : 'none';
 
       setCatEditorTemplateType(state.catEdTemplateType, false);
@@ -2067,6 +2524,7 @@
       var effC = useDefC ? (state.settings.counselorName || '') : (document.getElementById('catEdCounselor').value || '').trim();
       var effI = useDefI ? (state.settings.illustrationUrl || '') : (document.getElementById('catEdIllusUrl').value || '').trim();
 
+      var useDefStyle = document.getElementById('catEdInheritStyle') ? document.getElementById('catEdInheritStyle').checked : true;
       var draftCat = {
         id: state.catEdId || '_draft',
         name: (document.getElementById('catEdName').value || '').trim() || '預覽類別',
@@ -2075,6 +2533,10 @@
         counselorName: effC,
         illustrationUrl: effI,
         customBody: serializeTokenEditor(),
+        customStyle: !useDefStyle,
+        fontFamily: !useDefStyle ? state.catEdFontFamily : '',
+        titleWeight: !useDefStyle ? state.catEdTitleWeight : '',
+        layout: !useDefStyle ? state.catEdLayout : null,
         template: Object.assign({}, state.catEdTemplateType === 'class' ? DEFAULT_CLASS_TPL : DEFAULT_PERSON_TPL, {
           title: effTitle
         }),
@@ -2083,7 +2545,8 @@
       var sample = state.catEdTemplateType === 'class'
         ? { grade: '5', classNum: '6', month: '12', day: '9', weekday: '三', period: '5', locationType: 'original', locationName: '' }
         : { grade: '3', classNum: '2', seat: '15', name: '陳小華', month: '12', day: '8', weekday: '二', period: '3', room: effRoom || '諮商室 4' };
-      inner.innerHTML = '<div class="notice-stub">' + buildStubInnerHtml(draftCat, sample, enabledStubs[0].label, false) + '</div>';
+      var styleAttr = buildCatStyleAttr(draftCat);
+      inner.innerHTML = '<div class="notice-stub" ' + styleAttr + '>' + buildStubInnerHtml(draftCat, sample, enabledStubs[0].label, true) + '</div>';
       if (pills) {
         pills.innerHTML = enabledStubs.map(function (st) {
           return '<span class="cat-stub-mini-pill">' + esc(st.label) + '</span>';
@@ -2104,6 +2567,7 @@
       var useDefRoom = document.getElementById('catEdInheritRoom').checked;
       var useDefC = document.getElementById('catEdInheritCounselor').checked;
       var useDefI = document.getElementById('catEdInheritIllus').checked;
+      var useDefStyle = document.getElementById('catEdInheritStyle') ? document.getElementById('catEdInheritStyle').checked : true;
 
       var edTitle = useDefTitle ? sharedTitle : ((document.getElementById('catEdTitle').value || '').trim() || sharedTitle);
       var edRoom = useDefRoom ? '' : normalizeLocationValue(document.getElementById('catEdDefaultRoom').value);
@@ -2135,6 +2599,10 @@
           counselorName: edCounselor,
           illustrationUrl: edIllusUrl,
           customBody: edCustomBody,
+          customStyle: !useDefStyle,
+          fontFamily: !useDefStyle ? state.catEdFontFamily : '',
+          titleWeight: !useDefStyle ? state.catEdTitleWeight : '',
+          layout: !useDefStyle ? cloneObj(state.catEdLayout) : null,
           defaultMembers: [],
           template: newTpl,
           stubs: edStubs
@@ -2142,16 +2610,19 @@
       } else {
         var cat = getCategoryById(state.catEdId);
         cat.name = name;
-        if (!cat.locked) {
-          cat.templateType = tplType;
-          cat.multiMember = multi;
-        }
+        cat.templateType = tplType;
+        cat.multiMember = multi;
+        cat.locked = false;
         cat.colorKey = state.catEdColorKey;
         cat.keywords = state.catEdKeywords.slice();
         cat.defaultRoom = edRoom;
         cat.counselorName = edCounselor;
         cat.illustrationUrl = edIllusUrl;
         cat.customBody = edCustomBody;
+        cat.customStyle = !useDefStyle;
+        cat.fontFamily = !useDefStyle ? state.catEdFontFamily : '';
+        cat.titleWeight = !useDefStyle ? state.catEdTitleWeight : '';
+        cat.layout = !useDefStyle ? cloneObj(state.catEdLayout) : null;
         cat.stubs = edStubs;
         if (!cat.template) cat.template = cloneObj(tplType === 'class' ? DEFAULT_CLASS_TPL : DEFAULT_PERSON_TPL);
         cat.template.title = edTitle;
@@ -2197,6 +2668,8 @@
       document.getElementById('stDefaultRoom').value = state.settings.defaultRoom;
       document.getElementById('stCounselorName').value = state.settings.counselorName || '';
       document.getElementById('stIllustrationUrl').value = state.settings.illustrationUrl || '';
+      var defTplSel = document.getElementById('stDefaultTplType');
+      if (defTplSel) defTplSel.value = state.settings.defaultTemplateType === 'class' ? 'class' : 'person';
       var thumbUrl = state.settings.illustrationThumbUrl || buildNoticeThumbUrlLocal(state.settings.illustrationUrl);
       var thumb = document.getElementById('stIllusThumb');
       if (thumbUrl) {
@@ -2205,6 +2678,12 @@
       } else {
         thumb.style.display = 'none';
       }
+    }
+
+    function onDefaultTplTypeChanged() {
+      var el = document.getElementById('stDefaultTplType');
+      state.settings.defaultTemplateType = (el && el.value === 'class') ? 'class' : 'person';
+      scheduleAutoSave();
     }
 
     function setTargetWeekQuick(which) {
@@ -2242,7 +2721,7 @@
       scheduleAutoSave();
     }
 
-    function saveStudioBasicSettings() {
+    function saveStudioBasicSettings(showBlockingLoader) {
       document.getElementById('studioStatus').textContent = '儲存設定中...';
       var illusVal = document.getElementById('stIllustrationUrl').value;
       var normRoom = normalizeLocationValue(document.getElementById('stDefaultRoom').value);
@@ -2252,6 +2731,9 @@
       state.settings.illustrationUrl = illusVal;
       state.settings.illustrationThumbUrl = buildNoticeThumbUrlLocal(illusVal);
       renderSamplePreviews();
+      if (showBlockingLoader) {
+        showNoticeLoader('正在同步設定與學生顯示名稱...', '重新對應待排名單與週課表資料，請稍候');
+      }
 
       var payload = {
         targetWeekDate: document.getElementById('stTargetWeekDate').value,
@@ -2260,25 +2742,53 @@
         defaultRoom: state.settings.defaultRoom,
         illustrationUrl: state.settings.illustrationUrl,
         shareTitle: state.settings.shareTitle,
+        defaultTemplateType: state.settings.defaultTemplateType || 'person',
         categories: state.settings.categories
       };
       google.script.run
         .withSuccessHandler(function (res) {
+          if (showBlockingLoader) hideNoticeLoader();
           if (res && res.ok) {
             state.todayDate = res.todayDate || state.todayDate;
             state.targetWeekDate = res.targetWeekDate || state.targetWeekDate;
             state.weekDates = res.weekDates || state.weekDates;
             state.displayMode = res.displayMode || state.displayMode;
             state.pool = res.pool || state.pool;
+            if (Array.isArray(res.allDataStudents)) state.allDataStudents = res.allDataStudents;
+            if (res.studentMetaMap && typeof res.studentMetaMap === 'object') {
+              state.studentMetaMap = Object.assign({}, res.studentMetaMap);
+            }
             state.settings = Object.assign(state.settings, res.settings || {});
+            // 同步本學期名單顯示模式並保留課表上既有但尚未在 pool 中的自訂／同步項目
+            var semModeEl = document.getElementById('semDisplayModeSel');
+            if (semModeEl) {
+              if (state.displayMode.indexOf('名稱轉換') !== -1) semModeEl.value = 'convertedName';
+              else if (state.displayMode.indexOf('自動編號') !== -1 || state.displayMode.indexOf('二專') !== -1) semModeEl.value = 'autoId';
+              else semModeEl.value = 'studentId';
+            }
+            for (var r = 0; r < state.grid.length; r++) {
+              for (var c = 0; c < 5; c++) {
+                var cellVal = state.grid[r] && state.grid[r][c];
+                if (!cellVal) continue;
+                var cCanon = resolveCanonicalStudentId(cellVal);
+                var existsInPool = state.pool.some(function (pn) {
+                  return pn === cellVal || (cCanon && resolveCanonicalStudentId(pn) === cCanon);
+                });
+                if (!existsInPool) state.pool.unshift(cellVal);
+              }
+            }
             refreshAllCategoryViews();
+            renderSemPicker();
             renderPool();
             document.getElementById('studioStatus').textContent = '✓ 設定已同步';
           } else {
             document.getElementById('studioStatus').textContent = '設定儲存失敗';
           }
         })
-        .withFailureHandler(function () { document.getElementById('studioStatus').textContent = '設定儲存失敗'; })
+        .withFailureHandler(function () {
+          if (showBlockingLoader) hideNoticeLoader();
+          document.getElementById('studioStatus').textContent = '設定儲存失敗';
+        })
         .saveNoticeSettings(payload);
     }
 
@@ -2534,7 +3044,7 @@
       renderSemPicker(); renderPool();
     }
 
-    /* ── 日曆同步 ── */
+    /* ── 日曆同步（同步期間以 M3 Expressive 遮罩阻擋誤操作，並將同步項目一併顯示在左側待排名單標記為「已排定」） ── */
     function syncCalendarFromModal() {
       var calId = (document.getElementById('modalCalIdInp').value || '').trim();
       if (!calId) { document.getElementById('studioStatus').textContent = '請先填入日曆 ID'; return; }
@@ -2542,10 +3052,12 @@
       btn.disabled = true;
       document.getElementById('studioStatus').textContent = '正在讀取日曆...';
       state.settings.noticeCalendarId = calId;
+      showNoticeLoader('正在從 Google 日曆同步該週活動...', '自動比對「✅資料」學生名稱、對應節次並排入課表，請稍候');
 
       google.script.run
         .withSuccessHandler(function (res) {
           btn.disabled = false;
+          hideNoticeLoader();
           if (!res || !res.ok) { document.getElementById('studioStatus').textContent = (res && res.error) || '同步失敗'; return; }
           if (res.data) {
             state.periods = res.data.periods || state.periods;
@@ -2554,15 +3066,38 @@
             state.slotMetaMap = res.data.slotMetaMap || state.slotMetaMap;
             state.pool = res.data.pool || state.pool;
             state.studentMetaMap = Object.assign(state.studentMetaMap, res.data.studentMetaMap || {});
+            // 確保所有已排進課表的項目也都出現在左側待排名單中（方便檢視「✓ 已排定」狀態）
+            for (var r = 0; r < state.grid.length; r++) {
+              for (var c = 0; c < 5; c++) {
+                var cellVal = state.grid[r] && state.grid[r][c];
+                if (!cellVal) continue;
+                var cCanon = resolveCanonicalStudentId(cellVal);
+                var existsInPool = state.pool.some(function (pn) {
+                  return pn === cellVal || (cCanon && resolveCanonicalStudentId(pn) === cCanon);
+                });
+                if (!existsInPool) state.pool.unshift(cellVal);
+              }
+            }
           }
           renderPool(); renderGrid(); renderAllBatchSections();
           document.getElementById('studioStatus').textContent = '✓ 已排入 ' + res.placedCount + ' 節';
         })
         .withFailureHandler(function (err) {
           btn.disabled = false;
+          hideNoticeLoader();
           document.getElementById('studioStatus').textContent = '同步失敗：' + (err && err.message ? err.message : err);
         })
         .syncNoticeFromCalendar(calId);
+    }
+
+    function removePoolStudent(name) {
+      var idx = state.pool.indexOf(name);
+      if (idx === -1) return;
+      pushNoticeUndo('已從待排名單移除「' + name + '」', false);
+      state.pool.splice(idx, 1);
+      if (state.selectedPoolStudent === name) state.selectedPoolStudent = '';
+      renderSemPicker();
+      renderPool();
     }
 
     /* ── 待排學生池（自動同步 Tab 3 所有未排入課表的團體／班輔場次，無需手動點按鈕！） ── */
@@ -2614,18 +3149,24 @@
       var extraHtml = filteredExtras.map(function (ex) {
         var isSel = state.selectedPoolStudent === ex.key;
         var dotHtml = '<span class="cat-mgr-dot" style="background:' + ex.pal.bg + ';border:1px solid ' + ex.pal.border + ';"></span>';
-        var tileStyle = 'border-left:3.5px solid ' + ex.pal.border + ';background:' + ex.pal.softBg + ';';
+        var tileStyle = 'border-left:4px solid ' + ex.pal.border + ';background:' + ex.pal.softBg + ';';
         return '<div class="student-tile ' + (isSel ? 'selected' : '') + '" style="' + tileStyle + '" draggable="true" data-student="' + esc(ex.key) + '" ' +
           'ondragstart="onPoolDragStart(event, this.dataset.student)" onclick="onPoolTileClick(this.dataset.student)">' +
           '<div class="tile-main"><span class="material-symbols-rounded" style="font-size:14px;opacity:0.65;">drag_indicator</span>' + dotHtml +
             '<div style="min-width:0;"><div class="tile-name">' + esc(ex.label) + '</div>' +
             '<div style="font-size:10px;opacity:0.78;">' + esc(ex.sub) + '</div></div></div>' +
-          '<div style="display:flex;align-items:center;gap:3px;"><span class="tile-badge" style="background:#b3261e;color:#fff;">待排</span></div>' +
+          '<div style="display:flex;align-items:center;gap:3px;">' +
+            '<span class="tile-badge unsched">未排</span>' +
+            '<button type="button" class="tile-edit-btn del" title="刪除此待排場次（可按上一步復原）" onclick="event.stopPropagation();removeExtraEntry(\'' + esc(ex.catId) + '\',' + ex.ei + ')"><span class="material-symbols-rounded" style="font-size:14px;">delete</span></button>' +
+          '</div>' +
         '</div>';
       }).join('');
 
       var poolHtml = filtered.map(function (name) {
-        var cnt = stat.counts[name] || 0;
+        var canon = resolveCanonicalStudentId(name);
+        var cnt = (stat.counts[name] || 0);
+        if (!cnt && canon && stat.countsByCanon[canon]) cnt = stat.countsByCanon[canon];
+        var isSched = cnt > 0;
         var isSel = state.selectedPoolStudent === name;
         var pMeta = state.poolMetaMap[name];
         var dotHtml = '';
@@ -2635,7 +3176,7 @@
           var pCat = getCategoryById(pMeta.catId);
           var pPal = getColorPalette(pCat.colorKey);
           dotHtml = '<span class="cat-mgr-dot" style="background:' + pPal.bg + ';border:1px solid ' + pPal.border + ';"></span>';
-          tileStyle = 'border-left:3px solid ' + pPal.border + ';';
+          if (!isSched) tileStyle = 'border-left:4px solid ' + pPal.border + ';';
           if (pMeta.templateType === 'class') {
             subTitle = pCat.name + ' · ' + (pMeta.locationType === 'custom' ? ((pMeta.locationName || '指定') + '教室') : '原班');
           } else {
@@ -2645,13 +3186,21 @@
           var meta = getStudentMeta(name);
           subTitle = (meta.grade && meta.classNum) ? (meta.grade + '年' + meta.classNum + '班') : '';
         }
-        return '<div class="student-tile ' + (isSel ? 'selected' : '') + '" style="' + tileStyle + '" draggable="true" data-student="' + esc(name) + '" ' +
+        var leadIcon = isSched
+          ? '<span class="material-symbols-rounded" style="font-size:16px;color:#1e6e36;flex-shrink:0;">check_circle</span>'
+          : '<span class="material-symbols-rounded" style="font-size:14px;opacity:0.65;flex-shrink:0;">drag_indicator</span>';
+        var badgeHtml = isSched
+          ? '<span class="tile-badge">✓ 已排 ' + cnt + '</span>'
+          : '<span class="tile-badge unsched">未排</span>';
+        return '<div class="student-tile ' + (isSched ? 'is-scheduled' : '') + ' ' + (isSel ? 'selected' : '') + '" style="' + tileStyle + '" draggable="true" data-student="' + esc(name) + '" ' +
           'ondragstart="onPoolDragStart(event, this.dataset.student)" onclick="onPoolTileClick(this.dataset.student)">' +
-          '<div class="tile-main"><span class="material-symbols-rounded" style="font-size:14px;opacity:0.65;">drag_indicator</span>' + dotHtml +
+          '<div class="tile-main">' + leadIcon + dotHtml +
             '<div style="min-width:0;"><div class="tile-name">' + esc(name) + '</div>' +
-            (subTitle ? '<div style="font-size:10px;opacity:0.75;">' + esc(subTitle) + '</div>' : '') + '</div></div>' +
-          '<div style="display:flex;align-items:center;gap:3px;">' + (cnt > 0 ? '<span class="tile-badge">已排 ' + cnt + '</span>' : '') +
-            (!pMeta ? '<button type="button" class="tile-edit-btn" title="編輯學生通知單資訊" onclick="event.stopPropagation();openEditDialog(this.closest(\'.student-tile\').dataset.student, null)"><span class="material-symbols-rounded" style="font-size:14px;">edit</span></button>' : '') + '</div>' +
+            (subTitle ? '<div style="font-size:10px;opacity:0.78;">' + esc(subTitle) + '</div>' : '') + '</div></div>' +
+          '<div style="display:flex;align-items:center;gap:2px;flex-shrink:0;">' + badgeHtml +
+            (!pMeta ? '<button type="button" class="tile-edit-btn" title="編輯學生通知單資訊" onclick="event.stopPropagation();openEditDialog(this.closest(\'.student-tile\').dataset.student, null)"><span class="material-symbols-rounded" style="font-size:14px;">edit</span></button>' : '') +
+            '<button type="button" class="tile-edit-btn del" title="從待排名單移除（可按上一步復原）" onclick="event.stopPropagation();removePoolStudent(this.closest(\'.student-tile\').dataset.student)"><span class="material-symbols-rounded" style="font-size:14px;">delete</span></button>' +
+          '</div>' +
         '</div>';
       }).join('');
 
@@ -3660,22 +4209,34 @@
     function startIllusInteraction(ev, mode, boxEl) {
       ev.preventDefault(); ev.stopPropagation();
       var rect = boxEl.getBoundingClientRect(), cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
-      var L = state.settings.layout;
+      var inCatEd = !!(boxEl.closest && boxEl.closest('#catEdPreviewInner'));
       var inSample = !!(boxEl.closest && boxEl.closest('.sample-stub-inner'));
+      if (inCatEd) {
+        var inhChk = document.getElementById('catEdInheritStyle');
+        if (inhChk && inhChk.checked) { inhChk.checked = false; onCatInheritStyleToggle(); }
+        if (!state.catEdLayout) state.catEdLayout = Object.assign({}, DEFAULT_LAYOUT, state.settings.layout || {});
+      }
+      var L = inCatEd ? state.catEdLayout : state.settings.layout;
       var dragScale = inSample ? 0.849 : (state.previewScale || 1);
-      illusDrag = { mode: mode, scale: dragScale, startX: ev.clientX, startY: ev.clientY, cx: cx, cy: cy, startAngle: Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI, origRight: L.illusRightMm, origBottom: L.illusBottomMm, origSize: L.illusSizeMm, origRot: L.illusRotateDeg };
+      illusDrag = { mode: mode, inCatEd: inCatEd, scale: dragScale, startX: ev.clientX, startY: ev.clientY, cx: cx, cy: cy, startAngle: Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI, origRight: L.illusRightMm, origBottom: L.illusBottomMm, origSize: L.illusSizeMm, origRot: L.illusRotateDeg };
       document.body.classList.add('is-editing-illus');
       window.addEventListener('mousemove', onIllusMouseMove); window.addEventListener('mouseup', onIllusMouseUp);
     }
     function onIllusMouseMove(ev) {
       if (!illusDrag) return;
-      var pxPerMm = 3.7795 * (illusDrag.scale || 1), dxMm = (ev.clientX - illusDrag.startX) / pxPerMm, dyMm = (ev.clientY - illusDrag.startY) / pxPerMm, L = state.settings.layout;
+      var pxPerMm = 3.7795 * (illusDrag.scale || 1), dxMm = (ev.clientX - illusDrag.startX) / pxPerMm, dyMm = (ev.clientY - illusDrag.startY) / pxPerMm;
+      var L = illusDrag.inCatEd ? state.catEdLayout : state.settings.layout;
       if (illusDrag.mode === 'move') { L.illusRightMm = Math.round(Math.min(55, Math.max(-2, illusDrag.origRight - dxMm)) * 10) / 10; L.illusBottomMm = Math.round(Math.min(75, Math.max(-2, illusDrag.origBottom - dyMm)) * 10) / 10; }
       else if (illusDrag.mode === 'resize') { L.illusSizeMm = Math.round(Math.min(36, Math.max(7, illusDrag.origSize + (dxMm + dyMm) * 0.7)) * 10) / 10; }
       else if (illusDrag.mode === 'rotate') { var nextRot = illusDrag.origRot + (Math.atan2(ev.clientY - illusDrag.cy, ev.clientX - illusDrag.cx) * 180 / Math.PI - illusDrag.startAngle); while (nextRot > 180) nextRot -= 360; while (nextRot < -180) nextRot += 360; L.illusRotateDeg = Math.round(nextRot * 10) / 10; }
-      applyLayoutCss();
+      if (illusDrag.inCatEd) {
+        syncCatEdStyleReadouts();
+        renderCatEditorLivePreview();
+      } else {
+        applyLayoutCss();
+      }
     }
-    function onIllusMouseUp() { if (!illusDrag) return; illusDrag = null; document.body.classList.remove('is-editing-illus'); window.removeEventListener('mousemove', onIllusMouseMove); window.removeEventListener('mouseup', onIllusMouseUp); scheduleAutoSave(); }
+    function onIllusMouseUp() { if (!illusDrag) return; var wasCatEd = illusDrag.inCatEd; illusDrag = null; document.body.classList.remove('is-editing-illus'); window.removeEventListener('mousemove', onIllusMouseMove); window.removeEventListener('mouseup', onIllusMouseUp); if (!wasCatEd) scheduleAutoSave(); }
 
     function applyTypographyCss() {
       var fam = state.settings.fontFamily || 'LINE Seed TW', fontStack = "'Noto Sans TC', sans-serif";
@@ -3806,17 +4367,20 @@
 
       var lines = bodyText.replace(/\r\n/g, '\n').split('\n');
       var bodyHtml = lines.map(function (rawLine, idx) {
-        var escaped = esc(rawLine);
+        var alInfo = parseAlignedLine(rawLine);
+        var hasExplicitAlign = /^\[(left|center|right)\]/.test(String(rawLine || ''));
+        var escaped = esc(alInfo.text);
         var rendered = escaped.replace(/\{(年級|班級|座號|姓名|月|日|星期|節次|地點|輔導老師)\}/g, function (tok) {
           return tokenMap[tok] !== undefined ? tokenMap[tok] : tok;
         });
         var cls = 'stub-line';
-        if (idx === 0 && !isClass && rawLine.indexOf('{年級}') !== -1 && rawLine.indexOf('{座號}') !== -1) {
+        if (idx === 0 && !isClass && alInfo.text.indexOf('{年級}') !== -1 && alInfo.text.indexOf('{座號}') !== -1) {
           cls = 'stub-class-line';
-        } else if (rawLine.indexOf('{姓名}') !== -1) {
+        } else if (alInfo.text.indexOf('{姓名}') !== -1) {
           cls = 'stub-line name-line';
         }
-        return '<div class="' + cls + '">' + (rendered || '&nbsp;') + '</div>';
+        var alignStyle = (hasExplicitAlign || alInfo.align !== 'left') ? (' style="text-align:' + alInfo.align + ';"') : '';
+        return '<div class="' + cls + '"' + alignStyle + '>' + (rendered || '&nbsp;') + '</div>';
       }).join('');
 
       return '<div class="stub-title">' + esc(titleTxt) + '</div>' +
@@ -3831,10 +4395,11 @@
       var k = stubs.length;
       var perStrip = (k === 1) ? 4 : (k === 2 ? 2 : 1);
       var colsCls = (k === 3) ? ' cols-3' : '';
+      var catStyleAttr = buildCatStyleAttr(cat);
       var makeOneUnit = function (entry) {
         return stubs.map(function (st) {
           var inner = buildStubInnerHtml(cat, entry, st.label, false);
-          return '<div class="notice-stub">' + inner + '</div>';
+          return '<div class="notice-stub" ' + catStyleAttr + '>' + inner + '</div>';
         }).join('');
       };
       var blankUnit = function () {
@@ -3937,6 +4502,15 @@
       });
     }
 
+    function showNoticeLoader(title, sub) {
+      var ld = document.getElementById('nbModalLoader');
+      if (!ld) return;
+      var t = document.getElementById('nbLoaderTitle');
+      var s = document.getElementById('nbLoaderSub');
+      if (t && title) t.textContent = title;
+      if (s && sub !== undefined) s.textContent = sub;
+      ld.classList.remove('hidden');
+    }
     function hideNoticeLoader() {
       var ld = document.getElementById('nbModalLoader');
       if (ld) ld.classList.add('hidden');

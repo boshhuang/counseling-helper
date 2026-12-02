@@ -244,7 +244,7 @@ function openSidebar(skipTriggerEnsure) {
   template.webAppUrl = '';
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.0-beta.1', channel: 'local' };
+    : { version: '6.0.0-beta.2', channel: 'local' };
   const html = template.evaluate().setTitle(' ');
   SpreadsheetApp.getUi().showSidebar(html);
 }
@@ -332,7 +332,7 @@ function doGet(e) {
   template.webAppUrl = webUrl;
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.0-beta.1', channel: 'local' };
+    : { version: '6.0.0-beta.2', channel: 'local' };
 
   return template.evaluate()
     .setTitle('輔導工作小助手（行動／網頁版）')
@@ -920,9 +920,13 @@ function getDropdownOptions() {
 }
 
 // 🌟 側邊欄隱藏彩蛋（連點版本號 5 下）：在「正式版頻道 (main)」與「測試版頻道 (dev)」之間自由切換並立即熱重載
-function switchCoreChannelFromSidebar(targetChannel) {
+// 進入測試版頻道需驗證通關密碼（gogogo）
+function switchCoreChannelFromSidebar(targetChannel, password) {
   try {
     const ch = (String(targetChannel || '').trim() === 'dev') ? 'dev' : 'main';
+    if (ch === 'dev' && String(password || '').trim() !== 'gogogo') {
+      return { ok: false, error: '通關密碼錯誤，無法切換至測試版頻道' };
+    }
     const docProps = PropertiesService.getDocumentProperties();
     if (ch === 'dev') {
       docProps.setProperty('core_channel', 'dev');
