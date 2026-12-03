@@ -2716,7 +2716,7 @@
   .list-loading-overlay {
     position: absolute; top: 0; left: 0; right: 0; bottom: 0;
     background: var(--md-sys-color-surface); z-index: 40;
-    display: flex; flex-direction: column; justify-content: center; align-items: center;
+    display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 10px;
     font-weight: 700; color: var(--md-sys-color-primary); padding: 20px; text-align: center;
   }
 
@@ -2982,7 +2982,7 @@
 </style>
 
 <div id="listLoadingOverlay" class="list-loading-overlay">
-  <div style="font-size:28px; margin-bottom:10px;">⏳</div>
+  <div class="m3e-loader" aria-hidden="true"><svg viewBox="0 0 48 48"><path class="m3e-morph-path"/></svg></div>
   <div id="list-loading-msg" style="font-size: 14px;">載入列表資料中...</div>
 </div>
 
