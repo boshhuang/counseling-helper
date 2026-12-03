@@ -1615,9 +1615,10 @@
       requestAnimationFrame(tick);
     })();
     var _mbTourSteps = [
-      { title: "① 同步規則與日曆設定", selector: "#calListContainer", fallback: "#tabCfg", action: function(){ if(typeof requestSwitchTab==='function') requestSwitchTab('cfg'); }, what: "決定要讀取哪幾個 Google 日曆，以及標題關鍵字如何對應服務類別。", how: "勾選日曆、設定標題對應規則（如 #個輔 → 個別輔導），修改後按「儲存規則」即可永久記住。" },
-      { title: "② 選擇日期抓取行程", selector: "#btnFetchEvents", fallback: "#panelSync", action: function(){ if(typeof requestSwitchTab==='function') requestSwitchTab('sync'); }, what: "依照設定的起訖日期抓取日曆活動，並自動比對學生代號與名稱轉換。", how: "選好起訖日期後點「抓取日曆活動」，系統會自動排除已匯入過的重複行程。" },
-      { title: "③ 檢查預覽並批次寫回列表", selector: "#btnImportNow", fallback: "#previewContainer", action: function(){ if(typeof requestSwitchTab==='function') requestSwitchTab('sync'); }, what: "在匯入前逐筆確認分類與學生對應，沒問題再寫入「📋列表」。", how: "可微調任一列的學生或項目，確認勾選項目後按「確認匯入至列表」即自動完成。" }
+      { title: "📆 歡迎來到日曆同步工作台！", selector: "", fallback: "", action: function(){ if(typeof requestSwitchTab==='function') requestSwitchTab('cfg'); }, desc: "不用再一筆筆把 Google 日曆行程抄回試算表啦！這裡幫你設定關鍵字規則、智慧對應學生代號，一鍵把整段期間的輔導行程批次匯入「📋列表」！" },
+      { title: "① 同步規則與日曆設定", selector: "#calListContainer", fallback: "#tabCfg", action: function(){ if(typeof requestSwitchTab==='function') requestSwitchTab('cfg'); }, desc: "勾選目標日曆並設定關鍵字對應規則（例如 #個輔 → 個別輔導），設定完點「儲存規則」，就能讓系統自動對應類別並永久記住囉！" },
+      { title: "② 選擇日期抓取行程", selector: "#btnFetchEvents", fallback: "#panelSync", action: function(){ if(typeof requestSwitchTab==='function') requestSwitchTab('sync'); }, desc: "選好起訖日期再點「抓取日曆活動」，就能自動匯入行程、過濾重複資料，並聰明完成學生代號比對！" },
+      { title: "③ 檢查預覽並批次寫回列表", selector: "#previewContainer", fallback: "#btnImportNow", action: function(){ if(typeof requestSwitchTab==='function') requestSwitchTab('sync'); }, desc: "在預覽清單微調學生與項目分類，勾選要匯入的資料後點「確認匯入至列表」，即可一次把活動寫入「📋列表」ㄛ！" }
     ];
     var _mbTourState = { active: false, index: 0, collapsed: false, dragged: false };
 
@@ -1656,7 +1657,7 @@
         var c = document.querySelector(list[i]);
         if (c) { var rr = c.getBoundingClientRect(); if (rr.width > 6 && rr.height > 6) { el = c; break; } }
       }
-      if (!el) { ring.classList.remove('active'); return; }
+      if (!el) { ring.classList.remove('active'); if (wrap && !_mbTourState.dragged) wrap.classList.remove('dock-top'); return; }
       try { el.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' }); } catch (_) {}
       requestAnimationFrame(function() {
         if (_mbTourState.collapsed) return;
@@ -1685,11 +1686,12 @@
       var total = _mbTourSteps.length;
       document.getElementById('mbStepBadge').textContent = '導覽 ' + (_mbTourState.index + 1) + '/' + total;
       document.getElementById('mbStepTitle').textContent = st.title;
-      document.getElementById('mbStepBody').innerHTML =
-        '<div class="mb-qa-list">' +
-          '<div class="mb-qa-row"><span class="mb-pill-tag what">做什麼</span><span class="mb-qa-txt">' + st.what + '</span></div>' +
-          '<div class="mb-qa-row"><span class="mb-pill-tag how">怎麼用</span><span class="mb-qa-txt">' + st.how + '</span></div>' +
-        '</div>';
+      document.getElementById('mbStepBody').innerHTML = (st.what && st.how)
+        ? ('<div class="mb-qa-list">' +
+            '<div class="mb-qa-row"><span class="mb-pill-tag what">做什麼</span><span class="mb-qa-txt">' + st.what + '</span></div>' +
+            '<div class="mb-qa-row"><span class="mb-pill-tag how">怎麼用</span><span class="mb-qa-txt">' + st.how + '</span></div>' +
+          '</div>')
+        : ('<div style="font-size:12.8px;line-height:1.65;color:#202124;">' + (st.desc || '') + '</div>');
       document.getElementById('mbDots').innerHTML = _mbTourSteps.map(function(_, i) {
         return '<span class="mb-dot ' + (i === _mbTourState.index ? 'active' : '') + '"></span>';
       }).join('');
@@ -1701,7 +1703,7 @@
         (isLast
           ? '<button type="button" class="mb-guide-ok" onclick="closeModalBobianGuide()">完成導覽</button>'
           : '<button type="button" class="mb-guide-ok" onclick="stepModalBobian(1)">下一步</button>');
-      setTimeout(function() { if (_mbTourState.active && !_mbTourState.collapsed) _mbPositionSpotlight(st.selector, st.fallback); }, 140);
+      setTimeout(function() { if (_mbTourState.active && !_mbTourState.collapsed) _mbPositionSpotlight(st.selector, st.fallback); }, 180);
     }
 
     function stepModalBobian(delta) {

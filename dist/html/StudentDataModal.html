@@ -798,8 +798,9 @@
       requestAnimationFrame(tick);
     })();
     var _mbTourSteps = [
-      { title: "① 搜尋與篩選未填項目", selector: "#stuSearchInp", fallback: "#hdrMissingPill", action: function(){  }, what: "快速找到特定學生，或一次篩出還沒填寫「名稱轉換／導師」的學生。", how: "點上方篩選膠囊（例如「未填名稱」）或在搜尋欄打班級／姓名即時過濾。" },
-      { title: "② 集中編輯名稱轉換與導師", selector: "#stuTableBody", fallback: "table", action: function(){  }, what: "直接於表格修改每位學生的對外顯示名稱與班級導師。", how: "改完欄位後會自動標示為已變更，填好全部學生再點右上／底部「儲存變更」同步寫回「✅資料」。" }
+      { title: "👥 歡迎來到名稱轉換與導師管理表！", selector: "", fallback: "", action: function(){  }, desc: "所有學生的「對外顯示名稱轉換」與「班級導師」都集中在這裡！透過篩選快速找出漏填學生，填完一鍵同步寫回「✅資料」工作表！" },
+      { title: "① 搜尋與篩選未填項目", selector: "#stuSearchInp", fallback: "#hdrMissingPill", action: function(){  }, desc: "點上方篩選膠囊或在搜尋欄打班級與姓名，就能找出特定學生與漏填項目。" },
+      { title: "② 集中編輯名稱轉換與導師", selector: "#stuTableBody", fallback: "table", action: function(){  }, desc: "直接在大表格輸入名稱與班級導師，填完點右上／底部「儲存變更」，就可以迅速同步寫回「✅資料」工作表ㄌ！" }
     ];
     var _mbTourState = { active: false, index: 0, collapsed: false, dragged: false };
 
@@ -838,7 +839,7 @@
         var c = document.querySelector(list[i]);
         if (c) { var rr = c.getBoundingClientRect(); if (rr.width > 6 && rr.height > 6) { el = c; break; } }
       }
-      if (!el) { ring.classList.remove('active'); return; }
+      if (!el) { ring.classList.remove('active'); if (wrap && !_mbTourState.dragged) wrap.classList.remove('dock-top'); return; }
       try { el.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' }); } catch (_) {}
       requestAnimationFrame(function() {
         if (_mbTourState.collapsed) return;
@@ -867,11 +868,12 @@
       var total = _mbTourSteps.length;
       document.getElementById('mbStepBadge').textContent = '導覽 ' + (_mbTourState.index + 1) + '/' + total;
       document.getElementById('mbStepTitle').textContent = st.title;
-      document.getElementById('mbStepBody').innerHTML =
-        '<div class="mb-qa-list">' +
-          '<div class="mb-qa-row"><span class="mb-pill-tag what">做什麼</span><span class="mb-qa-txt">' + st.what + '</span></div>' +
-          '<div class="mb-qa-row"><span class="mb-pill-tag how">怎麼用</span><span class="mb-qa-txt">' + st.how + '</span></div>' +
-        '</div>';
+      document.getElementById('mbStepBody').innerHTML = (st.what && st.how)
+        ? ('<div class="mb-qa-list">' +
+            '<div class="mb-qa-row"><span class="mb-pill-tag what">做什麼</span><span class="mb-qa-txt">' + st.what + '</span></div>' +
+            '<div class="mb-qa-row"><span class="mb-pill-tag how">怎麼用</span><span class="mb-qa-txt">' + st.how + '</span></div>' +
+          '</div>')
+        : ('<div style="font-size:12.8px;line-height:1.65;color:#202124;">' + (st.desc || '') + '</div>');
       document.getElementById('mbDots').innerHTML = _mbTourSteps.map(function(_, i) {
         return '<span class="mb-dot ' + (i === _mbTourState.index ? 'active' : '') + '"></span>';
       }).join('');
@@ -883,7 +885,7 @@
         (isLast
           ? '<button type="button" class="mb-guide-ok" onclick="closeModalBobianGuide()">完成導覽</button>'
           : '<button type="button" class="mb-guide-ok" onclick="stepModalBobian(1)">下一步</button>');
-      setTimeout(function() { if (_mbTourState.active && !_mbTourState.collapsed) _mbPositionSpotlight(st.selector, st.fallback); }, 140);
+      setTimeout(function() { if (_mbTourState.active && !_mbTourState.collapsed) _mbPositionSpotlight(st.selector, st.fallback); }, 180);
     }
 
     function stepModalBobian(delta) {

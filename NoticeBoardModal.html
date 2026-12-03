@@ -5480,10 +5480,15 @@
       requestAnimationFrame(tick);
     })();
     var _mbTourSteps = [
-      { title: "① 操作與樣式設定", selector: "#catManagerGrid", fallback: "#panelGuide", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('guide'); }, what: "設定個人／班級預設版型，並管理各類通知單的開關與版面文案。", how: "點上方「調整預設版型與插圖」設全站預設；下方卡片開關決定啟用類別，點卡片即可個別微調。" },
-      { title: "② 拖拉排課與日曆同步", selector: "#panelBoard", fallback: "#tabBtnBoard", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('board'); }, what: "安排本週個輔／小團體／班輔時段，支援拖拉與 Google 日曆雙向同步。", how: "從左側「待排」拖拉學生放進右側課表，或貼上日曆 ID 按「同步該週活動」；誤刪可按「上一步」。" },
-      { title: "③ 清單批次編輯", selector: "#panelListEdit", fallback: "#tabBtnListEdit", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('listEdit'); }, what: "在表格一次修改所有人的年班座號、姓名、地點與導師。", how: "直接點表格編輯，勾選「同導師」可自動帶入「✅資料」導師姓名；點「新增場次」建立團輔／班輔。" },
-      { title: "④ 預覽與列印 A4 通知單", selector: "#panelPrint", fallback: "#tabBtnPrint", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('print'); }, what: "波編已幫你切到預覽列印畫面！這裡可即時檢查通知單排版與分頁。", how: "勾選要印出的類別與「一起印／分開印」，確認預覽無誤後按右上角「列印 / 另存 PDF」即可！" }
+      { title: "📢 歡迎來到通知單工作台！", selector: "", fallback: "", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('guide'); }, desc: "這裡幫你把「通知單版型設定、本週拖拉排課、Google 日曆雙向同步、批次清單微調到 A4 列印」一次打包搞定，再也不用一張張手寫或排課排到眼花啦！" },
+      { title: "①-1 調整預設版型與插圖", selector: "#defSummaryPerson", fallback: "#panelGuide .st-card:nth-of-type(2)", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('guide'); }, desc: "點這裡的「調整預設版型與插圖」就能分別設定個人／班級的預設版型、字體與插圖位置！" },
+      { title: "①-2 各類通知單卡片與開關", selector: "#catManagerGrid", fallback: "#panelGuide", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('guide'); }, desc: "點開每張卡片上的開關決定要不要啟用該類別，或直接點選卡片，就能輕鬆微調各類通知單的文案與留存聯設定ㄌ！" },
+      { title: "②-1 左側「待排」學生清單", selector: "#sideAccBodyPool", fallback: "#poolList", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('board'); }, desc: "把左側「待排」學生直接拖拉放到右側課表格子裡，就能靈活安排本週每個晤談時段！" },
+      { title: "②-2 右側課表與日曆雙向同步", selector: "#btnModalCalSync", fallback: "#schedTable", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('board'); }, desc: "或是點這裡貼上 Google 日曆 ID 按「同步該週活動」，就能直接跟日曆雙向同步，排錯或誤刪都能按右上角「上一步」復原！" },
+      { title: "③-1 清單表格批次編輯與同導師", selector: "#dynamicBatchSections", fallback: "#panelListEdit", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('listEdit'); }, desc: "直接點表格修改文字，或是勾選「同導師」自動帶入「✅資料」欄位，就能一口氣改好所有人的年班座號、地點與導師！" },
+      { title: "③-2 新增團輔與班輔場次", selector: "#dynamicBatchSections button[onclick*=\"add\"], #dynamicBatchSections button[onclick*=\"openEdit\"]", fallback: "#panelListEdit", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('listEdit'); }, desc: "在對應類別區塊點「新增場次」按鈕，就能快速建立小團體輔導或班級輔導名單ㄛ！" },
+      { title: "④-1 選擇要輸出的類別與排版", selector: ".print-toolbar", fallback: "#panelPrint", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('print'); }, desc: "波編已幫你切到預覽列印畫面！在上方勾選要輸出的類別與「一起印／分開印」，就能即時檢查排版。" },
+      { title: "④-2 檢視預覽並點「列印 / 另存 PDF」", selector: "button[onclick*=\"triggerPrintPdf\"]", fallback: "#printViewport", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('print'); }, desc: "確認下方 A4 排版無誤後，點這裡的「列印 / 另存 PDF」，即可快速把漂亮的通知單印出來ㄌ！" }
     ];
     var _mbTourState = { active: false, index: 0, collapsed: false, dragged: false };
 
@@ -5522,7 +5527,7 @@
         var c = document.querySelector(list[i]);
         if (c) { var rr = c.getBoundingClientRect(); if (rr.width > 6 && rr.height > 6) { el = c; break; } }
       }
-      if (!el) { ring.classList.remove('active'); return; }
+      if (!el) { ring.classList.remove('active'); if (wrap && !_mbTourState.dragged) wrap.classList.remove('dock-top'); return; }
       try { el.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' }); } catch (_) {}
       requestAnimationFrame(function() {
         if (_mbTourState.collapsed) return;
@@ -5551,11 +5556,12 @@
       var total = _mbTourSteps.length;
       document.getElementById('mbStepBadge').textContent = '導覽 ' + (_mbTourState.index + 1) + '/' + total;
       document.getElementById('mbStepTitle').textContent = st.title;
-      document.getElementById('mbStepBody').innerHTML =
-        '<div class="mb-qa-list">' +
-          '<div class="mb-qa-row"><span class="mb-pill-tag what">做什麼</span><span class="mb-qa-txt">' + st.what + '</span></div>' +
-          '<div class="mb-qa-row"><span class="mb-pill-tag how">怎麼用</span><span class="mb-qa-txt">' + st.how + '</span></div>' +
-        '</div>';
+      document.getElementById('mbStepBody').innerHTML = (st.what && st.how)
+        ? ('<div class="mb-qa-list">' +
+            '<div class="mb-qa-row"><span class="mb-pill-tag what">做什麼</span><span class="mb-qa-txt">' + st.what + '</span></div>' +
+            '<div class="mb-qa-row"><span class="mb-pill-tag how">怎麼用</span><span class="mb-qa-txt">' + st.how + '</span></div>' +
+          '</div>')
+        : ('<div style="font-size:12.8px;line-height:1.65;color:#202124;">' + (st.desc || '') + '</div>');
       document.getElementById('mbDots').innerHTML = _mbTourSteps.map(function(_, i) {
         return '<span class="mb-dot ' + (i === _mbTourState.index ? 'active' : '') + '"></span>';
       }).join('');
@@ -5567,7 +5573,7 @@
         (isLast
           ? '<button type="button" class="mb-guide-ok" onclick="closeModalBobianGuide()">完成導覽</button>'
           : '<button type="button" class="mb-guide-ok" onclick="stepModalBobian(1)">下一步</button>');
-      setTimeout(function() { if (_mbTourState.active && !_mbTourState.collapsed) _mbPositionSpotlight(st.selector, st.fallback); }, 140);
+      setTimeout(function() { if (_mbTourState.active && !_mbTourState.collapsed) _mbPositionSpotlight(st.selector, st.fallback); }, 180);
     }
 
     function stepModalBobian(delta) {

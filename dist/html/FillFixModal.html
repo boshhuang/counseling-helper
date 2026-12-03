@@ -873,9 +873,10 @@
       requestAnimationFrame(tick);
     })();
     var _mbTourSteps = [
-      { title: "① 集中補齊所有待修正項目", selector: "#fixScrollArea", fallback: "#panelFix", action: function(){ if(typeof switchFixStep==='function') switchFixStep('fix'); }, what: "彙整本次填報缺少的「17/19 其他說明」與學生基本資訊。", how: "由上而下直接填寫紅框欄位，系統會幫你一次寫回「📋列表」與對應工作表。" },
-      { title: "② 儲存修正並直接匯出 Excel", selector: "#btnSaveAndExport", fallback: "#btnSaveOnly", action: function(){ if(typeof switchFixStep==='function') switchFixStep('fix'); }, what: "存檔並立刻進入國教署 Excel 製作流程。", how: "填完後按「儲存並一鍵填報」，或按「僅儲存修正」先回試算表確認。" },
-      { title: "③ 檢視並下載各月 Excel", selector: "#panelExport", fallback: "#tabBtnExport", action: function(){ if(typeof switchFixStep==='function') switchFixStep('export'); }, what: "顯示各月份獨立產出的填報檔案與國教署網站連結。", how: "依序點擊各月份「下載 Excel」，再點前往國教署網站上傳即可！" }
+      { title: "🔧 歡迎來到填報修正與匯出中心！", selector: "", fallback: "", action: function(){ if(typeof switchFixStep==='function') switchFixStep('fix'); }, desc: "這裡把本次國教署填報缺少的「17/19 其他說明」與學生基本資料全部集中整理好，補齊後就能直接一鍵產出各月份國教署 Excel 檔案！" },
+      { title: "① 集中補齊所有待修正項目", selector: "#fixScrollArea", fallback: "#panelFix", action: function(){ if(typeof switchFixStep==='function') switchFixStep('fix'); }, desc: "由上而下直接在紅框處輸入未填欄位，就能輕鬆補齊「其他說明」與學生基本資訊，並一次同步寫回「📋列表」與對應工作表！" },
+      { title: "② 儲存修正並直接匯出 Excel", selector: "#btnSaveAndExport", fallback: "#btnSaveOnly", action: function(){ if(typeof switchFixStep==='function') switchFixStep('fix'); }, desc: "填好後點「儲存並一鍵填報」即可存檔並啟動國教署 Excel 製作，或是點「僅儲存修正」先返回試算表確認。" },
+      { title: "③ 檢視並下載各月 Excel", selector: "#panelExport", fallback: "#tabBtnExport", action: function(){ if(typeof switchFixStep==='function') switchFixStep('export'); }, desc: "點擊各月份「下載 Excel」就能取得檔案ㄌ！再點選國教署網站連結即可前往直接上傳囉！" }
     ];
     var _mbTourState = { active: false, index: 0, collapsed: false, dragged: false };
 
@@ -914,7 +915,7 @@
         var c = document.querySelector(list[i]);
         if (c) { var rr = c.getBoundingClientRect(); if (rr.width > 6 && rr.height > 6) { el = c; break; } }
       }
-      if (!el) { ring.classList.remove('active'); return; }
+      if (!el) { ring.classList.remove('active'); if (wrap && !_mbTourState.dragged) wrap.classList.remove('dock-top'); return; }
       try { el.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' }); } catch (_) {}
       requestAnimationFrame(function() {
         if (_mbTourState.collapsed) return;
@@ -943,11 +944,12 @@
       var total = _mbTourSteps.length;
       document.getElementById('mbStepBadge').textContent = '導覽 ' + (_mbTourState.index + 1) + '/' + total;
       document.getElementById('mbStepTitle').textContent = st.title;
-      document.getElementById('mbStepBody').innerHTML =
-        '<div class="mb-qa-list">' +
-          '<div class="mb-qa-row"><span class="mb-pill-tag what">做什麼</span><span class="mb-qa-txt">' + st.what + '</span></div>' +
-          '<div class="mb-qa-row"><span class="mb-pill-tag how">怎麼用</span><span class="mb-qa-txt">' + st.how + '</span></div>' +
-        '</div>';
+      document.getElementById('mbStepBody').innerHTML = (st.what && st.how)
+        ? ('<div class="mb-qa-list">' +
+            '<div class="mb-qa-row"><span class="mb-pill-tag what">做什麼</span><span class="mb-qa-txt">' + st.what + '</span></div>' +
+            '<div class="mb-qa-row"><span class="mb-pill-tag how">怎麼用</span><span class="mb-qa-txt">' + st.how + '</span></div>' +
+          '</div>')
+        : ('<div style="font-size:12.8px;line-height:1.65;color:#202124;">' + (st.desc || '') + '</div>');
       document.getElementById('mbDots').innerHTML = _mbTourSteps.map(function(_, i) {
         return '<span class="mb-dot ' + (i === _mbTourState.index ? 'active' : '') + '"></span>';
       }).join('');
@@ -959,7 +961,7 @@
         (isLast
           ? '<button type="button" class="mb-guide-ok" onclick="closeModalBobianGuide()">完成導覽</button>'
           : '<button type="button" class="mb-guide-ok" onclick="stepModalBobian(1)">下一步</button>');
-      setTimeout(function() { if (_mbTourState.active && !_mbTourState.collapsed) _mbPositionSpotlight(st.selector, st.fallback); }, 140);
+      setTimeout(function() { if (_mbTourState.active && !_mbTourState.collapsed) _mbPositionSpotlight(st.selector, st.fallback); }, 180);
     }
 
     function stepModalBobian(delta) {

@@ -743,8 +743,9 @@
       requestAnimationFrame(tick);
     })();
     var _mbTourSteps = [
-      { title: "① 自訂要顯示的統計項目", selector: "#optShowKpi", fallback: ".toolbar, .opt-bar, header", action: function(){  }, what: "自由決定報表要印出或隱藏哪些統計卡片、欄位與簽核欄。", how: "勾選或取消上方核取方塊（如 KPI、性別分佈、前五服務、簽核欄），下方會即時重新排版。" },
-      { title: "② 即時檢視 A4 預覽與列印", selector: "#statsPrintRoot", fallback: "body", action: function(){  }, what: "確認實際印在 A4 紙上的表格寬度與分頁位置。", how: "確認內容無誤後，點右上角「列印 / 另存 PDF」按鈕即可輸出！" }
+      { title: "🧮 歡迎來到統計報表預覽列印！", selector: "", fallback: "", action: function(){  }, desc: "這裡幫你把指定區間的個別輔導人次、生理性別分佈與前五項相關服務排成乾淨的 A4 報告，自由決定顯示欄位後就能直接列印或另存 PDF！" },
+      { title: "① 自訂要顯示的統計項目", selector: "#optShowKpi", fallback: ".toolbar, .opt-bar, header", action: function(){  }, desc: "勾選或取消核取方塊，就能隨心所欲決定要印出或隱藏哪些卡片與欄位。" },
+      { title: "② 即時檢視 A4 預覽與列印", selector: "#statsPrintRoot", fallback: "body", action: function(){  }, desc: "在預覽畫面精準確認 A4 紙張寬度與頁面排版，內容沒問題就點右上角「列印 / 另存 PDF」立刻輸出！" }
     ];
     var _mbTourState = { active: false, index: 0, collapsed: false, dragged: false };
 
@@ -783,7 +784,7 @@
         var c = document.querySelector(list[i]);
         if (c) { var rr = c.getBoundingClientRect(); if (rr.width > 6 && rr.height > 6) { el = c; break; } }
       }
-      if (!el) { ring.classList.remove('active'); return; }
+      if (!el) { ring.classList.remove('active'); if (wrap && !_mbTourState.dragged) wrap.classList.remove('dock-top'); return; }
       try { el.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' }); } catch (_) {}
       requestAnimationFrame(function() {
         if (_mbTourState.collapsed) return;
@@ -812,11 +813,12 @@
       var total = _mbTourSteps.length;
       document.getElementById('mbStepBadge').textContent = '導覽 ' + (_mbTourState.index + 1) + '/' + total;
       document.getElementById('mbStepTitle').textContent = st.title;
-      document.getElementById('mbStepBody').innerHTML =
-        '<div class="mb-qa-list">' +
-          '<div class="mb-qa-row"><span class="mb-pill-tag what">做什麼</span><span class="mb-qa-txt">' + st.what + '</span></div>' +
-          '<div class="mb-qa-row"><span class="mb-pill-tag how">怎麼用</span><span class="mb-qa-txt">' + st.how + '</span></div>' +
-        '</div>';
+      document.getElementById('mbStepBody').innerHTML = (st.what && st.how)
+        ? ('<div class="mb-qa-list">' +
+            '<div class="mb-qa-row"><span class="mb-pill-tag what">做什麼</span><span class="mb-qa-txt">' + st.what + '</span></div>' +
+            '<div class="mb-qa-row"><span class="mb-pill-tag how">怎麼用</span><span class="mb-qa-txt">' + st.how + '</span></div>' +
+          '</div>')
+        : ('<div style="font-size:12.8px;line-height:1.65;color:#202124;">' + (st.desc || '') + '</div>');
       document.getElementById('mbDots').innerHTML = _mbTourSteps.map(function(_, i) {
         return '<span class="mb-dot ' + (i === _mbTourState.index ? 'active' : '') + '"></span>';
       }).join('');
@@ -828,7 +830,7 @@
         (isLast
           ? '<button type="button" class="mb-guide-ok" onclick="closeModalBobianGuide()">完成導覽</button>'
           : '<button type="button" class="mb-guide-ok" onclick="stepModalBobian(1)">下一步</button>');
-      setTimeout(function() { if (_mbTourState.active && !_mbTourState.collapsed) _mbPositionSpotlight(st.selector, st.fallback); }, 140);
+      setTimeout(function() { if (_mbTourState.active && !_mbTourState.collapsed) _mbPositionSpotlight(st.selector, st.fallback); }, 180);
     }
 
     function stepModalBobian(delta) {

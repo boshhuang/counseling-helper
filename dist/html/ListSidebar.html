@@ -1956,25 +1956,6 @@
     </div>
   </div>
 
-  <!-- ✨ M3 Expressive 72 頂點變形載入動畫預覽浮動卡片（右上角，同時展示無底框與有圓形底框，可隨時關閉） -->
-  <div id="m3ePreviewCard" class="m3e-preview-float">
-    <div class="m3e-preview-hdr">
-      <span>M3 載入動畫預覽</span>
-      <button type="button" class="m3e-preview-close" onclick="document.getElementById('m3ePreviewCard').style.display='none'" title="關閉預覽" aria-label="關閉預覽">
-        <span class="material-symbols-outlined" style="font-size:15px;">close</span>
-      </button>
-    </div>
-    <div class="m3e-preview-row">
-      <div class="m3e-preview-col">
-        <div class="m3e-loader-bare" aria-hidden="true"><svg viewBox="0 0 48 48"><path class="m3e-morph-path"/></svg></div>
-        <span>無底框 38px</span>
-      </div>
-      <div class="m3e-preview-col">
-        <div class="m3e-loader" aria-hidden="true"><svg viewBox="0 0 48 48"><path class="m3e-morph-path"/></svg></div>
-        <span>圓形底框 48px</span>
-      </div>
-    </div>
-  </div>
 
   <!-- 🌟 單排 0 秒瞬切分頁列（支援左右漸層箭頭提示＋滑鼠滾輪左右捲動） -->
   <div class="quick-tab-shell" id="quickTabShell">
@@ -10099,8 +10080,8 @@
     })();
 
     /* =========================================================================
-       🐵 功能導覽小助手「波編」：精簡「做什麼 / 怎麼用」彩色膠囊、可拖曳收合、
-       全導覽真實切頁變色、本頁導覽自動展開收合區、支援預覽初次歡迎、智慧檢修 #REF!
+       🐵 功能導覽小助手「波編」：依編輯稿導入完整口吻、全導覽彩色膠囊、
+       本頁導覽精簡整合說明（📋列表以「功能」呈現）、可拖曳收合與真實切頁變色
        ========================================================================= */
     function formatBobianQA(whatText, howText, extraHtml) {
       return '<div class="bobian-qa-list">' +
@@ -10124,51 +10105,51 @@
         {
           title: '認識上方功能分頁列',
           selector: '#quickTabShell',
-          what: '集中所有工作表的小助手分頁，點一下就能秒切。',
+          what: '小助手都在這裡！集中所有工作表的小助手分頁，點一下就能切過去。',
           how: '直接點擊分頁或在分頁列轉動滑鼠滾輪左右捲動；切換試算表底部頁籤也會自動跟著換頁。'
         },
         {
           title: '📋列表：登記每日服務',
           targetSheet: '📋列表',
           selector: '#page-list .action-buttons',
-          what: '新增、修改、搜尋個別輔導與相關服務紀錄。',
-          how: '點「新增一筆紀錄」填寫，或按下方「從日曆同步活動到列表」一次匯入行程。'
+          what: '表單填寫的資料都會乖乖跑來這裡！想新增、修改或搜尋紀錄，直接在側邊欄就能輕鬆搞定啦！',
+          how: '點「新增一筆紀錄」填寫，或按下方「從日曆同步活動到列表」一次匯入 Google 日曆的行程。'
         },
         {
           title: '⌛填報：產出國教署 Excel',
           targetSheet: '⌛填報',
           selector: '#fillMonthRangeBadge',
           fallbackSelector: '#page-fill .fill-card',
-          what: '單月或多個月一次產出國教署填報 Excel，並支援多位專輔合併。',
+          what: '又要填報ㄌ……單月或多月一次產出國教署填報 Excel，還支援多位專輔合併填報ㄛ！',
           how: '依序展開「月份設定」與「輔導老師資料」，有漏填時點底部「修正資料」補齊即可下載。'
         },
         {
           title: '🧮統計：查總人次與列印',
           targetSheet: '🧮統計',
           selector: '#page-stats .stats-card',
-          what: '自動統計指定區間的個別輔導人次、生理性別與相關服務排名。',
-          how: '展開「統計篩選條件」選日期與顯示名稱，再點「列印報表」自訂欄位輸出 PDF。'
+          what: '最近是不是超忙？幫你一次統計指定區間的個輔人次、性別比例用報表告訴系統！',
+          how: '展開「統計篩選條件」選日期與顯示名稱，再點「列印報表」就可以輸出 PDF。'
         },
         {
           title: '📋個別：查單一學生歷程',
           targetSheet: '📋個別',
           selector: '#page-indiv .indiv-card',
-          what: '調閱單一學生的個案基本檔案、歷次個輔與相關服務。',
+          what: '那個誰何時聯繫過家長？調閱單一學生的個案基本檔案、歷次個輔與相關服務給你看！',
           how: '展開查詢條件搜尋並選學生，檢視摘要後即可點「列印報表」輸出。'
         },
         {
           title: '✅資料：名稱轉換與節次時間',
           targetSheet: '✅資料',
           selector: '#btnOpenStudentDataModal',
-          what: '集中管理學生的「名稱轉換」、導師姓名與各節上課時間。',
-          how: '點「編輯名稱轉換與導師」在中央視窗一次補齊，並可展開下方設定各節次時鐘。'
+          what: '各種代號讓你眼花撩亂嗎？把名稱轉換、導師跟上課時間集中管理，再也不怕搞混啦！',
+          how: '點「編輯名稱轉換與導師」一次補齊，並可展開下方設定各節次時間。'
         },
         {
           title: '📄月報表：建立與工作台填寫',
           targetSheet: '__MONTH__',
           selector: '#btnLaunchNewMonthFromMonthPage',
-          what: '快速建立月報表、分區高密度補填，並直接排版列印 A4 PDF。',
-          how: '點「啟動新月報表」建立月份後，再按「開啟月報表工作台」在寬敞視窗完成填寫。'
+          what: '每個月的報表一次解決！快速建立月報表、分區高填資料，並直接排版列印月報表。',
+          how: '點「啟動新月報表」建立月份後，再按「開啟月報表工作台」依序填寫。'
         }
       ];
       if (dynamicTabState && dynamicTabState.noticeSheetVisible) {
@@ -10176,14 +10157,14 @@
           title: '📢通知：拖拉排課與印通知單',
           targetSheet: '📢通知',
           selector: '#btnNtOpenModal',
-          what: '管理通知單版型、拖拉排定個輔／小團體／班輔，同步日曆並批次列印。',
-          how: '點「開啟通知單工作台」，照上方 ①→②→③→④ 分頁順序就能快速完成。'
+          what: '想不到吧！還能幫你印晤談通知單ㄛ！管理通知單、同步日曆再一鍵列印出來，超級省心啦！',
+          how: '點「開啟通知單工作台」，照上方分頁順序就能快速完成。'
         });
       }
       steps.push({
         title: '隨時點「？」看本頁教學或檢修',
         selector: '#btnOpenBobianGuide',
-        what: '查看當下頁面的逐區聚光燈說明，或幫試算表檢查 #REF! 等異常。',
+        what: '要是搞不懂這個到底怎麼用，隨時點「？」叫波編出來為你解惑吧！',
         how: '任何時候點右上角「？」就能呼叫波編；若擋到畫面可按住頂列拖曳或按收合！'
       });
       return steps;
@@ -10192,43 +10173,40 @@
     var BOBIAN_PAGE_GUIDES = {
       '📋列表': {
         pageName: '📋列表',
+        unitLabel: '功能',
         steps: [
           {
             title: '新增紀錄與批次改代號',
             selector: '#page-list .action-buttons',
-            what: '登記新的個輔／相關服務／學生資訊，或一次修正多位學生代號。',
-            how: '點「新增一筆紀錄」選擇類別填寫；想改舊代號點右側「批次修改代號」。'
+            desc: '不用開表單，點擊「新增一筆紀錄」填寫類別，就能一秒完成登記ㄌ！或是點「批次修改代號」，一口氣把超多學生的代號一次改好！'
           },
           {
             title: '從日曆同步活動到列表',
             selector: '#btnOpenListCalSync',
-            what: '直接抓取 Google 日曆的輔導行程，省去一筆筆手動輸入。',
-            how: '點此按鈕開啟同步工作台，先勾選日曆與關鍵字規則，就能預覽並批次寫回列表。'
+            desc: '點按鈕打開同步工作台，勾選日曆與關鍵字，就能把 Google 日曆行程一鍵抓進列表，再也不用手動辛苦輸入ㄌ！'
           },
           {
             title: '刷新、篩選、排序與搜尋',
             selector: '#page-list .notion-toolbar',
-            what: '快速在大量紀錄中找出特定學生、對象或日期。',
-            how: '點右側四個小圖示可重新同步、篩選類別／對象、切換日期或代號排序、關鍵字搜尋。'
+            desc: '點擊右側四個小圖示，就能快速重新同步、篩選類別、切換排序或搜尋關鍵字，一秒找出特定的學生與日期紀錄ㄛ！'
           },
           {
             title: '紀錄卡片清單',
             selector: '#cardContainer',
-            what: '列出目前符合條件的所有輔導與相關服務紀錄。',
-            how: '點任一張卡片就能立即編輯或刪除；若有紅色異常提示條，點一下即可快速定位。'
+            desc: '直接點選卡片編輯或刪除，或是點擊紅色提示條快速定位，就能把服務紀錄整整齊齊排好ㄉ！'
           }
         ]
       },
       '⌛填報': {
         pageName: '⌛填報',
+        unitLabel: '步驟',
         steps: [
           {
             title: '① 月份區間與顯示名稱',
             selector: '#fillStep1Body',
             fallbackSelector: '#fillMonthRangeBadge',
             beforeShow: function() { ensureExpandedById('fillStep1Body', 'fillStep1Chevron'); },
-            what: '決定要填報單月或多個月，以及國教署檔內的學生代號呈現方式。',
-            how: '點快捷月份按鈕，或直接點選／輸入起訖月份；多位專輔合併時顯示名稱請選「👥二專以上」。'
+            desc: '點快捷按鈕或輸入起訖月份，就能自由決定產出單月或多月份，還能設定學生代號呈現方式ㄛ！'
           },
           {
             title: '② 輔導老師編碼與夥伴合併',
@@ -10241,153 +10219,142 @@
                 ensureExpandedById('fillTeacherSection', 'fillTeacherChevron');
               }
             },
-            what: '設定自己的教師編碼與身分，或加入同校專輔夥伴的試算表合併填報。',
-            how: '填好上方「教師編碼」與「身分」；若要多人合併點下方「新增夥伴」貼上對方網址並按驗證。'
+            desc: '填好教師編碼與身分，並點「新增夥伴」貼上網址驗證，就能找專輔夥伴一起輕鬆合併填報！'
           },
           {
             title: '③ 檢核修正與一鍵產出',
             selector: '#btnOneClickExport',
             fallbackSelector: '#fillStep3Body',
             beforeShow: function() { ensureExpandedById('fillStep3Body', 'fillStep3Chevron'); },
-            what: '自動檢查缺漏的「其他說明」或學生資訊，確認無誤後產出 Excel。',
-            how: '若有待補項目，按鈕會變為「修正資料」，點開中央視窗補完即可直接下載各月 Excel。'
+            desc: '點擊「修正資料」開窗補齊漏填項目，就能讓系統自動幫你檢查並快樂產出各月 Excel 檔ㄌ！'
           }
         ]
       },
       '🧮統計': {
         pageName: '🧮統計',
+        unitLabel: '步驟',
         steps: [
           {
             title: '設定統計日期與顯示條件',
             selector: '#statsFilterWrap',
             fallbackSelector: '#page-stats .stats-card',
             beforeShow: function() { ensureExpandedById('statsFilterWrap', 'statsFilterChevron'); },
-            what: '指定要統計的起訖日期、資料類別、人次性別與學生顯示名稱。',
-            how: '點上方快捷區間或選起訖日期，變更後會自動同步寫入「🧮統計」工作表並更新數據。'
+            desc: '點快捷區間或選擇起訖日期，就能顯示你需要的統計數據！'
           },
           {
             title: '查看重點數據與前五排行',
             selector: '#statsSummaryWrap',
             fallbackSelector: '#statsKpiVisits',
             beforeShow: function() { ensureExpandedById('statsSummaryWrap', 'statsSummaryChevron'); },
-            what: '一眼掌握期間個別輔導總人次、生理性別分佈與前五項相關服務／個案議題。',
-            how: '可直接檢視下方統計卡，或按「複製純文字統計摘要」快速貼入會議報告。'
+            desc: '直接檢視統計卡或點「複製純文字統計摘要」，就能迅速掌握個輔人次與前五項目並貼入報告囉！'
           },
           {
             title: '列印 A4 統計報表',
             selector: '#btnStatsPrint',
             beforeShow: function() { ensureExpandedById('statsSummaryWrap', 'statsSummaryChevron'); },
-            what: '開啟排版預覽視窗，自由決定要印出的統計區塊。',
-            how: '點「列印報表」，勾選想顯示的欄位（如 KPI、性別、簽核欄）後按列印／另存 PDF。'
+            desc: '點「列印報表」並勾選顯示欄位，就能開啟預覽視窗輸出 PDF！'
           }
         ]
       },
       '📋個別': {
         pageName: '📋個別',
+        unitLabel: '步驟',
         steps: [
           {
             title: '選擇顯示名稱、日期與學生',
             selector: '#indivFilterWrap',
             fallbackSelector: '#page-indiv .indiv-card',
             beforeShow: function() { ensureExpandedById('indivFilterWrap', 'indivFilterChevron'); },
-            what: '鎖定要查詢的學生與時間區間，即時同步到「📋個別」工作表。',
-            how: '在「學生」欄位可直接打字搜尋或下拉挑選；下拉選單內也能直接點「編輯名稱轉換」。'
+            desc: '在欄位輸入字串搜尋或下拉挑選，就能迅速定位想查詢的學生與日期範圍ㄛ！'
           },
           {
             title: '檢視個案基本摘要',
             selector: '#indivProfileWrap',
             fallbackSelector: '#indivProfileContainer',
             beforeShow: function() { ensureExpandedById('indivProfileWrap', 'indivProfileChevron'); },
-            what: '快速瀏覽該生年級、性別、個案類別與期間服務總次數。',
-            how: '選好學生後此區會自動更新；若顯示查無資料，請確認該日期區間內是否有服務紀錄。'
+            desc: '選好學生讓卡片自動更新，就能超級快速地瀏覽該生的年級、性別與服務總次數啦！'
           },
           {
             title: '列印個別輔導報表',
             selector: '#btnIndivPrint',
             beforeShow: function() { ensureExpandedById('indivProfileWrap', 'indivProfileChevron'); },
-            what: '將該生的基本資料、個輔與相關服務歷程排版成紙本或 PDF。',
-            how: '點「列印報表」，在預覽視窗勾選要顯示的欄位與簽名欄即可列印。'
+            desc: '點擊「列印報表」並勾選顯示欄位，就能把完整歷程漂亮排版並輸出成紙本或 PDF 囉！'
           }
         ]
       },
       '✅資料': {
         pageName: '✅資料',
+        unitLabel: '功能',
         steps: [
           {
             title: '編輯名稱轉換與導師',
             selector: '#btnOpenStudentDataModal',
-            what: '在寬敞表格中一次補齊所有學生的「轉換名稱」與「導師姓名」。',
-            how: '點此按鈕開啟中央視窗，可用上方篩選挑出「未填名稱」或「未填導師」批次填寫儲存。'
+            desc: '開啟中央視窗並用篩選過濾，就能在大表格裡一口氣補齊所有學生的轉換名稱與導師姓名！'
           },
           {
             title: '設定學校各節次時間',
             selector: '#dataPeriodsWrap',
             fallbackSelector: '#dataPeriodsChevron',
             beforeShow: function() { ensureExpandedById('dataPeriodsWrap', 'dataPeriodsChevron'); },
-            what: '設定早自修至第 8 節的起訖時間，讓日曆同步與通知單自動對應節次。',
-            how: '點任一節次按鈕會跳出時鐘選擇器，選好小時與分鐘按套用即自動寫回「✅資料」。'
+            desc: '點按鈕用時鐘選擇器設定節次，就能讓日曆同步跟通知單自動對應上課時間ㄛ！'
           }
         ]
       },
       '📄月報表': {
         pageName: '📄月報表',
+        unitLabel: '步驟',
         steps: [
           {
             title: '月報表啟動中心',
             selector: '#btnLaunchNewMonthFromMonthPage',
-            what: '建立新月份的工作月報表，並自動帶入「📋列表」該月紀錄。',
-            how: '點「啟動新月報表」並選擇年、月，系統會自動產生對應工作表。'
+            desc: '點擊「啟動新月報表」並選擇年月，就能自動產生工作表並帶入該月所有紀錄！'
           },
           {
             title: '開啟月報表工作台填寫',
             selector: '#btnOpenMonthStudio',
             fallbackSelector: '#monthEmptyState',
-            what: '在中央大視窗分區填寫所有表單，並能即時新增相關服務回填列表。',
-            how: '上方選好月份後點「開啟月報表工作台」；若尚未建立月報表，先按上方啟動按鈕即可。'
+            desc: '點「開啟月報表工作台」，就能在大視窗裡分區填寫，還能隨時新增服務回填列表ㄛ！'
           },
           {
             title: '直接預覽與列印 A4 PDF',
             selector: '#btnOpenMonthPrint',
             fallbackSelector: '#monthEmptyState',
-            what: '直接開啟月報表的排版列印預覽頁。',
-            how: '點「直接預覽與列印」，確認所有區塊與簽核欄後即可列印或另存 PDF。'
+            desc: '點擊「直接預覽與列印」，就能一鍵開啟完美排版並安心列印或另存 PDF 檔！'
           }
         ]
       },
       '📢通知': {
         pageName: '📢通知',
+        unitLabel: '功能',
         steps: [
           {
             title: '本週排課統計總覽',
             selector: '#ntWeekRangePill',
             fallbackSelector: '#ntRoot .nt-card',
-            what: '檢視目前設定的通知單週次，以及已排定的個輔／小團體／班輔數量。',
-            how: '點右上角刷新圖示可重新讀取「📢通知」工作表最新數據。'
+            desc: '點擊右上角刷新圖示，就能即時讀取工作表最新數據，掌握已排好的通知單數量ㄌ！'
           },
           {
             title: '開啟通知單工作台',
             selector: '#btnNtOpenModal',
-            what: '進行版型文字設定、拖拉排課、日曆同步與批次列印通知單。',
-            how: '點此按鈕開啟中央大視窗，照上方 ①版型 → ②排課 → ③清單編輯 → ④列印預覽 操作。'
+            desc: '點按鈕開啟中央大視窗，就能照順序調整版型、拖拉排課、同步日曆並批次列印通知單囉！'
           }
         ]
       },
       '🚚搬資料': {
         pageName: '🚚搬資料',
+        unitLabel: '功能',
         steps: [
           {
             title: '第一次使用直接略過',
             selector: '#btnFirstTimeSkip',
-            what: '若你是全新啟用、沒有舊版試算表資料需要搬移，可隱藏此分頁。',
-            how: '直接點「我是第一次用，不必搬資料」，系統會收起搬資料頁籤並直接切到「📋列表」。'
+            desc: '點擊「我是第一次用，不必搬資料」，就能收起搬資料工作表！'
           },
           {
             title: '貼上舊版網址一鍵搬移',
             selector: '#moveMainBody',
             fallbackSelector: '#moveMainChevron',
             beforeShow: function() { ensureExpandedById('moveMainBody', 'moveMainChevron'); },
-            what: '把舊版輔導工具的紀錄與學生資料無痛搬進這份新版。',
-            how: '貼上舊版試算表網址 → 點右側 🛡️ 檢查權限與版本 → 點底部「開始搬移舊資料」。'
+            desc: '貼上舊版網址、點「🛡️檢查權限」再按「開始搬移」，就能把舊紀錄無痛搬進新版裡ㄌ！'
           }
         ]
       }
@@ -10567,22 +10534,17 @@
       bobianState = { active: true, mode: 'welcome', steps: [], index: 0, pageKey: '', collapsed: false, dragged: false, returnSheet: '' };
       clearBobianSpotlight();
       document.getElementById('bobianModeBadge').textContent = isPreview ? '初次歡迎預覽' : '初次見面';
-      document.getElementById('bobianSubTxt').textContent = '第一次開啟新版輔住你工具';
-      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">waving_hand</span><span>嗨！我是波編，歡迎使用新版工具</span>';
+      document.getElementById('bobianSubTxt').textContent = '側邊欄煥然一新啦！';
+      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">waving_hand</span><span>嗨！我是波編，歡迎使用新版填報工具</span>';
       document.getElementById('bobianContentArea').innerHTML =
-        '<div class="bobian-body">' +
-          formatBobianQA(
-            '陪你用 <strong>30 秒</strong>走過各個分頁（列表、填報、統計、個別、資料、月報表），實際切頁帶你看重點！',
-            '隨時點右上角「<strong>？</strong>」可看本頁教學或呼叫試算表檢修；導覽時若擋住畫面，可按住頂列拖曳或按右上收合。'
-          ) +
+        '<div class="bobian-body" style="display:flex;flex-direction:column;gap:8px;">' +
+          '<div>陪你用 <strong>30 秒</strong>走過各個分頁，快速看看新的重點！</div>' +
+          '<div>隨時點右上角「<strong>？</strong>」可看本頁教學或呼叫波編求助；導覽時若擋住畫面，可按住頂列拖曳或按右上收合。</div>' +
         '</div>';
       document.getElementById('bobianDots').innerHTML = '';
       document.getElementById('bobianActions').innerHTML =
         '<button type="button" class="bobian-btn text" onclick="closeBobianGuide()">先略過</button>' +
-        '<div style="display:flex;gap:5px;">' +
-          '<button type="button" class="bobian-btn tonal" onclick="openBobianPageGuide(false)">看本頁就好</button>' +
-          '<button type="button" class="bobian-btn primary" onclick="startBobianFullTour()"><span class="material-symbols-outlined" style="font-size:16px;">play_arrow</span>帶我看一遍</button>' +
-        '</div>';
+        '<button type="button" class="bobian-btn primary" onclick="startBobianFullTour()"><span class="material-symbols-outlined" style="font-size:16px;">play_arrow</span>帶我看一遍</button>';
       document.getElementById('bobianCardWrap').classList.add('open');
     }
 
@@ -10647,15 +10609,18 @@
       clearBobianSpotlight();
       bobianState.mode = 'overview';
       var g = BOBIAN_PAGE_GUIDES[bobianState.pageKey] || BOBIAN_PAGE_GUIDES['📋列表'];
+      var unit = g.unitLabel || '功能';
       document.getElementById('bobianModeBadge').textContent = '本頁總覽';
       document.getElementById('bobianSubTxt').textContent = g.pageName + ' · 點任一項立即聚光燈導覽';
-      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">menu_book</span><span>' + g.pageName + ' 操作項目</span>';
+      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">menu_book</span><span>' + g.pageName + ' ' + unit + '總覽</span>';
       document.getElementById('bobianContentArea').innerHTML =
         '<div class="bobian-overview-list">' +
           g.steps.map(function(st, i) {
+            var prefix = unit === '功能' ? ('功能 ' + (i + 1) + '：') : ((i + 1) + '. ');
+            var summary = st.desc || st.what || '';
             return '<button type="button" class="bobian-overview-item" onclick="jumpBobianStep(' + i + ')">' +
-              '<div class="bobian-overview-item-t"><span>' + (i + 1) + '. ' + st.title + '</span><span class="material-symbols-outlined" style="font-size:16px;">arrow_forward</span></div>' +
-              '<div class="bobian-overview-item-d">' + st.what + '</div>' +
+              '<div class="bobian-overview-item-t"><span>' + prefix + st.title + '</span><span class="material-symbols-outlined" style="font-size:16px;">arrow_forward</span></div>' +
+              '<div class="bobian-overview-item-d">' + summary + '</div>' +
             '</button>';
           }).join('') +
         '</div>';
@@ -10695,13 +10660,21 @@
       }
 
       var g = BOBIAN_PAGE_GUIDES[bobianState.pageKey];
-      document.getElementById('bobianModeBadge').textContent = (isFull ? '全工具導覽 ' : '本頁導覽 ') + (bobianState.index + 1) + '/' + total;
+      var unit = (g && g.unitLabel) ? g.unitLabel : '功能';
+      var pageBadgeLabel = unit === '功能' ? ('功能介紹 ' + (bobianState.index + 1) + '/' + total) : ('本頁導覽 ' + (bobianState.index + 1) + '/' + total);
+      document.getElementById('bobianModeBadge').textContent = isFull
+        ? ('全工具導覽 ' + (bobianState.index + 1) + '/' + total)
+        : pageBadgeLabel;
       document.getElementById('bobianSubTxt').textContent = isFull
         ? (st.targetSheet ? ('正為你切換展示：' + (st.targetSheet === '__MONTH__' ? '📄月報表' : st.targetSheet)) : '按住頂列可拖曳，隨時收合查看底下')
         : ((g ? g.pageName : '本頁說明') + ' · 按住頂列可拖曳位置');
       document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">tips_and_updates</span><span>' + st.title + '</span>';
+
+      var bodyInner = (st.what && st.how)
+        ? formatBobianQA(st.what, st.how)
+        : ('<div style="font-size:12.6px;line-height:1.62;">' + (st.desc || '') + '</div>');
       document.getElementById('bobianContentArea').innerHTML =
-        '<div class="bobian-body">' + formatBobianQA(st.what, st.how) + '</div>' +
+        '<div class="bobian-body">' + bodyInner + '</div>' +
         (!isFull ? '<button type="button" class="bobian-btn tonal" style="width:100%;margin-top:8px;" onclick="openBobianDoctor()"><span class="material-symbols-outlined" style="font-size:16px;">build</span>遇到異常？問問看波編這個怎麼了</button>' : '');
       document.getElementById('bobianDots').innerHTML = bobianState.steps.map(function(_, i) {
         return '<span class="bobian-dot ' + (i === bobianState.index ? 'active' : '') + '"></span>';
@@ -10709,17 +10682,19 @@
 
       var isFirst = bobianState.index === 0;
       var isLast = bobianState.index === total - 1;
+      var prevLabel = (!isFull && unit === '功能') ? '上一項' : '上一步';
+      var nextLabel = (!isFull && unit === '功能') ? '下一項' : '下一步';
       var leftBtn = isFirst
         ? (isFull
             ? '<button type="button" class="bobian-btn text" onclick="closeBobianGuide()">結束</button>'
             : '<button type="button" class="bobian-btn text" onclick="renderBobianOverview()">本頁總覽</button>')
-        : '<button type="button" class="bobian-btn tonal" onclick="stepBobian(-1)">上一步</button>';
+        : '<button type="button" class="bobian-btn tonal" onclick="stepBobian(-1)">' + prevLabel + '</button>';
       var midBtn = !isFull
         ? '<button type="button" class="bobian-btn text" onclick="startBobianFullTour()" title="實際切頁重播全工具導覽">全導覽</button>'
         : '';
       var rightBtn = isLast
         ? '<button type="button" class="bobian-btn primary" onclick="closeBobianGuide()"><span class="material-symbols-outlined" style="font-size:16px;">check</span>完成</button>'
-        : '<button type="button" class="bobian-btn primary" onclick="stepBobian(1)">下一步</button>';
+        : '<button type="button" class="bobian-btn primary" onclick="stepBobian(1)">' + nextLabel + '</button>';
       document.getElementById('bobianActions').innerHTML =
         '<div style="display:flex;gap:4px;">' + leftBtn + midBtn + '</div>' + rightBtn;
 

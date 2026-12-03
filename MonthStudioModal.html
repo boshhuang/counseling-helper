@@ -2487,10 +2487,12 @@
       requestAnimationFrame(tick);
     })();
     var _mbTourSteps = [
-      { title: "① 切換區段與只看待填", selector: "#fillNavList", fallback: "#tabBtnFill", action: function(){ if(typeof switchTab==='function') switchTab('fill'); }, what: "顯示整份月報表的所有區段以及各區尚缺項目數。", how: "點左側任一區段立即切換；點上方「只顯示待填區段」或「只看空白列」能快速聚焦未完成欄位。" },
-      { title: "② 新增相關服務回填＆帶入他月", selector: "#activeSecActions", fallback: "#activeSecTitle", action: function(){ if(typeof switchTab==='function') switchTab('fill'); }, what: "補填當月漏登的相關服務並自動回填「📋列表」，或沿用上月常態文字。", how: "在支援回填的區段點右上角「新增相關服務至列表」；常態項目可點「帶入他月資料」免重打。" },
-      { title: "③ 高密度表格補填與整列複製", selector: "#fillMainScroll", fallback: "#panelFill", action: function(){ if(typeof switchTab==='function') switchTab('fill'); }, what: "直接填寫各項說明、時間與對象，並支援單列快速複製貼上。", how: "改完內容會自動暫存並同步寫回試算表；同質性內容可善用右側複製鈕加速填寫。" },
-      { title: "④ 預覽與列印 A4 月報表", selector: "#mpRoot", fallback: "#panelPrint", action: function(){ if(typeof switchTab==='function') switchTab('print'); }, what: "波編已為你切到預覽列印畫面！可即時核對完整 A4 紙本排版。", how: "可勾選是否顯示空白區段，確認表格與簽核欄皆正確後，點「列印 / 另存 PDF」輸出。" }
+      { title: "📄 歡迎來到月報表工作台！", selector: "", fallback: "", action: function(){ if(typeof switchTab==='function') switchTab('fill'); }, desc: "這裡幫你把每個月要交的月報表拆成清楚的小區段，自動帶入「📋列表」紀錄、快速補填缺漏，並直接一鍵排版輸出 A4 PDF 月報表！" },
+      { title: "① 切換區段與只看待填", selector: "#fillNavList", fallback: "#tabBtnFill", action: function(){ if(typeof switchTab==='function') switchTab('fill'); }, desc: "點左側選單立即切換區段，或是點上方「只顯示待填區段」與「只看空白列」，就能鎖定未完成項目並清空所有待填欄位！" },
+      { title: "② 新增相關服務回填＆帶入他月", selector: "#activeSecActions", fallback: "#activeSecTitle", action: function(){ if(typeof switchTab==='function') switchTab('fill'); if(typeof msData!=='undefined' && msData && Array.isArray(msData.sections)){ var tSec = msData.sections.find(function(s){ return !s.manual && s.id !== 'basic'; }); if(tSec && typeof selectSection==='function') selectSection(tSec.id); } }, desc: "波編已幫你切到支援回填的區段！點右上角「新增相關服務至列表」可補登並自動同步回「📋列表」，或點「帶入他月資料」一鍵沿用上月常態項目免重打！" },
+      { title: "③-1 高密度表格直接補填（自動同步）", selector: "#fillMainScroll", fallback: "#panelFill", action: function(){ if(typeof switchTab==='function') switchTab('fill'); }, desc: "直接在表格輸入說明與時間，修改完就會自動暫存並同步寫回試算表，不必擔心忘記存檔！" },
+      { title: "③-2 整列複製按鈕加速填寫", selector: "#fillMainScroll button[title*=\"複製\"]", fallback: "#fillMainScroll", action: function(){ if(typeof switchTab==='function') switchTab('fill'); }, desc: "遇到同質性高的內容，按每一列右側的複製小圖示，就能迅速完成整列複製貼上！" },
+      { title: "④ 預覽與列印 A4 月報表", selector: "#mpRoot", fallback: "#panelPrint", action: function(){ if(typeof switchTab==='function') switchTab('print'); }, desc: "波編已幫你切到預覽列印畫面！勾選是否顯示空白區段並核對簽核欄，就能完美預覽 A4 排版ㄛ！最後按「列印 / 另存 PDF」，即可產出完美的紙本月報表ㄌ！" }
     ];
     var _mbTourState = { active: false, index: 0, collapsed: false, dragged: false };
 
@@ -2529,7 +2531,7 @@
         var c = document.querySelector(list[i]);
         if (c) { var rr = c.getBoundingClientRect(); if (rr.width > 6 && rr.height > 6) { el = c; break; } }
       }
-      if (!el) { ring.classList.remove('active'); return; }
+      if (!el) { ring.classList.remove('active'); if (wrap && !_mbTourState.dragged) wrap.classList.remove('dock-top'); return; }
       try { el.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' }); } catch (_) {}
       requestAnimationFrame(function() {
         if (_mbTourState.collapsed) return;
@@ -2558,11 +2560,12 @@
       var total = _mbTourSteps.length;
       document.getElementById('mbStepBadge').textContent = '導覽 ' + (_mbTourState.index + 1) + '/' + total;
       document.getElementById('mbStepTitle').textContent = st.title;
-      document.getElementById('mbStepBody').innerHTML =
-        '<div class="mb-qa-list">' +
-          '<div class="mb-qa-row"><span class="mb-pill-tag what">做什麼</span><span class="mb-qa-txt">' + st.what + '</span></div>' +
-          '<div class="mb-qa-row"><span class="mb-pill-tag how">怎麼用</span><span class="mb-qa-txt">' + st.how + '</span></div>' +
-        '</div>';
+      document.getElementById('mbStepBody').innerHTML = (st.what && st.how)
+        ? ('<div class="mb-qa-list">' +
+            '<div class="mb-qa-row"><span class="mb-pill-tag what">做什麼</span><span class="mb-qa-txt">' + st.what + '</span></div>' +
+            '<div class="mb-qa-row"><span class="mb-pill-tag how">怎麼用</span><span class="mb-qa-txt">' + st.how + '</span></div>' +
+          '</div>')
+        : ('<div style="font-size:12.8px;line-height:1.65;color:#202124;">' + (st.desc || '') + '</div>');
       document.getElementById('mbDots').innerHTML = _mbTourSteps.map(function(_, i) {
         return '<span class="mb-dot ' + (i === _mbTourState.index ? 'active' : '') + '"></span>';
       }).join('');
@@ -2574,7 +2577,7 @@
         (isLast
           ? '<button type="button" class="mb-guide-ok" onclick="closeModalBobianGuide()">完成導覽</button>'
           : '<button type="button" class="mb-guide-ok" onclick="stepModalBobian(1)">下一步</button>');
-      setTimeout(function() { if (_mbTourState.active && !_mbTourState.collapsed) _mbPositionSpotlight(st.selector, st.fallback); }, 140);
+      setTimeout(function() { if (_mbTourState.active && !_mbTourState.collapsed) _mbPositionSpotlight(st.selector, st.fallback); }, 180);
     }
 
     function stepModalBobian(delta) {
