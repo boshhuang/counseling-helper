@@ -232,6 +232,10 @@ function revealCoreSheetsFromWelcome_() {
   SpreadsheetApp.flush();
 }
 
+function adminResetTemplateForRelease() {
+  return adminResetAllDataForDistribution();
+}
+
 /**
  * 🌟 管理者專用：一鍵清除所有工作表手動填入的測試資料、刪除測試月報表、隱藏所有工作表只留「🎉歡迎頁」
  */
@@ -684,7 +688,7 @@ function openSidebar(skipTriggerEnsure) {
   template.webAppUrl = '';
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.0-beta.7', channel: 'local' };
+    : { version: '6.0.0', channel: 'local' };
   template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
   const html = template.evaluate().setTitle(' ');
   SpreadsheetApp.getUi().showSidebar(html);
@@ -773,7 +777,7 @@ function doGet(e) {
   template.webAppUrl = webUrl;
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.0-beta.7', channel: 'local' };
+    : { version: '6.0.0', channel: 'local' };
   template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
 
   return template.evaluate()
@@ -10263,6 +10267,7 @@ return {
   "addInteractiveImages": (typeof addInteractiveImages === 'function' ? addInteractiveImages : undefined),
   "addRecord": (typeof addRecord === 'function' ? addRecord : undefined),
   "adminResetAllDataForDistribution": (typeof adminResetAllDataForDistribution === 'function' ? adminResetAllDataForDistribution : undefined),
+  "adminResetTemplateForRelease": (typeof adminResetTemplateForRelease === 'function' ? adminResetTemplateForRelease : undefined),
   "appendRelatedServiceFromMonthStudio": (typeof appendRelatedServiceFromMonthStudio === 'function' ? appendRelatedServiceFromMonthStudio : undefined),
   "appendValues_AU": (typeof appendValues_AU === 'function' ? appendValues_AU : undefined),
   "applyDataSheetSemesterFilter": (typeof applyDataSheetSemesterFilter === 'function' ? applyDataSheetSemesterFilter : undefined),

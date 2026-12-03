@@ -41,6 +41,10 @@ function revealCoreSheetsFromWelcome_() {
   SpreadsheetApp.flush();
 }
 
+function adminResetTemplateForRelease() {
+  return adminResetAllDataForDistribution();
+}
+
 /**
  * 🌟 管理者專用：一鍵清除所有工作表手動填入的測試資料、刪除測試月報表、隱藏所有工作表只留「🎉歡迎頁」
  */
