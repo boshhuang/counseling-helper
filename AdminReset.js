@@ -141,6 +141,47 @@ function adminResetAllDataForDistribution() {
     logItem('🚚搬資料', '已清除舊試算表網址 (B7)');
   }
 
+  // 7.5 📝 連結的 Google 表單：清除「學生代號」題目的所有選項
+  try {
+    const formUrl = ss.getFormUrl();
+    if (!formUrl) {
+      logItem('📝 連結表單', '此試算表未連結 Google 表單，略過');
+    } else {
+      const form = FormApp.openByUrl(formUrl);
+      const items = form.getItems();
+      let foundItem = null;
+      for (let i = 0; i < items.length; i++) {
+        if (String(items[i].getTitle() || '').trim() === '學生代號') {
+          foundItem = items[i];
+          break;
+        }
+      }
+      if (!foundItem) {
+        logItem('📝 連結表單', `已開啟「${form.getTitle()}」，但找不到「學生代號」題目`);
+      } else {
+        const iType = foundItem.getType();
+        if (iType === FormApp.ItemType.LIST || iType === FormApp.ItemType.MULTIPLE_CHOICE) {
+          const typedItem = (iType === FormApp.ItemType.LIST) ? foundItem.asListItem() : foundItem.asMultipleChoiceItem();
+          const oldCount = typedItem.getChoices().length;
+          let clearedMode = '';
+          try {
+            typedItem.setChoiceValues([]);
+            clearedMode = '已完全清空選項';
+          } catch (_) {
+            // Google 表單下拉／單選題至少需保留 1 個預設佔位選項
+            typedItem.setChoiceValues(['選項 1']);
+            clearedMode = '已重設為預設空白佔位（選項 1）';
+          }
+          logItem('📝 連結表單', `「${form.getTitle()}」的「學生代號」原有 ${oldCount} 個選項，${clearedMode}`);
+        } else {
+          logItem('📝 連結表單', `「${form.getTitle()}」的「學生代號」題型非下拉／單選，無需清除選項`);
+        }
+      }
+    }
+  } catch (e) {
+    logItem('📝 連結表單', '清除表單「學生代號」選項略過：' + e.message);
+  }
+
   // 8. 刪除所有已產出的測試月報表（F1 === '✅月報表' 且非 ✅temp）
   const deletedMonths = [];
   const allSheetsSnapshot = ss.getSheets().slice();
@@ -171,10 +212,16 @@ function adminResetAllDataForDistribution() {
     if (typeof readSysConfigJson_ === 'function' && typeof writeSysConfigJson_ === 'function') {
       const ns = readSysConfigJson_('notice_settings', null);
       if (ns) {
+        const defIllus = (typeof NOTICE_DEFAULT_ILLUSTRATION_URL === 'string') ? NOTICE_DEFAULT_ILLUSTRATION_URL : '';
         ns.schoolName = '';
         ns.counselorName = '';
-        ns.illustrationUrl = '';
+        ns.illustrationUrl = defIllus;
+        ns.defaultIllusV2 = true;
         ns.noticeCalendarId = '';
+        if (ns.defaultTemplates) {
+          if (ns.defaultTemplates.person) ns.defaultTemplates.person.illustrationUrl = defIllus;
+          if (ns.defaultTemplates.class) ns.defaultTemplates.class.illustrationUrl = defIllus;
+        }
         if (ns.templates) {
           if (ns.templates.indiv) ns.templates.indiv.title = 'XX國小輔導室通知單';
           if (ns.templates.group) ns.templates.group.title = 'XX國小輔導室通知單';

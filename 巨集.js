@@ -1059,7 +1059,10 @@ function AutoMove_Form(nSS, oSS, ui) {
 
     if (newChoicesToAddValueOnly.length > 0) {
       Logger.log("AutoMove_Form: 準備將以下 " + newChoicesToAddValueOnly.length + " 個新選項從來源表單加入目標表單「學生代號」: [" + newChoicesToAddValueOnly.join(" ; ") + "]");
-      var currentChoicesInTargetArray = specificTargetItem.getChoices(); 
+      var placeholders = { '選項 1': true, '尚未新增學生': true, '（尚未新增學生）': true };
+      var currentChoicesInTargetArray = specificTargetItem.getChoices().filter(function(c) {
+        return !placeholders[String(c.getValue() || '').trim()];
+      });
       
       newChoicesToAddValueOnly.forEach(function(valueToAdd) {
         currentChoicesInTargetArray.push(specificTargetItem.createChoice(valueToAdd));

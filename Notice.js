@@ -14,7 +14,7 @@ var NOTICE_SYS_KEY_SLOT_META = 'notice_slot_meta';
 var NOTICE_SYS_KEY_GROUP = 'notice_group_entries';
 var NOTICE_SYS_KEY_CLASS = 'notice_class_entries';
 var NOTICE_SYS_KEY_EXTRA = 'notice_extra_entries';
-var NOTICE_DEFAULT_ILLUSTRATION_URL = '';
+var NOTICE_DEFAULT_ILLUSTRATION_URL = 'https://drive.google.com/file/d/1ENkCmEh_E5D1XqycrZSAKDvE6etZXYXP/view?usp=drive_link';
 var NOTICE_LINE_SEED_FOLDER_ID = '1ON5XObLJ7uK5OFB0dn4OVPm05ZC965GM';
 var NOTICE_DEFAULT_PERIODS = ['早自修', '1', '2', '3', '4', '午休', '5', '6', '7'];
 var NOTICE_WEEKDAY_LABELS = ['一', '二', '三', '四', '五'];
@@ -700,7 +700,11 @@ function loadNoticeStoredState_() {
 
   var baseCounselor = s.counselorName !== undefined ? String(s.counselorName) : defaults.counselorName;
   var baseRoom = normalizeNoticeLocation_(s.defaultRoom !== undefined ? String(s.defaultRoom) : defaults.defaultRoom);
+  var needIllusV2Migrate = !s.defaultIllusV2;
   var baseIllus = s.illustrationUrl !== undefined ? String(s.illustrationUrl) : defaults.illustrationUrl;
+  if (needIllusV2Migrate && !String(baseIllus || '').trim()) {
+    baseIllus = NOTICE_DEFAULT_ILLUSTRATION_URL;
+  }
   var baseFont = s.fontFamily || defaults.fontFamily;
   var baseWeight = String(s.titleWeight || defaults.titleWeight);
   var baseLayout = sanitizeNoticeLayout_(s.layout);
@@ -715,8 +719,16 @@ function loadNoticeStoredState_() {
     titleWeight: baseWeight,
     layout: baseLayout
   });
+  if (needIllusV2Migrate) {
+    if (!String(defaultTemplates.person.illustrationUrl || '').trim()) {
+      defaultTemplates.person.illustrationUrl = NOTICE_DEFAULT_ILLUSTRATION_URL;
+    }
+    if (!String(defaultTemplates.class.illustrationUrl || '').trim()) {
+      defaultTemplates.class.illustrationUrl = NOTICE_DEFAULT_ILLUSTRATION_URL;
+    }
+  }
 
-  return {
+  var loadedState = {
     schoolName: legacySchool,
     counselorName: baseCounselor,
     defaultRoom: baseRoom,
@@ -731,8 +743,15 @@ function loadNoticeStoredState_() {
     defaultTemplates: defaultTemplates,
     categories: categories,
     layout: baseLayout,
-    studentMetaMap: metaMap
+    studentMetaMap: metaMap,
+    defaultIllusV2: true
   };
+
+  if (saved && needIllusV2Migrate) {
+    try { saveNoticeStoredState_(loadedState, false); } catch (_) {}
+  }
+
+  return loadedState;
 }
 
 function saveNoticeStoredState_(state, saveMeta) {
@@ -748,6 +767,7 @@ function saveNoticeStoredState_(state, saveMeta) {
     printMode: (state.printMode === 'separate') ? 'separate' : 'together',
     shareTitle: state.shareTitle !== false,
     defaultTemplateType: (state.defaultTemplateType === 'class') ? 'class' : 'person',
+    defaultIllusV2: true,
     defaultTemplates: sanitizeDefaultTemplates_(state.defaultTemplates, {
       counselorName: state.counselorName,
       defaultRoom: state.defaultRoom,
