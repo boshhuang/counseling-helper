@@ -735,7 +735,7 @@ function openSidebar(skipTriggerEnsure) {
   template.webAppUrl = '';
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.1.0-beta.2', channel: 'local' };
+    : { version: '6.0.1', channel: 'local' };
   template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
   const html = template.evaluate().setTitle(' ');
   SpreadsheetApp.getUi().showSidebar(html);
@@ -824,7 +824,7 @@ function doGet(e) {
   template.webAppUrl = webUrl;
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.1.0-beta.2', channel: 'local' };
+    : { version: '6.0.1', channel: 'local' };
   template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
 
   return template.evaluate()
