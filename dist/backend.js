@@ -407,7 +407,7 @@ function adminResetAllDataForDistribution() {
         ns.schoolName = '';
         ns.counselorName = '';
         ns.illustrationUrl = defIllus;
-        ns.defaultIllusV2 = true;
+        ns.defaultIllusVersion = 3;
         ns.noticeCalendarId = '';
         if (ns.defaultTemplates) {
           if (ns.defaultTemplates.person) ns.defaultTemplates.person.illustrationUrl = defIllus;
@@ -735,7 +735,7 @@ function openSidebar(skipTriggerEnsure) {
   template.webAppUrl = '';
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.1', channel: 'local' };
+    : { version: '6.0.2', channel: 'local' };
   template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
   const html = template.evaluate().setTitle(' ');
   SpreadsheetApp.getUi().showSidebar(html);
@@ -824,7 +824,7 @@ function doGet(e) {
   template.webAppUrl = webUrl;
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.1', channel: 'local' };
+    : { version: '6.0.2', channel: 'local' };
   template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
 
   return template.evaluate()
@@ -6422,7 +6422,7 @@ var NOTICE_SYS_KEY_SLOT_META = 'notice_slot_meta';
 var NOTICE_SYS_KEY_GROUP = 'notice_group_entries';
 var NOTICE_SYS_KEY_CLASS = 'notice_class_entries';
 var NOTICE_SYS_KEY_EXTRA = 'notice_extra_entries';
-var NOTICE_DEFAULT_ILLUSTRATION_URL = 'https://drive.google.com/file/d/1ENkCmEh_E5D1XqycrZSAKDvE6etZXYXP/view?usp=drive_link';
+var NOTICE_DEFAULT_ILLUSTRATION_URL = 'https://drive.google.com/file/d/15rL4K9ZAMJ80cw7t896t2P8ipqlM28ar/view?usp=drivesdk';
 var NOTICE_LINE_SEED_FOLDER_ID = '1ON5XObLJ7uK5OFB0dn4OVPm05ZC965GM';
 var NOTICE_DEFAULT_PERIODS = ['早自修', '1', '2', '3', '4', '午休', '5', '6', '7'];
 var NOTICE_WEEKDAY_LABELS = ['一', '二', '三', '四', '五'];
@@ -7108,9 +7108,9 @@ function loadNoticeStoredState_() {
 
   var baseCounselor = s.counselorName !== undefined ? String(s.counselorName) : defaults.counselorName;
   var baseRoom = normalizeNoticeLocation_(s.defaultRoom !== undefined ? String(s.defaultRoom) : defaults.defaultRoom);
-  var needIllusV2Migrate = !s.defaultIllusV2;
+  var needIllusV3Migrate = Number(s.defaultIllusVersion || 0) < 3;
   var baseIllus = s.illustrationUrl !== undefined ? String(s.illustrationUrl) : defaults.illustrationUrl;
-  if (needIllusV2Migrate && !String(baseIllus || '').trim()) {
+  if (needIllusV3Migrate) {
     baseIllus = NOTICE_DEFAULT_ILLUSTRATION_URL;
   }
   var baseFont = s.fontFamily || defaults.fontFamily;
@@ -7127,12 +7127,13 @@ function loadNoticeStoredState_() {
     titleWeight: baseWeight,
     layout: baseLayout
   });
-  if (needIllusV2Migrate) {
-    if (!String(defaultTemplates.person.illustrationUrl || '').trim()) {
-      defaultTemplates.person.illustrationUrl = NOTICE_DEFAULT_ILLUSTRATION_URL;
-    }
-    if (!String(defaultTemplates.class.illustrationUrl || '').trim()) {
-      defaultTemplates.class.illustrationUrl = NOTICE_DEFAULT_ILLUSTRATION_URL;
+  if (needIllusV3Migrate) {
+    defaultTemplates.person.illustrationUrl = NOTICE_DEFAULT_ILLUSTRATION_URL;
+    defaultTemplates.class.illustrationUrl = NOTICE_DEFAULT_ILLUSTRATION_URL;
+    for (var ci = 0; ci < categories.length; ci++) {
+      if (categories[ci] && String(categories[ci].illustrationUrl || '').indexOf('1ENkCmEh_E5D1XqycrZSAKDvE6etZXYXP') !== -1) {
+        categories[ci].illustrationUrl = '';
+      }
     }
   }
 
@@ -7152,10 +7153,10 @@ function loadNoticeStoredState_() {
     categories: categories,
     layout: baseLayout,
     studentMetaMap: metaMap,
-    defaultIllusV2: true
+    defaultIllusVersion: 3
   };
 
-  if (saved && needIllusV2Migrate) {
+  if (saved && needIllusV3Migrate) {
     try { saveNoticeStoredState_(loadedState, false); } catch (_) {}
   }
 
@@ -7175,7 +7176,7 @@ function saveNoticeStoredState_(state, saveMeta) {
     printMode: (state.printMode === 'separate') ? 'separate' : 'together',
     shareTitle: state.shareTitle !== false,
     defaultTemplateType: (state.defaultTemplateType === 'class') ? 'class' : 'person',
-    defaultIllusV2: true,
+    defaultIllusVersion: 3,
     defaultTemplates: sanitizeDefaultTemplates_(state.defaultTemplates, {
       counselorName: state.counselorName,
       defaultRoom: state.defaultRoom,

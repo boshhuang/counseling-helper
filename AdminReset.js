@@ -216,7 +216,7 @@ function adminResetAllDataForDistribution() {
         ns.schoolName = '';
         ns.counselorName = '';
         ns.illustrationUrl = defIllus;
-        ns.defaultIllusV2 = true;
+        ns.defaultIllusVersion = 3;
         ns.noticeCalendarId = '';
         if (ns.defaultTemplates) {
           if (ns.defaultTemplates.person) ns.defaultTemplates.person.illustrationUrl = defIllus;
