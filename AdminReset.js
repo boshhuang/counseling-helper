@@ -212,10 +212,16 @@ function adminResetAllDataForDistribution() {
     if (typeof readSysConfigJson_ === 'function' && typeof writeSysConfigJson_ === 'function') {
       const ns = readSysConfigJson_('notice_settings', null);
       if (ns) {
+        const defIllus = (typeof NOTICE_DEFAULT_ILLUSTRATION_URL === 'string') ? NOTICE_DEFAULT_ILLUSTRATION_URL : '';
         ns.schoolName = '';
         ns.counselorName = '';
-        ns.illustrationUrl = '';
+        ns.illustrationUrl = defIllus;
+        ns.defaultIllusV2 = true;
         ns.noticeCalendarId = '';
+        if (ns.defaultTemplates) {
+          if (ns.defaultTemplates.person) ns.defaultTemplates.person.illustrationUrl = defIllus;
+          if (ns.defaultTemplates.class) ns.defaultTemplates.class.illustrationUrl = defIllus;
+        }
         if (ns.templates) {
           if (ns.templates.indiv) ns.templates.indiv.title = 'XX國小輔導室通知單';
           if (ns.templates.group) ns.templates.group.title = 'XX國小輔導室通知單';
