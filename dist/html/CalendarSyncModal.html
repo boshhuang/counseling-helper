@@ -172,8 +172,17 @@
     .ev-badge.dup { background: var(--warn-bg); color: var(--warn-text); }
     .ev-badge.ign { background: #ece6f0; color: #49454f; }
     .ev-badge.ok  { background: #e8f5e9; color: #1b5e20; }
-    .mini-inp { width: 100%; padding: 5px 7px; border-radius: 7px; border: 1px solid var(--outline); font-size: 11.5px; font-family: inherit; background: #fff; }
+    .mini-inp { width: 100%; padding: 5px 7px; border-radius: 7px; border: 1px solid var(--outline); font-size: 11.5px; font-family: inherit; background: #fff; box-sizing: border-box; }
     .mini-inp:focus { outline: none; border-color: var(--primary); }
+    .mini-inp.is-missing-field,
+    .kw-tags-box.is-missing-field {
+      background-color: #fff2f1 !important;
+      border: 1.5px solid #b3261e !important;
+      color: #8c1d18 !important;
+    }
+    .mini-inp.is-missing-field:focus {
+      box-shadow: 0 0 0 1px #b3261e !important;
+    }
     .cnt-inp { width: 50px; text-align: center; padding: 5px 3px; border-radius: 7px; border: 1px solid var(--outline); font-size: 11.5px; }
 
     /* ✨ M3 打字即時搜尋 Combobox（支援 學生代號／名稱轉換 切換 ＋ 補填寫回 ✅資料） */
@@ -916,14 +925,16 @@
     }
 
     function makeOptionsHtml(list, selected, emptyLabel) {
-      let html = `<option value="">${esc(emptyLabel || '（無）')}</option>`;
-      let found = !selected;
-      list.forEach(item => {
-        if (item === selected) found = true;
-        html += `<option value="${esc(item)}" ${item === selected ? 'selected' : ''}>${esc(item)}</option>`;
+      const validSet = new Set(list || []);
+      const effSel = validSet.has(selected) ? selected : '';
+      let html = `<option value="">${esc(emptyLabel || '請選擇...')}</option>`;
+      (list || []).forEach(item => {
+        html += `<option value="${esc(item)}" ${item === effSel ? 'selected' : ''}>${esc(item)}</option>`;
       });
-      if (!found && selected) html += `<option value="${esc(selected)}" selected>${esc(selected)}</option>`;
       return html;
+    }
+    function isValidOptionInList(list, val) {
+      return !!(val && Array.isArray(list) && list.includes(val));
     }
 
     /* ── ✨ 打字即時搜尋 Combobox（支援 學生代號／名稱轉換 切換 ＋ 補填寫回 ✅資料） ── */
@@ -1092,19 +1103,22 @@
       const calBox = document.getElementById('calListContainer');
       calBox.innerHTML = (configState.calendars || []).map((c, idx) => {
         const isSvc = c.defaultOption === '相關服務';
+        const missId = !String(c.id || '').trim();
+        const missSvc = isSvc && !isValidOptionInList(SERVICE_OPTS, c.defaultServiceItem);
+        const missTgt = isSvc && !isValidOptionInList(TARGET_OPTS, c.defaultTarget);
         return `
           <div class="cfg-row cal-row">
             <input type="checkbox" ${c.enabled !== false ? 'checked' : ''} onchange="configState.calendars[${idx}].enabled=this.checked;markConfigDirty(true)" style="accent-color:var(--primary);">
             <input type="text" class="mini-inp" value="${esc(c.label)}" placeholder="例：個輔日曆" oninput="configState.calendars[${idx}].label=this.value;markConfigDirty(true)">
-            <input type="text" class="mini-inp" value="${esc(c.id)}" placeholder="日曆 ID 或 primary" oninput="configState.calendars[${idx}].id=this.value;markConfigDirty(true)">
+            <input type="text" class="mini-inp ${missId ? 'is-missing-field' : ''}" value="${esc(c.id)}" placeholder="日曆 ID 或 primary" oninput="configState.calendars[${idx}].id=this.value;this.classList.toggle('is-missing-field',!this.value.trim());markConfigDirty(true)">
             <select class="mini-inp" onchange="configState.calendars[${idx}].defaultOption=this.value;markConfigDirty(true);renderConfigUI()">
               <option value="個別輔導" ${!isSvc ? 'selected' : ''}>個別輔導</option>
               <option value="相關服務" ${isSvc ? 'selected' : ''}>相關服務</option>
             </select>
-            <select class="mini-inp" ${!isSvc ? 'disabled' : ''} onchange="configState.calendars[${idx}].defaultServiceItem=this.value;markConfigDirty(true)">
+            <select class="mini-inp ${missSvc ? 'is-missing-field' : ''}" ${!isSvc ? 'disabled' : ''} onchange="configState.calendars[${idx}].defaultServiceItem=this.value;this.classList.toggle('is-missing-field',!this.value);markConfigDirty(true)">
               ${makeOptionsHtml(SERVICE_OPTS, c.defaultServiceItem, '預設服務項目')}
             </select>
-            <select class="mini-inp" ${!isSvc ? 'disabled' : ''} onchange="configState.calendars[${idx}].defaultTarget=this.value;markConfigDirty(true)">
+            <select class="mini-inp ${missTgt ? 'is-missing-field' : ''}" ${!isSvc ? 'disabled' : ''} onchange="configState.calendars[${idx}].defaultTarget=this.value;this.classList.toggle('is-missing-field',!this.value);markConfigDirty(true)">
               ${makeOptionsHtml(TARGET_OPTS, c.defaultTarget, '預設對象')}
             </select>
             <button type="button" class="del-icon-btn" title="移除日曆" onclick="configState.calendars.splice(${idx},1);markConfigDirty(true);renderConfigUI()">
@@ -1119,13 +1133,16 @@
           r.keywords = String(r.keywords || '').split(/[,，、;；]/).map(x => x.trim()).filter(Boolean);
         }
         const isSvc = r.action === 'service';
+        const missKw = r.keywords.length === 0;
+        const missSvc = isSvc && !isValidOptionInList(SERVICE_OPTS, r.serviceItem);
+        const missTgt = isSvc && !isValidOptionInList(TARGET_OPTS, r.target);
         const chipsHtml = r.keywords.map((kw, ki) =>
           `<span class="kw-chip">${esc(kw)}<button type="button" title="移除關鍵字" onclick="removeRuleKeyword(${idx},${ki})">×</button></span>`
         ).join('');
 
         return `
           <div class="cfg-row rule-row">
-            <div class="kw-tags-box">
+            <div class="kw-tags-box ${missKw ? 'is-missing-field' : ''}">
               ${chipsHtml}
               <span class="kw-add-wrap">
                 <input type="text" id="kwInp-${idx}" class="kw-add-inp" placeholder="輸入關鍵字..." oninput="if(this.value.trim())markConfigDirty(true)" onkeydown="if(event.key==='Enter'){event.preventDefault();addRuleKeyword(${idx});}">
@@ -1137,10 +1154,10 @@
               <option value="indiv" ${r.action==='indiv'?'selected':''}>個別輔導</option>
               <option value="ignore" ${r.action==='ignore'?'selected':''}>忽略不匯入</option>
             </select>
-            <select class="mini-inp" ${!isSvc?'disabled':''} onchange="configState.rules[${idx}].serviceItem=this.value;markConfigDirty(true)">
+            <select class="mini-inp ${missSvc ? 'is-missing-field' : ''}" ${!isSvc?'disabled':''} onchange="configState.rules[${idx}].serviceItem=this.value;this.classList.toggle('is-missing-field',!this.value);markConfigDirty(true)">
               ${makeOptionsHtml(SERVICE_OPTS, r.serviceItem, '服務項目')}
             </select>
-            <select class="mini-inp" ${!isSvc?'disabled':''} onchange="configState.rules[${idx}].target=this.value;markConfigDirty(true)">
+            <select class="mini-inp ${missTgt ? 'is-missing-field' : ''}" ${!isSvc?'disabled':''} onchange="configState.rules[${idx}].target=this.value;this.classList.toggle('is-missing-field',!this.value);markConfigDirty(true)">
               ${makeOptionsHtml(TARGET_OPTS, r.target, '服務對象')}
             </select>
             <input type="number" min="0" class="mini-inp" style="text-align:center;" ${!isSvc?'disabled':''} value="${Number(r.male)||0}" oninput="configState.rules[${idx}].male=Number(this.value)||0;markConfigDirty(true)">
@@ -1274,9 +1291,10 @@
     }
 
     function renderStudentComboCell(idx, val) {
+      const miss = !String(val || '').trim();
       return `
         <div class="stu-combo">
-          <input type="text" class="mini-inp" value="${esc(val)}" placeholder="打字即時搜尋或自填" onfocus="openStuCombo(this, 'preview', ${idx}, this.value)" oninput="onStuComboInput(this, 'preview', ${idx})">
+          <input type="text" class="mini-inp ${miss ? 'is-missing-field' : ''}" value="${esc(val)}" placeholder="打字即時搜尋或自填" onfocus="openStuCombo(this, 'preview', ${idx}, this.value)" oninput="onStuComboInput(this, 'preview', ${idx});this.classList.toggle('is-missing-field',!this.value.trim());if(previewItems[${idx}].selected)updateImportButtonState()">
           <button type="button" class="stu-combo-btn" title="展開過去學生代號選單" onclick="openStuCombo(this.previousElementSibling, 'preview', ${idx}, '')">
             <span class="material-symbols-outlined" style="font-size:18px;">arrow_drop_down</span>
           </button>
@@ -1410,8 +1428,8 @@
                       <option value="相關服務" selected>相關服務</option>
                     </select>
                   </td>
-                  <td><select class="mini-inp" onchange="previewItems[${idx}].serviceItem=this.value">${makeOptionsHtml(SERVICE_OPTS, it.serviceItem, '—')}</select></td>
-                  <td><select class="mini-inp" onchange="previewItems[${idx}].target=this.value">${makeOptionsHtml(TARGET_OPTS, it.target, '—')}</select></td>
+                  <td><select class="mini-inp ${it.selected && !isValidOptionInList(SERVICE_OPTS, it.serviceItem) ? 'is-missing-field' : ''}" onchange="previewItems[${idx}].serviceItem=this.value;this.classList.toggle('is-missing-field',previewItems[${idx}].selected&&!this.value);updateImportButtonState()">${makeOptionsHtml(SERVICE_OPTS, it.serviceItem, '請選服務項目')}</select></td>
+                  <td><select class="mini-inp ${it.selected && !isValidOptionInList(TARGET_OPTS, it.target) ? 'is-missing-field' : ''}" onchange="previewItems[${idx}].target=this.value;this.classList.toggle('is-missing-field',previewItems[${idx}].selected&&!this.value);updateImportButtonState()">${makeOptionsHtml(TARGET_OPTS, it.target, '請選服務對象')}</select></td>
                   <td style="text-align:center;"><input type="number" min="0" class="cnt-inp" value="${it.male||0}" oninput="previewItems[${idx}].male=Number(this.value)||0"></td>
                   <td style="text-align:center;"><input type="number" min="0" class="cnt-inp" value="${it.female||0}" oninput="previewItems[${idx}].female=Number(this.value)||0"></td>
                   <td style="text-align:center;"><input type="number" min="0" class="cnt-inp" value="${it.other||0}" oninput="previewItems[${idx}].other=Number(this.value)||0"></td>
@@ -1458,7 +1476,7 @@
     }
 
     function changeItemOption(idx, newOpt) { previewItems[idx].option = newOpt; previewItems[idx].ignored = false; renderPreviewSections(); }
-    function onToggleItem(idx, checked) { previewItems[idx].selected = checked; const tr = document.getElementById('evrow-' + idx); if (tr) tr.classList.toggle('is-dim', !checked); updateImportButtonState(); }
+    function onToggleItem(idx, checked) { previewItems[idx].selected = checked; renderPreviewSections(); }
     function toggleGroupSelect(group, checked) {
       previewItems.forEach(it => {
         if (it.ignored && !it.selected) return;
@@ -1468,14 +1486,29 @@
       renderPreviewSections();
     }
 
+    function countMissingPreviewFields() {
+      let miss = 0;
+      previewItems.forEach(it => {
+        if (!it.selected) return;
+        if (!String(it.studentName || '').trim()) miss++;
+        if (it.option === '相關服務') {
+          if (!isValidOptionInList(SERVICE_OPTS, it.serviceItem)) miss++;
+          if (!isValidOptionInList(TARGET_OPTS, it.target)) miss++;
+        }
+      });
+      return miss;
+    }
+
     function updateImportButtonState() {
       const checkedCount = previewItems.filter(it => it.selected).length;
       const dupCount = previewItems.filter(it => it.isDuplicate).length;
       const ignCount = previewItems.filter(it => it.ignored && !it.selected).length;
-      document.getElementById('previewSummaryTxt').textContent =
+      const missCount = countMissingPreviewFields();
+      document.getElementById('previewSummaryTxt').innerHTML =
         `共 ${previewItems.length} 筆活動｜已勾選 ${checkedCount} 筆` +
         (dupCount ? `｜列表已存在 ${dupCount} 筆` : '') +
-        (ignCount ? `｜已忽略 ${ignCount} 筆` : '');
+        (ignCount ? `｜已忽略 ${ignCount} 筆` : '') +
+        (missCount ? `｜<span style="color:#b3261e;font-weight:800;">尚有 ${missCount} 格未填（紅底提醒）</span>` : '');
       const btn = document.getElementById('btnImportNow');
       btn.disabled = checkedCount === 0;
       document.getElementById('btnImportText').textContent = `寫入已勾選的 ${checkedCount} 筆紀錄到 📋列表`;
@@ -1484,6 +1517,16 @@
     function runImportChecked() {
       const chosen = previewItems.filter(it => it.selected);
       if (!chosen.length) return;
+      const missCount = countMissingPreviewFields();
+      if (missCount > 0) {
+        renderPreviewSections();
+        const firstMiss = document.querySelector('#previewContainer .is-missing-field');
+        if (firstMiss) {
+          firstMiss.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          firstMiss.focus();
+        }
+        return showToast(`尚有 ${missCount} 個紅底必填欄位未選擇或未填寫，請補齊後再匯入！`, 'err');
+      }
       const btn = document.getElementById('btnImportNow');
       const txt = document.getElementById('btnImportText');
       btn.disabled = true; txt.textContent = '正在寫入 📋列表...';

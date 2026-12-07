@@ -735,7 +735,7 @@ function openSidebar(skipTriggerEnsure) {
   template.webAppUrl = '';
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.4', channel: 'local' };
+    : { version: '6.0.5', channel: 'local' };
   template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
   const html = template.evaluate().setTitle(' ');
   SpreadsheetApp.getUi().showSidebar(html);
@@ -824,7 +824,7 @@ function doGet(e) {
   template.webAppUrl = webUrl;
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.4', channel: 'local' };
+    : { version: '6.0.5', channel: 'local' };
   template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
 
   return template.evaluate()
@@ -6139,10 +6139,39 @@ function openListCalendarSyncModal() {
   }
 }
 
+function resolveCalOptionFromRef_(rawVal, refList) {
+  const v = String(rawVal || '').trim();
+  const list = Array.isArray(refList) ? refList : [];
+  if (!v || !list.length) return '';
+  if (list.indexOf(v) !== -1) return v;
+  const clean = s => String(s || '').replace(/^\d+\.\s*/, '').trim();
+  const cv = clean(v);
+  if (!cv) return '';
+  const hit = list.find(opt => clean(opt) === cv || opt.indexOf(cv) !== -1 || cv.indexOf(clean(opt)) !== -1);
+  return hit || '';
+}
+
 function getListCalendarSyncInitData() {
   try {
     const cfg = loadListCalendarSyncConfig_();
     const dd = (typeof getDropdownOptions === 'function') ? getDropdownOptions() : { service: [], target: [], student: [] };
+    const svcOpts = (dd && Array.isArray(dd.service)) ? dd.service : [];
+    const tgtOpts = (dd && Array.isArray(dd.target)) ? dd.target : [];
+
+    // 依「不要碰我!」正式下拉選項對齊既有的日曆預設與分類規則（不符者清空以顯示紅底提醒）
+    if (Array.isArray(cfg.calendars)) {
+      cfg.calendars.forEach(c => {
+        c.defaultServiceItem = resolveCalOptionFromRef_(c.defaultServiceItem, svcOpts);
+        c.defaultTarget = resolveCalOptionFromRef_(c.defaultTarget, tgtOpts);
+      });
+    }
+    if (Array.isArray(cfg.rules)) {
+      cfg.rules.forEach(r => {
+        r.serviceItem = resolveCalOptionFromRef_(r.serviceItem, svcOpts);
+        r.target = resolveCalOptionFromRef_(r.target, tgtOpts);
+      });
+    }
+
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const tz = ss.getSpreadsheetTimeZone() || 'Asia/Taipei';
     const now = new Date();
@@ -6157,8 +6186,8 @@ function getListCalendarSyncInitData() {
       ok: true,
       data: {
         config: cfg,
-        serviceOptions: (dd && Array.isArray(dd.service)) ? dd.service : [],
-        targetOptions: (dd && Array.isArray(dd.target)) ? dd.target : [],
+        serviceOptions: svcOpts,
+        targetOptions: tgtOpts,
         studentOptions: bundle.options,
         studentRecords: bundle.records,
         defaultStart: Utilities.formatDate(lastMon, tz, 'yyyy-MM-dd'),
@@ -10539,6 +10568,7 @@ return {
   "readSysConfigJson_": (typeof readSysConfigJson_ === 'function' ? readSysConfigJson_ : undefined),
   "renameMonthReportSheet": (typeof renameMonthReportSheet === 'function' ? renameMonthReportSheet : undefined),
   "resetBobianTourStatus": (typeof resetBobianTourStatus === 'function' ? resetBobianTourStatus : undefined),
+  "resolveCalOptionFromRef_": (typeof resolveCalOptionFromRef_ === 'function' ? resolveCalOptionFromRef_ : undefined),
   "resolveCanonicalKey_": (typeof resolveCanonicalKey_ === 'function' ? resolveCanonicalKey_ : undefined),
   "resolveDisplayName_": (typeof resolveDisplayName_ === 'function' ? resolveDisplayName_ : undefined),
   "resolveNoticePeriods_": (typeof resolveNoticePeriods_ === 'function' ? resolveNoticePeriods_ : undefined),
