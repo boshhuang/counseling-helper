@@ -1,9 +1,9 @@
 {
-  "version": "6.0.8",
-  "builtAt": "2026-12-07T07:47:27.264Z",
-  "backendHash": "c2b244bafa",
+  "version": "6.0.9",
+  "builtAt": "2026-12-07T07:58:04.178Z",
+  "backendHash": "8ef9d1dfbc",
   "htmlHashes": {
-    "ListSidebar.html": "1fcfe97bee",
+    "ListSidebar.html": "a0beb9829f",
     "NoticeBoardModal.html": "fa1097f067",
     "MonthStudioModal.html": "7f4441213d",
     "CalendarSyncModal.html": "daff2b74d8",

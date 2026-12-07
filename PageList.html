@@ -466,7 +466,16 @@
     <div style="margin-bottom: 12px; font-size: 13px; color: var(--md-sys-color-on-surface-variant); line-height: 1.5;">
       此功能將在列表中搜尋舊代號，並一口氣全部替換為新代號。
     </div>
-    <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">badge</span>欲修改的舊代號</label><input type="text" id="bulkOldName" placeholder="例如：501陳O明"></div>
+    <div class="input-field">
+      <label><span class="material-symbols-outlined field-label-icon">badge</span>欲修改的舊代號 <span id="bulkUniqueStuHint" style="font-weight:500;color:var(--md-sys-color-on-surface-variant);"></span></label>
+      <div style="position:relative; width:100%;">
+        <input type="text" id="bulkOldName" style="padding-right:30px;" placeholder="打字搜尋或點選列表中的舊代號..." autocomplete="off" onfocus="openBulkOldStuSuggest(this.value, true)" oninput="openBulkOldStuSuggest(this.value, false)">
+        <button type="button" onclick="openBulkOldStuSuggest('', true)" title="展開列表中的學生代號" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);border:none;background:transparent;color:var(--md-sys-color-primary);width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0;">
+          <span class="material-symbols-outlined" style="font-size:20px;">arrow_drop_down</span>
+        </button>
+        <div id="bulkOldSuggestBox" style="display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:95;background:var(--md-sys-color-surface-container-lowest,#ffffff);border:1px solid var(--md-sys-color-outline-variant);border-radius:12px;box-shadow:0 8px 22px rgba(0,0,0,0.18);overflow:hidden;"></div>
+      </div>
+    </div>
     <div class="input-field"><label><span class="material-symbols-outlined field-label-icon">badge</span>修改後的新代號</label><input type="text" id="bulkNewName" placeholder="例如：601陳小明"></div>
     <div class="action-bar">
       <button class="btn btn-primary" id="bulkSaveBtn" onclick="runBulkRename()">
@@ -1281,10 +1290,70 @@
     return record ? record[key] : "";
   }
 
+  function getUniqueListStudentIds() {
+    const countMap = Object.create(null);
+    (allRecords || []).forEach(r => {
+      const sid = String((r && r.studentName) || '').trim();
+      if (!sid) return;
+      countMap[sid] = (countMap[sid] || 0) + 1;
+    });
+    return Object.keys(countMap)
+      .sort((a, b) => a.localeCompare(b, 'zh-Hant'))
+      .map(sid => ({ sid: sid, count: countMap[sid] }));
+  }
+
+  function openBulkOldStuSuggest(query, showAll) {
+    const box = document.getElementById('bulkOldSuggestBox');
+    if (!box) return;
+    const all = getUniqueListStudentIds();
+    const q = showAll ? '' : String(query || '').trim().toLowerCase();
+    const matched = all.filter(item => !q || item.sid.toLowerCase().includes(q));
+
+    let html = '<div style="padding:5px 9px;background:var(--md-sys-color-surface-container-low);border-bottom:1px solid var(--md-sys-color-outline-variant);font-size:10.8px;color:var(--md-sys-color-on-surface-variant);display:flex;justify-content:space-between;">' +
+      '<span>📋 列表現有學生代號（不重複）</span><span>共 ' + matched.length + ' / ' + all.length + ' 位</span></div>';
+    html += '<div style="max-height:220px;overflow-y:auto;">';
+    if (!matched.length) {
+      html += '<div style="padding:10px;font-size:11.5px;color:var(--md-sys-color-on-surface-variant);text-align:center;">找不到符合的舊代號</div>';
+    } else {
+      matched.forEach(item => {
+        const safeSid = String(item.sid).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+        html += '<button type="button" data-sid="' + safeSid + '" onmousedown="event.preventDefault();pickBulkOldStu(this.dataset.sid)" style="width:100%;border:none;border-bottom:1px solid var(--md-sys-color-surface-container);background:transparent;padding:8px 11px;text-align:left;font-size:12.5px;font-family:\'Noto Sans TC\',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:6px;color:var(--md-sys-color-on-surface);" onmouseover="this.style.background=\'var(--md-sys-color-secondary-container)\'" onmouseout="this.style.background=\'transparent\'">' +
+          '<span style="font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + safeSid + '</span>' +
+          '<span style="font-size:10.5px;padding:1px 7px;border-radius:999px;background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface-variant);flex-shrink:0;">' + item.count + ' 筆</span>' +
+        '</button>';
+      });
+    }
+    html += '</div>';
+    box.innerHTML = html;
+    box.style.display = 'block';
+  }
+
+  function pickBulkOldStu(sid) {
+    const inp = document.getElementById('bulkOldName');
+    const box = document.getElementById('bulkOldSuggestBox');
+    if (inp) inp.value = sid;
+    if (box) box.style.display = 'none';
+  }
+
+  document.addEventListener('click', function(e) {
+    const box = document.getElementById('bulkOldSuggestBox');
+    const inp = document.getElementById('bulkOldName');
+    if (box && !box.contains(e.target) && (!inp || !inp.parentNode.contains(e.target))) {
+      box.style.display = 'none';
+    }
+  });
+
   function openBulkRename() {
     switchView('viewBulk');
     document.getElementById('bulkOldName').value = "";
     document.getElementById('bulkNewName').value = "";
+    const box = document.getElementById('bulkOldSuggestBox');
+    if (box) box.style.display = 'none';
+    const hint = document.getElementById('bulkUniqueStuHint');
+    if (hint) {
+      const cnt = getUniqueListStudentIds().length;
+      hint.textContent = cnt ? `（共 ${cnt} 位）` : '';
+    }
   }
 
   var listStuDirCache = null;
