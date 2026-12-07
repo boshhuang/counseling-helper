@@ -735,7 +735,7 @@ function openSidebar(skipTriggerEnsure) {
   template.webAppUrl = '';
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.5', channel: 'local' };
+    : { version: '6.0.6', channel: 'local' };
   template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
   const html = template.evaluate().setTitle(' ');
   SpreadsheetApp.getUi().showSidebar(html);
@@ -824,7 +824,7 @@ function doGet(e) {
   template.webAppUrl = webUrl;
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.5', channel: 'local' };
+    : { version: '6.0.6', channel: 'local' };
   template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
 
   return template.evaluate()
@@ -857,6 +857,12 @@ function getSidebarHeartbeat() {
   const monthReportSheets = getVisibleMonthReportSheets_(ss, false);
 
   const cache = CacheService.getDocumentCache();
+  try {
+    if (!cache.get('form_trig_v606')) {
+      cache.put('form_trig_v606', '1', 21600);
+      ensureFormSubmitTrigger_(true);
+    }
+  } catch (_) {}
   const listLastRow = (sheetName === SHEET_NAME) ? activeSheet.getLastRow() : -1;
   return {
     sheetName: sheetName,
@@ -918,28 +924,41 @@ function activateSheetByName(sheetName) {
 // ==========================================
 // 🌟 自動檢查並綁定「表單送出」觸發器（不重複建立）
 // ==========================================
-function ensureFormSubmitTrigger_() {
+function ensureFormSubmitTrigger_(silent) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(3000)) return;
   try {
     const triggers = ScriptApp.getProjectTriggers();
-    const exists = triggers.some(t => {
+    let hasNewTrigger = false;
+    let migrated = false;
+    triggers.forEach(t => {
       const fn = t.getHandlerFunction();
-      return fn === 'onFormSubmitTrigger_' || fn === 'onFormSubmit';
+      if (fn === 'onFormSubmit') {
+        try {
+          ScriptApp.deleteTrigger(t);
+          migrated = true;
+        } catch (_) {}
+      } else if (fn === 'onFormSubmitTrigger_') {
+        hasNewTrigger = true;
+      }
     });
-    if (!exists) {
+    if (!hasNewTrigger) {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
       ScriptApp.newTrigger('onFormSubmitTrigger_')
         .forSpreadsheet(ss)
         .onFormSubmit()
         .create();
-      ss.toast('✅ 已自動啟用表單時間戳記排序保護', '系統通知', 4);
+      if (!silent) {
+        ss.toast(migrated ? '✅ 已自動升級表單自動排序與格式觸發器' : '✅ 已自動啟用表單排序與格式保護', '系統通知', 4);
+      }
     }
   } catch (e) {
-    console.error('自動建立 onFormSubmit 觸發器失敗：', e);
-    try {
-      SpreadsheetApp.getActiveSpreadsheet().toast('觸發器建立失敗：' + e.message, '⚠️ 系統提示', 10);
-    } catch (_) {}
+    console.error('自動建立 onFormSubmitTrigger_ 觸發器失敗：', e);
+    if (!silent) {
+      try {
+        SpreadsheetApp.getActiveSpreadsheet().toast('觸發器建立失敗：' + e.message, '⚠️ 系統提示', 10);
+      } catch (_) {}
+    }
   } finally {
     lock.releaseLock();
   }
@@ -950,7 +969,7 @@ function onFormSubmitTrigger_(e) {
 }
 
 // ==========================================
-// 🌟 表單送出時：只將「剛進來的表單列」移到時間戳記正確位置
+// 🌟 表單送出時：自動套用字體與置中格式，並依「日期 (B欄)」由舊到新排序
 // ==========================================
 function onFormSubmit(e) {
   if (!e || !e.range) return;
@@ -963,34 +982,12 @@ function onFormSubmit(e) {
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(10000);
-    const headerMap = getHeaderIndexMap_(sheet);
-    const tsColIdx = headerMap.hasOwnProperty('時間戳記') ? headerMap['時間戳記'] : 0;
-    const lastDataRow = getLastDataRow_(sheet);
-
-    if (insertedRow >= lastDataRow) return;
-
-    const submittedVal = sheet.getRange(insertedRow, tsColIdx + 1).getValue();
-    const submittedTime = toTimestampMs_(submittedVal);
-    if (isNaN(submittedTime)) return;
-
-    const checkCount = lastDataRow - insertedRow;
-    const belowTsValues = sheet.getRange(insertedRow + 1, tsColIdx + 1, checkCount, 1).getValues();
-    let lastEarlierRow = insertedRow;
-
-    for (let i = 0; i < belowTsValues.length; i++) {
-      const cellTime = toTimestampMs_(belowTsValues[i][0]);
-      if (!isNaN(cellTime) && cellTime <= submittedTime) {
-        lastEarlierRow = insertedRow + 1 + i;
-      }
+    const lastCol = sheet.getLastColumn();
+    if (lastCol > 0) {
+      formatListRowRange_(sheet.getRange(insertedRow, 1, 1, lastCol));
     }
-
-    if (lastEarlierRow > insertedRow) {
-      const destIndex = lastEarlierRow + 1;
-      if (destIndex > sheet.getMaxRows()) {
-        sheet.insertRowsAfter(sheet.getMaxRows(), 1);
-      }
-      sheet.moveRows(sheet.getRange(insertedRow, 1, 1, 1), destIndex);
-    }
+    sortListSheetByDate_(sheet);
+    SpreadsheetApp.flush();
     bumpSheetRevision_('rev_list');
   } finally {
     lock.releaseLock();
