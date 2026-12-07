@@ -50,6 +50,10 @@ function onFormSubmitTrigger_(e) {
   return __invokeCore_('onFormSubmitTrigger_', [e]);
 }
 
+function onFormSubmit(e) {
+  return __invokeCore_('onFormSubmit', [e]);
+}
+
 function startAndAuthorizeSystem() {
   return __invokeCore_('startAndAuthorizeSystem', []);
 }

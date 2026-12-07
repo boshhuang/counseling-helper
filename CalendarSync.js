@@ -460,6 +460,9 @@ function importListCalendarEvents(selectedItems) {
     if (typeof formatListRowRange_ === 'function') {
       formatListRowRange_(targetRange);
     }
+    if (typeof sortListSheetByDate_ === 'function') {
+      sortListSheetByDate_(sheet);
+    }
     SpreadsheetApp.flush();
 
     if (typeof bumpSheetRevision_ === 'function') {

@@ -735,7 +735,7 @@ function openSidebar(skipTriggerEnsure) {
   template.webAppUrl = '';
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.3', channel: 'local' };
+    : { version: '6.0.4', channel: 'local' };
   template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
   const html = template.evaluate().setTitle(' ');
   SpreadsheetApp.getUi().showSidebar(html);
@@ -824,7 +824,7 @@ function doGet(e) {
   template.webAppUrl = webUrl;
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.3', channel: 'local' };
+    : { version: '6.0.4', channel: 'local' };
   template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
 
   return template.evaluate()
@@ -923,10 +923,13 @@ function ensureFormSubmitTrigger_() {
   if (!lock.tryLock(3000)) return;
   try {
     const triggers = ScriptApp.getProjectTriggers();
-    const exists = triggers.some(t => t.getHandlerFunction() === 'onFormSubmit');
+    const exists = triggers.some(t => {
+      const fn = t.getHandlerFunction();
+      return fn === 'onFormSubmitTrigger_' || fn === 'onFormSubmit';
+    });
     if (!exists) {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
-      ScriptApp.newTrigger('onFormSubmit')
+      ScriptApp.newTrigger('onFormSubmitTrigger_')
         .forSpreadsheet(ss)
         .onFormSubmit()
         .create();
@@ -940,6 +943,10 @@ function ensureFormSubmitTrigger_() {
   } finally {
     lock.releaseLock();
   }
+}
+
+function onFormSubmitTrigger_(e) {
+  return onFormSubmit(e);
 }
 
 // ==========================================
@@ -1149,6 +1156,22 @@ function formatListRowRange_(range) {
   } catch (_) {}
 }
 
+function sortListSheetByDate_(sheet) {
+  try {
+    if (!sheet) return;
+    const lastDataRow = getLastDataRow_(sheet);
+    if (lastDataRow < 4) return;
+    const lastCol = sheet.getLastColumn();
+    if (lastCol <= 0) return;
+    const headerMap = getHeaderIndexMap_(sheet);
+    const dateColIdx = findColumnIndex_('date', headerMap);
+    const dateCol1Based = (dateColIdx !== -1) ? (dateColIdx + 1) : 2;
+    sheet.getRange(3, 1, lastDataRow - 2, lastCol).sort({ column: dateCol1Based, ascending: true });
+  } catch (e) {
+    console.error('自動排序列表失敗：', e);
+  }
+}
+
 function addRecord(data) {
   ensureFormSubmitTrigger_();
   const lock = LockService.getScriptLock();
@@ -1189,6 +1212,7 @@ function addRecord(data) {
     
     targetRange.setValues([newRowData]);
     formatListRowRange_(targetRange);
+    sortListSheetByDate_(sheet);
     return "新增成功";
   } finally {
     lock.releaseLock();
@@ -1218,6 +1242,7 @@ function updateRecord(rowIndex, data) {
   
   targetRange.setValues([existingValues]);
   formatListRowRange_(targetRange);
+  sortListSheetByDate_(sheet);
   return "更新成功";
 }
 
@@ -6384,6 +6409,9 @@ function importListCalendarEvents(selectedItems) {
     if (typeof formatListRowRange_ === 'function') {
       formatListRowRange_(targetRange);
     }
+    if (typeof sortListSheetByDate_ === 'function') {
+      sortListSheetByDate_(sheet);
+    }
     SpreadsheetApp.flush();
 
     if (typeof bumpSheetRevision_ === 'function') {
@@ -10473,6 +10501,7 @@ return {
   "normalizeNoticePeriodToken_": (typeof normalizeNoticePeriodToken_ === 'function' ? normalizeNoticePeriodToken_ : undefined),
   "onEdit": (typeof onEdit === 'function' ? onEdit : undefined),
   "onFormSubmit": (typeof onFormSubmit === 'function' ? onFormSubmit : undefined),
+  "onFormSubmitTrigger_": (typeof onFormSubmitTrigger_ === 'function' ? onFormSubmitTrigger_ : undefined),
   "onOpen": (typeof onOpen === 'function' ? onOpen : undefined),
   "onSpreadsheetOpenTrigger_": (typeof onSpreadsheetOpenTrigger_ === 'function' ? onSpreadsheetOpenTrigger_ : undefined),
   "openFillFixModal": (typeof openFillFixModal === 'function' ? openFillFixModal : undefined),
@@ -10543,6 +10572,7 @@ return {
   "smartMoveListByHeader_": (typeof smartMoveListByHeader_ === 'function' ? smartMoveListByHeader_ : undefined),
   "smartMoveSysConfig_": (typeof smartMoveSysConfig_ === 'function' ? smartMoveSysConfig_ : undefined),
   "smartMoveTimeTableByAnchor_": (typeof smartMoveTimeTableByAnchor_ === 'function' ? smartMoveTimeTableByAnchor_ : undefined),
+  "sortListSheetByDate_": (typeof sortListSheetByDate_ === 'function' ? sortListSheetByDate_ : undefined),
   "sort_list": (typeof sort_list === 'function' ? sort_list : undefined),
   "startAndAuthorizeSystem": (typeof startAndAuthorizeSystem === 'function' ? startAndAuthorizeSystem : undefined),
   "switchCoreChannelFromSidebar": (typeof switchCoreChannelFromSidebar === 'function' ? switchCoreChannelFromSidebar : undefined),

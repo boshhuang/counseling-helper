@@ -244,7 +244,7 @@ function openSidebar(skipTriggerEnsure) {
   template.webAppUrl = '';
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.3', channel: 'local' };
+    : { version: '6.0.4', channel: 'local' };
   template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
   const html = template.evaluate().setTitle(' ');
   SpreadsheetApp.getUi().showSidebar(html);
@@ -333,7 +333,7 @@ function doGet(e) {
   template.webAppUrl = webUrl;
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.3', channel: 'local' };
+    : { version: '6.0.4', channel: 'local' };
   template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
 
   return template.evaluate()
@@ -432,10 +432,13 @@ function ensureFormSubmitTrigger_() {
   if (!lock.tryLock(3000)) return;
   try {
     const triggers = ScriptApp.getProjectTriggers();
-    const exists = triggers.some(t => t.getHandlerFunction() === 'onFormSubmit');
+    const exists = triggers.some(t => {
+      const fn = t.getHandlerFunction();
+      return fn === 'onFormSubmitTrigger_' || fn === 'onFormSubmit';
+    });
     if (!exists) {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
-      ScriptApp.newTrigger('onFormSubmit')
+      ScriptApp.newTrigger('onFormSubmitTrigger_')
         .forSpreadsheet(ss)
         .onFormSubmit()
         .create();
@@ -449,6 +452,10 @@ function ensureFormSubmitTrigger_() {
   } finally {
     lock.releaseLock();
   }
+}
+
+function onFormSubmitTrigger_(e) {
+  return onFormSubmit(e);
 }
 
 // ==========================================
@@ -658,6 +665,22 @@ function formatListRowRange_(range) {
   } catch (_) {}
 }
 
+function sortListSheetByDate_(sheet) {
+  try {
+    if (!sheet) return;
+    const lastDataRow = getLastDataRow_(sheet);
+    if (lastDataRow < 4) return;
+    const lastCol = sheet.getLastColumn();
+    if (lastCol <= 0) return;
+    const headerMap = getHeaderIndexMap_(sheet);
+    const dateColIdx = findColumnIndex_('date', headerMap);
+    const dateCol1Based = (dateColIdx !== -1) ? (dateColIdx + 1) : 2;
+    sheet.getRange(3, 1, lastDataRow - 2, lastCol).sort({ column: dateCol1Based, ascending: true });
+  } catch (e) {
+    console.error('自動排序列表失敗：', e);
+  }
+}
+
 function addRecord(data) {
   ensureFormSubmitTrigger_();
   const lock = LockService.getScriptLock();
@@ -698,6 +721,7 @@ function addRecord(data) {
     
     targetRange.setValues([newRowData]);
     formatListRowRange_(targetRange);
+    sortListSheetByDate_(sheet);
     return "新增成功";
   } finally {
     lock.releaseLock();
@@ -727,6 +751,7 @@ function updateRecord(rowIndex, data) {
   
   targetRange.setValues([existingValues]);
   formatListRowRange_(targetRange);
+  sortListSheetByDate_(sheet);
   return "更新成功";
 }
 
