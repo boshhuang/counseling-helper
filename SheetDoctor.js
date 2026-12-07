@@ -651,13 +651,14 @@ function applySheetDoctorRepair(repairId, sheetChoice, payloadStr) {
       if (!listSh) return { ok: false, error: '找不到「📋列表」工作表。' };
       var lr = listSh.getLastRow();
       var lc = listSh.getLastColumn();
-      if (lr >= 2 && lc >= 1) {
-        listSh.getRange(2, 1, lr - 1, lc)
+      if (lr >= 3 && lc >= 1) {
+        listSh.getRange(3, 1, lr - 2, lc)
           .setFontFamily('Noto Sans TC')
           .setHorizontalAlignment('center')
           .setVerticalAlignment('middle');
+        listSh.getRange(3, 2, lr - 2, 1).setNumberFormat('yyyy/MM/dd');
       }
-      return { ok: true, message: '已統一「📋列表」所有紀錄為 Noto Sans TC 與置中對齊！' };
+      return { ok: true, message: '已統一「📋列表」所有紀錄為 Noto Sans TC、置中對齊與 yyyy/MM/dd 日期格式！' };
     }
 
     if (id === 'reapplyListDropdowns') {

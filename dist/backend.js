@@ -735,7 +735,7 @@ function openSidebar(skipTriggerEnsure) {
   template.webAppUrl = '';
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.6', channel: 'local' };
+    : { version: '6.0.7', channel: 'local' };
   template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
   const html = template.evaluate().setTitle(' ');
   SpreadsheetApp.getUi().showSidebar(html);
@@ -824,7 +824,7 @@ function doGet(e) {
   template.webAppUrl = webUrl;
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.6', channel: 'local' };
+    : { version: '6.0.7', channel: 'local' };
   template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
 
   return template.evaluate()
@@ -1144,26 +1144,64 @@ function getListData() {
   }
 }
 
-// 🌟 列表寫入／修改統一套用字體 Noto Sans TC 與水平垂直置中
+// 🌟 列表寫入／修改統一套用字體 Noto Sans TC、水平垂直置中與日期 yyyy/MM/dd 格式
 function formatListRowRange_(range) {
   try {
     range.setFontFamily('Noto Sans TC')
       .setHorizontalAlignment('center')
       .setVerticalAlignment('middle');
+    const sheet = range.getSheet();
+    if (sheet && range.getColumn() === 1 && range.getNumColumns() >= 2) {
+      const headerMap = getHeaderIndexMap_(sheet);
+      const dateColIdx = findColumnIndex_('date', headerMap);
+      const dateCol1Based = (dateColIdx !== -1) ? (dateColIdx + 1) : 2;
+      if (dateCol1Based <= range.getNumColumns()) {
+        sheet.getRange(range.getRow(), dateCol1Based, range.getNumRows(), 1).setNumberFormat('yyyy/MM/dd');
+      }
+    }
   } catch (_) {}
 }
 
+// 🌟 自動排序：優先 時間戳記 (A欄) → 其次 日期 (B欄) → 最後 學生代號 (C欄)，並統一日期格式 yyyy/MM/dd
 function sortListSheetByDate_(sheet) {
   try {
     if (!sheet) return;
     const lastDataRow = getLastDataRow_(sheet);
-    if (lastDataRow < 4) return;
+    if (lastDataRow < 3) return;
     const lastCol = sheet.getLastColumn();
     if (lastCol <= 0) return;
     const headerMap = getHeaderIndexMap_(sheet);
+    const tsColIdx = headerMap.hasOwnProperty('時間戳記') ? headerMap['時間戳記'] : 0;
+    const tsCol1Based = tsColIdx + 1;
     const dateColIdx = findColumnIndex_('date', headerMap);
     const dateCol1Based = (dateColIdx !== -1) ? (dateColIdx + 1) : 2;
-    sheet.getRange(3, 1, lastDataRow - 2, lastCol).sort({ column: dateCol1Based, ascending: true });
+    const stuColIdx = findColumnIndex_('studentName', headerMap);
+    const stuCol1Based = (stuColIdx !== -1) ? (stuColIdx + 1) : 3;
+
+    const numRows = lastDataRow - 2;
+    // 先確保整個日期欄皆為真實 Date 物件且格式統一為 yyyy/MM/dd
+    const dateRange = sheet.getRange(3, dateCol1Based, numRows, 1);
+    const dateVals = dateRange.getValues();
+    let dateFixed = false;
+    for (let i = 0; i < dateVals.length; i++) {
+      if (typeof dateVals[i][0] === 'string' && dateVals[i][0].trim()) {
+        const parsed = parseSheetDate_(dateVals[i][0]);
+        if (parsed instanceof Date && !isNaN(parsed.getTime())) {
+          dateVals[i][0] = parsed;
+          dateFixed = true;
+        }
+      }
+    }
+    if (dateFixed) dateRange.setValues(dateVals);
+    dateRange.setNumberFormat('yyyy/MM/dd');
+
+    if (lastDataRow >= 4) {
+      sheet.getRange(3, 1, numRows, lastCol).sort([
+        { column: tsCol1Based, ascending: true },
+        { column: dateCol1Based, ascending: true },
+        { column: stuCol1Based, ascending: true }
+      ]);
+    }
   } catch (e) {
     console.error('自動排序列表失敗：', e);
   }
@@ -8777,13 +8815,14 @@ function applySheetDoctorRepair(repairId, sheetChoice, payloadStr) {
       if (!listSh) return { ok: false, error: '找不到「📋列表」工作表。' };
       var lr = listSh.getLastRow();
       var lc = listSh.getLastColumn();
-      if (lr >= 2 && lc >= 1) {
-        listSh.getRange(2, 1, lr - 1, lc)
+      if (lr >= 3 && lc >= 1) {
+        listSh.getRange(3, 1, lr - 2, lc)
           .setFontFamily('Noto Sans TC')
           .setHorizontalAlignment('center')
           .setVerticalAlignment('middle');
+        listSh.getRange(3, 2, lr - 2, 1).setNumberFormat('yyyy/MM/dd');
       }
-      return { ok: true, message: '已統一「📋列表」所有紀錄為 Noto Sans TC 與置中對齊！' };
+      return { ok: true, message: '已統一「📋列表」所有紀錄為 Noto Sans TC、置中對齊與 yyyy/MM/dd 日期格式！' };
     }
 
     if (id === 'reapplyListDropdowns') {
