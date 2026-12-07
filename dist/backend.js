@@ -735,7 +735,7 @@ function openSidebar(skipTriggerEnsure) {
   template.webAppUrl = '';
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.2', channel: 'local' };
+    : { version: '6.0.3', channel: 'local' };
   template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
   const html = template.evaluate().setTitle(' ');
   SpreadsheetApp.getUi().showSidebar(html);
@@ -824,7 +824,7 @@ function doGet(e) {
   template.webAppUrl = webUrl;
   template.coreVersionInfo = (typeof __getCoreVersionInfo_ === 'function')
     ? __getCoreVersionInfo_()
-    : { version: '6.0.2', channel: 'local' };
+    : { version: '6.0.3', channel: 'local' };
   template.initialFirstTimeTour = isFirstTimeNewVersionUser_();
 
   return template.evaluate()
@@ -6348,14 +6348,14 @@ function importListCalendarEvents(selectedItems) {
       const dataObj = {
         date: item.date,
         studentName: String(item.studentName || '').trim(),
-        option: isService ? '相關服務' : '個別輔導',
+        optionType: isService ? '相關服務' : '個別輔導',
         indivNote: isService ? '' : String(item.note || '').trim(),
         serviceItem: isService ? String(item.serviceItem || '').trim() : '',
         target: isService ? String(item.target || '').trim() : '',
-        countMale: isService ? (Number(item.male) || 0) : '',
-        countFemale: isService ? (Number(item.female) || 0) : '',
-        countOther: isService ? (Number(item.other) || 0) : '',
-        serviceNote: isService ? String(item.note || '').trim() : ''
+        maleCount: isService ? (Number(item.male) || 0) : '',
+        femaleCount: isService ? (Number(item.female) || 0) : '',
+        otherCount: isService ? (Number(item.other) || 0) : '',
+        note: isService ? String(item.note || '').trim() : ''
       };
       for (const key in dataObj) {
         const colIdx = findColumnIndex_(key, headerMap);
