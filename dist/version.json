@@ -1,7 +1,7 @@
 {
-  "version": "6.0.7",
-  "builtAt": "2026-12-07T07:30:19.192Z",
-  "backendHash": "2ed10b1319",
+  "version": "6.0.8",
+  "builtAt": "2026-12-07T07:47:27.264Z",
+  "backendHash": "c2b244bafa",
   "htmlHashes": {
     "ListSidebar.html": "1fcfe97bee",
     "NoticeBoardModal.html": "fa1097f067",
