@@ -262,6 +262,14 @@
     .toast-bar.err { background: #8c1d18; }
     .toast-bar.ok { background: #1d5c2e; }
 
+    /* AI 技能提示詞折疊卡片 */
+    .ai-guide-card { background: #fff9e6; border: 1px solid #e0c77c; border-radius: 13px; overflow: hidden; flex-shrink: 0; }
+    .ai-guide-head { padding: 8px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; cursor: pointer; user-select: none; }
+    .ai-guide-body { display: none; padding: 9px 13px 11px; border-top: 1px dashed #dfc882; font-size: 12px; line-height: 1.6; background: #fffdf5; }
+    .ai-guide-body.open { display: block; }
+    .ai-code-pill { display: inline-block; padding: 1px 7px; border-radius: 6px; background: var(--primary-container); color: var(--on-primary-container); font-family: ui-monospace, Consolas, monospace; font-weight: 700; font-size: 11.5px; }
+    .ai-prompt-pre { margin: 7px 0 0; padding: 8px 10px; border-radius: 9px; background: #232017; color: #fff8de; font-size: 11.2px; line-height: 1.5; white-space: pre-wrap; max-height: 140px; overflow-y: auto; font-family: ui-monospace, Consolas, 'Noto Sans TC', monospace; }
+
     .m3-modal-loader {
       position: fixed; inset: 0; z-index: 320;
       background: rgba(254, 247, 255, 0.96);
@@ -566,6 +574,26 @@
             <span class="material-symbols-outlined" style="font-size:17px;">search</span>
             讀取日曆活動並自動分類
           </button>
+        </div>
+      </div>
+
+      <div class="ai-guide-card">
+        <div class="ai-guide-head" onclick="toggleAiGuide()">
+          <span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--primary);">
+            <span class="material-symbols-outlined" style="font-size:17px;">auto_awesome</span>
+            日曆活動自動抓取規則：<span class="ai-code-pill">地點. #第幾節 年班級 姓名</span>（例：<span class="ai-code-pill">4. #七 302 陳小華</span> 或 <span class="ai-code-pill">輔導室. #三 105 林小美</span>）
+          </span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" class="btn btn-primary" id="btnCopyAiPrompt" style="padding:4px 12px;font-size:11.5px;" onclick="event.stopPropagation();copyAiSkillPrompt()">
+              <span class="material-symbols-outlined" style="font-size:14px;">content_copy</span>
+              複製 AI 技能提示詞
+            </button>
+            <span class="material-symbols-outlined" id="aiGuideArrow" style="font-size:18px;color:var(--primary);">expand_more</span>
+          </div>
+        </div>
+        <div id="aiGuideBody" class="ai-guide-body">
+          <div>將此技能提示詞貼進任何 AI 軟體（ChatGPT、Gemini、Claude 等），AI 會自動變身排程整理助手並引導使用；整理後的 Google 日曆活動可同時被「📋列表」與「📢通知單」自動抓取辨識：</div>
+          <pre id="aiPromptPreview" class="ai-prompt-pre"></pre>
         </div>
       </div>
 
@@ -1526,7 +1554,66 @@
         .importListCalendarEvents(chosen);
     }
 
+    var AI_SKILL_PROMPT =
+      '---\n' +
+      'name: counseling-calendar-formatter\n' +
+      'description: 將輔導室排程文字、行事曆或口語紀錄整理為「輔導工作小助手」可自動抓取的 Google 日曆標準活動標題。\n' +
+      '---\n\n' +
+      '# Skill：輔導室 Google 日曆排程整理小幫手\n\n' +
+      '你現在已啟用「輔導室日曆排程整理技能」，負責協助輔導老師將各種排程整理為可貼進 Google 日曆的標準活動標題，讓《輔導工作小助手》的「📢通知單」與「📋列表日曆同步」都能 100% 自動辨識。\n\n' +
+      '## 首次啟用與教學規則（必讀）\n' +
+      '1. **如果使用者只貼入這段技能提示詞（尚未提供任何排程內容，或僅打招呼／詢問怎麼用）**：\n' +
+      '   - 請先熱情歡迎，並用簡明步驟教導使用者如何使用本技能：\n' +
+      '     - **步驟 1**：直接貼上任何排程內容（例如：文字備忘、週課表、行事曆截圖或口語描述「下週三第7節302陳小華在4號諮商室」）。\n' +
+      '     - **步驟 2**：若有特殊類別（小團體、入班、家長／教師諮詢、個案會議、請假），可順便說明或在標題加上 `#團輔`、`#入班`、`#家諮`、`#教諮`、`#個研`、`#休假` 等標籤。\n' +
+      '     - **步驟 3**：將我輸出的標準標題複製貼到 Google 日曆活動名稱，之後就能同時在試算表「📢通知單」與「📋列表」自動抓取同步！\n' +
+      '   - 接著主動邀請使用者貼上第一份排程。\n' +
+      '2. **如果使用者已同時附上排程內容**：先用 1 句話說明已套用技能，再直接輸出整理後的標準標題清單。\n\n' +
+      '## 活動標題固定格式\n' +
+      '`地點. #第幾節 年班級 姓名`（前方可視需要加 1 個 Emoji 並空一格）\n\n' +
+      '## 格式規則\n' +
+      '1. **地點.**：填寫完整地點名稱加句點（如 `輔導室.`、`團輔室.`）；若僅填室別純數字加句點（如 `4.`、`2.`），系統會自動轉換為「諮商室 4」「諮商室 2」。\n' +
+      '2. **#第幾節**：`#早`、`#午`、`#一`～`#八`（或 `#1`～`#8`）。\n' +
+      '3. **年班級**：三碼數字（例：`302`、`610`；班級輔導填該班三碼如 `508`）。\n' +
+      '4. **姓名**：學生姓名或代號（例：`陳小華`、`王O明`）。\n' +
+      '5. **分類標籤（選填，供「📋列表」日曆同步自動歸類）**：可視情況在後方或標題中加入 `#團輔`、`#入班`、`#家諮`、`#教諮`、`#個研`、`#休假`。\n\n' +
+      '## 正確範例\n' +
+      '- `4. #七 302 陳小華`（系統自動轉為 諮商室 4）\n' +
+      '- `輔導室. #早 508 林小美`\n' +
+      '- `👶🏻 3. #一 105 王O明`\n' +
+      '- `團輔室. #五 401 #團輔 人際小團體`\n\n' +
+      '## 輸出規範\n' +
+      '- 逐筆整理成可直接複製的清單（若缺漏節次或班級，請標記 `[待補節次/班級]` 並提示使用者確認）。';
+
+    function toggleAiGuide() {
+      var body = document.getElementById('aiGuideBody');
+      var arrow = document.getElementById('aiGuideArrow');
+      if (!body) return;
+      var open = body.classList.toggle('open');
+      if (arrow) arrow.textContent = open ? 'expand_less' : 'expand_more';
+    }
+    function copyAiSkillPrompt() {
+      var btn = document.getElementById('btnCopyAiPrompt');
+      var done = function () {
+        if (btn) {
+          var orig = btn.innerHTML;
+          btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:14px;">check</span>已複製！';
+          setTimeout(function () { btn.innerHTML = orig; }, 1800);
+        }
+        showToast('✓ 已複製 AI 技能提示詞', 'ok');
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(AI_SKILL_PROMPT).then(done).catch(function () { fallbackCopyText(AI_SKILL_PROMPT); done(); });
+      } else { fallbackCopyText(AI_SKILL_PROMPT); done(); }
+    }
+    function fallbackCopyText(text) {
+      var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (_) {} document.body.removeChild(ta);
+    }
+
     window.addEventListener('resize', () => { closeStuCombo(); updateHdrTabSlider(true); });
+    var aiPrevEl = document.getElementById('aiPromptPreview');
+    if (aiPrevEl) aiPrevEl.textContent = AI_SKILL_PROMPT;
     if (INIT && INIT.config) {
       hydrateCalSyncInit(INIT);
     } else {

@@ -868,6 +868,16 @@ function getSidebarHeartbeat() {
       const listSh = ss.getSheetByName(SHEET_NAME);
       if (listSh) sortListSheetByDate_(listSh);
     }
+    if (!props.getProperty('list_c1_title_v610')) {
+      props.setProperty('list_c1_title_v610', '1');
+      const listSh = ss.getSheetByName(SHEET_NAME);
+      if (listSh) {
+        const c1 = listSh.getRange('C1');
+        if (String(c1.getValue() || '') !== '📋列表') {
+          c1.setValue('📋列表');
+        }
+      }
+    }
   } catch (_) {}
   const listLastRow = (sheetName === SHEET_NAME) ? activeSheet.getLastRow() : -1;
   return {

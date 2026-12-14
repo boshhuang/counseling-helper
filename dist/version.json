@@ -1,12 +1,12 @@
 {
-  "version": "6.0.9",
-  "builtAt": "2026-12-07T07:58:04.178Z",
-  "backendHash": "8ef9d1dfbc",
+  "version": "6.0.10",
+  "builtAt": "2026-12-14T04:23:13.100Z",
+  "backendHash": "9e60d3bdd2",
   "htmlHashes": {
     "ListSidebar.html": "a0beb9829f",
-    "NoticeBoardModal.html": "fa1097f067",
+    "NoticeBoardModal.html": "c6b57f49a5",
     "MonthStudioModal.html": "7f4441213d",
-    "CalendarSyncModal.html": "daff2b74d8",
+    "CalendarSyncModal.html": "b8e9e36b82",
     "MonthPrintModal.html": "6b44835496",
     "MonthStartModal.html": "b9895d2a37",
     "IndivPrintModal.html": "e56b97d183",
