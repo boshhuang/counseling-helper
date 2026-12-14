@@ -367,13 +367,13 @@ function getSidebarHeartbeat() {
 
   const cache = CacheService.getDocumentCache();
   try {
-    if (!cache.get('form_trig_v606')) {
-      cache.put('form_trig_v606', '1', 21600);
+    if (!cache.get('form_trig_v611')) {
+      cache.put('form_trig_v611', '1', 21600);
       ensureFormSubmitTrigger_(true);
     }
     const props = PropertiesService.getDocumentProperties();
-    if (!props.getProperty('list_fmt_sort_v608')) {
-      props.setProperty('list_fmt_sort_v608', '1');
+    if (!props.getProperty('list_fmt_sort_v611')) {
+      props.setProperty('list_fmt_sort_v611', '1');
       const listSh = ss.getSheetByName(SHEET_NAME);
       if (listSh) sortListSheetByDate_(listSh);
     }
@@ -464,7 +464,17 @@ function ensureFormSubmitTrigger_(silent) {
           migrated = true;
         } catch (_) {}
       } else if (fn === 'onFormSubmitTrigger_') {
-        hasNewTrigger = true;
+        const isValidType = (typeof t.getEventType === 'function')
+          ? (t.getEventType() === ScriptApp.EventType.ON_FORM_SUBMIT)
+          : true;
+        if (hasNewTrigger || !isValidType) {
+          try {
+            ScriptApp.deleteTrigger(t);
+            migrated = true;
+          } catch (_) {}
+        } else {
+          hasNewTrigger = true;
+        }
       }
     });
     if (!hasNewTrigger) {
@@ -614,9 +624,27 @@ function parseSheetDate_(val) {
 }
 
 function toTimestampMs_(val) {
-  if (val instanceof Date) return val.getTime();
+  if (val instanceof Date) return isNaN(val.getTime()) ? NaN : val.getTime();
   if (val === '' || val === null || val === undefined) return NaN;
-  const parsed = new Date(val);
+  const s = String(val).trim();
+  if (!s) return NaN;
+  const zhMatch = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})\s*(上午|下午)?\s*(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+  if (zhMatch) {
+    let hour = Number(zhMatch[5]);
+    const meridiem = zhMatch[4];
+    if (meridiem === '下午' && hour < 12) hour += 12;
+    if (meridiem === '上午' && hour === 12) hour = 0;
+    const d = new Date(
+      Number(zhMatch[1]),
+      Number(zhMatch[2]) - 1,
+      Number(zhMatch[3]),
+      hour,
+      Number(zhMatch[6]),
+      Number(zhMatch[7] || 0)
+    );
+    if (!isNaN(d.getTime())) return d.getTime();
+  }
+  const parsed = new Date(s);
   return isNaN(parsed.getTime()) ? NaN : parsed.getTime();
 }
 
@@ -688,9 +716,10 @@ function formatListRowRange_(range) {
 }
 
 // 🌟 自動排序與格式整理：
-// 1. 時間戳記（A欄）為空白的列完全不動（保留在上方既有位置）
-// 2. 只針對「時間戳記非空白」的既有與新增列：統一 Noto Sans TC、水平／垂直置中、日期 yyyy/MM/dd
-// 3. 排序優先序：時間戳記 (A欄) → 日期 (B欄) → 學生代號 (C欄)（皆升序）
+// 1. 分類為「時間戳記空白」與「時間戳記非空白」兩群：
+//    - 空白時間戳記的資料列置於最上方（第 3 列起），維持原本相對順序
+//    - 所有有時間戳記的列集中於下方，依時間戳記由最舊到最新（升序）排列；同時間戳記再依日期、學生代號升序
+// 2. 只針對「時間戳記非空白」的列：統一 Noto Sans TC、水平／垂直置中、日期 yyyy/MM/dd
 function sortListSheetByDate_(sheet) {
   try {
     if (!sheet) return;
@@ -701,67 +730,91 @@ function sortListSheetByDate_(sheet) {
 
     const headerMap = getHeaderIndexMap_(sheet);
     const tsColIdx = headerMap.hasOwnProperty('時間戳記') ? headerMap['時間戳記'] : 0;
-    const tsCol1Based = tsColIdx + 1;
     const dateColIdx = findColumnIndex_('date', headerMap);
-    const dateCol1Based = (dateColIdx !== -1) ? (dateColIdx + 1) : 2;
+    const resolvedDateColIdx = (dateColIdx !== -1) ? dateColIdx : 1;
+    const dateCol1Based = resolvedDateColIdx + 1;
     const stuColIdx = findColumnIndex_('studentName', headerMap);
-    const stuCol1Based = (stuColIdx !== -1) ? (stuColIdx + 1) : 3;
+    const resolvedStuColIdx = (stuColIdx !== -1) ? stuColIdx : 2;
 
     const totalRows = lastDataRow - 2;
-    const tsVals = sheet.getRange(3, tsCol1Based, totalRows, 1).getValues();
+    const dataRange = sheet.getRange(3, 1, totalRows, lastCol);
+    const values = dataRange.getValues();
+    const formulas = dataRange.getFormulas();
 
-    // 找出所有「時間戳記非空白」的連續區段（空白時間戳記列完全不動）
-    let firstTsRow = -1;
-    let lastTsRow = -1;
-    for (let i = 0; i < tsVals.length; i++) {
-      const v = tsVals[i][0];
-      const hasTs = (v instanceof Date && !isNaN(v.getTime())) || (v !== '' && v !== null && v !== undefined && String(v).trim() !== '');
+    const blankTsDataRows = [];
+    const emptyRows = [];
+    const tsRows = [];
+    let anyChanged = false;
+
+    for (let i = 0; i < values.length; i++) {
+      const rowVals = values[i];
+      const rowFormulas = formulas[i];
+      const mergedRow = rowVals.map((val, c) => (rowFormulas[c] ? rowFormulas[c] : val));
+
+      const tsVal = rowVals[tsColIdx];
+      const hasTs = (tsVal instanceof Date && !isNaN(tsVal.getTime())) ||
+        (tsVal !== '' && tsVal !== null && tsVal !== undefined && String(tsVal).trim() !== '');
+
       if (hasTs) {
-        const r = i + 3;
-        if (firstTsRow === -1) firstTsRow = r;
-        lastTsRow = r;
-      }
-    }
-    if (firstTsRow === -1) return; // 全部時間戳記皆空白則不動
-
-    // 若中間夾雜空白列，只處理各段連續非空白區段（避免移動空白列）
-    let segStart = -1;
-    for (let i = 0; i <= tsVals.length; i++) {
-      const v = (i < tsVals.length) ? tsVals[i][0] : '';
-      const hasTs = (i < tsVals.length) && ((v instanceof Date && !isNaN(v.getTime())) || (v !== '' && v !== null && v !== undefined && String(v).trim() !== ''));
-      if (hasTs) {
-        if (segStart === -1) segStart = i + 3;
-      } else if (segStart !== -1) {
-        const segEnd = i + 2;
-        const segRows = segEnd - segStart + 1;
-        const segRange = sheet.getRange(segStart, 1, segRows, lastCol);
-        formatListRowRange_(segRange);
-
-        const dateRange = sheet.getRange(segStart, dateCol1Based, segRows, 1);
-        const dateVals = dateRange.getValues();
-        let dateFixed = false;
-        for (let d = 0; d < dateVals.length; d++) {
-          if (typeof dateVals[d][0] === 'string' && dateVals[d][0].trim()) {
-            const parsed = parseSheetDate_(dateVals[d][0]);
-            if (parsed instanceof Date && !isNaN(parsed.getTime())) {
-              dateVals[d][0] = parsed;
-              dateFixed = true;
-            }
+        if (!rowFormulas[resolvedDateColIdx] && typeof rowVals[resolvedDateColIdx] === 'string' && rowVals[resolvedDateColIdx].trim()) {
+          const parsedDate = parseSheetDate_(rowVals[resolvedDateColIdx]);
+          if (parsedDate instanceof Date && !isNaN(parsedDate.getTime())) {
+            mergedRow[resolvedDateColIdx] = parsedDate;
+            anyChanged = true;
           }
         }
-        if (dateFixed) dateRange.setValues(dateVals);
-        dateRange.setNumberFormat('yyyy/MM/dd');
-
-        if (segRows >= 2) {
-          segRange.sort([
-            { column: tsCol1Based, ascending: true },
-            { column: dateCol1Based, ascending: true },
-            { column: stuCol1Based, ascending: true }
-          ]);
+        tsRows.push({
+          row: mergedRow,
+          tsMs: toTimestampMs_(tsVal),
+          tsText: String(tsVal).trim(),
+          dateMs: toTimestampMs_(parseSheetDate_(mergedRow[resolvedDateColIdx])),
+          stu: String(rowVals[resolvedStuColIdx] || '').trim(),
+          origIdx: i
+        });
+      } else {
+        const hasAnyContent = mergedRow.some(cell => cell !== '' && cell !== null && cell !== undefined && String(cell).trim() !== '');
+        if (hasAnyContent) {
+          blankTsDataRows.push({ row: mergedRow, origIdx: i });
+        } else {
+          emptyRows.push({ row: mergedRow, origIdx: i });
         }
-        segStart = -1;
       }
     }
+
+    if (tsRows.length === 0) return;
+
+    tsRows.sort((a, b) => {
+      const aHasMs = !isNaN(a.tsMs);
+      const bHasMs = !isNaN(b.tsMs);
+      if (aHasMs && bHasMs && a.tsMs !== b.tsMs) return a.tsMs - b.tsMs;
+      if (aHasMs !== bHasMs) return aHasMs ? -1 : 1;
+      if (!aHasMs && !bHasMs && a.tsText !== b.tsText) return a.tsText.localeCompare(b.tsText, 'zh-Hant');
+
+      const aDateOk = !isNaN(a.dateMs);
+      const bDateOk = !isNaN(b.dateMs);
+      if (aDateOk && bDateOk && a.dateMs !== b.dateMs) return a.dateMs - b.dateMs;
+      if (aDateOk !== bDateOk) return aDateOk ? -1 : 1;
+
+      if (a.stu !== b.stu) return a.stu.localeCompare(b.stu, 'zh-Hant');
+      return a.origIdx - b.origIdx;
+    });
+
+    const combined = blankTsDataRows.concat(tsRows, emptyRows);
+    for (let i = 0; i < combined.length; i++) {
+      if (combined[i].origIdx !== i) {
+        anyChanged = true;
+        break;
+      }
+    }
+
+    if (anyChanged) {
+      dataRange.setValues(combined.map(item => item.row));
+    }
+
+    const tsStartRow = 3 + blankTsDataRows.length;
+    const tsRange = sheet.getRange(tsStartRow, 1, tsRows.length, lastCol);
+    formatListRowRange_(tsRange);
+    sheet.getRange(tsStartRow, dateCol1Based, tsRows.length, 1).setNumberFormat('yyyy/MM/dd');
   } catch (e) {
     console.error('自動排序列表失敗：', e);
   }
