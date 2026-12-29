@@ -35,6 +35,8 @@
       --on-primary: #ffffff;
       --primary-container: #eaddff;
       --on-primary-container: #21005d;
+      --secondary-container: #e8def8;
+      --on-secondary-container: #1d192b;
       --surface: #fef7ff;
       --surface-low: #f7f2fa;
       --outline: #cac4d0;
@@ -43,44 +45,61 @@
       --error: #b3261e;
       --error-bg: #f9dedc;
       --error-text: #8c1d18;
+      --warn-bg: #fff4e5;
+      --warn-text: #6e3700;
     }
     * { box-sizing: border-box; }
     html, body {
-      margin: 0; padding: 0;
+      margin: 0; padding: 0; height: 100%;
       font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--surface); color: var(--on-surface);
     }
     .wrap {
-      padding: 20px 22px 18px;
-      display: flex; flex-direction: column; gap: 14px;
+      padding: 18px 20px 16px;
+      display: flex; flex-direction: column; gap: 12px;
+      min-height: 100%;
     }
-    .hero {
-      display: flex; align-items: center; gap: 12px;
-    }
+    .step-dots { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 2px; }
+    .step-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--outline); transition: 0.2s; }
+    .step-dot.active { width: 24px; background: var(--primary); }
+    .step-pane { display: none; flex-direction: column; gap: 12px; flex: 1; }
+    .step-pane.active { display: flex; }
+
+    .hero { display: flex; align-items: center; gap: 12px; }
     .hero-ico {
       width: 46px; height: 46px; border-radius: 16px;
       background: var(--primary-container); color: var(--primary);
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
-    .hero-title { margin: 0; font-size: 17px; font-weight: 700; color: var(--on-surface); }
-    .hero-sub { margin: 3px 0 0; font-size: 12.5px; color: var(--on-surface-var); line-height: 1.5; }
+    .hero-title { margin: 0; font-size: 16.5px; font-weight: 700; color: var(--on-surface); }
+    .hero-sub { margin: 3px 0 0; font-size: 12px; color: var(--on-surface-var); line-height: 1.5; }
 
     .notice-pill {
       display: flex; align-items: flex-start; gap: 8px;
-      padding: 10px 12px; border-radius: 12px;
+      padding: 9px 12px; border-radius: 12px;
       background: var(--error-bg); border: 1px solid rgba(179, 38, 30, 0.3);
-      color: var(--error-text); font-size: 12.5px; font-weight: 700; line-height: 1.5;
+      color: var(--error-text); font-size: 12px; font-weight: 700; line-height: 1.48;
+    }
+    .promo-pill {
+      display: flex; align-items: flex-start; gap: 8px;
+      padding: 9px 12px; border-radius: 12px;
+      background: var(--primary-container); color: var(--on-primary-container);
+      font-size: 12px; font-weight: 600; line-height: 1.48;
+    }
+    .hint-pill {
+      padding: 7px 10px; border-radius: 10px;
+      background: var(--warn-bg); color: var(--warn-text);
+      font-size: 11.5px; font-weight: 600; line-height: 1.45;
     }
 
-    .field-box { display: flex; flex-direction: column; gap: 6px; }
-    .field-lbl { font-size: 12.5px; font-weight: 700; color: var(--primary); display: inline-flex; align-items: center; gap: 5px; }
-    .field-inp {
-      width: 100%; padding: 11px 13px; border-radius: 12px;
+    .field-box { display: flex; flex-direction: column; gap: 5px; }
+    .field-lbl { font-size: 12px; font-weight: 700; color: var(--primary); display: inline-flex; align-items: center; gap: 5px; }
+    .field-inp, .field-sel {
+      width: 100%; padding: 9px 12px; border-radius: 11px;
       border: 1.5px solid var(--outline); background: #ffffff;
-      font-size: 14.5px; font-family: inherit; color: var(--on-surface); outline: none;
-      transition: border-color 0.15s, box-shadow 0.15s;
+      font-size: 13.5px; font-family: inherit; color: var(--on-surface); outline: none;
     }
-    .field-inp:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(103, 80, 164, 0.18); }
+    .field-inp:focus, .field-sel:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(103, 80, 164, 0.16); }
 
     .preview-card {
       background: var(--surface-low); border: 1px dashed var(--outline);
@@ -95,73 +114,175 @@
     }
     .preview-val { font-weight: 700; color: var(--on-surface); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+    .freq-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .freq-btn {
+      border: 1px solid var(--outline); background: #fff; color: var(--on-surface-var);
+      border-radius: 10px; padding: 7px 4px; font-size: 12px; font-weight: 700;
+      font-family: inherit; cursor: pointer; text-align: center;
+    }
+    .freq-btn.active { background: var(--primary-container); color: var(--on-primary-container); border-color: var(--primary); }
+
+    .inline-cfg { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .cal-box {
+      background: var(--surface-low); border: 1px solid #e6def0; border-radius: 12px;
+      padding: 8px 10px; max-height: 112px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+    }
+    .cal-row { display: flex; align-items: center; gap: 7px; font-size: 12px; cursor: pointer; }
+    .cal-row input { width: 15px; height: 15px; accent-color: var(--primary); }
+    .cal-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
     .err-msg {
       display: none; font-size: 12px; font-weight: 700; color: var(--error);
       padding: 6px 10px; border-radius: 8px; background: var(--error-bg);
     }
     .err-msg.show { display: block; }
 
+    .cta-row { display: flex; gap: 8px; margin-top: auto; }
     .cta-btn {
-      width: 100%; height: 44px; border: none; border-radius: 999px;
+      flex: 1; height: 42px; border: none; border-radius: 999px;
       background: var(--primary); color: var(--on-primary);
-      font-size: 14.5px; font-weight: 700; font-family: inherit;
-      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-      cursor: pointer; box-shadow: 0 3px 10px rgba(103, 80, 164, 0.28);
-      transition: filter 0.15s, transform 0.12s;
+      font-size: 13.5px; font-weight: 700; font-family: inherit;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      cursor: pointer; box-shadow: 0 3px 10px rgba(103, 80, 164, 0.24);
     }
-    .cta-btn:hover:not(:disabled) { filter: brightness(1.07); transform: translateY(-1px); }
+    .cta-btn:hover:not(:disabled) { filter: brightness(1.06); }
     .cta-btn:disabled { opacity: 0.65; cursor: wait; }
+    .skip-btn {
+      height: 42px; padding: 0 14px; border: none; border-radius: 999px;
+      background: var(--secondary-container); color: var(--on-secondary-container);
+      font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer;
+    }
+    .back-link {
+      border: none; background: transparent; color: var(--on-surface-var);
+      font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 2px; padding: 0;
+    }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="hero">
-      <div class="hero-ico">
-        <span class="material-symbols-rounded" style="font-size:26px;">waving_hand</span>
+    <div class="step-dots">
+      <span class="step-dot active" id="dot1"></span>
+      <span class="step-dot" id="dot2"></span>
+    </div>
+
+    <!-- Step 1: 專屬命名 -->
+    <div class="step-pane active" id="paneStep1">
+      <div class="hero">
+        <div class="hero-ico">
+          <span class="material-symbols-rounded" style="font-size:26px;">waving_hand</span>
+        </div>
+        <div>
+          <h2 class="hero-title">歡迎使用輔導工作填報工具！</h2>
+          <p class="hero-sub">由「輔住你輔導資源大平台」製作。填寫您的名字或暱稱，系統將自動為您的試算表與表單加上專屬名稱。</p>
+        </div>
       </div>
-      <div>
-        <h2 class="hero-title">歡迎使用輔導工作小助手！</h2>
-        <p class="hero-sub">填寫您的名字或暱稱，系統將自動為您的試算表與表單加上專屬名稱方便區分。</p>
+
+      <div class="notice-pill">
+        <span class="material-symbols-rounded" style="font-size:18px;flex-shrink:0;">info</span>
+        <span>請完成歡迎設定，系統才會隱藏歡迎頁並開啟所有工作表工具！</span>
+      </div>
+
+      <div class="field-box">
+        <label class="field-lbl" for="nicknameInp">
+          <span class="material-symbols-rounded" style="font-size:17px;">badge</span>
+          請輸入輔導老師的暱稱或名字
+        </label>
+        <input type="text" id="nicknameInp" class="field-inp" placeholder="例如：小美、小明老師" maxlength="20" oninput="updatePreview()" onkeydown="if(event.key==='Enter')goToStep2()">
+      </div>
+
+      <div class="preview-card">
+        <div style="font-size:11px;font-weight:700;color:var(--primary);">命名預覽（完成後自動套用）：</div>
+        <div class="preview-row">
+          <span class="preview-tag">試算表</span>
+          <span class="preview-val" id="prevSheetName">載入中...</span>
+        </div>
+        <div class="preview-row" id="prevFormRow">
+          <span class="preview-tag">表單</span>
+          <span class="preview-val" id="prevFormName">載入中...</span>
+        </div>
+      </div>
+
+      <div id="errStep1" class="err-msg"></div>
+
+      <div class="cta-row">
+        <button type="button" class="cta-btn" onclick="goToStep2()">
+          <span>下一步：開啟省力自動提醒</span>
+          <span class="material-symbols-rounded" style="font-size:19px;">arrow_forward</span>
+        </button>
       </div>
     </div>
 
-    <div class="notice-pill">
-      <span class="material-symbols-rounded" style="font-size:18px;flex-shrink:0;">info</span>
-      <span>請完成此步驟並點擊「開始使用」，系統才會為您隱藏歡迎頁並開啟所有工作表工具！</span>
-    </div>
-
-    <div class="field-box">
-      <label class="field-lbl" for="nicknameInp">
-        <span class="material-symbols-rounded" style="font-size:17px;">badge</span>
-        請輸入輔導老師的暱稱或名字
-      </label>
-      <input type="text" id="nicknameInp" class="field-inp" placeholder="例如：小美、小明老師" maxlength="20" oninput="updatePreview()" onkeydown="if(event.key==='Enter')submitSetup()">
-    </div>
-
-    <div class="preview-card">
-      <div style="font-size:11px;font-weight:700;color:var(--primary);">命名預覽（完成後自動套用）：</div>
-      <div class="preview-row">
-        <span class="preview-tag">試算表</span>
-        <span class="preview-val" id="prevSheetName">載入中...</span>
+    <!-- Step 2: 優先推薦定期 Email 自動抓取日曆 -->
+    <div class="step-pane" id="paneStep2">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <button type="button" class="back-link" onclick="backToStep1()">
+          <span class="material-symbols-rounded" style="font-size:16px;">arrow_back</span>返回修改名字
+        </button>
+        <span style="font-size:11px;font-weight:700;color:var(--primary);">步驟 2 / 2（推薦啟用）</span>
       </div>
-      <div class="preview-row" id="prevFormRow">
-        <span class="preview-tag">表單</span>
-        <span class="preview-val" id="prevFormName">載入中...</span>
+
+      <div class="promo-pill">
+        <span class="material-symbols-rounded" style="font-size:19px;flex-shrink:0;">notifications_active</span>
+        <span><strong>推薦開啟！</strong>定期自動抓 Google 日曆寄信給您，手機點一下確認即寫入「📋列表」——免開電腦、預設以學生代號顯示且不讀您的 Gmail！</span>
+      </div>
+
+      <div class="field-box">
+        <label class="field-lbl" for="emailInp">
+          <span class="material-symbols-rounded" style="font-size:16px;">mail</span>收件 Email（已自動帶入帳號）
+        </label>
+        <input type="email" id="emailInp" class="field-inp" placeholder="name@gmail.com">
+      </div>
+
+      <div class="field-box">
+        <span class="field-lbl">
+          <span class="material-symbols-rounded" style="font-size:16px;">schedule</span>多久提醒一次？（進入工具後可隨時微調）
+        </span>
+        <div class="freq-row" id="freqRow">
+          <button type="button" class="freq-btn" data-freq="daily" onclick="pickFreq('daily')">每天</button>
+          <button type="button" class="freq-btn active" data-freq="weekly" onclick="pickFreq('weekly')">每週⭐</button>
+          <button type="button" class="freq-btn" data-freq="monthly" onclick="pickFreq('monthly')">每月</button>
+          <button type="button" class="freq-btn" data-freq="semester" onclick="pickFreq('semester')">每學期</button>
+        </div>
+        <div id="freqHint" style="font-size:11.5px;color:var(--on-surface-var);">預設：每週五 16:00 抓取本週日曆活動</div>
+        <div id="monthlyTip" class="hint-pill" style="display:none;">💡 教育部輔導工作月報通常須於<strong>每月 10 號前</strong>完成填報。</div>
+      </div>
+
+      <div class="field-box">
+        <span class="field-lbl">
+          <span class="material-symbols-rounded" style="font-size:16px;">calendar_month</span>勾選要自動抓取的 Google 日曆
+        </span>
+        <div class="cal-box" id="calBox">
+          <span style="font-size:11.5px;color:var(--on-surface-var);">正在載入您的日曆清單...</span>
+        </div>
+      </div>
+
+      <div id="errStep2" class="err-msg"></div>
+
+      <div class="cta-row">
+        <button type="button" class="skip-btn" id="btnSkip" onclick="submitSetup(false)">先略過</button>
+        <button type="button" class="cta-btn" id="btnStart" onclick="submitSetup(true)">
+          <span class="material-symbols-rounded" style="font-size:19px;">rocket_launch</span>
+          <span id="btnStartTxt">完成並啟用自動提醒</span>
+        </button>
       </div>
     </div>
-
-    <div id="errMsg" class="err-msg"></div>
-
-    <button type="button" id="btnStart" class="cta-btn" onclick="submitSetup()">
-      <span class="material-symbols-rounded" style="font-size:20px;">rocket_launch</span>
-      <span id="btnStartTxt">開始使用</span>
-    </button>
   </div>
 
   <script>
     const INIT = <?!= initJson ?>;
-    const BASE_SHEET_NAME = INIT.baseSheetName || '輔導工作試算表';
+    const BASE_SHEET_NAME = INIT.baseSheetName || '輔導工作填報工具';
     const BASE_FORM_NAME = INIT.baseFormName || '';
+    let selectedFreq = 'weekly';
+    let loadedCalendars = [{ id: 'primary', label: '我的主日曆', primary: true, color: '#6750a4' }];
+    let calLoaded = false;
+
+    const FREQ_HINTS = {
+      daily: '預設：平日（週一～週五）17:00 抓取當天活動（之後可自選星期與時間）',
+      weekly: '預設：每週五 16:00 抓取本週日曆活動（之後可自選星期與時間）',
+      monthly: '預設：每月 1 號 09:00 抓取上個月活動（之後可自選日期與時間）',
+      semester: '預設：上學期 1 月 20 日、下學期 6 月 30 日 09:00 提醒（之後皆可修改）'
+    };
 
     function buildPrefixed(nick, base) {
       const cleanNick = String(nick || '').trim().replace(/ㄉ+$/, '');
@@ -178,23 +299,113 @@
       } else {
         document.getElementById('prevFormRow').style.display = 'none';
       }
-      document.getElementById('errMsg').classList.remove('show');
+      document.getElementById('errStep1').classList.remove('show');
     }
 
-    function submitSetup() {
+    function goToStep2() {
       const nick = document.getElementById('nicknameInp').value.trim();
-      const errEl = document.getElementById('errMsg');
+      const errEl = document.getElementById('errStep1');
       if (!nick) {
-        errEl.textContent = '請先輸入您的暱稱或名字才能開始使用！';
+        errEl.textContent = '請先輸入您的暱稱或名字才能繼續！';
         errEl.classList.add('show');
         document.getElementById('nicknameInp').focus();
         return;
       }
+      document.getElementById('paneStep1').classList.remove('active');
+      document.getElementById('paneStep2').classList.add('active');
+      document.getElementById('dot1').classList.remove('active');
+      document.getElementById('dot2').classList.add('active');
+      if (!calLoaded) loadCalendarsAsync();
+    }
+
+    function backToStep1() {
+      document.getElementById('paneStep2').classList.remove('active');
+      document.getElementById('paneStep1').classList.add('active');
+      document.getElementById('dot2').classList.remove('active');
+      document.getElementById('dot1').classList.add('active');
+    }
+
+    function pickFreq(f) {
+      selectedFreq = f;
+      document.querySelectorAll('#freqRow .freq-btn').forEach(b => b.classList.toggle('active', b.dataset.freq === f));
+      document.getElementById('freqHint').textContent = FREQ_HINTS[f] || '';
+      document.getElementById('monthlyTip').style.display = f === 'monthly' ? 'block' : 'none';
+    }
+
+    function renderCalList() {
+      const box = document.getElementById('calBox');
+      box.innerHTML = '';
+      loadedCalendars.forEach((c, idx) => {
+        const lbl = document.createElement('label');
+        lbl.className = 'cal-row';
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = !!c.primary || loadedCalendars.length === 1;
+        chk.dataset.idx = String(idx);
+        const dot = document.createElement('span');
+        dot.className = 'cal-dot';
+        dot.style.background = c.color || '#6750a4';
+        const txt = document.createElement('span');
+        txt.textContent = c.label + (c.primary ? '（主日曆）' : '');
+        lbl.appendChild(chk);
+        lbl.appendChild(dot);
+        lbl.appendChild(txt);
+        box.appendChild(lbl);
+      });
+    }
+
+    function loadCalendarsAsync() {
+      calLoaded = true;
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && Array.isArray(res.calendars) && res.calendars.length) {
+            loadedCalendars = res.calendars;
+          }
+          renderCalList();
+        })
+        .withFailureHandler(function () {
+          renderCalList();
+        })
+        .getWelcomeCalendarOptions();
+    }
+
+    function submitSetup(enableReminder) {
+      const nick = document.getElementById('nicknameInp').value.trim();
+      const errEl = document.getElementById('errStep2');
+      let reminderOpt = null;
+
+      if (enableReminder) {
+        const email = document.getElementById('emailInp').value.trim();
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          errEl.textContent = '請輸入正確的 Email，或點「先略過」之後再設定！';
+          errEl.classList.add('show');
+          document.getElementById('emailInp').focus();
+          return;
+        }
+        const selectedCalendars = [];
+        document.querySelectorAll('#calBox input[type="checkbox"]').forEach(chk => {
+          if (chk.checked) {
+            const c = loadedCalendars[Number(chk.dataset.idx)];
+            if (c) selectedCalendars.push({ id: c.id, label: c.label });
+          }
+        });
+        if (!selectedCalendars.length) {
+          selectedCalendars.push({ id: 'primary', label: '我的主日曆' });
+        }
+        reminderOpt = {
+          enabled: true,
+          email: email,
+          frequency: selectedFreq,
+          selectedCalendars: selectedCalendars
+        };
+      }
 
       const btn = document.getElementById('btnStart');
+      const skip = document.getElementById('btnSkip');
       const txt = document.getElementById('btnStartTxt');
       btn.disabled = true;
-      txt.textContent = '正在為您準備專屬工具，請稍候...';
+      skip.disabled = true;
+      txt.textContent = enableReminder ? '正在啟用並準備專屬工具...' : '正在為您準備專屬工具...';
       errEl.classList.remove('show');
 
       google.script.run
@@ -203,20 +414,23 @@
             google.script.host.close();
           } else {
             btn.disabled = false;
-            txt.textContent = '開始使用';
+            skip.disabled = false;
+            txt.textContent = '完成並啟用自動提醒';
             errEl.textContent = (res && res.error) || '設定失敗，請重試一次。';
             errEl.classList.add('show');
           }
         })
         .withFailureHandler(function (err) {
           btn.disabled = false;
-          txt.textContent = '開始使用';
+          skip.disabled = false;
+          txt.textContent = '完成並啟用自動提醒';
           errEl.textContent = '執行失敗：' + (err && err.message ? err.message : err);
           errEl.classList.add('show');
         })
-        .completeWelcomeOnboarding(nick);
+        .completeWelcomeOnboarding(nick, reminderOpt);
     }
 
+    document.getElementById('emailInp').value = INIT.defaultEmail || '';
     updatePreview();
     setTimeout(function () { document.getElementById('nicknameInp').focus(); }, 80);
   </script>

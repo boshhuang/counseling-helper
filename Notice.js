@@ -370,13 +370,77 @@ function isMaskedEquivalent_(aNorm, bNorm) {
 }
 
 /**
- * 在「✅資料」學生清單中智慧比對：
- * 支援結構化活動標題（「4. #七 302 陳小華」）、忽略空白（「302 陳小華」↔「302陳小華」）、
- * 僅姓名（「陳小華」）、遮罩等價（「302陳O華」↔「302陳小華」）、學生代號／名稱轉換／自動編號多向比對
+ * 讀取「⚙️系統設定」中 notice_student_meta 的「年班＋座號 → 學生代號」對照表（供日曆快記如 302-12 比對）
  */
-function matchStudentInDataList_(queryText, dataStudents) {
+function readNoticeSeatMap_(ss) {
+  var map = {};
+  try {
+    if (typeof readSysConfigJson_ !== 'function') return map;
+    var metaObj = readSysConfigJson_(NOTICE_SYS_KEY_META, null);
+    if (!metaObj || typeof metaObj !== 'object') return map;
+    Object.keys(metaObj).forEach(function (sid) {
+      var m = metaObj[sid];
+      if (!m || !m.seat) return;
+      var seat = String(Number(m.seat));
+      var g = String(m.grade || '').trim();
+      var c = String(m.classNum || '').trim();
+      if (!g || !c) {
+        var parsed = parseNoticeStudentMeta_(sid);
+        if (!g) g = parsed.grade;
+        if (!c) c = parsed.classNum;
+      }
+      if (g && c && seat && seat !== 'NaN') {
+        var key = g + '-' + String(Number(c)) + '-' + seat;
+        if (!map[key]) map[key] = sid;
+      }
+    });
+  } catch (_) {}
+  return map;
+}
+
+/**
+ * 將「302-12 / 302 12號 / 302#12」解析為年級、班級、座號
+ */
+function parseClassSeatQuery_(rawText) {
+  var s = String(rawText || '').trim();
+  var m = s.match(/(?:^|\s)(\d)(\d{2})\s*(?:[-#＃]|\s+)\s*(\d{1,2})\s*號?(?:\s|$)/);
+  if (m) {
+    return { grade: m[1], classNum: String(Number(m[2])), seat: String(Number(m[3])) };
+  }
+  m = s.match(/(?:^|\s)(\d{2})(\d{2})\s*(?:[-#＃]|\s+)\s*(\d{1,2})\s*號?(?:\s|$)/);
+  if (m) {
+    return { grade: String(Number(m[1])), classNum: String(Number(m[2])), seat: String(Number(m[3])) };
+  }
+  return null;
+}
+
+/**
+ * 將「302陳同學 / 302 陳老師 / 302陳O / 302陳」解析為年級、班級、姓氏
+ */
+function parseClassSurnameQuery_(rawText) {
+  var s = String(rawText || '').trim();
+  var m = s.match(/(?:^|\s)(\d)(\d{2})\s*([\u4e00-\u9fff])\s*(?:同學|生|小朋友|○|〇|O|o|\*)?(?:\s|$)/);
+  if (m) {
+    return { grade: m[1], classNum: String(Number(m[2])), surname: m[3] };
+  }
+  m = s.match(/(?:^|\s)(\d{2})(\d{2})\s*([\u4e00-\u9fff])\s*(?:同學|生|小朋友|○|〇|O|o|\*)?(?:\s|$)/);
+  if (m) {
+    return { grade: String(Number(m[1])), classNum: String(Number(m[2])), surname: m[3] };
+  }
+  return null;
+}
+
+/**
+ * 四層智慧學生比對（回傳詳細狀態，撞姓時絕不亂猜）：
+ *  - status: 'matched' | 'ambiguous' | 'unmatched'
+ *  - student: 命中之學生（僅 matched）
+ *  - candidates: 候選學生清單（僅 ambiguous）
+ */
+function matchStudentInDataListDetailed_(queryText, dataStudents, seatMap) {
   var raw = String(queryText || '').trim();
-  if (!raw || !dataStudents || !dataStudents.length) return null;
+  if (!raw || !dataStudents || !dataStudents.length) {
+    return { status: 'unmatched', student: null, candidates: [] };
+  }
 
   var structured = parseStructuredCounselingEvent_(raw);
   var candidates = [raw];
@@ -389,7 +453,7 @@ function matchStudentInDataList_(queryText, dataStudents) {
     candidates.push(parsedMeta.name);
   }
   var normCandidates = candidates.map(normalizeMatchKey_).filter(Boolean);
-  if (!normCandidates.length) return null;
+  if (!normCandidates.length) return { status: 'unmatched', student: null, candidates: [] };
 
   // 1. 完全等值比對（學生代號 / 名稱轉換 / 自動編號）
   for (var c = 0; c < normCandidates.length; c++) {
@@ -399,24 +463,63 @@ function matchStudentInDataList_(queryText, dataStudents) {
       if (normalizeMatchKey_(st.studentId) === qn ||
           normalizeMatchKey_(st.convertedName) === qn ||
           (st.autoId && normalizeMatchKey_(st.autoId) === qn)) {
-        return st;
+        return { status: 'matched', student: st, candidates: [] };
       }
     }
   }
 
   // 2. 遮罩等值比對（例：302陳小華 ↔ 302陳O華）
+  var maskMatches = [];
+  var seenMask = {};
   for (var c2 = 0; c2 < normCandidates.length; c2++) {
     var qn2 = normCandidates[c2];
     for (var i2 = 0; i2 < dataStudents.length; i2++) {
       var st2 = dataStudents[i2];
+      if (seenMask[st2.studentId]) continue;
       if (isMaskedEquivalent_(normalizeMatchKey_(st2.studentId), qn2) ||
           isMaskedEquivalent_(normalizeMatchKey_(st2.convertedName), qn2)) {
-        return st2;
+        seenMask[st2.studentId] = true;
+        maskMatches.push(st2);
       }
     }
   }
+  if (maskMatches.length === 1) return { status: 'matched', student: maskMatches[0], candidates: [] };
+  if (maskMatches.length > 1) return { status: 'ambiguous', student: null, candidates: maskMatches };
 
-  // 3. 純姓名完全比對或遮罩等值（如僅寫「陳小華」，且優先比對同年班／本學期）
+  // 3. 年班＋座號比對（例：302-12 / 302 12號）
+  var seatQ = parseClassSeatQuery_(raw);
+  if (seatQ) {
+    var seatKey = seatQ.grade + '-' + seatQ.classNum + '-' + seatQ.seat;
+    var mappedSid = seatMap && seatMap[seatKey];
+    if (mappedSid) {
+      var hitMapped = dataStudents.find(function (s) { return s.studentId === mappedSid; });
+      if (hitMapped) return { status: 'matched', student: hitMapped, candidates: [] };
+    }
+    var seatMatches = dataStudents.filter(function (s) {
+      return String(s.grade) === seatQ.grade &&
+        String(s.classNum) === seatQ.classNum &&
+        String(Number(s.seat)) === seatQ.seat;
+    });
+    if (seatMatches.length === 1) return { status: 'matched', student: seatMatches[0], candidates: [] };
+    if (seatMatches.length > 1) return { status: 'ambiguous', student: null, candidates: seatMatches };
+  }
+
+  // 4. 年班＋姓氏／同學比對（例：302陳同學 / 302陳○）
+  var surnameQ = parseClassSurnameQuery_(raw);
+  if (surnameQ) {
+    var classSameSurname = dataStudents.filter(function (s) {
+      if (String(s.grade) !== surnameQ.grade || String(s.classNum) !== surnameQ.classNum) return false;
+      var n1 = String(s.pureName || '').replace(/\s+/g, '');
+      var n2 = String(s.pureNameFromId || '').replace(/\s+/g, '');
+      return n1.charAt(0) === surnameQ.surname || n2.charAt(0) === surnameQ.surname;
+    });
+    var thisSemSurname = classSameSurname.filter(function (s) { return s.isThisSemester; });
+    var poolSurname = thisSemSurname.length ? thisSemSurname : classSameSurname;
+    if (poolSurname.length === 1) return { status: 'matched', student: poolSurname[0], candidates: [] };
+    if (poolSurname.length > 1) return { status: 'ambiguous', student: null, candidates: poolSurname };
+  }
+
+  // 5. 純姓名完全比對或遮罩等值（如僅寫「陳小華」，且優先比對同年班／本學期）
   var pureNameQ = parsedMeta && parsedMeta.name ? normalizeMatchKey_(parsedMeta.name) : '';
   if (pureNameQ.length >= 2) {
     var nameMatches = dataStudents.filter(function (s) {
@@ -425,17 +528,18 @@ function matchStudentInDataList_(queryText, dataStudents) {
       return pn1 === pureNameQ || pn2 === pureNameQ ||
         isMaskedEquivalent_(pn1, pureNameQ) || isMaskedEquivalent_(pn2, pureNameQ);
     });
-    if (nameMatches.length === 1) return nameMatches[0];
+    if (nameMatches.length === 1) return { status: 'matched', student: nameMatches[0], candidates: [] };
     if (nameMatches.length > 1 && parsedMeta.grade && parsedMeta.classNum) {
-      var byClass = nameMatches.find(function (s) {
+      var byClass = nameMatches.filter(function (s) {
         return String(s.grade) === String(parsedMeta.grade) && String(s.classNum) === String(parsedMeta.classNum);
       });
-      if (byClass) return byClass;
+      if (byClass.length === 1) return { status: 'matched', student: byClass[0], candidates: [] };
+      if (byClass.length > 1) return { status: 'ambiguous', student: null, candidates: byClass };
     }
-    if (nameMatches.length > 1) return nameMatches[0]; // dataStudents 已依本學期優先排序
+    if (nameMatches.length > 1) return { status: 'ambiguous', student: null, candidates: nameMatches };
   }
 
-  // 4. 子字串包含比對（長的優先，避免 608 班誤中 608陳小華）
+  // 6. 子字串包含比對（長的優先，避免 608 班誤中 608陳小華）
   var qNormFull = normCandidates[0];
   var sorted = dataStudents.slice().sort(function (a, b) {
     return normalizeMatchKey_(b.studentId).length - normalizeMatchKey_(a.studentId).length;
@@ -444,10 +548,18 @@ function matchStudentInDataList_(queryText, dataStudents) {
     var s = sorted[j];
     var idNorm = normalizeMatchKey_(s.studentId);
     var convNorm = normalizeMatchKey_(s.convertedName);
-    if (idNorm.length >= 3 && qNormFull.indexOf(idNorm) !== -1) return s;
-    if (convNorm.length >= 3 && qNormFull.indexOf(convNorm) !== -1) return s;
+    if (idNorm.length >= 3 && qNormFull.indexOf(idNorm) !== -1) return { status: 'matched', student: s, candidates: [] };
+    if (convNorm.length >= 3 && qNormFull.indexOf(convNorm) !== -1) return { status: 'matched', student: s, candidates: [] };
   }
-  return null;
+  return { status: 'unmatched', student: null, candidates: [] };
+}
+
+/**
+ * 在「✅資料」學生清單中智慧比對（向下相容舊呼叫端）
+ */
+function matchStudentInDataList_(queryText, dataStudents, seatMap) {
+  var res = matchStudentInDataListDetailed_(queryText, dataStudents, seatMap);
+  return res.status === 'matched' ? res.student : null;
 }
 
 var NOTICE_DEFAULT_PERSON_TPL = {

@@ -208,6 +208,23 @@ function adminResetAllDataForDistribution() {
       if (deleteSysConfigKey_('notice_class_entries')) sysCleaned.push('班級輔導通知單清單');
       if (deleteSysConfigKey_('list_calendar_sync')) sysCleaned.push('列表日曆來源與規則');
       if (deleteSysConfigKey_('cal_name_mappings')) sysCleaned.push('活動名稱與學生代號對照表');
+      // 清理定期 Email 提醒確認表單與排程觸發器
+      try {
+        const remCfg = (typeof readSysConfigJson_ === 'function') ? readSysConfigJson_('email_reminder_config', null) : null;
+        if (remCfg && remCfg.confirmFormId) {
+          try { DriveApp.getFileById(remCfg.confirmFormId).setTrashed(true); } catch (_) {}
+        }
+        ScriptApp.getProjectTriggers().forEach(t => {
+          const fn = t.getHandlerFunction();
+          const et = (typeof t.getEventType === 'function') ? t.getEventType() : null;
+          if (fn === 'onEmailReminderTimerTrigger_' || fn === 'onConfirmFormSubmitTrigger_' ||
+              (fn === 'onSpreadsheetOpenTrigger_' && et === ScriptApp.EventType.CLOCK)) {
+            try { ScriptApp.deleteTrigger(t); } catch (_) {}
+          }
+        });
+      } catch (_) {}
+      if (deleteSysConfigKey_('email_reminder_config')) sysCleaned.push('定期 Email 提醒設定與確認表單');
+      if (deleteSysConfigKey_('email_reminder_pending_batch')) sysCleaned.push('待確認 Email 填報批次');
     }
     if (typeof readSysConfigJson_ === 'function' && typeof writeSysConfigJson_ === 'function') {
       const ns = readSysConfigJson_('notice_settings', null);

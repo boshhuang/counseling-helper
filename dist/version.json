@@ -1,12 +1,13 @@
 {
-  "version": "6.0.12",
-  "builtAt": "2026-12-29T07:09:45.365Z",
-  "backendHash": "80a84341a5",
+  "version": "6.0.14",
+  "builtAt": "2026-12-29T14:34:23.956Z",
+  "backendHash": "925c83b184",
   "htmlHashes": {
-    "ListSidebar.html": "a0beb9829f",
-    "NoticeBoardModal.html": "0b65cb7f41",
+    "ListSidebar.html": "ca745d29f2",
+    "NoticeBoardModal.html": "5b4e25d9f5",
     "MonthStudioModal.html": "7f4441213d",
-    "CalendarSyncModal.html": "98d40b0b78",
+    "CalendarSyncModal.html": "b68589b0ba",
+    "EmailReminderModal.html": "c2e9820b80",
     "MonthPrintModal.html": "6b44835496",
     "MonthStartModal.html": "b9895d2a37",
     "IndivPrintModal.html": "e56b97d183",
@@ -17,6 +18,6 @@
     "MoveResultModal.html": "c638b63cc9",
     "M3Modal.html": "6a44fe9af4",
     "AuthDialog.html": "699ec57ba3",
-    "WelcomeSetupModal.html": "af94f79c00"
+    "WelcomeSetupModal.html": "823decb9d5"
   }
 }

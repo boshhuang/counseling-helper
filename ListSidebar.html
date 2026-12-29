@@ -1920,6 +1920,10 @@
         <h1 id="headerTitle">列表小助手</h1>
       </div>
       <div class="top-branding-tools">
+        <button type="button" class="hdr-util-btn icon-only" id="btnOpenEmailReminder" onclick="openEmailReminderCenter('schedule')" title="定期 Email 自動填報提醒與臨時快記" aria-label="定期 Email 提醒與快記" style="position:relative;">
+          <span class="material-symbols-outlined" style="font-size:18px;">notifications</span>
+          <span id="emailReminderDot" style="position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#ff9f43;border:1.5px solid #ffffff;display:none;"></span>
+        </button>
         <button type="button" class="hdr-util-btn icon-only" id="btnOpenBobianGuide" onclick="openBobianPageGuide()" title="這該怎麼用？（點我呼叫波編教學）" aria-label="這該怎麼用">
           <span class="material-symbols-outlined" style="font-size:18px;">help</span>
         </button>
@@ -3193,6 +3197,32 @@
       return steps;
     }
 
+    window.openEmailReminderCenter = function(tab) {
+      google.script.run
+        .withFailureHandler(function(err) {
+          if (typeof window.m3Toast === 'function') window.m3Toast('無法開啟提醒設定：' + (err.message || err), 'error');
+        })
+        .openEmailReminderModal(tab || 'schedule');
+    };
+
+    window.refreshEmailReminderBadge = function() {
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!res || !res.ok) return;
+          var dot = document.getElementById('emailReminderDot');
+          if (dot) {
+            dot.style.display = 'block';
+            dot.style.background = res.enabled ? '#4ade80' : '#ff9f43';
+            dot.title = res.enabled ? ('已啟用：' + res.summaryText) : '尚未啟用定期提醒';
+          }
+          if (typeof window.renderListEmailPromo === 'function') {
+            window.renderListEmailPromo(res);
+          }
+        })
+        .getEmailReminderSidebarBadge();
+    };
+    setTimeout(function() { try { window.refreshEmailReminderBadge(); } catch (_) {} }, 900);
+
     var BOBIAN_PAGE_GUIDES = {
       '📋列表': {
         pageName: '📋列表',
@@ -3207,6 +3237,11 @@
             title: '從日曆同步活動到列表',
             selector: '#btnOpenListCalSync',
             desc: '點按鈕打開同步工作台，勾選日曆與關鍵字，就能把 Google 日曆行程一鍵抓進列表，再也不用手動辛苦輸入ㄌ！'
+          },
+          {
+            title: '🔔 推薦！定期 Email 提醒與快記',
+            selector: '#btnOpenEmailReminder',
+            desc: '點右上角鈴鐺啟用「定期 Email 自動整理日曆」，手機點一下確認表單就能秒寫入列表！裡面還有「專屬表單 QR Code」跟「Gemini 語音快記技能」，臨時案件 5 秒搞定！'
           },
           {
             title: '刷新、篩選、排序與搜尋',

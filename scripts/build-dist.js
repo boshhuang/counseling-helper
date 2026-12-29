@@ -23,6 +23,7 @@ const BACKEND_FILES = [
   'MoveData.js',
   'StatsIndiv.js',
   'CalendarSync.js',
+  'EmailReminder.js',
   'Notice.js',
   'SheetDoctor.js',
   '巨集.js'
@@ -33,6 +34,7 @@ const STANDALONE_HTML_FILES = [
   'NoticeBoardModal.html',
   'MonthStudioModal.html',
   'CalendarSyncModal.html',
+  'EmailReminderModal.html',
   'MonthPrintModal.html',
   'MonthStartModal.html',
   'IndivPrintModal.html',

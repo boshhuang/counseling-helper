@@ -399,6 +399,23 @@ function adminResetAllDataForDistribution() {
       if (deleteSysConfigKey_('notice_class_entries')) sysCleaned.push('班級輔導通知單清單');
       if (deleteSysConfigKey_('list_calendar_sync')) sysCleaned.push('列表日曆來源與規則');
       if (deleteSysConfigKey_('cal_name_mappings')) sysCleaned.push('活動名稱與學生代號對照表');
+      // 清理定期 Email 提醒確認表單與排程觸發器
+      try {
+        const remCfg = (typeof readSysConfigJson_ === 'function') ? readSysConfigJson_('email_reminder_config', null) : null;
+        if (remCfg && remCfg.confirmFormId) {
+          try { DriveApp.getFileById(remCfg.confirmFormId).setTrashed(true); } catch (_) {}
+        }
+        ScriptApp.getProjectTriggers().forEach(t => {
+          const fn = t.getHandlerFunction();
+          const et = (typeof t.getEventType === 'function') ? t.getEventType() : null;
+          if (fn === 'onEmailReminderTimerTrigger_' || fn === 'onConfirmFormSubmitTrigger_' ||
+              (fn === 'onSpreadsheetOpenTrigger_' && et === ScriptApp.EventType.CLOCK)) {
+            try { ScriptApp.deleteTrigger(t); } catch (_) {}
+          }
+        });
+      } catch (_) {}
+      if (deleteSysConfigKey_('email_reminder_config')) sysCleaned.push('定期 Email 提醒設定與確認表單');
+      if (deleteSysConfigKey_('email_reminder_pending_batch')) sysCleaned.push('待確認 Email 填報批次');
     }
     if (typeof readSysConfigJson_ === 'function' && typeof writeSysConfigJson_ === 'function') {
       const ns = readSysConfigJson_('notice_settings', null);
@@ -541,23 +558,38 @@ function openWelcomeSetupModal_() {
     }
   } catch (_) {}
 
+  const defaultEmail = (typeof getDefaultEmailAddress_ === 'function') ? getDefaultEmailAddress_() : '';
   const tpl = __createRemoteTemplate_('WelcomeSetupModal');
   tpl.initJson = JSON.stringify({
     baseSheetName: baseSheetName,
-    baseFormName: baseFormName
+    baseFormName: baseFormName,
+    defaultEmail: defaultEmail
   });
   const html = tpl.evaluate()
-    .setWidth(440)
-    .setHeight(435)
+    .setWidth(500)
+    .setHeight(560)
     .setTitle('🎉 開始使用前設定');
   SpreadsheetApp.getUi().showModalDialog(html, '🎉 開始使用前設定');
 }
 
+// 🌟 提供 WelcomeSetupModal Step 2 非同步載入 Google 日曆清單
+function getWelcomeCalendarOptions() {
+  try {
+    const cals = (typeof listUserCalendarsForPicker_ === 'function')
+      ? listUserCalendarsForPicker_()
+      : [{ id: 'primary', label: '我的主日曆', primary: true, color: '#6750a4' }];
+    return { ok: true, calendars: cals };
+  } catch (e) {
+    return { ok: false, calendars: [{ id: 'primary', label: '我的主日曆', primary: true, color: '#6750a4' }], error: e.message };
+  }
+}
+
 // 🌟 由 WelcomeSetupModal.html 的「開始使用」按鈕呼叫：
 //    1. 在試算表與連動表單名稱前方加上「〇〇ㄉ」
-//    2. 背景靜默啟用「每次開啟自動開啟側邊欄」與表單提交觸發器
-//    3. 隱藏「🎉歡迎頁」、展開 7 張核心工作表並開啟側邊欄
-function completeWelcomeOnboarding(nicknameInput) {
+//    2. 若使用者於 Step 2 啟用定期 Email 提醒，同步儲存設定、勾選日曆並安裝每小時輕量排程
+//    3. 背景靜默啟用「每次開啟自動開啟側邊欄」與表單提交觸發器
+//    4. 隱藏「🎉歡迎頁」、展開 7 張核心工作表並開啟側邊欄
+function completeWelcomeOnboarding(nicknameInput, reminderSetupOpt) {
   try {
     const cleanNick = String(nicknameInput || '').trim().replace(/ㄉ+$/, '');
     if (!cleanNick) return { ok: false, error: '請先輸入輔導老師的暱稱或名字！' };
@@ -598,13 +630,38 @@ function completeWelcomeOnboarding(nicknameInput) {
     ensureFormSubmitTrigger_();
     ensureOpenSidebarTrigger_();
 
+    // 3.5 若於歡迎精靈 Step 2 啟用定期 Email 提醒，同步儲存設定與勾選日曆
+    let reminderToastNote = '';
+    if (reminderSetupOpt && reminderSetupOpt.enabled && typeof saveEmailReminderConfig === 'function') {
+      try {
+        const remRes = saveEmailReminderConfig({
+          config: {
+            enabled: true,
+            email: reminderSetupOpt.email,
+            frequency: reminderSetupOpt.frequency || 'weekly',
+            dailyWeekdays: reminderSetupOpt.dailyWeekdays,
+            dailyHour: reminderSetupOpt.dailyHour,
+            weeklyDay: reminderSetupOpt.weeklyDay,
+            weeklyHour: reminderSetupOpt.weeklyHour,
+            monthlyDay: reminderSetupOpt.monthlyDay,
+            monthlyHour: reminderSetupOpt.monthlyHour,
+            semesterDates: reminderSetupOpt.semesterDates
+          },
+          selectedCalendars: reminderSetupOpt.selectedCalendars
+        });
+        if (remRes && remRes.ok && remRes.summaryText) {
+          reminderToastNote = ` 已同步啟用「${remRes.summaryText}」自動提醒！`;
+        }
+      } catch (_) {}
+    }
+
     // 4. 展開 7 張核心工作表並隱藏「🎉歡迎頁」
     revealCoreSheetsFromWelcome_();
 
     // 5. 開啟右側小助手側邊欄
     openSidebar(true);
 
-    ss.toast(`🎉 歡迎 ${cleanNick}！已為您準備好專屬工作表與側邊欄。`, '開始使用', 5);
+    ss.toast(`🎉 歡迎 ${cleanNick}！已為您準備好專屬工作表與側邊欄。${reminderToastNote}`, '開始使用', 6);
     return { ok: true };
   } catch (e) {
     return { ok: false, error: '完成設定失敗：' + e.message };
@@ -625,8 +682,15 @@ function triggerAuthorizationFlow() {
   return '授權完成！已開啟側邊欄。';
 }
 
-// 🌟 由「可安裝觸發器 (Installable onOpen Trigger)」呼叫，每次開檔自動開啟側邊欄
+// 🌟 由「可安裝觸發器」呼叫：
+//    - 開檔觸發 (ON_OPEN) → 自動開啟側邊欄
+//    - 舊版薄殼 v1.0 相容：定時觸發 (CLOCK) → 智慧分流執行定期 Email 提醒巡檢
 function onSpreadsheetOpenTrigger_(e) {
+  if (typeof isClockTimerEvent_ === 'function' && isClockTimerEvent_(e)) {
+    return (typeof onEmailReminderTimerTrigger_ === 'function')
+      ? onEmailReminderTimerTrigger_(e)
+      : { ok: true, skipped: 'missing_handler' };
+  }
   try {
     openSidebar(true);
   } catch (err) {
@@ -643,7 +707,8 @@ function disableAutoOpenSidebarTrigger() {
   const triggers = ScriptApp.getProjectTriggers();
   let removed = 0;
   triggers.forEach(t => {
-    if (t.getHandlerFunction() === 'onSpreadsheetOpenTrigger_') {
+    const et = (typeof t.getEventType === 'function') ? t.getEventType() : ScriptApp.EventType.ON_OPEN;
+    if (t.getHandlerFunction() === 'onSpreadsheetOpenTrigger_' && et === ScriptApp.EventType.ON_OPEN) {
       ScriptApp.deleteTrigger(t);
       removed++;
     }
@@ -660,7 +725,10 @@ function ensureOpenSidebarTrigger_() {
   if (!lock.tryLock(3000)) return false;
   try {
     const triggers = ScriptApp.getProjectTriggers();
-    const exists = triggers.some(t => t.getHandlerFunction() === 'onSpreadsheetOpenTrigger_');
+    const exists = triggers.some(t => {
+      const et = (typeof t.getEventType === 'function') ? t.getEventType() : ScriptApp.EventType.ON_OPEN;
+      return t.getHandlerFunction() === 'onSpreadsheetOpenTrigger_' && et === ScriptApp.EventType.ON_OPEN;
+    });
     if (!exists) {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
       ScriptApp.newTrigger('onSpreadsheetOpenTrigger_')
@@ -991,6 +1059,12 @@ function ensureFormSubmitTrigger_(silent) {
 }
 
 function onFormSubmitTrigger_(e) {
+  // 舊版薄殼 v1.0 相容：獨立「確認 Google 表單」送出事件含有 e.response（無試算表 e.range）
+  if (e && e.response && !e.range) {
+    return (typeof onConfirmFormSubmitTrigger_ === 'function')
+      ? onConfirmFormSubmitTrigger_(e)
+      : { ok: true, skipped: 'missing_confirm_handler' };
+  }
   return onFormSubmit(e);
 }
 
@@ -6338,6 +6412,121 @@ function getListCalendarSyncInitData() {
   }
 }
 
+/**
+ * 列出使用者 Google 帳號中的所有日曆（免手動查詢日曆 ID）
+ */
+function listUserCalendarsForPicker_() {
+  const out = [];
+  const seen = {};
+  try {
+    if (typeof Calendar !== 'undefined' && Calendar.CalendarList && typeof Calendar.CalendarList.list === 'function') {
+      const resp = Calendar.CalendarList.list({ maxResults: 100 });
+      const items = (resp && resp.items) || [];
+      items.forEach(c => {
+        if (!c || !c.id || c.deleted) return;
+        const id = c.primary ? 'primary' : String(c.id).trim();
+        if (seen[id]) return;
+        seen[id] = true;
+        out.push({
+          id: id,
+          label: String(c.summaryOverride || c.summary || (c.primary ? '我的主日曆' : id)).trim(),
+          primary: !!c.primary,
+          color: String(c.backgroundColor || '#6750a4')
+        });
+      });
+    }
+  } catch (_) {}
+
+  if (!seen['primary']) {
+    let primaryLabel = '我的主日曆';
+    try {
+      const defCal = CalendarApp.getDefaultCalendar();
+      if (defCal && defCal.getName()) primaryLabel = defCal.getName();
+    } catch (_) {}
+    out.unshift({ id: 'primary', label: primaryLabel, primary: true, color: '#6750a4' });
+  }
+  out.sort((a, b) => (a.primary === b.primary ? a.label.localeCompare(b.label, 'zh-Hant') : (a.primary ? -1 : 1)));
+  return out;
+}
+
+function listCalendarPickerOptions() {
+  try {
+    return { ok: true, calendars: listUserCalendarsForPicker_() };
+  } catch (e) {
+    return { ok: false, error: '無法讀取 Google 日曆清單：' + e.message, calendars: [] };
+  }
+}
+
+/**
+ * 解析標題中的臨時快記前綴與人次標記：例 "(0男1女)"、"(12男14女0他)"、"[男2女3]"
+ */
+function parseCalendarCountsFromText_(rawText) {
+  let s = String(rawText || '').trim();
+  let male = 0;
+  let female = 0;
+  let other = 0;
+  let hasExplicitCounts = false;
+
+  const extractBlock = (block) => {
+    const m1 = block.match(/(\d+)\s*(?:位|名|個|人)?\s*(?:生理)?男/);
+    const m2 = block.match(/男\s*(\d+)/);
+    const f1 = block.match(/(\d+)\s*(?:位|名|個|人)?\s*(?:生理)?女/);
+    const f2 = block.match(/女\s*(\d+)/);
+    const o1 = block.match(/(\d+)\s*(?:位|名|個|人)?\s*(?:其他(?:性別)?|他)/);
+    const o2 = block.match(/(?:其他(?:性別)?|他)\s*(\d+)/);
+    if (m1 || m2 || f1 || f2 || o1 || o2) {
+      male = m1 ? Number(m1[1]) : (m2 ? Number(m2[1]) : 0);
+      female = f1 ? Number(f1[1]) : (f2 ? Number(f2[1]) : 0);
+      other = o1 ? Number(o1[1]) : (o2 ? Number(o2[1]) : 0);
+      hasExplicitCounts = true;
+      return true;
+    }
+    return false;
+  };
+
+  s = s.replace(/[（(\[【]\s*([^）)\]】]*[男女他][^）)\]】]*)\s*[）)\]】]/g, (full, inner) => {
+    return extractBlock(inner) ? ' ' : full;
+  });
+
+  if (!hasExplicitCounts) {
+    s = s.replace(/(?:^|\s)((?:\d+\s*(?:生理)?[男女他]|\s*(?:生理)?[男女]\s*\d+)(?:[\s,，/、]*(?:\d+\s*(?:生理)?[男女他]|(?:生理)?[男女其他]\s*\d+))*)(?=\s|$)/g, (full, seg) => {
+      return extractBlock(seg) ? ' ' : full;
+    });
+  }
+
+  return {
+    male: male,
+    female: female,
+    other: other,
+    hasExplicitCounts: hasExplicitCounts,
+    cleanedText: s.replace(/\s+/g, ' ').trim()
+  };
+}
+
+/**
+ * 解析並清理 ⚡ 語音快記前綴（如 "⚡個輔 302 陳O華"、"⚡#家諮 302家長"）
+ */
+function parseQuickLogTitleMeta_(rawTitle) {
+  const original = String(rawTitle || '').trim();
+  const isQuickLog = /^⚡/.test(original);
+  const countMeta = parseCalendarCountsFromText_(original);
+  let text = countMeta.cleanedText.replace(/^⚡\s*/, '').trim();
+  let explicitIndiv = false;
+  if (/^#?(?:個輔|個別輔導)\s*/.test(text)) {
+    explicitIndiv = true;
+    text = text.replace(/^#?(?:個輔|個別輔導)\s*/, '').trim();
+  }
+  return {
+    isQuickLog: isQuickLog,
+    explicitIndiv: explicitIndiv,
+    cleanedTitle: text,
+    male: countMeta.male,
+    female: countMeta.female,
+    other: countMeta.other,
+    hasExplicitCounts: countMeta.hasExplicitCounts
+  };
+}
+
 function previewListCalendarEvents(payload) {
   try {
     const p = payload || {};
@@ -6356,10 +6545,13 @@ function previewListCalendarEvents(payload) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const tz = ss.getSpreadsheetTimeZone() || 'Asia/Taipei';
 
-    // 1. 讀取「✅資料」學生清單（支援學生代號與名稱轉換雙向比對，忽略空白與 O/○ 等價）
+    // 1. 讀取「✅資料」學生清單（支援學生代號、名稱轉換、遮罩、座號與班級姓氏四層比對）
     const dataStudents = (typeof readAllDataStudentsForNotice_ === 'function')
       ? readAllDataStudentsForNotice_(ss)
       : [];
+    const seatMap = (typeof readNoticeSeatMap_ === 'function')
+      ? readNoticeSeatMap_(ss)
+      : {};
 
     const nameMappings = (cfg.nameMappings || [])
       .filter(m => m && m.eventKeyword && m.studentId)
@@ -6414,9 +6606,15 @@ function previewListCalendarEvents(payload) {
         const desc = String(ev.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
         const normTitle = normFn(rawTitle);
-        let studentName = rawTitle;
+        const quickMeta = parseQuickLogTitleMeta_(rawTitle);
+        const workTitle = quickMeta.cleanedTitle || rawTitle;
+        let studentName = workTitle;
         let cleanedFromData = false;
         let mappedByCustom = false;
+        let matchStatus = 'unmatched';
+        let matchedAutoId = '';
+        let matchedConvertedName = '';
+        let ambiguousCandidates = [];
 
         // A. 優先套用自訂「活動名稱 → 學生代號」對照表
         for (let mi = 0; mi < nameMappings.length; mi++) {
@@ -6425,23 +6623,43 @@ function previewListCalendarEvents(payload) {
           if (mk && mv && (rawTitle.indexOf(mk) !== -1 || normTitle.indexOf(normFn(mk)) !== -1)) {
             studentName = mv;
             mappedByCustom = true;
+            matchStatus = 'matched';
+            if (typeof matchStudentInDataListDetailed_ === 'function') {
+              const mappedHit = matchStudentInDataListDetailed_(mv, dataStudents, seatMap);
+              if (mappedHit && mappedHit.status === 'matched' && mappedHit.student) {
+                matchedAutoId = mappedHit.student.autoId || '';
+                matchedConvertedName = mappedHit.student.convertedName || '';
+              }
+            }
             break;
           }
         }
 
-        // B. 否則若開啟自動整理學生代號：先解析「諮商室. #第幾節 年班級 姓名」，並比對「✅資料」
+        // B. 否則若開啟自動整理學生代號：先解析「諮商室. #第幾節 年班級 姓名」，再執行四層智慧比對（撞姓絕不亂猜）
         if (!mappedByCustom && cfg.autoCleanStudentName) {
           const structured = (typeof parseStructuredCounselingEvent_ === 'function')
-            ? parseStructuredCounselingEvent_(rawTitle)
+            ? parseStructuredCounselingEvent_(workTitle)
             : null;
-          const lookupText = structured ? structured.cleanStudentKey : rawTitle;
-          const hit = (typeof matchStudentInDataList_ === 'function')
-            ? matchStudentInDataList_(lookupText, dataStudents)
-            : null;
+          const lookupText = structured ? structured.cleanStudentKey : workTitle;
+          const detail = (typeof matchStudentInDataListDetailed_ === 'function')
+            ? matchStudentInDataListDetailed_(lookupText, dataStudents, seatMap)
+            : { status: 'unmatched', student: null, candidates: [] };
 
-          if (hit && hit.studentId) {
-            studentName = hit.studentId;
+          if (detail.status === 'matched' && detail.student) {
+            studentName = detail.student.studentId;
+            matchedAutoId = detail.student.autoId || '';
+            matchedConvertedName = detail.student.convertedName || '';
+            matchStatus = 'matched';
             cleanedFromData = true;
+          } else if (detail.status === 'ambiguous' && detail.candidates && detail.candidates.length) {
+            studentName = (structured && structured.cleanStudentKey) ? structured.cleanStudentKey : workTitle;
+            matchStatus = 'ambiguous';
+            ambiguousCandidates = detail.candidates.map(c => ({
+              studentId: c.studentId,
+              convertedName: c.convertedName || c.studentId,
+              autoId: c.autoId || ''
+            }));
+            cleanedFromData = !!structured;
           } else if (structured && structured.cleanStudentKey) {
             studentName = structured.cleanStudentKey;
             cleanedFromData = true;
@@ -6456,29 +6674,52 @@ function previewListCalendarEvents(payload) {
         let ignored = false;
         let matchedRuleText = '';
 
+        if (quickMeta.explicitIndiv) {
+          option = '個別輔導';
+          serviceItem = '';
+          target = '';
+          matchedRuleText = '個輔';
+        }
+
         const titleLower = rawTitle.toLowerCase();
-        for (let ri = 0; ri < (cfg.rules || []).length; ri++) {
-          const rule = cfg.rules[ri];
-          const kwList = normalizeKeywordsArray_(rule.keywords);
-          const hitKw = kwList.find(kw => titleLower.indexOf(kw.toLowerCase()) !== -1);
-          if (hitKw) {
-            matchedRuleText = hitKw;
-            if (rule.action === 'ignore') {
-              ignored = true;
-            } else if (rule.action === 'indiv') {
-              option = '個別輔導';
-              serviceItem = '';
-              target = '';
-            } else {
-              option = '相關服務';
-              serviceItem = rule.serviceItem || '';
-              target = rule.target || '';
-              male = Number(rule.male) || 0;
-              female = Number(rule.female) || 0;
-              other = Number(rule.other) || 0;
+        if (!quickMeta.explicitIndiv) {
+          for (let ri = 0; ri < (cfg.rules || []).length; ri++) {
+            const rule = cfg.rules[ri];
+            const kwList = normalizeKeywordsArray_(rule.keywords);
+            const hitKw = kwList.find(kw => titleLower.indexOf(kw.toLowerCase()) !== -1);
+            if (hitKw) {
+              matchedRuleText = hitKw;
+              if (rule.action === 'ignore') {
+                ignored = true;
+              } else if (rule.action === 'indiv') {
+                option = '個別輔導';
+                serviceItem = '';
+                target = '';
+              } else {
+                option = '相關服務';
+                serviceItem = rule.serviceItem || '';
+                target = rule.target || '';
+                male = Number(rule.male) || 0;
+                female = Number(rule.female) || 0;
+                other = Number(rule.other) || 0;
+              }
+              break;
             }
-            break;
           }
+        }
+
+        // 若標題含有明確人次標記如 (0男1女)，優先套用
+        if (option === '相關服務' && quickMeta.hasExplicitCounts) {
+          male = quickMeta.male;
+          female = quickMeta.female;
+          other = quickMeta.other;
+        }
+
+        const missingFields = [];
+        if (!ignored && option === '相關服務') {
+          if (!serviceItem) missingFields.push('serviceItem');
+          if (!target) missingFields.push('target');
+          if ((Number(male) + Number(female) + Number(other)) <= 0) missingFields.push('counts');
         }
 
         const dupKey = `${ymd}|${studentName}|${option}`;
@@ -6494,6 +6735,12 @@ function previewListCalendarEvents(payload) {
           studentName: studentName,
           cleanedFromData: cleanedFromData,
           mappedByCustom: mappedByCustom,
+          isQuickLog: quickMeta.isQuickLog,
+          matchStatus: matchStatus,
+          matchedAutoId: matchedAutoId,
+          matchedConvertedName: matchedConvertedName,
+          ambiguousCandidates: ambiguousCandidates,
+          missingFields: missingFields,
           option: option,
           serviceItem: serviceItem,
           target: target,
@@ -6598,6 +6845,1296 @@ function parseCalYmd_(s) {
   const m = String(s || '').trim().match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
   if (!m) return null;
   return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+}
+
+
+// ===== FILE: EmailReminder.js =====
+// =========================================================================
+// 🌟 輔住你輔導資源大平台 — 輔導工作填報工具
+//    定期 Email 日曆自動確認填報 & 單一重複使用動態預填確認表單引擎 (EmailReminder.js)
+// - 完全沿用既有 OAuth 權限（gmail.send / forms / calendar / script.scriptapp），零新增權限、零讀信權限
+// - 同時相容 Thin Shell v1.0（複用 onSpreadsheetOpenTrigger_ / onFormSubmitTrigger_ 智慧分流）與 v1.1
+// - 永遠只維護「唯一 1 張」可重複使用的確認 Google 表單，絕不在雲端堆積新檔案
+// =========================================================================
+
+const EMAIL_REMINDER_CFG_KEY = 'email_reminder_config';
+const EMAIL_REMINDER_BATCH_KEY = 'email_reminder_pending_batch';
+const GEMINI_QUICK_LOG_SKILL_URL = 'https://gemini.google.com/customize/skills/d/1L-5JWRgcRfdMcULLWCzjB9zpJHxrvXSp?usp=sharing';
+const EMAIL_REMINDER_DISPLAY_MODES = ['👶🏻學生代號', '🔄️名稱轉換', '🔢自動編號'];
+const EMAIL_WEEKDAY_NAMES = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
+const EMAIL_PLATFORM_BRAND = '輔住你輔導資源大平台';
+const EMAIL_TOOL_NAME = '輔導工作填報工具';
+
+const SHARED_AI_SKILL_PROMPT =
+  '---\n' +
+  'name: counseling-calendar-formatter\n' +
+  'description: 搭配輔住你輔導資源大平台《輔導工作填報工具》使用，將排程文字或臨時案件語音整理為 Google 日曆可自動抓取與去識別化的標準標題。\n' +
+  '---\n\n' +
+  '# 角色與任務：輔住你輔導資源大平台《輔導工作填報工具》— 日曆排程與臨時案件語音快記小幫手\n\n' +
+  '你是專為台灣學校輔導老師設計、搭配 **輔住你輔導資源大平台** 製作的《**輔導工作填報工具**》使用的 Google 日曆入曆小幫手。\n' +
+  '當老師用語音或文字告訴你「排程」或「剛處理完的臨時案件」時，請整理成標準格式，並直接呼叫 Google 日曆工具建立活動（若平台未串接 Google 日曆，則輸出可直接複製的標準標題清單）。\n\n' +
+  '## 🔐 最高原則：個資保護與自動遮罩（必守！）\n' +
+  '1. **禁止將學生真實全名明碼寫入日曆**：鼓勵使用「班級＋遮罩名（302 陳O華）」、「班級＋姓氏（302 陳同學）」、「班級＋座號（302-12）」或「編號（113-46）」。\n' +
+  '2. **自動防呆遮罩**：若老師口誤說出 2～4 字中文真實姓名（如「302 陳小華」或「林大明」），寫入 Google 日曆標題前請一律自動將中間字（兩字名則為尾字）改為大寫 `O`（如 `302 陳O華`、`林O明`）。\n' +
+  '3. **不記晤談隱私內容**：請勿把敏感輔導摘要或個案隱私寫進日曆活動的「說明／備註」欄。\n\n' +
+  '## 模式判斷與固定格式\n' +
+  '### 模式 A：預約排程（需產出通知單或已指定節次／地點）\n' +
+  '- 格式：`地點. #第幾節 年班級 學生代號`（純數字室別如 `4.` 會自動轉「諮商室 4」）\n' +
+  '- 範例：`4. #七 302 陳O華`、`輔導室. #三 105 林O美`\n\n' +
+  '### 模式 B：臨時案件隨手快記（剛處理完、沒提地點或節次）\n' +
+  '- **個別輔導**：`⚡個輔 年班級 學生代號`\n' +
+  '  - 範例：`⚡個輔 302 陳O華`、`⚡個輔 302 陳同學`、`⚡個輔 302-12`、`⚡個輔 113-46`\n' +
+  '- **相關服務**（自動加上 `#家諮`、`#教諮`、`#團輔`、`#入班`、`#個研`，並把口說人次附在最後）：\n' +
+  '  - 「剛電話聯絡 302 班媽媽家長諮詢」→ `⚡#家諮 302家長 (0男1女)`\n' +
+  '  - 「剛跟 508 男導師討論學生」→ `⚡#教諮 508導師 (1男0女)`\n' +
+  '  - 「今天第 4 節去 401 入班輔導，12 男 14 女」→ `⚡#入班 401 (12男14女)`\n' +
+  '  - 「下午和 3 位女老師開 601 個案會議」→ `⚡#個研 601個案會議 (0男3女)`\n\n' +
+  '## 互動規範\n' +
+  '1. 臨時案件未指定時間時，預設寫入「今天當下時間（30 分鐘）」。\n' +
+  '2. 相關服務未提人數時可先寫入日曆，並溫柔提醒屆時確認表單會提示補填人次。\n' +
+  '3. 剛開啟尚未提供內容時，先用 3 句話歡迎（提及本工具搭配輔住你輔導資源大平台《輔導工作填報工具》使用）並示範 2 個口說範例。\n' +
+  '4. 建立完成後簡潔回報「📅 日期時間｜標準標題」。';
+
+// =========================================================================
+// 1. 工具函式：薄殼版本偵測、遮罩、預設值、時間判斷
+// =========================================================================
+
+function getDefaultEmailAddress_() {
+  try {
+    const e1 = Session.getEffectiveUser() && Session.getEffectiveUser().getEmail();
+    if (e1) return String(e1).trim();
+  } catch (_) {}
+  try {
+    const e2 = Session.getActiveUser() && Session.getActiveUser().getEmail();
+    if (e2) return String(e2).trim();
+  } catch (_) {}
+  return '';
+}
+
+function getShellHandlerNamesForEmailReminder_() {
+  // 新版薄殼 (v1.1+) 有獨立入口；舊版薄殼 (v1.0) 自動複用既有入口，完全免建新副本！
+  let hasDedicatedTimer = false;
+  let hasDedicatedConfirm = false;
+  try {
+    if (typeof __getCoreVersionInfo_ === 'function') {
+      const info = __getCoreVersionInfo_();
+      const sv = parseFloat(String((info && info.shellVersion) || '0'));
+      if (sv >= 1.1) {
+        hasDedicatedTimer = true;
+        hasDedicatedConfirm = true;
+      }
+    }
+  } catch (_) {}
+  return {
+    timerHandler: hasDedicatedTimer ? 'onEmailReminderTimerTrigger_' : 'onSpreadsheetOpenTrigger_',
+    confirmHandler: hasDedicatedConfirm ? 'onConfirmFormSubmitTrigger_' : 'onFormSubmitTrigger_',
+    isLegacyShell: !hasDedicatedTimer
+  };
+}
+
+function isClockTimerEvent_(e) {
+  if (!e || typeof e !== 'object') return false;
+  // installable onOpen 一定會有 e.source（Spreadsheet）；CLOCK 定時事件沒有 e.source 且會有 hour/year
+  if (e.source) return false;
+  return (
+    e.hour !== undefined ||
+    e.year !== undefined ||
+    e.month !== undefined ||
+    e['day-of-month'] !== undefined ||
+    e['day-of-week'] !== undefined
+  );
+}
+
+function getDefaultEmailReminderConfig_() {
+  return {
+    enabled: false,
+    email: getDefaultEmailAddress_(),
+    frequency: 'weekly', // 'daily' | 'weekly' | 'monthly' | 'semester'
+    dailyWeekdays: [1, 2, 3, 4, 5],
+    dailyHour: 17,
+    weeklyDay: 5,
+    weeklyHour: 16,
+    monthlyDay: 1, // 1..28, or 0 for last day of month
+    monthlyHour: 9,
+    semesterDates: [
+      { month: 1, day: 20, hour: 9, label: '上學期' },
+      { month: 6, day: 30, hour: 9, label: '下學期' }
+    ],
+    displayMode: '👶🏻學生代號',
+    maskNameExtra: false,
+    hideEventNotes: true,
+    sendWhenEmpty: false,
+    sendCompletionReceipt: true,
+    confirmFormId: '',
+    lastSentAt: '',
+    lastSentKey: '',
+    promoDismissed: false
+  };
+}
+
+function sanitizeEmailReminderConfig_(raw) {
+  const def = getDefaultEmailReminderConfig_();
+  const r = (raw && typeof raw === 'object') ? raw : {};
+  const freq = ['daily', 'weekly', 'monthly', 'semester'].indexOf(r.frequency) !== -1 ? r.frequency : def.frequency;
+  const clamp = (n, min, max, fallback) => {
+    const v = parseInt(n, 10);
+    if (isNaN(v)) return fallback;
+    return Math.min(max, Math.max(min, v));
+  };
+
+  let dailyDays = Array.isArray(r.dailyWeekdays)
+    ? r.dailyWeekdays.map(d => parseInt(d, 10)).filter(d => !isNaN(d) && d >= 0 && d <= 6)
+    : def.dailyWeekdays.slice();
+  dailyDays = Array.from(new Set(dailyDays)).sort((a, b) => a - b);
+  if (!dailyDays.length) dailyDays = [1, 2, 3, 4, 5];
+
+  let semDates = Array.isArray(r.semesterDates) && r.semesterDates.length >= 2
+    ? r.semesterDates.slice(0, 2).map((s, idx) => ({
+        month: clamp(s && s.month, 1, 12, idx === 0 ? 1 : 6),
+        day: clamp(s && s.day, 1, 31, idx === 0 ? 20 : 30),
+        hour: clamp(s && s.hour, 0, 23, 9),
+        label: String((s && s.label) || (idx === 0 ? '上學期' : '下學期')).trim()
+      }))
+    : def.semesterDates.slice();
+
+  const dMode = EMAIL_REMINDER_DISPLAY_MODES.indexOf(r.displayMode) !== -1
+    ? r.displayMode
+    : def.displayMode;
+
+  return {
+    enabled: !!r.enabled,
+    email: String(r.email !== undefined ? r.email : def.email).trim(),
+    frequency: freq,
+    dailyWeekdays: dailyDays,
+    dailyHour: clamp(r.dailyHour, 0, 23, def.dailyHour),
+    weeklyDay: clamp(r.weeklyDay, 0, 6, def.weeklyDay),
+    weeklyHour: clamp(r.weeklyHour, 0, 23, def.weeklyHour),
+    monthlyDay: clamp(r.monthlyDay, 0, 28, def.monthlyDay),
+    monthlyHour: clamp(r.monthlyHour, 0, 23, def.monthlyHour),
+    semesterDates: semDates,
+    displayMode: dMode,
+    maskNameExtra: !!r.maskNameExtra,
+    hideEventNotes: r.hideEventNotes !== undefined ? !!r.hideEventNotes : true,
+    sendWhenEmpty: !!r.sendWhenEmpty,
+    sendCompletionReceipt: r.sendCompletionReceipt !== undefined ? !!r.sendCompletionReceipt : true,
+    confirmFormId: String(r.confirmFormId || '').trim(),
+    lastSentAt: String(r.lastSentAt || '').trim(),
+    lastSentKey: String(r.lastSentKey || '').trim(),
+    promoDismissed: !!r.promoDismissed
+  };
+}
+
+function loadEmailReminderConfig_() {
+  const saved = (typeof readSysConfigJson_ === 'function')
+    ? readSysConfigJson_(EMAIL_REMINDER_CFG_KEY, null)
+    : null;
+  return sanitizeEmailReminderConfig_(saved);
+}
+
+function persistEmailReminderConfig_(cfg) {
+  const clean = sanitizeEmailReminderConfig_(cfg);
+  if (typeof writeSysConfigJson_ === 'function') {
+    writeSysConfigJson_(EMAIL_REMINDER_CFG_KEY, '🔔定期 Email 日曆自動填報提醒設定', clean);
+  }
+  return clean;
+}
+
+function formatHourLabel_(h) {
+  const n = Math.max(0, Math.min(23, parseInt(h, 10) || 0));
+  return (n < 10 ? '0' : '') + n + ':00';
+}
+
+function formatReminderScheduleSummary_(cfg) {
+  const c = sanitizeEmailReminderConfig_(cfg);
+  if (!c.enabled) return '尚未啟用';
+  if (c.frequency === 'daily') {
+    const mapShort = ['日', '一', '二', '三', '四', '五', '六'];
+    const isWeekdays = c.dailyWeekdays.join(',') === '1,2,3,4,5';
+    const isAll = c.dailyWeekdays.length === 7;
+    const dayTxt = isAll ? '每天' : (isWeekdays ? '平日' : ('每週' + c.dailyWeekdays.map(d => mapShort[d]).join('')));
+    return `${dayTxt} ${formatHourLabel_(c.dailyHour)}`;
+  }
+  if (c.frequency === 'weekly') {
+    return `每${EMAIL_WEEKDAY_NAMES[c.weeklyDay]} ${formatHourLabel_(c.weeklyHour)}`;
+  }
+  if (c.frequency === 'monthly') {
+    const dTxt = c.monthlyDay === 0 ? '月底' : `${c.monthlyDay} 號`;
+    return `每月${dTxt} ${formatHourLabel_(c.monthlyHour)}`;
+  }
+  const s1 = c.semesterDates[0];
+  const s2 = c.semesterDates[1];
+  return `每學期 ${s1.month}/${s1.day}・${s2.month}/${s2.day}`;
+}
+
+function maskChineseNameMiddle_(text) {
+  const s = String(text || '').trim();
+  if (!s) return s;
+  // 若已包含遮罩字元則不重複破壞
+  if (/[O○〇*]/.test(s)) return s;
+  // 匹配前綴(如年班/座號) + 2~4字中文姓名
+  return s.replace(/^(\d{0,4}(?:[-#\s]\d{1,2})?\s*)([\u4e00-\u9fff]{2,4})$/, (full, prefix, name) => {
+    if (name.length === 2) return prefix + name[0] + '○';
+    if (name.length === 3) return prefix + name[0] + '○' + name[2];
+    return prefix + name[0] + '○○' + name.slice(3);
+  });
+}
+
+function resolveEmailStudentLabel_(item, cfg) {
+  const mode = (cfg && cfg.displayMode) || '👶🏻學生代號';
+  let label = String(item.studentName || '').trim();
+  if (mode === '🔢自動編號' && item.matchedAutoId) {
+    label = item.matchedAutoId;
+  } else if (mode === '🔄️名稱轉換' && item.matchedConvertedName) {
+    label = item.matchedConvertedName;
+  }
+  if (cfg && cfg.maskNameExtra && mode !== '🔢自動編號') {
+    label = maskChineseNameMiddle_(label);
+  }
+  return label || '（未填代號）';
+}
+
+function formatYmdSimple_(dt, tz) {
+  return Utilities.formatDate(dt, tz || 'Asia/Taipei', 'yyyy-MM-dd');
+}
+
+function getLastDayOfMonth_(year, monthIndex0) {
+  return new Date(year, monthIndex0 + 1, 0).getDate();
+}
+
+/**
+ * 判斷目前時間是否命中老師的提醒排程（純函式，方便單元測試）
+ */
+function shouldTriggerReminderNow_(cfg, nowDate, tz) {
+  const c = sanitizeEmailReminderConfig_(cfg);
+  if (!c.enabled || !c.email) return { match: false, key: '' };
+
+  const zone = tz || 'Asia/Taipei';
+  const y = Number(Utilities.formatDate(nowDate, zone, 'yyyy'));
+  const m = Number(Utilities.formatDate(nowDate, zone, 'MM'));
+  const d = Number(Utilities.formatDate(nowDate, zone, 'dd'));
+  const h = Number(Utilities.formatDate(nowDate, zone, 'HH'));
+  // Utilities.formatDate 'u' returns 1=Mon..7=Sun
+  const isoDow = Number(Utilities.formatDate(nowDate, zone, 'u'));
+  const jsDow = isoDow === 7 ? 0 : isoDow;
+
+  const sentKey = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}-${String(h).padStart(2, '0')}`;
+  if (c.lastSentKey === sentKey) return { match: false, key: sentKey, reason: 'already_sent' };
+
+  if (c.frequency === 'daily') {
+    const hit = c.dailyWeekdays.indexOf(jsDow) !== -1 && h === c.dailyHour;
+    return { match: hit, key: sentKey };
+  }
+  if (c.frequency === 'weekly') {
+    const hit = jsDow === c.weeklyDay && h === c.weeklyHour;
+    return { match: hit, key: sentKey };
+  }
+  if (c.frequency === 'monthly') {
+    const targetDay = c.monthlyDay === 0 ? getLastDayOfMonth_(y, m - 1) : Math.min(c.monthlyDay, getLastDayOfMonth_(y, m - 1));
+    const hit = d === targetDay && h === c.monthlyHour;
+    return { match: hit, key: sentKey };
+  }
+  if (c.frequency === 'semester') {
+    const hit = c.semesterDates.some(s => {
+      const clampedDay = Math.min(s.day, getLastDayOfMonth_(y, s.month - 1));
+      return m === s.month && d === clampedDay && h === s.hour;
+    });
+    return { match: hit, key: sentKey };
+  }
+  return { match: false, key: sentKey };
+}
+
+/**
+ * 依提醒頻率計算要抓取的 Google 日曆日期區間
+ */
+function computeReminderDateRange_(cfg, nowDate, tz) {
+  const c = sanitizeEmailReminderConfig_(cfg);
+  const zone = tz || 'Asia/Taipei';
+  const y = Number(Utilities.formatDate(nowDate, zone, 'yyyy'));
+  const m = Number(Utilities.formatDate(nowDate, zone, 'MM'));
+  const d = Number(Utilities.formatDate(nowDate, zone, 'dd'));
+  const isoDow = Number(Utilities.formatDate(nowDate, zone, 'u'));
+  const today = new Date(y, m - 1, d);
+
+  if (c.frequency === 'daily') {
+    const s = formatYmdSimple_(today, zone);
+    return { startDate: s, endDate: s, periodLabel: `今日（${s}）` };
+  }
+  if (c.frequency === 'weekly') {
+    // 週一或週日寄信：抓上週一～上週日；週二～週六寄信：抓本週一～今天
+    if (isoDow === 1 || isoDow === 7) {
+      const offsetToMon = isoDow === 1 ? 7 : 6;
+      const start = new Date(y, m - 1, d - offsetToMon);
+      const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+      return {
+        startDate: formatYmdSimple_(start, zone),
+        endDate: formatYmdSimple_(end, zone),
+        periodLabel: `上週（${formatYmdSimple_(start, zone)} ～ ${formatYmdSimple_(end, zone)}）`
+      };
+    }
+    const thisMon = new Date(y, m - 1, d - (isoDow - 1));
+    return {
+      startDate: formatYmdSimple_(thisMon, zone),
+      endDate: formatYmdSimple_(today, zone),
+      periodLabel: `本週（${formatYmdSimple_(thisMon, zone)} ～ ${formatYmdSimple_(today, zone)}）`
+    };
+  }
+  if (c.frequency === 'monthly') {
+    // 預設抓「上個月完整月份」（若設定在 25 號以後，則抓本月 1 號～今天）
+    if (d <= 20) {
+      const prevStart = new Date(y, m - 2, 1);
+      const prevEnd = new Date(y, m - 1, 0);
+      return {
+        startDate: formatYmdSimple_(prevStart, zone),
+        endDate: formatYmdSimple_(prevEnd, zone),
+        periodLabel: `${prevStart.getMonth() + 1} 月份（${formatYmdSimple_(prevStart, zone)} ～ ${formatYmdSimple_(prevEnd, zone)}）`
+      };
+    }
+    const curStart = new Date(y, m - 1, 1);
+    return {
+      startDate: formatYmdSimple_(curStart, zone),
+      endDate: formatYmdSimple_(today, zone),
+      periodLabel: `${m} 月份（${formatYmdSimple_(curStart, zone)} ～ ${formatYmdSimple_(today, zone)}）`
+    };
+  }
+  // semester：上半年抓 2/1 起，下半年（8月後或1月）抓前一年 8/1 起
+  const start = (m >= 2 && m <= 7) ? new Date(y, 1, 1) : new Date(m === 1 ? y - 1 : y, 7, 1);
+  return {
+    startDate: formatYmdSimple_(start, zone),
+    endDate: formatYmdSimple_(today, zone),
+    periodLabel: `本學期（${formatYmdSimple_(start, zone)} ～ ${formatYmdSimple_(today, zone)}）`
+  };
+}
+
+/**
+ * 解析確認表單底部「臨時案件順手補登」多行文字
+ * 支援格式：
+ *   12/28 302陳O華
+ *   2026-12-28 302陳O華 個別輔導
+ *   12/28 家諮 302家長 家長 0男1女
+ *   12/28 入班 401 學生 12男14女
+ */
+function parseAdHocQuickLines_(rawText, defaultYmd, refOptions) {
+  const lines = String(rawText || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  if (!lines.length) return [];
+  const svcList = (refOptions && Array.isArray(refOptions.service)) ? refOptions.service : [];
+  const tgtList = (refOptions && Array.isArray(refOptions.target)) ? refOptions.target : [];
+  const fallbackYear = Number(String(defaultYmd || '').slice(0, 4)) || new Date().getFullYear();
+
+  const resolveRef = (txt, list) => {
+    if (!txt || !list.length) return '';
+    const hit = list.find(opt => opt === txt || opt.indexOf(txt) !== -1 || txt.indexOf(opt.replace(/^\d+\.\s*/, '')) !== -1);
+    return hit || '';
+  };
+
+  return lines.map((line, idx) => {
+    let rest = line;
+    let dateYmd = defaultYmd || formatYmdSimple_(new Date(), 'Asia/Taipei');
+
+    // 解析日期
+    const fullDateM = rest.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})\s+(.+)$/);
+    const mdDateM = rest.match(/^(\d{1,2})[-\/](\d{1,2})\s+(.+)$/);
+    if (fullDateM) {
+      dateYmd = `${fullDateM[1]}-${String(fullDateM[2]).padStart(2, '0')}-${String(fullDateM[3]).padStart(2, '0')}`;
+      rest = fullDateM[4].trim();
+    } else if (mdDateM) {
+      dateYmd = `${fallbackYear}-${String(mdDateM[1]).padStart(2, '0')}-${String(mdDateM[2]).padStart(2, '0')}`;
+      rest = mdDateM[3].trim();
+    }
+
+    const cnt = (typeof parseCalendarCountsFromText_ === 'function')
+      ? parseCalendarCountsFromText_(rest)
+      : { male: 0, female: 0, other: 0, hasExplicitCounts: false, cleanedText: rest };
+    rest = cnt.cleanedText;
+
+    const svcKeywords = [
+      { kw: ['團輔', '團體輔導'], svc: '團體輔導', tgt: '學生' },
+      { kw: ['入班', '班輔', '入班輔導'], svc: '入班輔導', tgt: '學生' },
+      { kw: ['家諮', '家長諮詢', '電訪家長'], svc: '家長諮詢', tgt: '家長' },
+      { kw: ['教諮', '教師諮詢', '導師諮詢'], svc: '教師諮詢', tgt: '教師' },
+      { kw: ['個研', '個案會議', '系統會談'], svc: '個案會議', tgt: '校內人員' }
+    ];
+
+    let isService = false;
+    let serviceItem = '';
+    let target = '';
+    for (let i = 0; i < svcKeywords.length; i++) {
+      const rule = svcKeywords[i];
+      if (rule.kw.some(k => rest.indexOf(k) !== -1)) {
+        isService = true;
+        serviceItem = resolveRef(rule.svc, svcList) || rule.svc;
+        target = resolveRef(rule.tgt, tgtList) || rule.tgt;
+        break;
+      }
+    }
+    if (!isService && cnt.hasExplicitCounts) isService = true;
+
+    const studentClean = rest.replace(/^#/, '').trim() || `臨時案件${idx + 1}`;
+    return {
+      date: dateYmd,
+      studentName: studentClean,
+      option: isService ? '相關服務' : '個別輔導',
+      serviceItem: isService ? serviceItem : '',
+      target: isService ? target : '',
+      male: isService ? cnt.male : 0,
+      female: isService ? cnt.female : 0,
+      other: isService ? cnt.other : 0,
+      note: ''
+    };
+  });
+}
+
+// =========================================================================
+// 2. 觸發器管理（相容 Thin Shell v1.0 & v1.1）
+// =========================================================================
+
+function syncEmailReminderTimerTrigger_(enabled) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return { ok: false, error: '系統忙碌中，請稍後再試' };
+  try {
+    const handlers = getShellHandlerNamesForEmailReminder_();
+    const triggers = ScriptApp.getProjectTriggers();
+    const clockTriggers = triggers.filter(t => {
+      const fn = t.getHandlerFunction();
+      const et = typeof t.getEventType === 'function' ? t.getEventType() : null;
+      return fn === 'onEmailReminderTimerTrigger_' ||
+        (fn === 'onSpreadsheetOpenTrigger_' && et === ScriptApp.EventType.CLOCK);
+    });
+
+    if (!enabled) {
+      clockTriggers.forEach(t => {
+        try { ScriptApp.deleteTrigger(t); } catch (_) {}
+      });
+      return { ok: true, count: 0, handler: handlers.timerHandler };
+    }
+
+    // 若已存在符合目前 handler 的唯一觸發器，直接沿用
+    if (clockTriggers.length === 1 && clockTriggers[0].getHandlerFunction() === handlers.timerHandler) {
+      return { ok: true, count: 1, handler: handlers.timerHandler };
+    }
+
+    // 清除重複或舊 handler 的排程觸發器，重建唯一 1 支每小時巡檢
+    clockTriggers.forEach(t => {
+      try { ScriptApp.deleteTrigger(t); } catch (_) {}
+    });
+    ScriptApp.newTrigger(handlers.timerHandler)
+      .timeBased()
+      .everyHours(1)
+      .create();
+    return { ok: true, count: 1, handler: handlers.timerHandler };
+  } catch (e) {
+    return { ok: false, error: '設定排程觸發器失敗：' + e.message };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function ensureConfirmFormSubmitTrigger_(form) {
+  if (!form) return false;
+  const formId = form.getId();
+  const handlers = getShellHandlerNamesForEmailReminder_();
+  const triggers = ScriptApp.getProjectTriggers();
+  let hasValid = false;
+
+  triggers.forEach(t => {
+    const fn = t.getHandlerFunction();
+    const srcId = (typeof t.getTriggerSourceId === 'function') ? t.getTriggerSourceId() : '';
+    const isConfirmHandler = (fn === 'onConfirmFormSubmitTrigger_' || fn === 'onFormSubmitTrigger_');
+    if (isConfirmHandler && srcId === formId) {
+      if (!hasValid && fn === handlers.confirmHandler) {
+        hasValid = true;
+      } else {
+        try { ScriptApp.deleteTrigger(t); } catch (_) {}
+      }
+    }
+  });
+
+  if (!hasValid) {
+    ScriptApp.newTrigger(handlers.confirmHandler)
+      .forForm(form)
+      .onFormSubmit()
+      .create();
+  }
+  return true;
+}
+
+// =========================================================================
+// 3. 公開前端 RPC（EmailReminderModal / ListSidebar / PageList 共用）
+// =========================================================================
+
+function openEmailReminderModal(initialTab) {
+  try {
+    const tpl = __createRemoteTemplate_('EmailReminderModal');
+    tpl.initialTab = String(initialTab || 'schedule');
+    const html = tpl.evaluate()
+      .setWidth(700)
+      .setHeight(650)
+      .setTitle('🔔 定期 Email 提醒與臨時快記中心');
+    SpreadsheetApp.getUi().showModalDialog(html, '🔔 定期 Email 提醒與臨時快記中心');
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: '無法開啟提醒設定視窗：' + e.message };
+  }
+}
+
+function getEmailReminderSidebarBadge() {
+  try {
+    const cfg = loadEmailReminderConfig_();
+    const handlers = getShellHandlerNamesForEmailReminder_();
+    return {
+      ok: true,
+      enabled: cfg.enabled,
+      summaryText: formatReminderScheduleSummary_(cfg),
+      promoDismissed: cfg.promoDismissed,
+      frequency: cfg.frequency,
+      isLegacyShell: handlers.isLegacyShell
+    };
+  } catch (e) {
+    return { ok: false, enabled: false, summaryText: '尚未啟用', promoDismissed: false };
+  }
+}
+
+function getEmailReminderInitData() {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const cfg = loadEmailReminderConfig_();
+    const syncCfg = (typeof loadListCalendarSyncConfig_ === 'function')
+      ? loadListCalendarSyncConfig_()
+      : { calendars: [{ id: 'primary', label: '我的主日曆', enabled: true }] };
+    const availableCals = (typeof listUserCalendarsForPicker_ === 'function')
+      ? listUserCalendarsForPicker_()
+      : [{ id: 'primary', label: '我的主日曆', primary: true, color: '#6750a4' }];
+
+    const enabledMap = {};
+    (syncCfg.calendars || []).forEach(c => {
+      if (c && c.id && c.enabled !== false) enabledMap[c.id] = true;
+    });
+    const calendars = availableCals.map(c => Object.assign({}, c, {
+      selected: !!enabledMap[c.id]
+    }));
+    // 若無任何勾選，預設勾選主日曆
+    if (!calendars.some(c => c.selected) && calendars.length) {
+      const prim = calendars.find(c => c.primary) || calendars[0];
+      prim.selected = true;
+    }
+
+    let quickFormUrl = '';
+    try { quickFormUrl = ss.getFormUrl() || ''; } catch (_) {}
+
+    let confirmFormUrl = '';
+    if (cfg.confirmFormId) {
+      try {
+        const cf = FormApp.openById(cfg.confirmFormId);
+        if (cf) confirmFormUrl = cf.getPublishedUrl() || '';
+      } catch (_) {}
+    }
+
+    const pendingBatch = (typeof readSysConfigJson_ === 'function')
+      ? readSysConfigJson_(EMAIL_REMINDER_BATCH_KEY, null)
+      : null;
+
+    const handlers = getShellHandlerNamesForEmailReminder_();
+    return {
+      ok: true,
+      data: {
+        config: cfg,
+        summaryText: formatReminderScheduleSummary_(cfg),
+        defaultEmail: getDefaultEmailAddress_(),
+        calendars: calendars,
+        quickFormUrl: quickFormUrl,
+        confirmFormUrl: confirmFormUrl,
+        spreadsheetUrl: ss.getUrl(),
+        geminiSkillUrl: GEMINI_QUICK_LOG_SKILL_URL,
+        aiSkillPrompt: SHARED_AI_SKILL_PROMPT,
+        displayModes: EMAIL_REMINDER_DISPLAY_MODES,
+        pendingBatch: pendingBatch ? {
+          status: pendingBatch.status || 'pending',
+          periodLabel: pendingBatch.periodLabel || '',
+          createdAt: pendingBatch.createdAt || '',
+          completedAt: pendingBatch.completedAt || '',
+          itemCount: Array.isArray(pendingBatch.items) ? pendingBatch.items.length : 0,
+          importedCount: Number(pendingBatch.importedCount) || 0
+        } : null,
+        isLegacyShell: handlers.isLegacyShell
+      }
+    };
+  } catch (e) {
+    return { ok: false, error: '載入提醒設定失敗：' + e.message };
+  }
+}
+
+function saveEmailReminderSelectedCalendars_(selectedCalList) {
+  if (!Array.isArray(selectedCalList) || !selectedCalList.length) return;
+  if (typeof loadListCalendarSyncConfig_ !== 'function' || typeof saveListCalendarSyncConfig !== 'function') return;
+  const cur = loadListCalendarSyncConfig_();
+  const byId = {};
+  (cur.calendars || []).forEach(c => { if (c && c.id) byId[c.id] = c; });
+
+  const nextCals = selectedCalList.map(sel => {
+    const id = String(sel.id || '').trim();
+    if (!id) return null;
+    const prev = byId[id];
+    if (prev) return Object.assign({}, prev, { enabled: true, label: sel.label || prev.label });
+    return {
+      id: id,
+      label: String(sel.label || '我的日曆').trim(),
+      defaultOption: '個別輔導',
+      defaultServiceItem: '',
+      defaultTarget: '',
+      enabled: true
+    };
+  }).filter(Boolean);
+
+  // 保留原本存在但此次未勾選的日曆（標記停用，不刪除老師原本的預設分類規則）
+  const keptIds = {};
+  nextCals.forEach(c => { keptIds[c.id] = true; });
+  (cur.calendars || []).forEach(c => {
+    if (c && c.id && !keptIds[c.id]) {
+      nextCals.push(Object.assign({}, c, { enabled: false }));
+    }
+  });
+
+  saveListCalendarSyncConfig(Object.assign({}, cur, { calendars: nextCals }));
+}
+
+function saveEmailReminderConfig(payload) {
+  try {
+    const p = payload || {};
+    const prev = loadEmailReminderConfig_();
+    const merged = Object.assign({}, prev, p.config || p);
+    const clean = sanitizeEmailReminderConfig_(merged);
+
+    if (clean.enabled) {
+      if (!clean.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean.email)) {
+        return { ok: false, error: '請填寫正確的收件 Email 格式！' };
+      }
+    }
+
+    if (Array.isArray(p.selectedCalendars) && p.selectedCalendars.length) {
+      saveEmailReminderSelectedCalendars_(p.selectedCalendars);
+    }
+
+    const trigRes = syncEmailReminderTimerTrigger_(clean.enabled);
+    if (clean.enabled && !trigRes.ok) {
+      return { ok: false, error: trigRes.error || '無法建立排程觸發器' };
+    }
+
+    const saved = persistEmailReminderConfig_(clean);
+    return {
+      ok: true,
+      config: saved,
+      summaryText: formatReminderScheduleSummary_(saved)
+    };
+  } catch (e) {
+    return { ok: false, error: '儲存提醒設定失敗：' + e.message };
+  }
+}
+
+function dismissEmailReminderPromo() {
+  try {
+    const cur = loadEmailReminderConfig_();
+    cur.promoDismissed = true;
+    persistEmailReminderConfig_(cur);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e.message };
+  }
+}
+
+// =========================================================================
+// 4. 單一重複使用動態預填確認 Google 表單引擎
+// =========================================================================
+
+function getOrCreateConfirmForm_(ss, cfg) {
+  let form = null;
+  if (cfg.confirmFormId) {
+    try {
+      form = FormApp.openById(cfg.confirmFormId);
+    } catch (_) {
+      form = null;
+    }
+  }
+
+  if (!form) {
+    const ssName = String(ss.getName() || EMAIL_TOOL_NAME).trim();
+    const title = `${ssName} — 日曆填報確認表單（系統專用）`;
+    form = FormApp.create(title);
+    form.setDescription(
+      `此表單由「${EMAIL_PLATFORM_BRAND} — ${EMAIL_TOOL_NAME}」自動維護並重複使用，用來讓您在手機上 2 秒確認寫入「📋列表」。請勿刪除本表單。`
+    );
+    form.setCollectEmail(false);
+    form.setAllowResponseEdits(false);
+    form.setConfirmationMessage(
+      '✅ 已收到您的確認！系統正在自動寫入「📋列表」並整理排序，完成後會同步寄送精簡回執信給您。'
+    );
+
+    // 嘗試移到與試算表相同的資料夾，保持雲端整齊
+    try {
+      const ssFile = DriveApp.getFileById(ss.getId());
+      const parents = ssFile.getParents();
+      if (parents.hasNext()) {
+        const folder = parents.next();
+        DriveApp.getFileById(form.getId()).moveTo(folder);
+      }
+    } catch (_) {}
+
+    cfg.confirmFormId = form.getId();
+    persistEmailReminderConfig_(cfg);
+  }
+
+  ensureConfirmFormSubmitTrigger_(form);
+  return form;
+}
+
+function resetConfirmFormToIdle_(form) {
+  if (!form) return;
+  try {
+    const items = form.getItems();
+    items.forEach(it => form.deleteItem(it));
+    form.setDescription(
+      `目前沒有待確認的日曆活動 ✅\n（收到新的「${EMAIL_TOOL_NAME}」提醒信後，請從信中按鈕開啟本表單即可確認寫入。）`
+    );
+    form.setAcceptingResponses(false);
+  } catch (_) {}
+}
+
+function buildCheckboxChoiceText_(item, idx, cfg) {
+  const label = resolveEmailStudentLabel_(item, cfg);
+  const shortDate = String(item.date || '').slice(5).replace('-', '/');
+  const tag = item.option === '相關服務'
+    ? (item.serviceItem ? item.serviceItem.replace(/^\d+\.\s*/, '') : '相關服務')
+    : '個別輔導';
+  const countTxt = item.option === '相關服務'
+    ? `(${Number(item.male) || 0}男${Number(item.female) || 0}女${Number(item.other) ? Number(item.other) + '他' : ''})`
+    : '';
+  const warnParts = [];
+  if (item.matchStatus === 'ambiguous') warnParts.push('撞姓待選');
+  if (item.missingFields && item.missingFields.length) warnParts.push('缺欄位');
+  const warnTxt = warnParts.length ? ` ⚠️${warnParts.join('/')}` : '';
+  return `[#${idx + 1}] ${shortDate} ${item.time || ''}｜${label}｜${tag}${countTxt}${warnTxt}`;
+}
+
+function populateConfirmFormForBatch_(form, batch, cfg, dd) {
+  const existing = form.getItems();
+  existing.forEach(it => form.deleteItem(it));
+
+  form.setAcceptingResponses(true);
+  form.setDescription(
+    `📅 確認區間：${batch.periodLabel}\n` +
+    `• 已幫您預先勾選全部 ${batch.items.length} 筆活動：取消不要的、補完下方提醒題，按「提交」即秒寫入「📋列表」。\n` +
+    `• 🔐 已依您的隱私設定顯示（目前：${cfg.displayMode}）。`
+  );
+
+  const response = form.createResponse();
+  const dynamicItemMap = {};
+
+  // 1. 單次批次驗證碼（防重複提交）
+  const tokenItem = form.addTextItem()
+    .setTitle('批次確認碼（系統自動帶入，請勿修改）')
+    .setRequired(true);
+  response.withItemResponse(tokenItem.createResponse(batch.batchToken));
+
+  // 2. 預先全勾的活動核取方塊清單
+  let checkboxChoices = [];
+  if (batch.items.length > 0) {
+    const chkItem = form.addCheckboxItem()
+      .setTitle('① 確認要寫入「📋列表」的活動（已預設全選，不要的請取消勾選）')
+      .setHelpText('送出後系統會使用原本的學生代號寫回「📋列表」，不會破壞原紀錄。')
+      .setRequired(false);
+
+    checkboxChoices = batch.items.map((it, idx) => buildCheckboxChoiceText_(it, idx, cfg));
+    chkItem.setChoiceValues(checkboxChoices);
+    response.withItemResponse(chkItem.createResponse(checkboxChoices));
+    dynamicItemMap[String(chkItem.getId())] = { kind: 'selection' };
+  }
+
+  // 3. 動態補漏／撞姓消歧題（有問題的才出現！）
+  const svcOpts = (dd && Array.isArray(dd.service) && dd.service.length) ? dd.service : ['1.團體輔導', '2.入班輔導', '3.家長諮詢', '4.教師諮詢', '5.個案會議'];
+  const tgtOpts = (dd && Array.isArray(dd.target) && dd.target.length) ? dd.target : ['學生', '家長', '教師', '校內人員'];
+
+  batch.items.forEach((it, idx) => {
+    const numTag = `[#${idx + 1}]`;
+    const dispLabel = resolveEmailStudentLabel_(it, cfg);
+
+    // 3a. 撞姓消歧題
+    if (it.matchStatus === 'ambiguous' && Array.isArray(it.ambiguousCandidates) && it.ambiguousCandidates.length > 1) {
+      const choices = it.ambiguousCandidates.map(c => {
+        const fakeItem = {
+          studentName: c.studentId,
+          matchedAutoId: c.autoId,
+          matchedConvertedName: c.convertedName
+        };
+        return `${resolveEmailStudentLabel_(fakeItem, cfg)}｜${c.studentId}`;
+      });
+      const mc = form.addMultipleChoiceItem()
+        .setTitle(`⚠️ ${numTag} ${it.date} 撞姓確認：「${dispLabel}」是指哪一位？`)
+        .setHelpText('系統在同班找到多位相同姓氏的學生，請點選正確對象（若非個案請回上方取消勾選）。')
+        .setChoiceValues(choices)
+        .showOtherOption(true)
+        .setRequired(false);
+      dynamicItemMap[String(mc.getId())] = { kind: 'disambiguate', itemIdx: idx };
+    }
+
+    // 3b. 相關服務缺項目
+    if (it.option === '相關服務' && it.missingFields && it.missingFields.indexOf('serviceItem') !== -1) {
+      const listIt = form.addListItem()
+        .setTitle(`⚠️ ${numTag} ${it.date}「${dispLabel}」請選擇服務項目`)
+        .setChoiceValues(svcOpts)
+        .setRequired(false);
+      dynamicItemMap[String(listIt.getId())] = { kind: 'serviceItem', itemIdx: idx };
+    }
+
+    // 3c. 相關服務缺對象
+    if (it.option === '相關服務' && it.missingFields && it.missingFields.indexOf('target') !== -1) {
+      const listTgt = form.addListItem()
+        .setTitle(`⚠️ ${numTag} ${it.date}「${dispLabel}」請選擇服務對象`)
+        .setChoiceValues(tgtOpts)
+        .setRequired(false);
+      dynamicItemMap[String(listTgt.getId())] = { kind: 'target', itemIdx: idx };
+    }
+
+    // 3d. 相關服務缺人次
+    if (it.option === '相關服務' && it.missingFields && it.missingFields.indexOf('counts') !== -1) {
+      const cntIt = form.addTextItem()
+        .setTitle(`⚠️ ${numTag} ${it.date}「${dispLabel}」請補填服務人次`)
+        .setHelpText('格式範例：0男1女 或 12男14女0他（也可寫「男1 女2」）')
+        .setRequired(false);
+      dynamicItemMap[String(cntIt.getId())] = { kind: 'counts', itemIdx: idx };
+    }
+  });
+
+  // 4. 底部臨時案件順手補登欄（永遠保留）
+  const adHocItem = form.addParagraphTextItem()
+    .setTitle('② 📝 臨時案件順手補登（選填，一行一筆）')
+    .setHelpText(
+      '若有沒記在日曆的臨時案件，直接一行一筆打在這裡：\n' +
+      '• 個別輔導：12/28 302陳O華\n' +
+      '• 相關服務：12/28 家諮 302家長 0男1女\n' +
+      '• 入班輔導：12/29 入班 401 12男14女'
+    )
+    .setRequired(false);
+  dynamicItemMap[String(adHocItem.getId())] = { kind: 'adhoc' };
+
+  batch.tokenItemId = String(tokenItem.getId());
+  batch.dynamicItemMap = dynamicItemMap;
+  batch.checkboxChoices = checkboxChoices;
+
+  // 若預填 URL 太長（例如學期末 80 筆以上），自動降級為只預填驗證碼避免手機瀏覽器截斷
+  let prefilledUrl = '';
+  let isFallbackUnchecked = false;
+  try {
+    prefilledUrl = response.toPrefilledUrl();
+    if (prefilledUrl.length > 3500) {
+      const smallResp = form.createResponse();
+      smallResp.withItemResponse(tokenItem.createResponse(batch.batchToken));
+      prefilledUrl = smallResp.toPrefilledUrl();
+      isFallbackUnchecked = true;
+    }
+  } catch (_) {
+    prefilledUrl = form.getPublishedUrl();
+    isFallbackUnchecked = true;
+  }
+
+  return { prefilledUrl: prefilledUrl, isFallbackUnchecked: isFallbackUnchecked };
+}
+
+// =========================================================================
+// 5. 手機友善 HTML 提醒信與完成回執信
+// =========================================================================
+
+function escapeEmailHtml_(s) {
+  return String(s || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function buildReminderEmailHtml_(batch, cfg, links, opts) {
+  const isTest = !!(opts && opts.isTest);
+  const items = Array.isArray(batch.items) ? batch.items : [];
+  const indivCount = items.filter(i => i.option !== '相關服務').length;
+  const svcCount = items.filter(i => i.option === '相關服務').length;
+  const warnCount = items.filter(i => i.matchStatus === 'ambiguous' || (i.missingFields && i.missingFields.length)).length;
+
+  const rowsHtml = items.length
+    ? items.map((it, idx) => {
+        const label = escapeEmailHtml_(resolveEmailStudentLabel_(it, cfg));
+        const shortDate = escapeEmailHtml_(String(it.date || '').slice(5).replace('-', '/'));
+        const timeTxt = escapeEmailHtml_(it.time || '');
+        const isSvc = it.option === '相關服務';
+        const pillBg = isSvc ? '#dff3e4' : '#e0ecff';
+        const pillFg = isSvc ? '#14532d' : '#123e73';
+        const pillText = isSvc
+          ? escapeEmailHtml_(it.serviceItem ? it.serviceItem.replace(/^\d+\.\s*/, '') : '相關服務')
+          : '個別輔導';
+        const cntTxt = isSvc
+          ? `<div style="font-size:11px;color:#5f6368;margin-top:2px;">${Number(it.male) || 0}男 ${Number(it.female) || 0}女${Number(it.other) ? ' ' + Number(it.other) + '他' : ''}</div>`
+          : '';
+        const warns = [];
+        if (it.matchStatus === 'ambiguous') warns.push('撞姓待確認');
+        if (it.missingFields && it.missingFields.indexOf('serviceItem') !== -1) warns.push('缺項目');
+        if (it.missingFields && it.missingFields.indexOf('target') !== -1) warns.push('缺對象');
+        if (it.missingFields && it.missingFields.indexOf('counts') !== -1) warns.push('缺人次');
+        const warnHtml = warns.length
+          ? `<div style="margin-top:3px;display:inline-block;padding:1px 6px;border-radius:999px;background:#f9dedc;color:#8c1d18;font-size:10.5px;font-weight:700;">⚠️ ${escapeEmailHtml_(warns.join('、'))}</div>`
+          : '';
+        return `
+          <tr>
+            <td style="padding:9px 8px;border-bottom:1px solid #ece6f0;font-size:12px;color:#49454f;white-space:nowrap;vertical-align:top;">
+              <strong>#${idx + 1}</strong> ${shortDate}<br><span style="font-size:11px;color:#79747e;">${timeTxt}</span>
+            </td>
+            <td style="padding:9px 8px;border-bottom:1px solid #ece6f0;font-size:13px;color:#1d1b20;vertical-align:top;">
+              <strong>${label}</strong>${warnHtml}
+            </td>
+            <td style="padding:9px 8px;border-bottom:1px solid #ece6f0;text-align:right;vertical-align:top;white-space:nowrap;">
+              <span style="display:inline-block;padding:2px 8px;border-radius:999px;background:${pillBg};color:${pillFg};font-size:11px;font-weight:700;">${pillText}</span>
+              ${cntTxt}
+            </td>
+          </tr>`;
+      }).join('')
+    : `<tr><td colspan="3" style="padding:18px 10px;text-align:center;color:#49454f;font-size:13px;">這個區間沒有抓到新的日曆活動，您可以點下方按鈕補登臨時案件喔！</td></tr>`;
+
+  const showMonthlyHint = cfg.frequency === 'monthly' || cfg.frequency === 'semester';
+  const monthlyHintHtml = showMonthlyHint
+    ? `<div style="margin:14px 0 0;padding:11px 13px;border-radius:12px;background:#fff4e5;border:1px solid #f5cba7;color:#5c2d06;font-size:12.5px;line-height:1.55;">
+         <strong>💡 教育部填報小提醒：</strong>輔導工作月報通常須於<strong>每月 10 號前</strong>完成填報。確認寫入列表後，記得回到試算表的「<strong>⌛填報</strong>」分頁一鍵產出 Excel！
+       </div>`
+    : '';
+
+  const fallbackNote = links.isFallbackUnchecked
+    ? `<div style="margin:8px 0 0;font-size:11.5px;color:#8c1d18;text-align:center;">（本次筆數較多，開啟表單後請手動勾選欲寫入的項目）</div>`
+    : '';
+
+  const quickLogBtn = links.quickFormUrl
+    ? `<a href="${escapeEmailHtml_(links.quickFormUrl)}" target="_blank" style="display:inline-block;margin:6px 4px 0;padding:9px 16px;border-radius:999px;background:#e8def8;color:#21005d;text-decoration:none;font-size:12.5px;font-weight:700;">⚡ 臨時案件 5 秒快記</a>`
+    : '';
+
+  return `
+  <div style="margin:0;padding:16px 10px;background:#f3edf7;font-family:'Noto Sans TC',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1d1b20;">
+    <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e6e0e9;">
+      <div style="background:#6750a4;color:#ffffff;padding:18px 20px;">
+        <div style="font-size:11.5px;opacity:0.88;margin-bottom:3px;">${EMAIL_PLATFORM_BRAND} · ${EMAIL_TOOL_NAME}${isTest ? ' 【測試信】' : ''}</div>
+        <div style="font-size:18px;font-weight:700;line-height:1.35;">📅 您的日曆填報清單已準備好！</div>
+        <div style="font-size:12.5px;opacity:0.92;margin-top:4px;">抓取區間：${escapeEmailHtml_(batch.periodLabel)}</div>
+      </div>
+
+      <div style="padding:18px 18px 14px;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#f7f2fa;color:#49454f;font-size:12px;font-weight:700;">共 ${items.length} 筆待確認</span>
+          <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#e0ecff;color:#123e73;font-size:12px;font-weight:700;">個輔 ${indivCount}</span>
+          <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#dff3e4;color:#14532d;font-size:12px;font-weight:700;">相關服務 ${svcCount}</span>
+          ${warnCount ? `<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#f9dedc;color:#8c1d18;font-size:12px;font-weight:700;">⚠️ 待補充 ${warnCount}</span>` : ''}
+        </div>
+
+        <table style="width:100%;border-collapse:collapse;border-top:2px solid #6750a4;">
+          <thead>
+            <tr style="background:#faf7fd;">
+              <th style="padding:7px 8px;text-align:left;font-size:11.5px;color:#49454f;">日期時間</th>
+              <th style="padding:7px 8px;text-align:left;font-size:11.5px;color:#49454f;">對象（${escapeEmailHtml_(cfg.displayMode)}）</th>
+              <th style="padding:7px 8px;text-align:right;font-size:11.5px;color:#49454f;">類別／人次</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+
+        <div style="text-align:center;margin:18px 0 6px;">
+          <a href="${escapeEmailHtml_(links.prefilledUrl)}" target="_blank" style="display:inline-block;padding:12px 24px;border-radius:999px;background:#6750a4;color:#ffffff;text-decoration:none;font-size:14.5px;font-weight:700;">✅ 開啟確認表單（提交即寫入列表）</a>
+          ${fallbackNote}
+        </div>
+
+        <div style="text-align:center;margin:8px 0 4px;">
+          ${quickLogBtn}
+          <a href="${escapeEmailHtml_(links.spreadsheetUrl)}" target="_blank" style="display:inline-block;margin:6px 4px 0;padding:9px 16px;border-radius:999px;background:#f7f2fa;color:#49454f;border:1px solid #cac4d0;text-decoration:none;font-size:12.5px;font-weight:700;">📊 開啟試算表細調</a>
+        </div>
+
+        ${monthlyHintHtml}
+
+        <div style="margin-top:14px;padding-top:11px;border-top:1px solid #ece6f0;font-size:11px;color:#79747e;line-height:1.55;">
+          🔐 <strong>隱私保護</strong>：本信件已自動隱藏日曆備註原文，並依您選擇的「${escapeEmailHtml_(cfg.displayMode)}」模式顯示；送出確認後，系統會用原本代號安全寫回您的個人試算表「📋列表」，不會傳送至任何外部伺服器。
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function buildReceiptEmailHtml_(importedItems, cfg, ssUrl) {
+  const rows = importedItems.slice(0, 30).map(it => {
+    const label = escapeEmailHtml_(resolveEmailStudentLabel_(it, cfg));
+    const cat = escapeEmailHtml_(it.option === '相關服務' ? (it.serviceItem || '相關服務') : '個別輔導');
+    return `<li style="margin:3px 0;font-size:12.5px;">${escapeEmailHtml_(it.date)}｜<strong>${label}</strong>｜${cat}</li>`;
+  }).join('');
+  const extraTxt = importedItems.length > 30 ? `<div style="font-size:11.5px;color:#49454f;">…以及另外 ${importedItems.length - 30} 筆紀錄</div>` : '';
+
+  return `
+  <div style="margin:0;padding:14px 10px;background:#f1f5eb;font-family:'Noto Sans TC',sans-serif;color:#1d1b20;">
+    <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:18px;border:1px solid #c3c8bb;padding:18px 20px;">
+      <div style="font-size:11px;color:#427332;font-weight:700;">${EMAIL_PLATFORM_BRAND} · ${EMAIL_TOOL_NAME}</div>
+      <h2 style="margin:6px 0 8px;font-size:17px;color:#14532d;">✅ 已成功寫入 ${importedItems.length} 筆紀錄到「📋列表」！</h2>
+      <ul style="margin:8px 0 12px;padding-left:18px;color:#1d1b20;">${rows}</ul>
+      ${extraTxt}
+      <div style="margin-top:14px;">
+        <a href="${escapeEmailHtml_(ssUrl)}" target="_blank" style="display:inline-block;padding:9px 18px;border-radius:999px;background:#427332;color:#ffffff;text-decoration:none;font-size:13px;font-weight:700;">前往查看「📋列表」</a>
+      </div>
+    </div>
+  </div>`;
+}
+
+// =========================================================================
+// 6. 寄送執行與確認表單提交秒寫入
+// =========================================================================
+
+function runEmailReminderDispatch_(ss, cfg, opts) {
+  const isTest = !!(opts && opts.isTest);
+  const tz = ss.getSpreadsheetTimeZone() || 'Asia/Taipei';
+  const now = new Date();
+  const range = (opts && opts.range) || computeReminderDateRange_(cfg, now, tz);
+
+  const previewRes = (typeof previewListCalendarEvents === 'function')
+    ? previewListCalendarEvents({ startDate: range.startDate, endDate: range.endDate })
+    : { ok: false, error: '找不到日曆同步模組' };
+
+  if (!previewRes || !previewRes.ok) {
+    return { ok: false, error: (previewRes && previewRes.error) || '讀取 Google 日曆失敗' };
+  }
+
+  const candidateItems = (previewRes.items || []).filter(it => !it.ignored && !it.isDuplicate);
+  if (candidateItems.length === 0 && !cfg.sendWhenEmpty && !isTest) {
+    return { ok: true, skippedEmpty: true, count: 0 };
+  }
+
+  const dd = (typeof getDropdownOptions === 'function') ? getDropdownOptions() : { service: [], target: [] };
+  const form = getOrCreateConfirmForm_(ss, cfg);
+  const batchToken = Utilities.getUuid().replace(/-/g, '').slice(0, 12).toUpperCase();
+
+  const batch = {
+    batchToken: batchToken,
+    status: 'pending',
+    createdAt: Utilities.formatDate(now, tz, 'yyyy/MM/dd HH:mm'),
+    completedAt: '',
+    periodLabel: range.periodLabel,
+    defaultEndDate: range.endDate,
+    items: candidateItems,
+    tokenItemId: '',
+    dynamicItemMap: {},
+    checkboxChoices: [],
+    importedCount: 0
+  };
+
+  const formLinks = populateConfirmFormForBatch_(form, batch, cfg, dd);
+  if (typeof writeSysConfigJson_ === 'function') {
+    writeSysConfigJson_(EMAIL_REMINDER_BATCH_KEY, '📝待確認的 Email 日曆填報批次（防重複提交）', batch);
+  }
+
+  let quickFormUrl = '';
+  try { quickFormUrl = ss.getFormUrl() || ''; } catch (_) {}
+
+  const htmlBody = buildReminderEmailHtml_(batch, cfg, {
+    prefilledUrl: formLinks.prefilledUrl,
+    isFallbackUnchecked: formLinks.isFallbackUnchecked,
+    quickFormUrl: quickFormUrl,
+    spreadsheetUrl: ss.getUrl()
+  }, { isTest: isTest });
+
+  const subjectPrefix = isTest ? '【測試信】' : '';
+  const subject = `${subjectPrefix}📅 填報提醒：${range.periodLabel} 共 ${candidateItems.length} 筆待確認 — ${EMAIL_TOOL_NAME}`;
+
+  GmailApp.sendEmail(cfg.email, subject, `請用支援 HTML 的信箱開啟以檢視「${EMAIL_TOOL_NAME}」填報清單：${formLinks.prefilledUrl}`, {
+    htmlBody: htmlBody,
+    name: `${EMAIL_PLATFORM_BRAND}・${EMAIL_TOOL_NAME}`
+  });
+
+  cfg.lastSentAt = Utilities.formatDate(now, tz, 'yyyy/MM/dd HH:mm');
+  if (opts && opts.sentKey) cfg.lastSentKey = opts.sentKey;
+  persistEmailReminderConfig_(cfg);
+
+  return { ok: true, count: candidateItems.length, email: cfg.email, periodLabel: range.periodLabel };
+}
+
+function sendTestEmailReminderNow() {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const cfg = loadEmailReminderConfig_();
+    if (!cfg.email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cfg.email)) {
+      return { ok: false, error: '請先填寫正確的收件 Email 並儲存後再寄送測試信！' };
+    }
+    const tz = ss.getSpreadsheetTimeZone() || 'Asia/Taipei';
+    const now = new Date();
+    // 測試信抓近 14 天（避免老師當天剛好沒行程看不到效果）
+    const startDt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 13);
+    const res = runEmailReminderDispatch_(ss, cfg, {
+      isTest: true,
+      range: {
+        startDate: formatYmdSimple_(startDt, tz),
+        endDate: formatYmdSimple_(now, tz),
+        periodLabel: `近 14 天測試（${formatYmdSimple_(startDt, tz)} ～ ${formatYmdSimple_(now, tz)}）`
+      }
+    });
+    return res;
+  } catch (e) {
+    return { ok: false, error: '寄送測試信失敗：' + e.message };
+  }
+}
+
+function resetConfirmFormAndPendingBatch() {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const cfg = loadEmailReminderConfig_();
+    const form = getOrCreateConfirmForm_(ss, cfg);
+    resetConfirmFormToIdle_(form);
+    if (typeof deleteSysConfigKey_ === 'function') {
+      deleteSysConfigKey_(EMAIL_REMINDER_BATCH_KEY);
+    }
+    return { ok: true, confirmFormUrl: form.getPublishedUrl() || '' };
+  } catch (e) {
+    return { ok: false, error: '重設確認表單失敗：' + e.message };
+  }
+}
+
+/**
+ * 每小時排程入口（同時供 Thin Shell v1.1 直接呼叫與 v1.0 由 onSpreadsheetOpenTrigger_ 分流）
+ */
+function onEmailReminderTimerTrigger_(e) {
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const tz = ss.getSpreadsheetTimeZone() || 'Asia/Taipei';
+    const cfg = loadEmailReminderConfig_();
+    const check = shouldTriggerReminderNow_(cfg, new Date(), tz);
+    if (!check.match) return { ok: true, skipped: true };
+    return runEmailReminderDispatch_(ss, cfg, { isTest: false, sentKey: check.key });
+  } catch (err) {
+    console.error('onEmailReminderTimerTrigger_ 執行失敗：', err);
+    return { ok: false, error: err.message };
+  }
+}
+
+/**
+ * 確認 Google 表單送出入口（同時供 Thin Shell v1.1 直接呼叫與 v1.0 由 onFormSubmitTrigger_ 分流）
+ */
+function onConfirmFormSubmitTrigger_(e) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(15000)) return { ok: false, error: '系統忙碌中' };
+  try {
+    if (!e || !e.response) return { ok: false, error: '無效的表單作答事件' };
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const tz = ss.getSpreadsheetTimeZone() || 'Asia/Taipei';
+    const cfg = loadEmailReminderConfig_();
+    const batch = (typeof readSysConfigJson_ === 'function')
+      ? readSysConfigJson_(EMAIL_REMINDER_BATCH_KEY, null)
+      : null;
+
+    if (!batch || batch.status === 'completed') {
+      return { ok: true, ignored: 'already_completed_or_missing' };
+    }
+
+    const itemResponses = e.response.getItemResponses();
+    const byItemId = {};
+    itemResponses.forEach(ir => {
+      byItemId[String(ir.getItem().getId())] = ir.getResponse();
+    });
+
+    // 1. 驗證單次批次碼防重複提交
+    const submittedToken = String(byItemId[batch.tokenItemId] || '').trim().toUpperCase();
+    if (!submittedToken || submittedToken !== String(batch.batchToken || '').trim().toUpperCase()) {
+      return { ok: true, ignored: 'token_mismatch' };
+    }
+
+    // 2. 取得勾選的活動索引
+    const dynMap = batch.dynamicItemMap || {};
+    const selectedIdxSet = {};
+    let adHocRaw = '';
+    const itemPatches = {};
+
+    Object.keys(dynMap).forEach(itemId => {
+      const meta = dynMap[itemId];
+      const val = byItemId[itemId];
+      if (!meta || val === undefined || val === null || val === '') return;
+
+      if (meta.kind === 'selection' && Array.isArray(val)) {
+        val.forEach(label => {
+          const m = String(label || '').match(/^\[#(\d+)\]/);
+          if (m) selectedIdxSet[Number(m[1]) - 1] = true;
+        });
+      } else if (meta.kind === 'adhoc') {
+        adHocRaw = String(val || '').trim();
+      } else if (meta.itemIdx !== undefined) {
+        if (!itemPatches[meta.itemIdx]) itemPatches[meta.itemIdx] = {};
+        if (meta.kind === 'disambiguate') {
+          const txt = String(val || '').trim();
+          const parts = txt.split('｜');
+          itemPatches[meta.itemIdx].studentName = (parts.length > 1 ? parts[parts.length - 1] : txt).trim();
+        } else if (meta.kind === 'serviceItem') {
+          itemPatches[meta.itemIdx].serviceItem = String(val || '').trim();
+        } else if (meta.kind === 'target') {
+          itemPatches[meta.itemIdx].target = String(val || '').trim();
+        } else if (meta.kind === 'counts') {
+          const cnt = (typeof parseCalendarCountsFromText_ === 'function')
+            ? parseCalendarCountsFromText_(String(val || ''))
+            : { male: 0, female: 0, other: 0, hasExplicitCounts: false };
+          if (cnt.hasExplicitCounts) {
+            itemPatches[meta.itemIdx].male = cnt.male;
+            itemPatches[meta.itemIdx].female = cnt.female;
+            itemPatches[meta.itemIdx].other = cnt.other;
+          }
+        }
+      }
+    });
+
+    const finalRows = [];
+    (batch.items || []).forEach((it, idx) => {
+      if (!selectedIdxSet[idx]) return;
+      const patch = itemPatches[idx] || {};
+      finalRows.push(Object.assign({}, it, patch));
+    });
+
+    // 3. 解析底部臨時案件順手補登
+    const dd = (typeof getDropdownOptions === 'function') ? getDropdownOptions() : { service: [], target: [] };
+    const adHocRows = parseAdHocQuickLines_(adHocRaw, batch.defaultEndDate || formatYmdSimple_(new Date(), tz), dd);
+    adHocRows.forEach(r => finalRows.push(r));
+
+    // 4. 寫入 📋列表（自動格式化＋依日期排序）
+    if (finalRows.length > 0 && typeof importListCalendarEvents === 'function') {
+      const impRes = importListCalendarEvents(finalRows);
+      if (!impRes || !impRes.ok) {
+        console.error('確認表單寫入列表失敗：', impRes && impRes.error);
+      }
+    }
+
+    // 5. 標記已完成並清空確認表單待機
+    batch.status = 'completed';
+    batch.completedAt = Utilities.formatDate(new Date(), tz, 'yyyy/MM/dd HH:mm');
+    batch.importedCount = finalRows.length;
+    if (typeof writeSysConfigJson_ === 'function') {
+      writeSysConfigJson_(EMAIL_REMINDER_BATCH_KEY, '📝待確認的 Email 日曆填報批次（已完成）', batch);
+    }
+
+    try {
+      if (cfg.confirmFormId) {
+        resetConfirmFormToIdle_(FormApp.openById(cfg.confirmFormId));
+      }
+    } catch (_) {}
+
+    // 6. 寄送精簡完成回執信
+    if (cfg.sendCompletionReceipt && cfg.email && finalRows.length > 0) {
+      try {
+        GmailApp.sendEmail(
+          cfg.email,
+          `✅ 已寫入 ${finalRows.length} 筆紀錄 — ${EMAIL_TOOL_NAME}`,
+          `已成功寫入 ${finalRows.length} 筆紀錄至「📋列表」：${ss.getUrl()}`,
+          {
+            htmlBody: buildReceiptEmailHtml_(finalRows, cfg, ss.getUrl()),
+            name: `${EMAIL_PLATFORM_BRAND}・${EMAIL_TOOL_NAME}`
+          }
+        );
+      } catch (_) {}
+    }
+
+    return { ok: true, importedCount: finalRows.length };
+  } catch (err) {
+    console.error('onConfirmFormSubmitTrigger_ 失敗：', err);
+    return { ok: false, error: err.message };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 
@@ -6974,13 +8511,77 @@ function isMaskedEquivalent_(aNorm, bNorm) {
 }
 
 /**
- * 在「✅資料」學生清單中智慧比對：
- * 支援結構化活動標題（「4. #七 302 陳小華」）、忽略空白（「302 陳小華」↔「302陳小華」）、
- * 僅姓名（「陳小華」）、遮罩等價（「302陳O華」↔「302陳小華」）、學生代號／名稱轉換／自動編號多向比對
+ * 讀取「⚙️系統設定」中 notice_student_meta 的「年班＋座號 → 學生代號」對照表（供日曆快記如 302-12 比對）
  */
-function matchStudentInDataList_(queryText, dataStudents) {
+function readNoticeSeatMap_(ss) {
+  var map = {};
+  try {
+    if (typeof readSysConfigJson_ !== 'function') return map;
+    var metaObj = readSysConfigJson_(NOTICE_SYS_KEY_META, null);
+    if (!metaObj || typeof metaObj !== 'object') return map;
+    Object.keys(metaObj).forEach(function (sid) {
+      var m = metaObj[sid];
+      if (!m || !m.seat) return;
+      var seat = String(Number(m.seat));
+      var g = String(m.grade || '').trim();
+      var c = String(m.classNum || '').trim();
+      if (!g || !c) {
+        var parsed = parseNoticeStudentMeta_(sid);
+        if (!g) g = parsed.grade;
+        if (!c) c = parsed.classNum;
+      }
+      if (g && c && seat && seat !== 'NaN') {
+        var key = g + '-' + String(Number(c)) + '-' + seat;
+        if (!map[key]) map[key] = sid;
+      }
+    });
+  } catch (_) {}
+  return map;
+}
+
+/**
+ * 將「302-12 / 302 12號 / 302#12」解析為年級、班級、座號
+ */
+function parseClassSeatQuery_(rawText) {
+  var s = String(rawText || '').trim();
+  var m = s.match(/(?:^|\s)(\d)(\d{2})\s*(?:[-#＃]|\s+)\s*(\d{1,2})\s*號?(?:\s|$)/);
+  if (m) {
+    return { grade: m[1], classNum: String(Number(m[2])), seat: String(Number(m[3])) };
+  }
+  m = s.match(/(?:^|\s)(\d{2})(\d{2})\s*(?:[-#＃]|\s+)\s*(\d{1,2})\s*號?(?:\s|$)/);
+  if (m) {
+    return { grade: String(Number(m[1])), classNum: String(Number(m[2])), seat: String(Number(m[3])) };
+  }
+  return null;
+}
+
+/**
+ * 將「302陳同學 / 302 陳老師 / 302陳O / 302陳」解析為年級、班級、姓氏
+ */
+function parseClassSurnameQuery_(rawText) {
+  var s = String(rawText || '').trim();
+  var m = s.match(/(?:^|\s)(\d)(\d{2})\s*([\u4e00-\u9fff])\s*(?:同學|生|小朋友|○|〇|O|o|\*)?(?:\s|$)/);
+  if (m) {
+    return { grade: m[1], classNum: String(Number(m[2])), surname: m[3] };
+  }
+  m = s.match(/(?:^|\s)(\d{2})(\d{2})\s*([\u4e00-\u9fff])\s*(?:同學|生|小朋友|○|〇|O|o|\*)?(?:\s|$)/);
+  if (m) {
+    return { grade: String(Number(m[1])), classNum: String(Number(m[2])), surname: m[3] };
+  }
+  return null;
+}
+
+/**
+ * 四層智慧學生比對（回傳詳細狀態，撞姓時絕不亂猜）：
+ *  - status: 'matched' | 'ambiguous' | 'unmatched'
+ *  - student: 命中之學生（僅 matched）
+ *  - candidates: 候選學生清單（僅 ambiguous）
+ */
+function matchStudentInDataListDetailed_(queryText, dataStudents, seatMap) {
   var raw = String(queryText || '').trim();
-  if (!raw || !dataStudents || !dataStudents.length) return null;
+  if (!raw || !dataStudents || !dataStudents.length) {
+    return { status: 'unmatched', student: null, candidates: [] };
+  }
 
   var structured = parseStructuredCounselingEvent_(raw);
   var candidates = [raw];
@@ -6993,7 +8594,7 @@ function matchStudentInDataList_(queryText, dataStudents) {
     candidates.push(parsedMeta.name);
   }
   var normCandidates = candidates.map(normalizeMatchKey_).filter(Boolean);
-  if (!normCandidates.length) return null;
+  if (!normCandidates.length) return { status: 'unmatched', student: null, candidates: [] };
 
   // 1. 完全等值比對（學生代號 / 名稱轉換 / 自動編號）
   for (var c = 0; c < normCandidates.length; c++) {
@@ -7003,24 +8604,63 @@ function matchStudentInDataList_(queryText, dataStudents) {
       if (normalizeMatchKey_(st.studentId) === qn ||
           normalizeMatchKey_(st.convertedName) === qn ||
           (st.autoId && normalizeMatchKey_(st.autoId) === qn)) {
-        return st;
+        return { status: 'matched', student: st, candidates: [] };
       }
     }
   }
 
   // 2. 遮罩等值比對（例：302陳小華 ↔ 302陳O華）
+  var maskMatches = [];
+  var seenMask = {};
   for (var c2 = 0; c2 < normCandidates.length; c2++) {
     var qn2 = normCandidates[c2];
     for (var i2 = 0; i2 < dataStudents.length; i2++) {
       var st2 = dataStudents[i2];
+      if (seenMask[st2.studentId]) continue;
       if (isMaskedEquivalent_(normalizeMatchKey_(st2.studentId), qn2) ||
           isMaskedEquivalent_(normalizeMatchKey_(st2.convertedName), qn2)) {
-        return st2;
+        seenMask[st2.studentId] = true;
+        maskMatches.push(st2);
       }
     }
   }
+  if (maskMatches.length === 1) return { status: 'matched', student: maskMatches[0], candidates: [] };
+  if (maskMatches.length > 1) return { status: 'ambiguous', student: null, candidates: maskMatches };
 
-  // 3. 純姓名完全比對或遮罩等值（如僅寫「陳小華」，且優先比對同年班／本學期）
+  // 3. 年班＋座號比對（例：302-12 / 302 12號）
+  var seatQ = parseClassSeatQuery_(raw);
+  if (seatQ) {
+    var seatKey = seatQ.grade + '-' + seatQ.classNum + '-' + seatQ.seat;
+    var mappedSid = seatMap && seatMap[seatKey];
+    if (mappedSid) {
+      var hitMapped = dataStudents.find(function (s) { return s.studentId === mappedSid; });
+      if (hitMapped) return { status: 'matched', student: hitMapped, candidates: [] };
+    }
+    var seatMatches = dataStudents.filter(function (s) {
+      return String(s.grade) === seatQ.grade &&
+        String(s.classNum) === seatQ.classNum &&
+        String(Number(s.seat)) === seatQ.seat;
+    });
+    if (seatMatches.length === 1) return { status: 'matched', student: seatMatches[0], candidates: [] };
+    if (seatMatches.length > 1) return { status: 'ambiguous', student: null, candidates: seatMatches };
+  }
+
+  // 4. 年班＋姓氏／同學比對（例：302陳同學 / 302陳○）
+  var surnameQ = parseClassSurnameQuery_(raw);
+  if (surnameQ) {
+    var classSameSurname = dataStudents.filter(function (s) {
+      if (String(s.grade) !== surnameQ.grade || String(s.classNum) !== surnameQ.classNum) return false;
+      var n1 = String(s.pureName || '').replace(/\s+/g, '');
+      var n2 = String(s.pureNameFromId || '').replace(/\s+/g, '');
+      return n1.charAt(0) === surnameQ.surname || n2.charAt(0) === surnameQ.surname;
+    });
+    var thisSemSurname = classSameSurname.filter(function (s) { return s.isThisSemester; });
+    var poolSurname = thisSemSurname.length ? thisSemSurname : classSameSurname;
+    if (poolSurname.length === 1) return { status: 'matched', student: poolSurname[0], candidates: [] };
+    if (poolSurname.length > 1) return { status: 'ambiguous', student: null, candidates: poolSurname };
+  }
+
+  // 5. 純姓名完全比對或遮罩等值（如僅寫「陳小華」，且優先比對同年班／本學期）
   var pureNameQ = parsedMeta && parsedMeta.name ? normalizeMatchKey_(parsedMeta.name) : '';
   if (pureNameQ.length >= 2) {
     var nameMatches = dataStudents.filter(function (s) {
@@ -7029,17 +8669,18 @@ function matchStudentInDataList_(queryText, dataStudents) {
       return pn1 === pureNameQ || pn2 === pureNameQ ||
         isMaskedEquivalent_(pn1, pureNameQ) || isMaskedEquivalent_(pn2, pureNameQ);
     });
-    if (nameMatches.length === 1) return nameMatches[0];
+    if (nameMatches.length === 1) return { status: 'matched', student: nameMatches[0], candidates: [] };
     if (nameMatches.length > 1 && parsedMeta.grade && parsedMeta.classNum) {
-      var byClass = nameMatches.find(function (s) {
+      var byClass = nameMatches.filter(function (s) {
         return String(s.grade) === String(parsedMeta.grade) && String(s.classNum) === String(parsedMeta.classNum);
       });
-      if (byClass) return byClass;
+      if (byClass.length === 1) return { status: 'matched', student: byClass[0], candidates: [] };
+      if (byClass.length > 1) return { status: 'ambiguous', student: null, candidates: byClass };
     }
-    if (nameMatches.length > 1) return nameMatches[0]; // dataStudents 已依本學期優先排序
+    if (nameMatches.length > 1) return { status: 'ambiguous', student: null, candidates: nameMatches };
   }
 
-  // 4. 子字串包含比對（長的優先，避免 608 班誤中 608陳小華）
+  // 6. 子字串包含比對（長的優先，避免 608 班誤中 608陳小華）
   var qNormFull = normCandidates[0];
   var sorted = dataStudents.slice().sort(function (a, b) {
     return normalizeMatchKey_(b.studentId).length - normalizeMatchKey_(a.studentId).length;
@@ -7048,10 +8689,18 @@ function matchStudentInDataList_(queryText, dataStudents) {
     var s = sorted[j];
     var idNorm = normalizeMatchKey_(s.studentId);
     var convNorm = normalizeMatchKey_(s.convertedName);
-    if (idNorm.length >= 3 && qNormFull.indexOf(idNorm) !== -1) return s;
-    if (convNorm.length >= 3 && qNormFull.indexOf(convNorm) !== -1) return s;
+    if (idNorm.length >= 3 && qNormFull.indexOf(idNorm) !== -1) return { status: 'matched', student: s, candidates: [] };
+    if (convNorm.length >= 3 && qNormFull.indexOf(convNorm) !== -1) return { status: 'matched', student: s, candidates: [] };
   }
-  return null;
+  return { status: 'unmatched', student: null, candidates: [] };
+}
+
+/**
+ * 在「✅資料」學生清單中智慧比對（向下相容舊呼叫端）
+ */
+function matchStudentInDataList_(queryText, dataStudents, seatMap) {
+  var res = matchStudentInDataListDetailed_(queryText, dataStudents, seatMap);
+  return res.status === 'matched' ? res.student : null;
 }
 
 var NOTICE_DEFAULT_PERSON_TPL = {
@@ -10674,6 +12323,7 @@ return {
   "applyDataSheetSemesterFilter": (typeof applyDataSheetSemesterFilter === 'function' ? applyDataSheetSemesterFilter : undefined),
   "applyFillFixesAndExport": (typeof applyFillFixesAndExport === 'function' ? applyFillFixesAndExport : undefined),
   "applySheetDoctorRepair": (typeof applySheetDoctorRepair === 'function' ? applySheetDoctorRepair : undefined),
+  "buildCheckboxChoiceText_": (typeof buildCheckboxChoiceText_ === 'function' ? buildCheckboxChoiceText_ : undefined),
   "buildCombinedFillReport_": (typeof buildCombinedFillReport_ === 'function' ? buildCombinedFillReport_ : undefined),
   "buildIndivResponse_": (typeof buildIndivResponse_ === 'function' ? buildIndivResponse_ : undefined),
   "buildManualSectionObj_": (typeof buildManualSectionObj_ === 'function' ? buildManualSectionObj_ : undefined),
@@ -10681,6 +12331,8 @@ return {
   "buildMonthPrintData_": (typeof buildMonthPrintData_ === 'function' ? buildMonthPrintData_ : undefined),
   "buildMultiMonthFillReport_": (typeof buildMultiMonthFillReport_ === 'function' ? buildMultiMonthFillReport_ : undefined),
   "buildNoticeThumbUrl_": (typeof buildNoticeThumbUrl_ === 'function' ? buildNoticeThumbUrl_ : undefined),
+  "buildReceiptEmailHtml_": (typeof buildReceiptEmailHtml_ === 'function' ? buildReceiptEmailHtml_ : undefined),
+  "buildReminderEmailHtml_": (typeof buildReminderEmailHtml_ === 'function' ? buildReminderEmailHtml_ : undefined),
   "bulkUpdateStudentName": (typeof bulkUpdateStudentName === 'function' ? bulkUpdateStudentName : undefined),
   "bumpSheetRevision_": (typeof bumpSheetRevision_ === 'function' ? bumpSheetRevision_ : undefined),
   "cellStr_": (typeof cellStr_ === 'function' ? cellStr_ : undefined),
@@ -10695,6 +12347,7 @@ return {
   "computeLatestGradeNum_": (typeof computeLatestGradeNum_ === 'function' ? computeLatestGradeNum_ : undefined),
   "computeLatestInfo_": (typeof computeLatestInfo_ === 'function' ? computeLatestInfo_ : undefined),
   "computeNextWeekDatesFromBase_": (typeof computeNextWeekDatesFromBase_ === 'function' ? computeNextWeekDatesFromBase_ : undefined),
+  "computeReminderDateRange_": (typeof computeReminderDateRange_ === 'function' ? computeReminderDateRange_ : undefined),
   "computeSingleSpreadsheetReport_": (typeof computeSingleSpreadsheetReport_ === 'function' ? computeSingleSpreadsheetReport_ : undefined),
   "copyAndAppendData_AU": (typeof copyAndAppendData_AU === 'function' ? copyAndAppendData_AU : undefined),
   "copyValues_AU": (typeof copyValues_AU === 'function' ? copyValues_AU : undefined),
@@ -10705,12 +12358,15 @@ return {
   "detectSpillBlockers_": (typeof detectSpillBlockers_ === 'function' ? detectSpillBlockers_ : undefined),
   "diagnoseSheetIssue": (typeof diagnoseSheetIssue === 'function' ? diagnoseSheetIssue : undefined),
   "disableAutoOpenSidebarTrigger": (typeof disableAutoOpenSidebarTrigger === 'function' ? disableAutoOpenSidebarTrigger : undefined),
+  "dismissEmailReminderPromo": (typeof dismissEmailReminderPromo === 'function' ? dismissEmailReminderPromo : undefined),
   "doGet": (typeof doGet === 'function' ? doGet : undefined),
   "duplicateRecord": (typeof duplicateRecord === 'function' ? duplicateRecord : undefined),
   "enableAutoOpenSidebarTrigger": (typeof enableAutoOpenSidebarTrigger === 'function' ? enableAutoOpenSidebarTrigger : undefined),
+  "ensureConfirmFormSubmitTrigger_": (typeof ensureConfirmFormSubmitTrigger_ === 'function' ? ensureConfirmFormSubmitTrigger_ : undefined),
   "ensureFormSubmitTrigger_": (typeof ensureFormSubmitTrigger_ === 'function' ? ensureFormSubmitTrigger_ : undefined),
   "ensureMoveSynonymTableOnSheet": (typeof ensureMoveSynonymTableOnSheet === 'function' ? ensureMoveSynonymTableOnSheet : undefined),
   "ensureOpenSidebarTrigger_": (typeof ensureOpenSidebarTrigger_ === 'function' ? ensureOpenSidebarTrigger_ : undefined),
+  "escapeEmailHtml_": (typeof escapeEmailHtml_ === 'function' ? escapeEmailHtml_ : undefined),
   "estimateSpillWidth_": (typeof estimateSpillWidth_ === 'function' ? estimateSpillWidth_ : undefined),
   "executeOneClickReport": (typeof executeOneClickReport === 'function' ? executeOneClickReport : undefined),
   "expandFillMonths_": (typeof expandFillMonths_ === 'function' ? expandFillMonths_ : undefined),
@@ -10728,14 +12384,21 @@ return {
   "findListCol_": (typeof findListCol_ === 'function' ? findListCol_ : undefined),
   "findValueInColumnE": (typeof findValueInColumnE === 'function' ? findValueInColumnE : undefined),
   "formatDateYmd_": (typeof formatDateYmd_ === 'function' ? formatDateYmd_ : undefined),
+  "formatHourLabel_": (typeof formatHourLabel_ === 'function' ? formatHourLabel_ : undefined),
   "formatListRowRange_": (typeof formatListRowRange_ === 'function' ? formatListRowRange_ : undefined),
   "formatNoticeYmd_": (typeof formatNoticeYmd_ === 'function' ? formatNoticeYmd_ : undefined),
+  "formatReminderScheduleSummary_": (typeof formatReminderScheduleSummary_ === 'function' ? formatReminderScheduleSummary_ : undefined),
   "formatTimeHm_": (typeof formatTimeHm_ === 'function' ? formatTimeHm_ : undefined),
+  "formatYmdSimple_": (typeof formatYmdSimple_ === 'function' ? formatYmdSimple_ : undefined),
   "getActiveSheetName": (typeof getActiveSheetName === 'function' ? getActiveSheetName : undefined),
   "getCleanStudentName": (typeof getCleanStudentName === 'function' ? getCleanStudentName : undefined),
   "getDataPageInfo": (typeof getDataPageInfo === 'function' ? getDataPageInfo : undefined),
+  "getDefaultEmailAddress_": (typeof getDefaultEmailAddress_ === 'function' ? getDefaultEmailAddress_ : undefined),
+  "getDefaultEmailReminderConfig_": (typeof getDefaultEmailReminderConfig_ === 'function' ? getDefaultEmailReminderConfig_ : undefined),
   "getDefaultListCalendarSyncConfig_": (typeof getDefaultListCalendarSyncConfig_ === 'function' ? getDefaultListCalendarSyncConfig_ : undefined),
   "getDropdownOptions": (typeof getDropdownOptions === 'function' ? getDropdownOptions : undefined),
+  "getEmailReminderInitData": (typeof getEmailReminderInitData === 'function' ? getEmailReminderInitData : undefined),
+  "getEmailReminderSidebarBadge": (typeof getEmailReminderSidebarBadge === 'function' ? getEmailReminderSidebarBadge : undefined),
   "getFillFixModalData": (typeof getFillFixModalData === 'function' ? getFillFixModalData : undefined),
   "getFillPageInitData": (typeof getFillPageInitData === 'function' ? getFillPageInitData : undefined),
   "getFillPreviewCacheKey_": (typeof getFillPreviewCacheKey_ === 'function' ? getFillPreviewCacheKey_ : undefined),
@@ -10743,6 +12406,7 @@ return {
   "getIndivPageData": (typeof getIndivPageData === 'function' ? getIndivPageData : undefined),
   "getIndivPrintModalData": (typeof getIndivPrintModalData === 'function' ? getIndivPrintModalData : undefined),
   "getLastDataRow_": (typeof getLastDataRow_ === 'function' ? getLastDataRow_ : undefined),
+  "getLastDayOfMonth_": (typeof getLastDayOfMonth_ === 'function' ? getLastDayOfMonth_ : undefined),
   "getLineSeedFontData": (typeof getLineSeedFontData === 'function' ? getLineSeedFontData : undefined),
   "getListCalendarSyncInitData": (typeof getListCalendarSyncInitData === 'function' ? getListCalendarSyncInitData : undefined),
   "getListData": (typeof getListData === 'function' ? getListData : undefined),
@@ -10754,8 +12418,10 @@ return {
   "getMonthTeacherVerifiedSet_": (typeof getMonthTeacherVerifiedSet_ === 'function' ? getMonthTeacherVerifiedSet_ : undefined),
   "getMovePageData": (typeof getMovePageData === 'function' ? getMovePageData : undefined),
   "getNoticePageData": (typeof getNoticePageData === 'function' ? getNoticePageData : undefined),
+  "getOrCreateConfirmForm_": (typeof getOrCreateConfirmForm_ === 'function' ? getOrCreateConfirmForm_ : undefined),
   "getOrCreateSysConfigSheet_": (typeof getOrCreateSysConfigSheet_ === 'function' ? getOrCreateSysConfigSheet_ : undefined),
   "getOtherMonthSectionRows": (typeof getOtherMonthSectionRows === 'function' ? getOtherMonthSectionRows : undefined),
+  "getShellHandlerNamesForEmailReminder_": (typeof getShellHandlerNamesForEmailReminder_ === 'function' ? getShellHandlerNamesForEmailReminder_ : undefined),
   "getSidebarHeartbeat": (typeof getSidebarHeartbeat === 'function' ? getSidebarHeartbeat : undefined),
   "getStatsPageData": (typeof getStatsPageData === 'function' ? getStatsPageData : undefined),
   "getStatsPrintModalData": (typeof getStatsPrintModalData === 'function' ? getStatsPrintModalData : undefined),
@@ -10765,12 +12431,14 @@ return {
   "getTypeFromVersion_DataName_AM": (typeof getTypeFromVersion_DataName_AM === 'function' ? getTypeFromVersion_DataName_AM : undefined),
   "getTypeFromVersion_TimeTable_AM": (typeof getTypeFromVersion_TimeTable_AM === 'function' ? getTypeFromVersion_TimeTable_AM : undefined),
   "getVisibleMonthReportSheets_": (typeof getVisibleMonthReportSheets_ === 'function' ? getVisibleMonthReportSheets_ : undefined),
+  "getWelcomeCalendarOptions": (typeof getWelcomeCalendarOptions === 'function' ? getWelcomeCalendarOptions : undefined),
   "hideMoveSheetForFirstTime": (typeof hideMoveSheetForFirstTime === 'function' ? hideMoveSheetForFirstTime : undefined),
   "importListCalendarEvents": (typeof importListCalendarEvents === 'function' ? importListCalendarEvents : undefined),
   "include": (typeof include === 'function' ? include : undefined),
   "indexToCol_AM": (typeof indexToCol_AM === 'function' ? indexToCol_AM : undefined),
   "inspectOldSpreadsheetForMove": (typeof inspectOldSpreadsheetForMove === 'function' ? inspectOldSpreadsheetForMove : undefined),
   "inspectPartnerSpreadsheet": (typeof inspectPartnerSpreadsheet === 'function' ? inspectPartnerSpreadsheet : undefined),
+  "isClockTimerEvent_": (typeof isClockTimerEvent_ === 'function' ? isClockTimerEvent_ : undefined),
   "isCorruptedNoticeMeta_": (typeof isCorruptedNoticeMeta_ === 'function' ? isCorruptedNoticeMeta_ : undefined),
   "isFirstTimeNewVersionUser_": (typeof isFirstTimeNewVersionUser_ === 'function' ? isFirstTimeNewVersionUser_ : undefined),
   "isKnownStudentDisplayName_": (typeof isKnownStudentDisplayName_ === 'function' ? isKnownStudentDisplayName_ : undefined),
@@ -10779,7 +12447,10 @@ return {
   "isMoveSheetVisible_": (typeof isMoveSheetVisible_ === 'function' ? isMoveSheetVisible_ : undefined),
   "isSmartVersion_": (typeof isSmartVersion_ === 'function' ? isSmartVersion_ : undefined),
   "launchNewMonthReportFromSidebar": (typeof launchNewMonthReportFromSidebar === 'function' ? launchNewMonthReportFromSidebar : undefined),
+  "listCalendarPickerOptions": (typeof listCalendarPickerOptions === 'function' ? listCalendarPickerOptions : undefined),
+  "listUserCalendarsForPicker_": (typeof listUserCalendarsForPicker_ === 'function' ? listUserCalendarsForPicker_ : undefined),
   "loadCalendarNameMappings_": (typeof loadCalendarNameMappings_ === 'function' ? loadCalendarNameMappings_ : undefined),
+  "loadEmailReminderConfig_": (typeof loadEmailReminderConfig_ === 'function' ? loadEmailReminderConfig_ : undefined),
   "loadKeywordRules": (typeof loadKeywordRules === 'function' ? loadKeywordRules : undefined),
   "loadListCalendarSyncConfig_": (typeof loadListCalendarSyncConfig_ === 'function' ? loadListCalendarSyncConfig_ : undefined),
   "loadMonthHelperLookups_": (typeof loadMonthHelperLookups_ === 'function' ? loadMonthHelperLookups_ : undefined),
@@ -10791,7 +12462,9 @@ return {
   "lookupCode_": (typeof lookupCode_ === 'function' ? lookupCode_ : undefined),
   "markBobianTourCompleted": (typeof markBobianTourCompleted === 'function' ? markBobianTourCompleted : undefined),
   "markOldToolsAsDeprecated_": (typeof markOldToolsAsDeprecated_ === 'function' ? markOldToolsAsDeprecated_ : undefined),
+  "maskChineseNameMiddle_": (typeof maskChineseNameMiddle_ === 'function' ? maskChineseNameMiddle_ : undefined),
   "matchListRecordForCard_": (typeof matchListRecordForCard_ === 'function' ? matchListRecordForCard_ : undefined),
+  "matchStudentInDataListDetailed_": (typeof matchStudentInDataListDetailed_ === 'function' ? matchStudentInDataListDetailed_ : undefined),
   "matchStudentInDataList_": (typeof matchStudentInDataList_ === 'function' ? matchStudentInDataList_ : undefined),
   "mergeNoticeCategories_": (typeof mergeNoticeCategories_ === 'function' ? mergeNoticeCategories_ : undefined),
   "newLOCK": (typeof newLOCK === 'function' ? newLOCK : undefined),
@@ -10802,11 +12475,14 @@ return {
   "normalizeMatchKey_": (typeof normalizeMatchKey_ === 'function' ? normalizeMatchKey_ : undefined),
   "normalizeNoticeLocation_": (typeof normalizeNoticeLocation_ === 'function' ? normalizeNoticeLocation_ : undefined),
   "normalizeNoticePeriodToken_": (typeof normalizeNoticePeriodToken_ === 'function' ? normalizeNoticePeriodToken_ : undefined),
+  "onConfirmFormSubmitTrigger_": (typeof onConfirmFormSubmitTrigger_ === 'function' ? onConfirmFormSubmitTrigger_ : undefined),
   "onEdit": (typeof onEdit === 'function' ? onEdit : undefined),
+  "onEmailReminderTimerTrigger_": (typeof onEmailReminderTimerTrigger_ === 'function' ? onEmailReminderTimerTrigger_ : undefined),
   "onFormSubmit": (typeof onFormSubmit === 'function' ? onFormSubmit : undefined),
   "onFormSubmitTrigger_": (typeof onFormSubmitTrigger_ === 'function' ? onFormSubmitTrigger_ : undefined),
   "onOpen": (typeof onOpen === 'function' ? onOpen : undefined),
   "onSpreadsheetOpenTrigger_": (typeof onSpreadsheetOpenTrigger_ === 'function' ? onSpreadsheetOpenTrigger_ : undefined),
+  "openEmailReminderModal": (typeof openEmailReminderModal === 'function' ? openEmailReminderModal : undefined),
   "openFillFixModal": (typeof openFillFixModal === 'function' ? openFillFixModal : undefined),
   "openIndivPrintDialog": (typeof openIndivPrintDialog === 'function' ? openIndivPrintDialog : undefined),
   "openListCalendarSyncModal": (typeof openListCalendarSyncModal === 'function' ? openListCalendarSyncModal : undefined),
@@ -10817,17 +12493,24 @@ return {
   "openStatsPrintDialog": (typeof openStatsPrintDialog === 'function' ? openStatsPrintDialog : undefined),
   "openStudentDataModal": (typeof openStudentDataModal === 'function' ? openStudentDataModal : undefined),
   "openWelcomeSetupModal_": (typeof openWelcomeSetupModal_ === 'function' ? openWelcomeSetupModal_ : undefined),
+  "parseAdHocQuickLines_": (typeof parseAdHocQuickLines_ === 'function' ? parseAdHocQuickLines_ : undefined),
   "parseCalYmd_": (typeof parseCalYmd_ === 'function' ? parseCalYmd_ : undefined),
+  "parseCalendarCountsFromText_": (typeof parseCalendarCountsFromText_ === 'function' ? parseCalendarCountsFromText_ : undefined),
+  "parseClassSeatQuery_": (typeof parseClassSeatQuery_ === 'function' ? parseClassSeatQuery_ : undefined),
+  "parseClassSurnameQuery_": (typeof parseClassSurnameQuery_ === 'function' ? parseClassSurnameQuery_ : undefined),
   "parseHmToTimeSerial_": (typeof parseHmToTimeSerial_ === 'function' ? parseHmToTimeSerial_ : undefined),
   "parseNoticeStudentMeta_": (typeof parseNoticeStudentMeta_ === 'function' ? parseNoticeStudentMeta_ : undefined),
   "parseNoticeYmdToDate_": (typeof parseNoticeYmdToDate_ === 'function' ? parseNoticeYmdToDate_ : undefined),
   "parsePastedSheetError_": (typeof parsePastedSheetError_ === 'function' ? parsePastedSheetError_ : undefined),
+  "parseQuickLogTitleMeta_": (typeof parseQuickLogTitleMeta_ === 'function' ? parseQuickLogTitleMeta_ : undefined),
   "parseRules_DataName_V2_AM": (typeof parseRules_DataName_V2_AM === 'function' ? parseRules_DataName_V2_AM : undefined),
   "parseRules_List_AM": (typeof parseRules_List_AM === 'function' ? parseRules_List_AM : undefined),
   "parseRules_TimeTable_AM": (typeof parseRules_TimeTable_AM === 'function' ? parseRules_TimeTable_AM : undefined),
   "parseSheetDate_": (typeof parseSheetDate_ === 'function' ? parseSheetDate_ : undefined),
   "parseStructuredCounselingEvent_": (typeof parseStructuredCounselingEvent_ === 'function' ? parseStructuredCounselingEvent_ : undefined),
   "parseYmdToDate_": (typeof parseYmdToDate_ === 'function' ? parseYmdToDate_ : undefined),
+  "persistEmailReminderConfig_": (typeof persistEmailReminderConfig_ === 'function' ? persistEmailReminderConfig_ : undefined),
+  "populateConfirmFormForBatch_": (typeof populateConfirmFormForBatch_ === 'function' ? populateConfirmFormForBatch_ : undefined),
   "previewFillReport": (typeof previewFillReport === 'function' ? previewFillReport : undefined),
   "previewListCalendarEvents": (typeof previewListCalendarEvents === 'function' ? previewListCalendarEvents : undefined),
   "printmonth": (typeof printmonth === 'function' ? printmonth : undefined),
@@ -10835,6 +12518,7 @@ return {
   "readAllDataStudentsForNotice_": (typeof readAllDataStudentsForNotice_ === 'function' ? readAllDataStudentsForNotice_ : undefined),
   "readFillConfigFromSheet_": (typeof readFillConfigFromSheet_ === 'function' ? readFillConfigFromSheet_ : undefined),
   "readNoticePeriodTimesMap_": (typeof readNoticePeriodTimesMap_ === 'function' ? readNoticePeriodTimesMap_ : undefined),
+  "readNoticeSeatMap_": (typeof readNoticeSeatMap_ === 'function' ? readNoticeSeatMap_ : undefined),
   "readSourceData_AM": (typeof readSourceData_AM === 'function' ? readSourceData_AM : undefined),
   "readStatsConfig_": (typeof readStatsConfig_ === 'function' ? readStatsConfig_ : undefined),
   "readStatsSummary_": (typeof readStatsSummary_ === 'function' ? readStatsSummary_ : undefined),
@@ -10842,19 +12526,26 @@ return {
   "readSysConfigJson_": (typeof readSysConfigJson_ === 'function' ? readSysConfigJson_ : undefined),
   "renameMonthReportSheet": (typeof renameMonthReportSheet === 'function' ? renameMonthReportSheet : undefined),
   "resetBobianTourStatus": (typeof resetBobianTourStatus === 'function' ? resetBobianTourStatus : undefined),
+  "resetConfirmFormAndPendingBatch": (typeof resetConfirmFormAndPendingBatch === 'function' ? resetConfirmFormAndPendingBatch : undefined),
+  "resetConfirmFormToIdle_": (typeof resetConfirmFormToIdle_ === 'function' ? resetConfirmFormToIdle_ : undefined),
   "resolveCalOptionFromRef_": (typeof resolveCalOptionFromRef_ === 'function' ? resolveCalOptionFromRef_ : undefined),
   "resolveCanonicalKey_": (typeof resolveCanonicalKey_ === 'function' ? resolveCanonicalKey_ : undefined),
   "resolveDisplayName_": (typeof resolveDisplayName_ === 'function' ? resolveDisplayName_ : undefined),
+  "resolveEmailStudentLabel_": (typeof resolveEmailStudentLabel_ === 'function' ? resolveEmailStudentLabel_ : undefined),
   "resolveNoticeNameByDisplayMode_": (typeof resolveNoticeNameByDisplayMode_ === 'function' ? resolveNoticeNameByDisplayMode_ : undefined),
   "resolveNoticePeriods_": (typeof resolveNoticePeriods_ === 'function' ? resolveNoticePeriods_ : undefined),
   "restoreDeletedRecord": (typeof restoreDeletedRecord === 'function' ? restoreDeletedRecord : undefined),
   "revealCoreSheetsFromWelcome_": (typeof revealCoreSheetsFromWelcome_ === 'function' ? revealCoreSheetsFromWelcome_ : undefined),
   "runCalendarReport": (typeof runCalendarReport === 'function' ? runCalendarReport : undefined),
+  "runEmailReminderDispatch_": (typeof runEmailReminderDispatch_ === 'function' ? runEmailReminderDispatch_ : undefined),
   "runMonthMacroAction": (typeof runMonthMacroAction === 'function' ? runMonthMacroAction : undefined),
   "runMoveDataFromSidebar": (typeof runMoveDataFromSidebar === 'function' ? runMoveDataFromSidebar : undefined),
   "sanitizeDefaultTemplates_": (typeof sanitizeDefaultTemplates_ === 'function' ? sanitizeDefaultTemplates_ : undefined),
+  "sanitizeEmailReminderConfig_": (typeof sanitizeEmailReminderConfig_ === 'function' ? sanitizeEmailReminderConfig_ : undefined),
   "sanitizeNoticeLayout_": (typeof sanitizeNoticeLayout_ === 'function' ? sanitizeNoticeLayout_ : undefined),
   "sanitizeStubList_": (typeof sanitizeStubList_ === 'function' ? sanitizeStubList_ : undefined),
+  "saveEmailReminderConfig": (typeof saveEmailReminderConfig === 'function' ? saveEmailReminderConfig : undefined),
+  "saveEmailReminderSelectedCalendars_": (typeof saveEmailReminderSelectedCalendars_ === 'function' ? saveEmailReminderSelectedCalendars_ : undefined),
   "saveFillConfig": (typeof saveFillConfig === 'function' ? saveFillConfig : undefined),
   "saveFillConfigAndPreview": (typeof saveFillConfigAndPreview === 'function' ? saveFillConfigAndPreview : undefined),
   "saveIndivConfigAndRead": (typeof saveIndivConfigAndRead === 'function' ? saveIndivConfigAndRead : undefined),
@@ -10866,7 +12557,9 @@ return {
   "saveNoticeStoredState_": (typeof saveNoticeStoredState_ === 'function' ? saveNoticeStoredState_ : undefined),
   "saveStatsConfigAndRead": (typeof saveStatsConfigAndRead === 'function' ? saveStatsConfigAndRead : undefined),
   "scanSheetFormulaErrors_": (typeof scanSheetFormulaErrors_ === 'function' ? scanSheetFormulaErrors_ : undefined),
+  "sendTestEmailReminderNow": (typeof sendTestEmailReminderNow === 'function' ? sendTestEmailReminderNow : undefined),
   "setMonthTeacherVerified": (typeof setMonthTeacherVerified === 'function' ? setMonthTeacherVerified : undefined),
+  "shouldTriggerReminderNow_": (typeof shouldTriggerReminderNow_ === 'function' ? shouldTriggerReminderNow_ : undefined),
   "showFillResultModal_": (typeof showFillResultModal_ === 'function' ? showFillResultModal_ : undefined),
   "showFinalDialog_AU": (typeof showFinalDialog_AU === 'function' ? showFinalDialog_AU : undefined),
   "showImportSuccessDialog_AM": (typeof showImportSuccessDialog_AM === 'function' ? showImportSuccessDialog_AM : undefined),
@@ -10881,6 +12574,7 @@ return {
   "sort_list": (typeof sort_list === 'function' ? sort_list : undefined),
   "startAndAuthorizeSystem": (typeof startAndAuthorizeSystem === 'function' ? startAndAuthorizeSystem : undefined),
   "switchCoreChannelFromSidebar": (typeof switchCoreChannelFromSidebar === 'function' ? switchCoreChannelFromSidebar : undefined),
+  "syncEmailReminderTimerTrigger_": (typeof syncEmailReminderTimerTrigger_ === 'function' ? syncEmailReminderTimerTrigger_ : undefined),
   "syncNoticeFromCalendar": (typeof syncNoticeFromCalendar === 'function' ? syncNoticeFromCalendar : undefined),
   "thissemester": (typeof thissemester === 'function' ? thissemester : undefined),
   "toInputDateVal_": (typeof toInputDateVal_ === 'function' ? toInputDateVal_ : undefined),

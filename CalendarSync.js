@@ -250,6 +250,121 @@ function getListCalendarSyncInitData() {
   }
 }
 
+/**
+ * 列出使用者 Google 帳號中的所有日曆（免手動查詢日曆 ID）
+ */
+function listUserCalendarsForPicker_() {
+  const out = [];
+  const seen = {};
+  try {
+    if (typeof Calendar !== 'undefined' && Calendar.CalendarList && typeof Calendar.CalendarList.list === 'function') {
+      const resp = Calendar.CalendarList.list({ maxResults: 100 });
+      const items = (resp && resp.items) || [];
+      items.forEach(c => {
+        if (!c || !c.id || c.deleted) return;
+        const id = c.primary ? 'primary' : String(c.id).trim();
+        if (seen[id]) return;
+        seen[id] = true;
+        out.push({
+          id: id,
+          label: String(c.summaryOverride || c.summary || (c.primary ? '我的主日曆' : id)).trim(),
+          primary: !!c.primary,
+          color: String(c.backgroundColor || '#6750a4')
+        });
+      });
+    }
+  } catch (_) {}
+
+  if (!seen['primary']) {
+    let primaryLabel = '我的主日曆';
+    try {
+      const defCal = CalendarApp.getDefaultCalendar();
+      if (defCal && defCal.getName()) primaryLabel = defCal.getName();
+    } catch (_) {}
+    out.unshift({ id: 'primary', label: primaryLabel, primary: true, color: '#6750a4' });
+  }
+  out.sort((a, b) => (a.primary === b.primary ? a.label.localeCompare(b.label, 'zh-Hant') : (a.primary ? -1 : 1)));
+  return out;
+}
+
+function listCalendarPickerOptions() {
+  try {
+    return { ok: true, calendars: listUserCalendarsForPicker_() };
+  } catch (e) {
+    return { ok: false, error: '無法讀取 Google 日曆清單：' + e.message, calendars: [] };
+  }
+}
+
+/**
+ * 解析標題中的臨時快記前綴與人次標記：例 "(0男1女)"、"(12男14女0他)"、"[男2女3]"
+ */
+function parseCalendarCountsFromText_(rawText) {
+  let s = String(rawText || '').trim();
+  let male = 0;
+  let female = 0;
+  let other = 0;
+  let hasExplicitCounts = false;
+
+  const extractBlock = (block) => {
+    const m1 = block.match(/(\d+)\s*(?:位|名|個|人)?\s*(?:生理)?男/);
+    const m2 = block.match(/男\s*(\d+)/);
+    const f1 = block.match(/(\d+)\s*(?:位|名|個|人)?\s*(?:生理)?女/);
+    const f2 = block.match(/女\s*(\d+)/);
+    const o1 = block.match(/(\d+)\s*(?:位|名|個|人)?\s*(?:其他(?:性別)?|他)/);
+    const o2 = block.match(/(?:其他(?:性別)?|他)\s*(\d+)/);
+    if (m1 || m2 || f1 || f2 || o1 || o2) {
+      male = m1 ? Number(m1[1]) : (m2 ? Number(m2[1]) : 0);
+      female = f1 ? Number(f1[1]) : (f2 ? Number(f2[1]) : 0);
+      other = o1 ? Number(o1[1]) : (o2 ? Number(o2[1]) : 0);
+      hasExplicitCounts = true;
+      return true;
+    }
+    return false;
+  };
+
+  s = s.replace(/[（(\[【]\s*([^）)\]】]*[男女他][^）)\]】]*)\s*[）)\]】]/g, (full, inner) => {
+    return extractBlock(inner) ? ' ' : full;
+  });
+
+  if (!hasExplicitCounts) {
+    s = s.replace(/(?:^|\s)((?:\d+\s*(?:生理)?[男女他]|\s*(?:生理)?[男女]\s*\d+)(?:[\s,，/、]*(?:\d+\s*(?:生理)?[男女他]|(?:生理)?[男女其他]\s*\d+))*)(?=\s|$)/g, (full, seg) => {
+      return extractBlock(seg) ? ' ' : full;
+    });
+  }
+
+  return {
+    male: male,
+    female: female,
+    other: other,
+    hasExplicitCounts: hasExplicitCounts,
+    cleanedText: s.replace(/\s+/g, ' ').trim()
+  };
+}
+
+/**
+ * 解析並清理 ⚡ 語音快記前綴（如 "⚡個輔 302 陳O華"、"⚡#家諮 302家長"）
+ */
+function parseQuickLogTitleMeta_(rawTitle) {
+  const original = String(rawTitle || '').trim();
+  const isQuickLog = /^⚡/.test(original);
+  const countMeta = parseCalendarCountsFromText_(original);
+  let text = countMeta.cleanedText.replace(/^⚡\s*/, '').trim();
+  let explicitIndiv = false;
+  if (/^#?(?:個輔|個別輔導)\s*/.test(text)) {
+    explicitIndiv = true;
+    text = text.replace(/^#?(?:個輔|個別輔導)\s*/, '').trim();
+  }
+  return {
+    isQuickLog: isQuickLog,
+    explicitIndiv: explicitIndiv,
+    cleanedTitle: text,
+    male: countMeta.male,
+    female: countMeta.female,
+    other: countMeta.other,
+    hasExplicitCounts: countMeta.hasExplicitCounts
+  };
+}
+
 function previewListCalendarEvents(payload) {
   try {
     const p = payload || {};
@@ -268,10 +383,13 @@ function previewListCalendarEvents(payload) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const tz = ss.getSpreadsheetTimeZone() || 'Asia/Taipei';
 
-    // 1. 讀取「✅資料」學生清單（支援學生代號與名稱轉換雙向比對，忽略空白與 O/○ 等價）
+    // 1. 讀取「✅資料」學生清單（支援學生代號、名稱轉換、遮罩、座號與班級姓氏四層比對）
     const dataStudents = (typeof readAllDataStudentsForNotice_ === 'function')
       ? readAllDataStudentsForNotice_(ss)
       : [];
+    const seatMap = (typeof readNoticeSeatMap_ === 'function')
+      ? readNoticeSeatMap_(ss)
+      : {};
 
     const nameMappings = (cfg.nameMappings || [])
       .filter(m => m && m.eventKeyword && m.studentId)
@@ -326,9 +444,15 @@ function previewListCalendarEvents(payload) {
         const desc = String(ev.description || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
         const normTitle = normFn(rawTitle);
-        let studentName = rawTitle;
+        const quickMeta = parseQuickLogTitleMeta_(rawTitle);
+        const workTitle = quickMeta.cleanedTitle || rawTitle;
+        let studentName = workTitle;
         let cleanedFromData = false;
         let mappedByCustom = false;
+        let matchStatus = 'unmatched';
+        let matchedAutoId = '';
+        let matchedConvertedName = '';
+        let ambiguousCandidates = [];
 
         // A. 優先套用自訂「活動名稱 → 學生代號」對照表
         for (let mi = 0; mi < nameMappings.length; mi++) {
@@ -337,23 +461,43 @@ function previewListCalendarEvents(payload) {
           if (mk && mv && (rawTitle.indexOf(mk) !== -1 || normTitle.indexOf(normFn(mk)) !== -1)) {
             studentName = mv;
             mappedByCustom = true;
+            matchStatus = 'matched';
+            if (typeof matchStudentInDataListDetailed_ === 'function') {
+              const mappedHit = matchStudentInDataListDetailed_(mv, dataStudents, seatMap);
+              if (mappedHit && mappedHit.status === 'matched' && mappedHit.student) {
+                matchedAutoId = mappedHit.student.autoId || '';
+                matchedConvertedName = mappedHit.student.convertedName || '';
+              }
+            }
             break;
           }
         }
 
-        // B. 否則若開啟自動整理學生代號：先解析「諮商室. #第幾節 年班級 姓名」，並比對「✅資料」
+        // B. 否則若開啟自動整理學生代號：先解析「諮商室. #第幾節 年班級 姓名」，再執行四層智慧比對（撞姓絕不亂猜）
         if (!mappedByCustom && cfg.autoCleanStudentName) {
           const structured = (typeof parseStructuredCounselingEvent_ === 'function')
-            ? parseStructuredCounselingEvent_(rawTitle)
+            ? parseStructuredCounselingEvent_(workTitle)
             : null;
-          const lookupText = structured ? structured.cleanStudentKey : rawTitle;
-          const hit = (typeof matchStudentInDataList_ === 'function')
-            ? matchStudentInDataList_(lookupText, dataStudents)
-            : null;
+          const lookupText = structured ? structured.cleanStudentKey : workTitle;
+          const detail = (typeof matchStudentInDataListDetailed_ === 'function')
+            ? matchStudentInDataListDetailed_(lookupText, dataStudents, seatMap)
+            : { status: 'unmatched', student: null, candidates: [] };
 
-          if (hit && hit.studentId) {
-            studentName = hit.studentId;
+          if (detail.status === 'matched' && detail.student) {
+            studentName = detail.student.studentId;
+            matchedAutoId = detail.student.autoId || '';
+            matchedConvertedName = detail.student.convertedName || '';
+            matchStatus = 'matched';
             cleanedFromData = true;
+          } else if (detail.status === 'ambiguous' && detail.candidates && detail.candidates.length) {
+            studentName = (structured && structured.cleanStudentKey) ? structured.cleanStudentKey : workTitle;
+            matchStatus = 'ambiguous';
+            ambiguousCandidates = detail.candidates.map(c => ({
+              studentId: c.studentId,
+              convertedName: c.convertedName || c.studentId,
+              autoId: c.autoId || ''
+            }));
+            cleanedFromData = !!structured;
           } else if (structured && structured.cleanStudentKey) {
             studentName = structured.cleanStudentKey;
             cleanedFromData = true;
@@ -368,29 +512,52 @@ function previewListCalendarEvents(payload) {
         let ignored = false;
         let matchedRuleText = '';
 
+        if (quickMeta.explicitIndiv) {
+          option = '個別輔導';
+          serviceItem = '';
+          target = '';
+          matchedRuleText = '個輔';
+        }
+
         const titleLower = rawTitle.toLowerCase();
-        for (let ri = 0; ri < (cfg.rules || []).length; ri++) {
-          const rule = cfg.rules[ri];
-          const kwList = normalizeKeywordsArray_(rule.keywords);
-          const hitKw = kwList.find(kw => titleLower.indexOf(kw.toLowerCase()) !== -1);
-          if (hitKw) {
-            matchedRuleText = hitKw;
-            if (rule.action === 'ignore') {
-              ignored = true;
-            } else if (rule.action === 'indiv') {
-              option = '個別輔導';
-              serviceItem = '';
-              target = '';
-            } else {
-              option = '相關服務';
-              serviceItem = rule.serviceItem || '';
-              target = rule.target || '';
-              male = Number(rule.male) || 0;
-              female = Number(rule.female) || 0;
-              other = Number(rule.other) || 0;
+        if (!quickMeta.explicitIndiv) {
+          for (let ri = 0; ri < (cfg.rules || []).length; ri++) {
+            const rule = cfg.rules[ri];
+            const kwList = normalizeKeywordsArray_(rule.keywords);
+            const hitKw = kwList.find(kw => titleLower.indexOf(kw.toLowerCase()) !== -1);
+            if (hitKw) {
+              matchedRuleText = hitKw;
+              if (rule.action === 'ignore') {
+                ignored = true;
+              } else if (rule.action === 'indiv') {
+                option = '個別輔導';
+                serviceItem = '';
+                target = '';
+              } else {
+                option = '相關服務';
+                serviceItem = rule.serviceItem || '';
+                target = rule.target || '';
+                male = Number(rule.male) || 0;
+                female = Number(rule.female) || 0;
+                other = Number(rule.other) || 0;
+              }
+              break;
             }
-            break;
           }
+        }
+
+        // 若標題含有明確人次標記如 (0男1女)，優先套用
+        if (option === '相關服務' && quickMeta.hasExplicitCounts) {
+          male = quickMeta.male;
+          female = quickMeta.female;
+          other = quickMeta.other;
+        }
+
+        const missingFields = [];
+        if (!ignored && option === '相關服務') {
+          if (!serviceItem) missingFields.push('serviceItem');
+          if (!target) missingFields.push('target');
+          if ((Number(male) + Number(female) + Number(other)) <= 0) missingFields.push('counts');
         }
 
         const dupKey = `${ymd}|${studentName}|${option}`;
@@ -406,6 +573,12 @@ function previewListCalendarEvents(payload) {
           studentName: studentName,
           cleanedFromData: cleanedFromData,
           mappedByCustom: mappedByCustom,
+          isQuickLog: quickMeta.isQuickLog,
+          matchStatus: matchStatus,
+          matchedAutoId: matchedAutoId,
+          matchedConvertedName: matchedConvertedName,
+          ambiguousCandidates: ambiguousCandidates,
+          missingFields: missingFields,
           option: option,
           serviceItem: serviceItem,
           target: target,

@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script>
+(function(){
+  if (!window.google || !google.script || !google.script.run || google.script.run.__isRpcProxy) return;
+  var rawRun = google.script.run;
+  function wrapRunner(r) {
+    return new Proxy(r, {
+      get: function(target, prop) {
+        if (prop === '__isRpcProxy') return true;
+        if (prop === 'withSuccessHandler' || prop === 'withFailureHandler' || prop === 'withUserObject') {
+          return function() { return wrapRunner(target[prop].apply(target, arguments)); };
+        }
+        if (prop === '__rpc') return target.__rpc.bind(target);
+        if (typeof prop === 'symbol') return target[prop];
+        return function() {
+          return target.__rpc(String(prop), Array.prototype.slice.call(arguments));
+        };
+      }
+    });
+  }
+  google.script.run = wrapRunner(rawRun);
+})();
+</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <base target="_top">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,500,0,0" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #6750a4;
+      --on-primary: #ffffff;
+      --primary-container: #eaddff;
+      --on-primary-container: #21005d;
+      --secondary-container: #e8def8;
+      --on-secondary-container: #1d192b;
+      --surface: #fef7ff;
+      --surface-card: #ffffff;
+      --surface-low: #f7f2fa;
+      --surface-high: #ece6f0;
+      --outline: #cac4d0;
+      --on-surface: #1d1b20;
+      --on-surface-var: #49454f;
+      --warn-bg: #fff4e5;
+      --warn-border: #e5a960;
+      --warn-text: #6e3700;
+      --ok-bg: #dff3e4;
+      --ok-text: #14532d;
+      --err-bg: #f9dedc;
+      --err-text: #8c1d18;
+      --error: #b3261e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; overflow: hidden;
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--surface); color: var(--on-surface);
+    }
+    .hdr {
+      background: var(--primary); color: var(--on-primary);
+      padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;
+      gap: 10px; flex-wrap: wrap; box-shadow: 0 2px 6px rgba(0,0,0,0.14);
+    }
+    .hdr-brand { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 700; }
+    .hdr-sub { font-size: 11px; opacity: 0.86; font-weight: 500; }
+    .hdr-tabs { display: flex; background: rgba(0,0,0,0.18); padding: 3px; border-radius: 999px; gap: 2px; }
+    .hdr-tab {
+      border: none; background: transparent; color: rgba(255,255,255,0.9);
+      padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+      transition: background-color 0.16s, color 0.16s;
+    }
+    .hdr-tab.active { background: #ffffff; color: var(--primary); }
+
+    .body-wrap { height: calc(100% - 58px); display: flex; flex-direction: column; overflow: hidden; }
+    .panel { display: none; flex: 1; overflow-y: auto; padding: 14px 16px 16px; flex-direction: column; gap: 11px; }
+    .panel.active { display: flex; }
+
+    .card {
+      background: var(--surface-card); border: 1px solid var(--outline);
+      border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .card-hdr { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .card-title { margin: 0; font-size: 13.5px; font-weight: 700; color: var(--primary); display: inline-flex; align-items: center; gap: 6px; }
+    .desc-txt { font-size: 12px; color: var(--on-surface-var); line-height: 1.55; margin: 0; }
+
+    .inp, .sel {
+      width: 100%; padding: 8px 10px; border-radius: 10px;
+      border: 1px solid var(--outline); background: #ffffff; color: var(--on-surface);
+      font-size: 13px; font-family: inherit; outline: none;
+    }
+    .inp:focus, .sel:focus { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+    .lbl { font-size: 11.5px; font-weight: 700; color: var(--primary); display: block; margin-bottom: 4px; }
+
+    /* M3 Switch */
+    .m3-switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; font-size: 12.5px; font-weight: 700; }
+    .m3-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .m3-sw-track {
+      position: relative; width: 48px; height: 28px; border-radius: 999px;
+      background: var(--surface-high); border: 2px solid #79747e; transition: 0.18s;
+      display: inline-flex; align-items: center; flex-shrink: 0;
+    }
+    .m3-sw-thumb {
+      width: 16px; height: 16px; border-radius: 50%; background: #79747e;
+      transform: translateX(4px); transition: 0.2s cubic-bezier(0.34,1.4,0.64,1);
+    }
+    .m3-switch input:checked + .m3-sw-track { background: var(--primary); border-color: var(--primary); }
+    .m3-switch input:checked + .m3-sw-track .m3-sw-thumb { width: 20px; height: 20px; background: #fff; transform: translateX(22px); }
+
+    .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .freq-chip {
+      border: 1px solid var(--outline); background: var(--surface-low); color: var(--on-surface-var);
+      border-radius: 10px; padding: 6px 12px; font-size: 12px; font-weight: 700;
+      font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+    }
+    .freq-chip.active { background: var(--primary-container); color: var(--on-primary-container); border-color: var(--primary); }
+
+    .dow-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .dow-btn {
+      width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--outline);
+      background: #fff; color: var(--on-surface-var); font-size: 12px; font-weight: 700;
+      font-family: inherit; cursor: pointer;
+    }
+    .dow-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+    .sub-box {
+      background: var(--surface-low); border: 1px solid #e6def0;
+      border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .hint-pill {
+      padding: 8px 10px; border-radius: 10px; font-size: 12px; line-height: 1.5;
+      background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn-text);
+      font-weight: 600;
+    }
+    .ok-pill {
+      padding: 7px 10px; border-radius: 10px; font-size: 12px; line-height: 1.45;
+      background: var(--ok-bg); color: var(--ok-text); font-weight: 700;
+    }
+
+    .cal-list { display: flex; flex-direction: column; gap: 6px; max-height: 150px; overflow-y: auto; }
+    .cal-item {
+      display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+      border-radius: 10px; background: var(--surface-low); border: 1px solid #e6def0;
+      font-size: 12.5px; cursor: pointer;
+    }
+    .cal-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .cal-item input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+
+    .chk-row { display: flex; align-items: flex-start; gap: 8px; font-size: 12.2px; cursor: pointer; line-height: 1.45; }
+    .chk-row input { width: 16px; height: 16px; accent-color: var(--primary); margin-top: 2px; flex-shrink: 0; }
+
+    .footer-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      padding: 9px 16px; background: var(--surface-card); border-top: 1px solid var(--outline);
+    }
+    .btn {
+      border: none; border-radius: 999px; height: 36px; padding: 0 15px;
+      font-size: 12.5px; font-weight: 700; font-family: inherit;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px; cursor: pointer;
+      text-decoration: none;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-tonal { background: var(--secondary-container); color: var(--on-secondary-container); }
+    .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--outline); }
+    .btn-gemini { background: linear-gradient(135deg, #4b6cb7, #7a59c9); color: #fff; }
+
+    /* 快記頁 QR Code */
+    .qr-wrap { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .qr-box {
+      width: 140px; height: 140px; border-radius: 14px; border: 1px solid var(--outline);
+      background: #fff; display: flex; align-items: center; justify-content: center;
+      overflow: hidden; flex-shrink: 0; padding: 6px;
+    }
+    .qr-box img { width: 100%; height: 100%; object-fit: contain; }
+    .mini-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .mini-table th, .mini-table td { padding: 6px 8px; border-bottom: 1px solid #ece6f0; text-align: left; }
+    .mini-table th { background: var(--surface-low); color: var(--on-surface-var); font-weight: 700; }
+    .code-pill {
+      display: inline-block; padding: 1px 6px; border-radius: 6px;
+      background: var(--primary-container); color: var(--on-primary-container);
+      font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; font-weight: 700;
+    }
+    .prompt-pre {
+      margin: 0; padding: 9px 11px; border-radius: 10px; background: #232017; color: #fff8de;
+      font-size: 11.2px; line-height: 1.5; white-space: pre-wrap; max-height: 130px; overflow-y: auto;
+      font-family: ui-monospace, Consolas, 'Noto Sans TC', monospace;
+    }
+
+    .loader-mask {
+      position: fixed; inset: 0; z-index: 300; background: rgba(254,247,255,0.96);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+      color: var(--primary); font-weight: 700; font-size: 13.5px;
+    }
+    .loader-mask.hidden { display: none; }
+    .m3-spin {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 4px solid var(--primary-container); border-top-color: var(--primary);
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast {
+      position: fixed; left: 50%; bottom: 62px; transform: translateX(-50%) translateY(12px);
+      background: #211a2c; color: #fff; padding: 8px 16px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 700; opacity: 0; pointer-events: none; transition: 0.2s; z-index: 400;
+      max-width: 90vw; text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.ok { background: #1d5c2e; }
+    .toast.err { background: #8c1d18; }
+
+    .status-kv { display: flex; justify-content: space-between; align-items: center; padding: 7px 10px; background: var(--surface-low); border-radius: 10px; font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <div id="loaderMask" class="loader-mask">
+    <div class="m3-spin"></div>
+    <div>正在載入定期 Email 提醒與快記設定...</div>
+  </div>
+
+  <header class="hdr">
+    <div>
+      <div class="hdr-brand">
+        <span class="material-symbols-outlined">notifications_active</span>
+        <span>定期 Email 提醒與臨時快記中心</span>
+      </div>
+      <div class="hdr-sub">輔住你輔導資源大平台 · 輔導工作填報工具</div>
+    </div>
+    <nav class="hdr-tabs">
+      <button type="button" class="hdr-tab active" data-tab="schedule" onclick="switchTab('schedule')">
+        <span class="material-symbols-outlined" style="font-size:16px;">mail</span>提醒排程
+      </button>
+      <button type="button" class="hdr-tab" data-tab="quick" onclick="switchTab('quick')">
+        <span class="material-symbols-outlined" style="font-size:16px;">bolt</span>臨時快記
+      </button>
+      <button type="button" class="hdr-tab" data-tab="status" onclick="switchTab('status')">
+        <span class="material-symbols-outlined" style="font-size:16px;">info</span>狀態維護
+      </button>
+    </nav>
+  </header>
+
+  <div class="body-wrap">
+    <!-- 分頁 1：定期 Email 提醒設定 -->
+    <section id="panel-schedule" class="panel active">
+      <div class="card">
+        <div class="card-hdr">
+          <label class="m3-switch">
+            <input type="checkbox" id="chkEnabled" onchange="onEnabledToggle()">
+            <span class="m3-sw-track"><span class="m3-sw-thumb"></span></span>
+            <span id="enabledLabel">啟用定期自動抓取日曆並寄送提醒信</span>
+          </label>
+          <span id="summaryPill" style="font-size:11.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--primary-container);color:var(--on-primary-container);">尚未啟用</span>
+        </div>
+        <p class="desc-txt">
+          時間到時，系統會自動抓取您的 Google 日曆寄出手機友善表格。點信中按鈕開啟專屬確認表單（已預選），按「提交」就秒寫入「📋列表」——免開電腦、不讀取您的 Gmail 信箱！
+        </p>
+        <div>
+          <label class="lbl" for="inpEmail">收件 Email</label>
+          <input type="email" id="inpEmail" class="inp" placeholder="name@gmail.com">
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title"><span class="material-symbols-outlined" style="font-size:18px;">schedule</span>提醒頻率與時間（完全可自訂）</h3>
+        <div class="chip-row" id="freqChips">
+          <button type="button" class="freq-chip" data-freq="daily" onclick="setFrequency('daily')">每天</button>
+          <button type="button" class="freq-chip" data-freq="weekly" onclick="setFrequency('weekly')">每週（推薦）</button>
+          <button type="button" class="freq-chip" data-freq="monthly" onclick="setFrequency('monthly')">每月</button>
+          <button type="button" class="freq-chip" data-freq="semester" onclick="setFrequency('semester')">每學期</button>
+        </div>
+
+        <!-- 每天 -->
+        <div id="box-daily" class="sub-box" style="display:none;">
+          <div>
+            <span class="lbl">勾選提醒星期（可複選）</span>
+            <div class="dow-row" id="dailyDowRow"></div>
+          </div>
+          <div style="max-width:160px;">
+            <label class="lbl" for="selDailyHour">寄信時間</label>
+            <select id="selDailyHour" class="sel"></select>
+          </div>
+        </div>
+
+        <!-- 每週 -->
+        <div id="box-weekly" class="sub-box" style="display:none;">
+          <div class="grid-2">
+            <div>
+              <label class="lbl" for="selWeeklyDay">每週星期幾</label>
+              <select id="selWeeklyDay" class="sel">
+                <option value="1">週一</option><option value="2">週二</option><option value="3">週三</option>
+                <option value="4">週四</option><option value="5">週五</option><option value="6">週六</option>
+                <option value="0">週日</option>
+              </select>
+            </div>
+            <div>
+              <label class="lbl" for="selWeeklyHour">寄信時間</label>
+              <select id="selWeeklyHour" class="sel"></select>
+            </div>
+          </div>
+        </div>
+
+        <!-- 每月 -->
+        <div id="box-monthly" class="sub-box" style="display:none;">
+          <div class="grid-2">
+            <div>
+              <label class="lbl" for="selMonthlyDay">每月幾號</label>
+              <select id="selMonthlyDay" class="sel"></select>
+            </div>
+            <div>
+              <label class="lbl" for="selMonthlyHour">寄信時間</label>
+              <select id="selMonthlyHour" class="sel"></select>
+            </div>
+          </div>
+          <div class="hint-pill">💡 貼心提醒：教育部輔導工作月報通常須於<strong>每月 10 號前</strong>完成填報，建議設在 1～5 號最從容喔！</div>
+        </div>
+
+        <!-- 每學期 -->
+        <div id="box-semester" class="sub-box" style="display:none;">
+          <div class="lbl">上學期提醒時間（預設 1 月 20 日 09:00）</div>
+          <div class="grid-3">
+            <select id="sem1Month" class="sel"></select>
+            <select id="sem1Day" class="sel"></select>
+            <select id="sem1Hour" class="sel"></select>
+          </div>
+          <div class="lbl" style="margin-top:4px;">下學期提醒時間（預設 6 月 30 日 09:00）</div>
+          <div class="grid-3">
+            <select id="sem2Month" class="sel"></select>
+            <select id="sem2Day" class="sel"></select>
+            <select id="sem2Hour" class="sel"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <h3 class="card-title"><span class="material-symbols-outlined" style="font-size:18px;">calendar_month</span>自動抓取哪些 Google 日曆？</h3>
+          <button type="button" class="btn btn-outline" style="height:28px;font-size:11.5px;padding:0 10px;" onclick="openCalSyncRules()">調整分類規則</button>
+        </div>
+        <div id="calPickerList" class="cal-list"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title"><span class="material-symbols-outlined" style="font-size:18px;">shield</span>信件隱私與寄送細節</h3>
+        <div class="grid-2" style="align-items:end;">
+          <div>
+            <label class="lbl" for="selDisplayMode">信件與確認表單顯示方式</label>
+            <select id="selDisplayMode" class="sel">
+              <option value="👶🏻學生代號">👶🏻學生代號（預設）</option>
+              <option value="🔄️名稱轉換">🔄️名稱轉換</option>
+              <option value="🔢自動編號">🔢自動編號（最保密）</option>
+            </select>
+          </div>
+          <div style="font-size:11.5px;color:var(--on-surface-var);line-height:1.45;padding-bottom:4px;">
+            僅影響 Email 與表單顯示；寫回「📋列表」一律保留原始學生代號。
+          </div>
+        </div>
+        <label class="chk-row"><input type="checkbox" id="chkMaskExtra"><span>額外遮罩姓名中間字（例：<span class="code-pill">302陳小華</span> → <span class="code-pill">302陳○華</span>）</span></label>
+        <label class="chk-row"><input type="checkbox" id="chkHideNotes"><span>自動隱藏日曆備註原文（預設開啟，避免個案晤談細節出現在信箱）</span></label>
+        <label class="chk-row"><input type="checkbox" id="chkSendEmpty"><span>沒抓到新活動時也寄信提醒我補登臨時案件（關閉則寒暑假不打擾）</span></label>
+        <label class="chk-row"><input type="checkbox" id="chkReceipt"><span>提交確認表單寫入「📋列表」後，自動寄送精簡完成回執信</span></label>
+      </div>
+    </section>
+
+    <!-- 分頁 2：⚡ 臨時案件 5 秒快記 -->
+    <section id="panel-quick" class="panel">
+      <div class="card">
+        <h3 class="card-title"><span class="material-symbols-outlined" style="font-size:18px;">add_to_home_screen</span>方法 1：手機桌面「專屬快記表單」一鍵啟動</h3>
+        <p class="desc-txt">把這份試算表專屬的 Google 表單加到手機桌面。臨時處理完案件，點一下桌面圖示 5 秒送出，自動寫入「📋列表」並排序！</p>
+        <div class="qr-wrap">
+          <div class="qr-box" id="qrBox">
+            <span style="font-size:11px;color:var(--on-surface-var);text-align:center;">載入中...</span>
+          </div>
+          <div style="flex:1;min-width:210px;display:flex;flex-direction:column;gap:8px;">
+            <div style="font-size:12px;line-height:1.6;color:var(--on-surface);">
+              <strong>📱 加入手機主畫面 3 步驟：</strong><br>
+              1. 用手機掃描左側 QR Code（或複製下方連結開啟）<br>
+              2. <strong>iPhone Safari</strong>：點底部分享鈕 →「加入主畫面」<br>
+              3. <strong>Android Chrome</strong>：點右上「⋮」→「加到主畫面」
+            </div>
+            <div style="display:flex;gap:7px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-tonal" style="height:32px;font-size:12px;" onclick="copyQuickFormUrl()">
+                <span class="material-symbols-outlined" style="font-size:15px;">content_copy</span>複製表單連結
+              </button>
+              <a id="lnkQuickForm" href="#" target="_blank" class="btn btn-outline" style="height:32px;font-size:12px;">
+                <span class="material-symbols-outlined" style="font-size:15px;">open_in_new</span>開啟預覽
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hdr">
+          <h3 class="card-title"><span class="material-symbols-outlined" style="font-size:18px;">auto_awesome</span>方法 2：Google Gemini 語音快記技能（講一句話直接寫進日曆）</h3>
+        </div>
+        <p class="desc-txt">
+          使用 <strong>輔住你輔導資源大平台《輔導工作填報工具》</strong> 專屬 Gemini 技能，對手機說一句話就能自動遮罩個資、帶入男女人次並寫進 Google 日曆，之後定期 Email 會自動收進去！
+        </p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a id="lnkGeminiSkill" href="#" target="_blank" class="btn btn-gemini">
+            <span class="material-symbols-outlined" style="font-size:17px;">mic</span>開啟 Gemini 語音快記技能
+          </a>
+          <button type="button" class="btn btn-tonal" id="btnCopyAiPrompt" onclick="copyAiPrompt()">
+            <span class="material-symbols-outlined" style="font-size:16px;">content_copy</span>複製通用 AI 提示詞
+          </button>
+        </div>
+        <table class="mini-table">
+          <thead><tr><th>口說範例（去識別化）</th><th>自動寫入日曆標題</th></tr></thead>
+          <tbody>
+            <tr><td>「剛跟 302 陳O華個輔」</td><td><span class="code-pill">⚡個輔 302 陳O華</span></td></tr>
+            <tr><td>「剛跟 302 陳同學個輔」（同班唯一）</td><td><span class="code-pill">⚡個輔 302 陳同學</span></td></tr>
+            <tr><td>「剛電話聯絡 302 媽媽家諮」</td><td><span class="code-pill">⚡#家諮 302家長 (0男1女)</span></td></tr>
+            <tr><td>「剛去 401 入班輔導 12男14女」</td><td><span class="code-pill">⚡#入班 401 (12男14女)</span></td></tr>
+          </tbody>
+        </table>
+        <pre id="aiPromptPre" class="prompt-pre"></pre>
+      </div>
+    </section>
+
+    <!-- 分頁 3：狀態與維護 -->
+    <section id="panel-status" class="panel">
+      <div class="card">
+        <h3 class="card-title"><span class="material-symbols-outlined" style="font-size:18px;">analytics</span>執行狀態總覽</h3>
+        <div class="status-kv"><span>排程狀態</span><strong id="stEnabled">載入中...</strong></div>
+        <div class="status-kv"><span>上次寄送提醒信時間</span><strong id="stLastSent">尚未寄送</strong></div>
+        <div class="status-kv"><span>目前確認表單批次</span><strong id="stBatch">無待確認批次</strong></div>
+        <div class="status-kv"><span>薄殼相容模式</span><strong id="stShell">自動偵測中</strong></div>
+      </div>
+      <div class="card">
+        <h3 class="card-title"><span class="material-symbols-outlined" style="font-size:18px;">build</span>專屬確認表單維護</h3>
+        <p class="desc-txt">系統永遠只維護「唯一 1 張」可重複使用的確認表單，提交後即自動清空待機，不會堆積檔案。</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <a id="lnkConfirmForm" href="#" target="_blank" class="btn btn-tonal" style="display:none;">
+            <span class="material-symbols-outlined" style="font-size:16px;">open_in_new</span>檢視確認表單
+          </a>
+          <button type="button" class="btn btn-outline" id="btnResetForm" onclick="doResetConfirmForm()">
+            <span class="material-symbols-outlined" style="font-size:16px;">restart_alt</span>重建／重設確認表單
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="footer-bar">
+    <button type="button" class="btn btn-tonal" id="btnSendTest" onclick="doSendTest()">
+      <span class="material-symbols-outlined" style="font-size:16px;">forward_to_inbox</span>立即寄一封測試信
+    </button>
+    <div style="display:flex;gap:8px;">
+      <button type="button" class="btn btn-outline" onclick="google.script.host.close()">關閉</button>
+      <button type="button" class="btn btn-primary" id="btnSave" onclick="doSave()">
+        <span class="material-symbols-outlined" style="font-size:16px;">save</span>儲存設定
+      </button>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const INITIAL_TAB = <?!= JSON.stringify(typeof initialTab !== 'undefined' ? initialTab : 'schedule') ?>;
+    let STATE = { config: {}, calendars: [], quickFormUrl: '', confirmFormUrl: '', geminiSkillUrl: '', aiSkillPrompt: '', pendingBatch: null, isLegacyShell: false };
+    let selectedDailyDays = [1, 2, 3, 4, 5];
+
+    function showToast(msg, type) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast show' + (type ? ' ' + type : '');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.hdr-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + tab));
+    }
+
+    function fillHourSelect(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = '';
+      for (let h = 0; h < 24; h++) {
+        const o = document.createElement('option');
+        o.value = String(h);
+        o.textContent = (h < 10 ? '0' : '') + h + ':00';
+        el.appendChild(o);
+      }
+    }
+
+    function fillMonthSelect(id) {
+      const el = document.getElementById(id);
+      el.innerHTML = '';
+      for (let m = 1; m <= 12; m++) {
+        const o = document.createElement('option'); o.value = String(m); o.textContent = m + ' 月'; el.appendChild(o);
+      }
+    }
+
+    function fillDaySelect(id, includeEndOfMonth) {
+      const el = document.getElementById(id);
+      el.innerHTML = '';
+      const max = includeEndOfMonth ? 28 : 31;
+      for (let d = 1; d <= max; d++) {
+        const o = document.createElement('option'); o.value = String(d); o.textContent = d + ' 號'; el.appendChild(o);
+      }
+      if (includeEndOfMonth) {
+        const oEnd = document.createElement('option'); oEnd.value = '0'; oEnd.textContent = '月底最後一天'; el.appendChild(oEnd);
+      }
+    }
+
+    function renderDailyDowButtons() {
+      const row = document.getElementById('dailyDowRow');
+      const labels = [{ d: 1, t: '一' }, { d: 2, t: '二' }, { d: 3, t: '三' }, { d: 4, t: '四' }, { d: 5, t: '五' }, { d: 6, t: '六' }, { d: 0, t: '日' }];
+      row.innerHTML = '';
+      labels.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'dow-btn' + (selectedDailyDays.indexOf(item.d) !== -1 ? ' active' : '');
+        btn.textContent = item.t;
+        btn.onclick = () => {
+          const i = selectedDailyDays.indexOf(item.d);
+          if (i !== -1) {
+            if (selectedDailyDays.length === 1) return showToast('至少須保留 1 天', 'err');
+            selectedDailyDays.splice(i, 1);
+          } else {
+            selectedDailyDays.push(item.d);
+          }
+          renderDailyDowButtons();
+        };
+        row.appendChild(btn);
+      });
+    }
+
+    function setFrequency(freq) {
+      document.querySelectorAll('#freqChips .freq-chip').forEach(b => b.classList.toggle('active', b.dataset.freq === freq));
+      ['daily', 'weekly', 'monthly', 'semester'].forEach(f => {
+        document.getElementById('box-' + f).style.display = (f === freq) ? 'flex' : 'none';
+      });
+      STATE.config.frequency = freq;
+    }
+
+    function onEnabledToggle() {
+      const on = document.getElementById('chkEnabled').checked;
+      document.getElementById('enabledLabel').textContent = on ? '已開啟定期 Email 自動提醒' : '目前暫停中（開啟以啟用自動排程）';
+    }
+
+    function renderCalendarPicker() {
+      const wrap = document.getElementById('calPickerList');
+      wrap.innerHTML = '';
+      (STATE.calendars || []).forEach((c, idx) => {
+        const lbl = document.createElement('label');
+        lbl.className = 'cal-item';
+        const chk = document.createElement('input');
+        chk.type = 'checkbox';
+        chk.checked = !!c.selected;
+        chk.dataset.idx = String(idx);
+        const dot = document.createElement('span');
+        dot.className = 'cal-dot';
+        dot.style.background = c.color || '#6750a4';
+        const txt = document.createElement('span');
+        txt.style.flex = '1';
+        txt.textContent = c.label + (c.primary ? '（主日曆）' : '');
+        lbl.appendChild(chk);
+        lbl.appendChild(dot);
+        lbl.appendChild(txt);
+        wrap.appendChild(lbl);
+      });
+    }
+
+    function hydrateInit(data) {
+      STATE = data;
+      const cfg = data.config || {};
+      document.getElementById('chkEnabled').checked = !!cfg.enabled;
+      onEnabledToggle();
+      document.getElementById('summaryPill').textContent = data.summaryText || (cfg.enabled ? '已啟用' : '尚未啟用');
+      document.getElementById('inpEmail').value = cfg.email || data.defaultEmail || '';
+
+      selectedDailyDays = Array.isArray(cfg.dailyWeekdays) && cfg.dailyWeekdays.length ? cfg.dailyWeekdays.slice() : [1, 2, 3, 4, 5];
+      renderDailyDowButtons();
+      document.getElementById('selDailyHour').value = String(cfg.dailyHour !== undefined ? cfg.dailyHour : 17);
+      document.getElementById('selWeeklyDay').value = String(cfg.weeklyDay !== undefined ? cfg.weeklyDay : 5);
+      document.getElementById('selWeeklyHour').value = String(cfg.weeklyHour !== undefined ? cfg.weeklyHour : 16);
+      document.getElementById('selMonthlyDay').value = String(cfg.monthlyDay !== undefined ? cfg.monthlyDay : 1);
+      document.getElementById('selMonthlyHour').value = String(cfg.monthlyHour !== undefined ? cfg.monthlyHour : 9);
+
+      const s1 = (cfg.semesterDates && cfg.semesterDates[0]) || { month: 1, day: 20, hour: 9 };
+      const s2 = (cfg.semesterDates && cfg.semesterDates[1]) || { month: 6, day: 30, hour: 9 };
+      document.getElementById('sem1Month').value = String(s1.month);
+      document.getElementById('sem1Day').value = String(s1.day);
+      document.getElementById('sem1Hour').value = String(s1.hour);
+      document.getElementById('sem2Month').value = String(s2.month);
+      document.getElementById('sem2Day').value = String(s2.day);
+      document.getElementById('sem2Hour').value = String(s2.hour);
+
+      setFrequency(cfg.frequency || 'weekly');
+      document.getElementById('selDisplayMode').value = cfg.displayMode || '👶🏻學生代號';
+      document.getElementById('chkMaskExtra').checked = !!cfg.maskNameExtra;
+      document.getElementById('chkHideNotes').checked = cfg.hideEventNotes !== false;
+      document.getElementById('chkSendEmpty').checked = !!cfg.sendWhenEmpty;
+      document.getElementById('chkReceipt').checked = cfg.sendCompletionReceipt !== false;
+
+      renderCalendarPicker();
+
+      // 快記頁
+      const qUrl = data.quickFormUrl || '';
+      const lnkQ = document.getElementById('lnkQuickForm');
+      const qrBox = document.getElementById('qrBox');
+      if (qUrl) {
+        lnkQ.href = qUrl;
+        const qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&data=' + encodeURIComponent(qUrl);
+        qrBox.innerHTML = `<img src="${qrSrc}" alt="專屬快記表單 QR Code" onerror="this.parentElement.innerHTML='<span style=\\'font-size:11px;color:#49454f;text-align:center;\\'>請點右側複製連結</span>'">`;
+      } else {
+        lnkQ.style.display = 'none';
+        qrBox.innerHTML = '<span style="font-size:11px;color:#8c1d18;text-align:center;">此試算表尚未連結表單</span>';
+      }
+      document.getElementById('lnkGeminiSkill').href = data.geminiSkillUrl || 'https://gemini.google.com';
+      document.getElementById('aiPromptPre').textContent = data.aiSkillPrompt || '';
+
+      // 狀態頁
+      document.getElementById('stEnabled').textContent = cfg.enabled ? ('✅ 已啟用（' + (data.summaryText || '') + '）') : '⏸️ 尚未啟用';
+      document.getElementById('stLastSent').textContent = cfg.lastSentAt || '尚未寄送';
+      if (data.pendingBatch) {
+        const b = data.pendingBatch;
+        document.getElementById('stBatch').textContent = b.status === 'completed'
+          ? `✅ 已完成寫入 ${b.importedCount} 筆（${b.completedAt}）`
+          : `⏳ 待確認 ${b.itemCount} 筆（${b.createdAt}）`;
+      } else {
+        document.getElementById('stBatch').textContent = '無待確認批次';
+      }
+      document.getElementById('stShell').textContent = '✅ 薄殼 v1.0（免更新、完整支援）';
+      const lnkCf = document.getElementById('lnkConfirmForm');
+      if (data.confirmFormUrl) { lnkCf.href = data.confirmFormUrl; lnkCf.style.display = 'inline-flex'; }
+
+      document.getElementById('loaderMask').classList.add('hidden');
+      if (INITIAL_TAB && ['schedule', 'quick', 'status'].indexOf(INITIAL_TAB) !== -1) {
+        switchTab(INITIAL_TAB);
+      }
+    }
+
+    function collectPayload() {
+      const selectedCalendars = [];
+      document.querySelectorAll('#calPickerList input[type="checkbox"]').forEach(chk => {
+        if (chk.checked) {
+          const c = STATE.calendars[Number(chk.dataset.idx)];
+          if (c) selectedCalendars.push({ id: c.id, label: c.label });
+        }
+      });
+      return {
+        config: {
+          enabled: document.getElementById('chkEnabled').checked,
+          email: document.getElementById('inpEmail').value.trim(),
+          frequency: STATE.config.frequency || 'weekly',
+          dailyWeekdays: selectedDailyDays.slice(),
+          dailyHour: Number(document.getElementById('selDailyHour').value),
+          weeklyDay: Number(document.getElementById('selWeeklyDay').value),
+          weeklyHour: Number(document.getElementById('selWeeklyHour').value),
+          monthlyDay: Number(document.getElementById('selMonthlyDay').value),
+          monthlyHour: Number(document.getElementById('selMonthlyHour').value),
+          semesterDates: [
+            { month: Number(document.getElementById('sem1Month').value), day: Number(document.getElementById('sem1Day').value), hour: Number(document.getElementById('sem1Hour').value), label: '上學期' },
+            { month: Number(document.getElementById('sem2Month').value), day: Number(document.getElementById('sem2Day').value), hour: Number(document.getElementById('sem2Hour').value), label: '下學期' }
+          ],
+          displayMode: document.getElementById('selDisplayMode').value,
+          maskNameExtra: document.getElementById('chkMaskExtra').checked,
+          hideEventNotes: document.getElementById('chkHideNotes').checked,
+          sendWhenEmpty: document.getElementById('chkSendEmpty').checked,
+          sendCompletionReceipt: document.getElementById('chkReceipt').checked
+        },
+        selectedCalendars: selectedCalendars
+      };
+    }
+
+    function doSave(afterCb) {
+      const payload = collectPayload();
+      if (payload.config.enabled && !payload.config.email) {
+        return showToast('請先填寫收件 Email！', 'err');
+      }
+      if (payload.selectedCalendars.length === 0) {
+        return showToast('請至少勾選 1 個 Google 日曆！', 'err');
+      }
+      const btn = document.getElementById('btnSave');
+      btn.disabled = true;
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          if (!res || !res.ok) return showToast((res && res.error) || '儲存失敗', 'err');
+          document.getElementById('summaryPill').textContent = res.summaryText || '';
+          document.getElementById('stEnabled').textContent = res.config.enabled ? ('✅ 已啟用（' + res.summaryText + '）') : '⏸️ 尚未啟用';
+          showToast('✅ 已儲存提醒設定！', 'ok');
+          if (typeof afterCb === 'function') afterCb();
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          showToast('儲存失敗：' + (err.message || err), 'err');
+        })
+        .saveEmailReminderConfig(payload);
+    }
+
+    function doSendTest() {
+      doSave(() => {
+        const btn = document.getElementById('btnSendTest');
+        btn.disabled = true;
+        const orig = btn.innerHTML;
+        btn.textContent = '正在抓取日曆並寄送測試信...';
+        google.script.run
+          .withSuccessHandler(res => {
+            btn.disabled = false;
+            btn.innerHTML = orig;
+            if (!res || !res.ok) return showToast((res && res.error) || '測試信寄送失敗', 'err');
+            showToast(`✅ 測試信已寄至 ${res.email}（抓到 ${res.count} 筆）`, 'ok');
+            google.script.run.withSuccessHandler(r => { if (r && r.ok) hydrateInit(r.data); }).getEmailReminderInitData();
+          })
+          .withFailureHandler(err => {
+            btn.disabled = false;
+            btn.innerHTML = orig;
+            showToast('寄送失敗：' + (err.message || err), 'err');
+          })
+          .sendTestEmailReminderNow();
+      });
+    }
+
+    function doResetConfirmForm() {
+      const btn = document.getElementById('btnResetForm');
+      btn.disabled = true;
+      google.script.run
+        .withSuccessHandler(res => {
+          btn.disabled = false;
+          if (!res || !res.ok) return showToast((res && res.error) || '重設失敗', 'err');
+          showToast('✅ 已重建並清空確認表單待機！', 'ok');
+          const lnk = document.getElementById('lnkConfirmForm');
+          if (res.confirmFormUrl) { lnk.href = res.confirmFormUrl; lnk.style.display = 'inline-flex'; }
+          document.getElementById('stBatch').textContent = '無待確認批次';
+        })
+        .withFailureHandler(err => {
+          btn.disabled = false;
+          showToast('重設失敗：' + (err.message || err), 'err');
+        })
+        .resetConfirmFormAndPendingBatch();
+    }
+
+    function copyTextFallback(text, okMsg) {
+      const done = () => showToast(okMsg, 'ok');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done).catch(() => { fallbackCopy(text); done(); });
+      } else { fallbackCopy(text); done(); }
+    }
+    function fallbackCopy(t) {
+      const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (_) {} document.body.removeChild(ta);
+    }
+    function copyQuickFormUrl() {
+      if (!STATE.quickFormUrl) return showToast('尚未連結表單', 'err');
+      copyTextFallback(STATE.quickFormUrl, '✓ 已複製專屬快記表單連結！');
+    }
+    function copyAiPrompt() {
+      copyTextFallback(STATE.aiSkillPrompt || '', '✓ 已複製 Gemini／通用 AI 提示詞！');
+    }
+    function openCalSyncRules() {
+      google.script.run.openListCalendarSyncModal();
+    }
+
+    // 初始化下拉選項
+    ['selDailyHour', 'selWeeklyHour', 'selMonthlyHour', 'sem1Hour', 'sem2Hour'].forEach(fillHourSelect);
+    fillMonthSelect('sem1Month');
+    fillMonthSelect('sem2Month');
+    fillDaySelect('selMonthlyDay', true);
+    fillDaySelect('sem1Day', false);
+    fillDaySelect('sem2Day', false);
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res && res.ok && res.data) {
+          hydrateInit(res.data);
+        } else {
+          document.getElementById('loaderMask').innerHTML = `<div style="color:#8c1d18;padding:20px;text-align:center;">載入失敗：${(res && res.error) || '未知錯誤'}</div>`;
+        }
+      })
+      .withFailureHandler(err => {
+        document.getElementById('loaderMask').innerHTML = `<div style="color:#8c1d18;padding:20px;text-align:center;">連線失敗：${err.message || err}</div>`;
+      })
+      .getEmailReminderInitData();
+  </script>
+</body>
+</html>

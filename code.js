@@ -50,23 +50,38 @@ function openWelcomeSetupModal_() {
     }
   } catch (_) {}
 
+  const defaultEmail = (typeof getDefaultEmailAddress_ === 'function') ? getDefaultEmailAddress_() : '';
   const tpl = HtmlService.createTemplateFromFile('WelcomeSetupModal');
   tpl.initJson = JSON.stringify({
     baseSheetName: baseSheetName,
-    baseFormName: baseFormName
+    baseFormName: baseFormName,
+    defaultEmail: defaultEmail
   });
   const html = tpl.evaluate()
-    .setWidth(440)
-    .setHeight(435)
+    .setWidth(500)
+    .setHeight(560)
     .setTitle('🎉 開始使用前設定');
   SpreadsheetApp.getUi().showModalDialog(html, '🎉 開始使用前設定');
 }
 
+// 🌟 提供 WelcomeSetupModal Step 2 非同步載入 Google 日曆清單
+function getWelcomeCalendarOptions() {
+  try {
+    const cals = (typeof listUserCalendarsForPicker_ === 'function')
+      ? listUserCalendarsForPicker_()
+      : [{ id: 'primary', label: '我的主日曆', primary: true, color: '#6750a4' }];
+    return { ok: true, calendars: cals };
+  } catch (e) {
+    return { ok: false, calendars: [{ id: 'primary', label: '我的主日曆', primary: true, color: '#6750a4' }], error: e.message };
+  }
+}
+
 // 🌟 由 WelcomeSetupModal.html 的「開始使用」按鈕呼叫：
 //    1. 在試算表與連動表單名稱前方加上「〇〇ㄉ」
-//    2. 背景靜默啟用「每次開啟自動開啟側邊欄」與表單提交觸發器
-//    3. 隱藏「🎉歡迎頁」、展開 7 張核心工作表並開啟側邊欄
-function completeWelcomeOnboarding(nicknameInput) {
+//    2. 若使用者於 Step 2 啟用定期 Email 提醒，同步儲存設定、勾選日曆並安裝每小時輕量排程
+//    3. 背景靜默啟用「每次開啟自動開啟側邊欄」與表單提交觸發器
+//    4. 隱藏「🎉歡迎頁」、展開 7 張核心工作表並開啟側邊欄
+function completeWelcomeOnboarding(nicknameInput, reminderSetupOpt) {
   try {
     const cleanNick = String(nicknameInput || '').trim().replace(/ㄉ+$/, '');
     if (!cleanNick) return { ok: false, error: '請先輸入輔導老師的暱稱或名字！' };
@@ -107,13 +122,38 @@ function completeWelcomeOnboarding(nicknameInput) {
     ensureFormSubmitTrigger_();
     ensureOpenSidebarTrigger_();
 
+    // 3.5 若於歡迎精靈 Step 2 啟用定期 Email 提醒，同步儲存設定與勾選日曆
+    let reminderToastNote = '';
+    if (reminderSetupOpt && reminderSetupOpt.enabled && typeof saveEmailReminderConfig === 'function') {
+      try {
+        const remRes = saveEmailReminderConfig({
+          config: {
+            enabled: true,
+            email: reminderSetupOpt.email,
+            frequency: reminderSetupOpt.frequency || 'weekly',
+            dailyWeekdays: reminderSetupOpt.dailyWeekdays,
+            dailyHour: reminderSetupOpt.dailyHour,
+            weeklyDay: reminderSetupOpt.weeklyDay,
+            weeklyHour: reminderSetupOpt.weeklyHour,
+            monthlyDay: reminderSetupOpt.monthlyDay,
+            monthlyHour: reminderSetupOpt.monthlyHour,
+            semesterDates: reminderSetupOpt.semesterDates
+          },
+          selectedCalendars: reminderSetupOpt.selectedCalendars
+        });
+        if (remRes && remRes.ok && remRes.summaryText) {
+          reminderToastNote = ` 已同步啟用「${remRes.summaryText}」自動提醒！`;
+        }
+      } catch (_) {}
+    }
+
     // 4. 展開 7 張核心工作表並隱藏「🎉歡迎頁」
     revealCoreSheetsFromWelcome_();
 
     // 5. 開啟右側小助手側邊欄
     openSidebar(true);
 
-    ss.toast(`🎉 歡迎 ${cleanNick}！已為您準備好專屬工作表與側邊欄。`, '開始使用', 5);
+    ss.toast(`🎉 歡迎 ${cleanNick}！已為您準備好專屬工作表與側邊欄。${reminderToastNote}`, '開始使用', 6);
     return { ok: true };
   } catch (e) {
     return { ok: false, error: '完成設定失敗：' + e.message };
@@ -134,8 +174,15 @@ function triggerAuthorizationFlow() {
   return '授權完成！已開啟側邊欄。';
 }
 
-// 🌟 由「可安裝觸發器 (Installable onOpen Trigger)」呼叫，每次開檔自動開啟側邊欄
+// 🌟 由「可安裝觸發器」呼叫：
+//    - 開檔觸發 (ON_OPEN) → 自動開啟側邊欄
+//    - 舊版薄殼 v1.0 相容：定時觸發 (CLOCK) → 智慧分流執行定期 Email 提醒巡檢
 function onSpreadsheetOpenTrigger_(e) {
+  if (typeof isClockTimerEvent_ === 'function' && isClockTimerEvent_(e)) {
+    return (typeof onEmailReminderTimerTrigger_ === 'function')
+      ? onEmailReminderTimerTrigger_(e)
+      : { ok: true, skipped: 'missing_handler' };
+  }
   try {
     openSidebar(true);
   } catch (err) {
@@ -152,7 +199,8 @@ function disableAutoOpenSidebarTrigger() {
   const triggers = ScriptApp.getProjectTriggers();
   let removed = 0;
   triggers.forEach(t => {
-    if (t.getHandlerFunction() === 'onSpreadsheetOpenTrigger_') {
+    const et = (typeof t.getEventType === 'function') ? t.getEventType() : ScriptApp.EventType.ON_OPEN;
+    if (t.getHandlerFunction() === 'onSpreadsheetOpenTrigger_' && et === ScriptApp.EventType.ON_OPEN) {
       ScriptApp.deleteTrigger(t);
       removed++;
     }
@@ -169,7 +217,10 @@ function ensureOpenSidebarTrigger_() {
   if (!lock.tryLock(3000)) return false;
   try {
     const triggers = ScriptApp.getProjectTriggers();
-    const exists = triggers.some(t => t.getHandlerFunction() === 'onSpreadsheetOpenTrigger_');
+    const exists = triggers.some(t => {
+      const et = (typeof t.getEventType === 'function') ? t.getEventType() : ScriptApp.EventType.ON_OPEN;
+      return t.getHandlerFunction() === 'onSpreadsheetOpenTrigger_' && et === ScriptApp.EventType.ON_OPEN;
+    });
     if (!exists) {
       const ss = SpreadsheetApp.getActiveSpreadsheet();
       ScriptApp.newTrigger('onSpreadsheetOpenTrigger_')
@@ -500,6 +551,12 @@ function ensureFormSubmitTrigger_(silent) {
 }
 
 function onFormSubmitTrigger_(e) {
+  // 舊版薄殼 v1.0 相容：獨立「確認 Google 表單」送出事件含有 e.response（無試算表 e.range）
+  if (e && e.response && !e.range) {
+    return (typeof onConfirmFormSubmitTrigger_ === 'function')
+      ? onConfirmFormSubmitTrigger_(e)
+      : { ok: true, skipped: 'missing_confirm_handler' };
+  }
   return onFormSubmit(e);
 }
 

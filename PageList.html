@@ -298,6 +298,7 @@
       <span class="material-symbols-outlined" id="btnOpenListCalSyncIcon" style="font-size:18px;">event_repeat</span>
       <span id="btnOpenListCalSyncTxt">從日曆同步活動到列表</span>
     </button>
+    <div id="listEmailPromoSlot" style="margin-top:7px;display:none;"></div>
 
     <div class="notion-toolbar">
       <span class="record-count" id="recordCount">載入中...</span>
@@ -1484,6 +1485,41 @@
     if (box.contains(e.target) || e.target === inp) return;
     box.style.display = 'none';
   });
+
+  window.renderListEmailPromo = function(badge) {
+    var slot = document.getElementById('listEmailPromoSlot');
+    if (!slot || !badge) return;
+    if (badge.enabled) {
+      slot.style.display = 'block';
+      slot.innerHTML =
+        '<button type="button" onclick="window.openEmailReminderCenter(\'schedule\')" style="width:100%;border:1px solid var(--md-sys-color-outline-variant);background:var(--md-sys-color-surface-container-low);color:var(--md-sys-color-primary);border-radius:10px;padding:6px 10px;font-size:11.5px;font-weight:700;font-family:inherit;display:flex;align-items:center;justify-content:space-between;cursor:pointer;">' +
+          '<span style="display:inline-flex;align-items:center;gap:5px;"><span class="material-symbols-outlined" style="font-size:15px;color:#1d7a3a;">notifications_active</span>' + String(badge.summaryText || '自動提醒已啟用') + '</span>' +
+          '<span style="font-size:10.5px;color:var(--md-sys-color-on-surface-variant);">設定／快記 ›</span>' +
+        '</button>';
+    } else if (!badge.promoDismissed) {
+      slot.style.display = 'block';
+      slot.innerHTML =
+        '<div style="border:1px solid #d5c6f0;background:linear-gradient(135deg,#f5efff,#ece4ff);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;">' +
+          '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:6px;">' +
+            '<div style="font-size:11.5px;line-height:1.45;color:#21005d;"><strong>✨ 優先推薦！定期 Email 自動填報</strong><br>手機點一下確認即寫入列表，還附臨時快記 QR Code！</div>' +
+            '<button type="button" onclick="dismissListEmailPromoBanner()" title="先關閉提醒" style="border:none;background:transparent;color:#49454f;cursor:pointer;padding:0;display:inline-flex;"><span class="material-symbols-outlined" style="font-size:16px;">close</span></button>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;">' +
+            '<button type="button" onclick="window.openEmailReminderCenter(\'schedule\')" style="flex:1;border:none;border-radius:999px;background:#6750a4;color:#fff;font-size:11.5px;font-weight:700;font-family:inherit;height:28px;cursor:pointer;">立即設定提醒</button>' +
+            '<button type="button" onclick="window.openEmailReminderCenter(\'quick\')" style="border:1px solid #b8a3e6;border-radius:999px;background:#fff;color:#6750a4;font-size:11.5px;font-weight:700;font-family:inherit;height:28px;padding:0 10px;cursor:pointer;">⚡快記</button>' +
+          '</div>' +
+        '</div>';
+    } else {
+      slot.style.display = 'none';
+      slot.innerHTML = '';
+    }
+  };
+
+  function dismissListEmailPromoBanner() {
+    var slot = document.getElementById('listEmailPromoSlot');
+    if (slot) { slot.style.display = 'none'; slot.innerHTML = ''; }
+    google.script.run.dismissEmailReminderPromo();
+  }
 
   function openListCalendarSync() {
     if (window.IS_WEB_APP === true && window.WEB_APP_URL && typeof window.openWebAppSubView === 'function') {
