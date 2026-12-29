@@ -559,7 +559,23 @@
     .cal-help-pop strong { color: #ffe699; }
     .cal-help-wrap:hover .cal-help-pop, .cal-sync-bar:focus-within .cal-help-pop { display: block; }
 
-    .board-main { flex: 1; display: flex; flex-direction: column; padding: 10px 12px; overflow: hidden; gap: 8px; min-width: 0; }
+    .board-main { position: relative; flex: 1; display: flex; flex-direction: column; padding: 10px 12px; overflow: hidden; gap: 8px; min-width: 0; }
+    .sched-trash-zone {
+      position: absolute; left: 50%; bottom: 52px; z-index: 65;
+      transform: translate(-50%, 22px) scale(0.92); opacity: 0; pointer-events: none;
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 10px 22px; border-radius: 999px;
+      background: #fce8e6; color: #8c1d18; border: 2px dashed #b3261e;
+      font-size: 13px; font-weight: 800;
+      box-shadow: 0 8px 24px rgba(179, 38, 30, 0.24);
+      transition: transform 260ms var(--md-sys-motion-easing-spring-spatial), opacity 180ms ease, background-color 150ms ease, color 150ms ease;
+    }
+    .sched-trash-zone.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0) scale(1); }
+    .sched-trash-zone.drag-over {
+      background: #b3261e; color: #ffffff; border-style: solid; border-color: #8c1d18;
+      transform: translate(-50%, -4px) scale(1.07);
+      box-shadow: 0 12px 30px rgba(179, 38, 30, 0.36);
+    }
     .legend-row { display: flex; align-items: center; gap: 10px; font-size: 11px; font-weight: 700; color: var(--on-surface-var); flex-wrap: wrap; }
     .leg-dot { display: inline-block; width: 11px; height: 11px; border-radius: 4px; vertical-align: middle; margin-right: 4px; }
     .grid-wrap { flex: 1; overflow: auto; background: var(--surface-card); border: 1px solid var(--outline); border-radius: 16px; }
@@ -795,28 +811,61 @@
       border-top: 1px dashed #a8dab5;
     }
 
-    /* ✨ 獨立「預設版型與共用設定」摘要卡片 ＋ 彈窗內滑動膠囊切換列（個人報到型 ↔ 班級通知型） */
+    /* ✨ 操作方式可收合控制 */
+    .guide-acc-head { cursor: pointer; user-select: none; }
+    .guide-toggle-btn {
+      border: 1px solid var(--outline); background: var(--surface-low); color: var(--on-surface-var);
+      border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 700;
+      font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .guide-toggle-btn:hover { background: var(--secondary-container); color: var(--on-secondary-container); }
+    .st-steps.collapsed { display: none; }
+
+    /* ✨ 「通知方式」：透明底 ＋ 虛線外框 ＋ 較細標籤的低高度設定條（與下方白底實心「通知單模板」卡片形成清楚層次） */
+    .st-card.notice-way-card {
+      background: transparent;
+      border: 1.5px dashed var(--md-sys-color-outline-variant);
+      padding: 10px 14px;
+      gap: 8px;
+    }
+    .notice-way-card .st-card-title {
+      font-size: 12.8px;
+      font-weight: 700;
+      color: var(--md-sys-color-on-surface-variant);
+    }
     .def-tpl-summary-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 10px;
+      gap: 8px;
     }
     .def-tpl-summary-item {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 10px 12px;
-      border-radius: var(--md-sys-shape-corner-medium);
-      background: var(--md-sys-color-surface-container-low);
-      border: 1px solid var(--md-sys-color-outline-variant);
+      padding: 7px 11px;
+      border-radius: 10px;
+      background: transparent;
+      border: 1px dashed var(--md-sys-color-outline-variant);
       cursor: pointer;
       transition: background-color 180ms var(--md-sys-motion-easing-emphasized), border-color 180ms var(--md-sys-motion-easing-emphasized);
     }
     .def-tpl-summary-item:hover {
-      background: var(--md-sys-color-surface-container);
+      background: rgba(138, 101, 0, 0.06);
       border-color: var(--md-sys-color-primary);
     }
+    .notice-way-tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 1px 8px; border-radius: 999px;
+      font-size: 11.2px; font-weight: 600; line-height: 1.4;
+      border: 1px solid var(--md-sys-color-outline-variant);
+      background: transparent; color: var(--md-sys-color-on-surface-variant);
+      flex-shrink: 0;
+    }
+    .notice-way-tag.is-person { border-color: #d6b25e; color: #6e5200; }
+    .notice-way-tag.is-class { border-color: #8eb5de; color: #2a4f78; }
+    .batch-top-util-row { display: flex; justify-content: flex-end; align-items: center; flex-shrink: 0; }
     .def-tpl-tabs {
       position: relative;
       display: inline-flex;
@@ -1180,70 +1229,59 @@
   </header>
 
   <main class="studio-body">
-    <!-- Tab 0: ① 操作與樣式（操作方式 ＋ 活動類別與通知單版型 ＋ 字體/插圖/樣式預覽） -->
+    <!-- Tab 0: ① 操作與樣式（操作方式 ＋ 通知方式 ＋ 通知單模板） -->
     <section id="panelGuide" class="tab-panel guide-panel">
       <div class="st-card">
-        <h3 class="st-card-title">
+        <h3 class="st-card-title guide-acc-head" onclick="toggleGuideSteps()">
           <span style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded">menu_book</span>操作方式</span>
+          <button type="button" class="guide-toggle-btn" id="btnToggleGuideSteps" onclick="event.stopPropagation();toggleGuideSteps()">
+            <span id="guideStepsToggleTxt">收合</span>
+            <span class="material-symbols-rounded" id="guideStepsToggleIcon" style="font-size:16px;">expand_less</span>
+          </button>
         </h3>
-        <div class="st-steps">
-          <div class="st-step-item"><strong>① 選擇活動類別與樣式</strong>於本頁勾選或新增通知單類別（套用「個人報到型」或「班級通知型」），並設定標題、地點與插圖。</div>
-          <div class="st-step-item"><strong>② 排課／日曆同步</strong>於「拖拉排課」拖拉學生進課表或同步日曆，點擊方塊可切換類別或新增成員。</div>
+        <div class="st-steps" id="guideStepsWrap">
+          <div class="st-step-item"><strong>① 選擇通知方式與模板</strong>於本頁設定「個人報到型」與「班級通知型」共用資訊，並調整下方各通知單模板的標題、地點與插圖。</div>
+          <div class="st-step-item"><strong>② 排課／日曆同步</strong>於「拖拉排課」拖拉學生進課表或同步日曆，點擊方塊可切換類別，拖曳至底部垃圾桶可移除。</div>
           <div class="st-step-item"><strong>③ 清單批次編輯</strong>可統一微調年班座號、姓名與諮商室／教室。</div>
           <div class="st-step-item"><strong>④ 預覽與列印</strong>檢視各類通知單排版，勾選要印的類別並選一起印或分開印輸出 PDF。</div>
         </div>
       </div>
 
-      <!-- ✨ 獨立區塊一：預設通知單版型與共用設定（與下方活動類別完全隔開） -->
-      <div class="st-card">
+      <!-- ✨ 通知方式（透明底＋虛線外框＋低高度設定條，與下方實心白卡「通知單模板」做出層次區辨） -->
+      <div class="st-card notice-way-card">
         <h3 class="st-card-title">
-          <span style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded">tune</span>預設版型與共用設定</span>
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-            <span id="guideFontStatusPill" class="font-status-pill">字體準備中...</span>
-            <button type="button" class="btn-sm-tonal" onclick="resetDefaultTemplatesAndStubs()" title="還原預設文字、字級與留存聯">
-              <span class="material-symbols-rounded" style="font-size:15px;">restart_alt</span>還原預設樣式
-            </button>
-            <button type="button" class="btn-sm-primary" style="border-radius:999px;padding:0 14px;" onclick="openDefaultTemplateEditor('person')">
-              <span class="material-symbols-rounded" style="font-size:15px;">palette</span>調整預設版型與插圖
-            </button>
-          </div>
+          <span style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded" style="font-size:18px;">tune</span>通知方式</span>
+          <span style="font-size:11px;font-weight:500;color:var(--on-surface-var);">點擊任一設定條即可編輯預設標題、老師、地點、字體、插圖與還原預設</span>
         </h3>
-        <div style="font-size:12px;color:var(--on-surface-var);line-height:1.5;">
-          點上方「<strong>調整預設版型與插圖</strong>」或下方任一預設卡片，即可分別設定「<strong>個人報到型</strong>」與「<strong>班級通知型</strong>」的標題、老師、地點、字體大小與視覺化拖拉調整插圖；下方所有活動類別預設都會自動沿用。
-        </div>
         <div class="def-tpl-summary-grid">
           <div class="def-tpl-summary-item" onclick="openDefaultTemplateEditor('person')">
-            <div style="min-width:0;">
-              <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
-                <span class="stub-type-cap is-person" style="margin:0;border-radius:999px;border:1px solid #d6b25e;padding:2px 9px;">
-                  <span class="material-symbols-rounded" style="font-size:13px;">person</span>個人報到型（預設）
-                </span>
-              </div>
-              <div id="defSummaryPerson" style="font-size:11.5px;color:var(--on-surface-var);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">載入設定中...</div>
+            <div style="min-width:0;display:flex;align-items:center;gap:8px;flex:1;">
+              <span class="notice-way-tag is-person">
+                <span class="material-symbols-rounded" style="font-size:13px;">person</span>個人報到型
+              </span>
+              <span id="defSummaryPerson" style="font-size:11.2px;color:var(--on-surface-var);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">載入設定中...</span>
             </div>
-            <span class="material-symbols-rounded" style="font-size:18px;color:var(--primary);flex-shrink:0;">chevron_right</span>
+            <span class="material-symbols-rounded" style="font-size:17px;color:var(--on-surface-var);flex-shrink:0;">chevron_right</span>
           </div>
           <div class="def-tpl-summary-item" onclick="openDefaultTemplateEditor('class')">
-            <div style="min-width:0;">
-              <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px;">
-                <span class="stub-type-cap is-class" style="margin:0;border-radius:999px;border:1px solid #a3c2e6;padding:2px 9px;">
-                  <span class="material-symbols-rounded" style="font-size:13px;">school</span>班級通知型（預設）
-                </span>
-              </div>
-              <div id="defSummaryClass" style="font-size:11.5px;color:var(--on-surface-var);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">載入設定中...</div>
+            <div style="min-width:0;display:flex;align-items:center;gap:8px;flex:1;">
+              <span class="notice-way-tag is-class">
+                <span class="material-symbols-rounded" style="font-size:13px;">school</span>班級通知型
+              </span>
+              <span id="defSummaryClass" style="font-size:11.2px;color:var(--on-surface-var);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">載入設定中...</span>
             </div>
-            <span class="material-symbols-rounded" style="font-size:18px;color:var(--primary);flex-shrink:0;">chevron_right</span>
+            <span class="material-symbols-rounded" style="font-size:17px;color:var(--on-surface-var);flex-shrink:0;">chevron_right</span>
           </div>
         </div>
       </div>
 
-      <!-- ✨ 獨立區塊二：活動類別與通知單版型（含各類別即時樣式展示） -->
+      <!-- ✨ 通知單模板（實心白底卡片＋彩色上緣＋即時預覽縮圖） -->
       <div class="st-card">
         <h3 class="st-card-title">
-          <span style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded">category</span>活動類別與通知單版型</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;"><span class="material-symbols-rounded">category</span>通知單模板</span>
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <button type="button" class="btn-sm-primary" style="border-radius:999px;padding:0 12px;" onclick="openCategoryEditor('')">
-              <span class="material-symbols-rounded" style="font-size:15px;">add</span>新增通知單類別
+              <span class="material-symbols-rounded" style="font-size:15px;">add</span>新增通知單模板
             </button>
           </div>
         </h3>
@@ -1357,6 +1395,11 @@
           <table class="sched-table" id="schedTable"></table>
         </div>
 
+        <div id="schedTrashZone" class="sched-trash-zone" ondragover="onTrashDragOver(event)" ondragleave="onTrashDragLeave()" ondrop="onTrashDrop(event)">
+          <span class="material-symbols-rounded" style="font-size:20px;">delete</span>
+          <span>拖到此處丟棄這節課</span>
+        </div>
+
         <div class="period-foot-bar">
           <span>目前顯示 <strong id="periodCountTxt">9</strong> 個節次（點擊左側節次可編輯上課時間並同步回「✅資料」）</span>
           <div style="display:flex;gap:6px;align-items:center;">
@@ -1381,24 +1424,11 @@
         </button>
       </div>
 
-      <div class="ai-guide-card">
-        <div class="ai-guide-head" onclick="toggleAiGuide()">
-          <span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--primary);">
-            <span class="material-symbols-rounded" style="font-size:17px;">auto_awesome</span>
-            日曆活動自動抓取規則：<span class="ai-code-pill">地點. #第幾節 年班級 姓名</span>（例：<span class="ai-code-pill">4. #七 302 陳小華</span> 或 <span class="ai-code-pill">輔導室. #三 105 林小美</span>）
-          </span>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <button type="button" class="btn-sm-primary" id="btnCopyAiPrompt" style="min-height:26px;border-radius:999px;padding:0 11px;font-size:11.5px;" onclick="event.stopPropagation();copyAiSkillPrompt()">
-              <span class="material-symbols-rounded" style="font-size:14px;">content_copy</span>
-              複製 AI 技能提示詞
-            </button>
-            <span class="material-symbols-rounded" id="aiGuideArrow" style="font-size:18px;color:var(--primary);">expand_more</span>
-          </div>
-        </div>
-        <div id="aiGuideBody" class="ai-guide-body">
-          <div>Google 日曆活動標題符合「<strong>諮商室. #第幾節 年班級 姓名</strong>」時會自動抓取資訊，且共用「📋列表日曆同步」規則自動辨識小團體與班輔：</div>
-          <pre id="aiPromptPreview" class="ai-prompt-pre"></pre>
-        </div>
+      <div class="batch-top-util-row">
+        <button type="button" class="btn-sm-tonal" onclick="openNoticeAiGuideModal()" title="檢視日曆活動自動抓取規則與複製 AI 技能提示詞">
+          <span class="material-symbols-rounded" style="font-size:15px;">auto_awesome</span>
+          AI 規則與提示詞
+        </button>
       </div>
 
       <!-- ✨ 動態分色清單區塊（只顯示目前啟用的類別） -->
@@ -1615,7 +1645,7 @@
               <input type="text" id="catEdName" class="edit-inp" placeholder="例：社工訪視、家長晤談、入班觀察" oninput="renderCatEditorLivePreview()">
             </div>
             <div style="margin-bottom:6px;">
-              <label class="edit-lbl">基礎通知單版型</label>
+              <label class="edit-lbl">通知方式</label>
               <div class="cat-tpl-radio-grid">
                 <button type="button" class="cat-tpl-radio active" id="catTplPersonBtn" onclick="setCatEditorTemplateType('person', true)">
                   <span class="material-symbols-rounded">person</span>
@@ -1820,17 +1850,20 @@
     <div class="edit-dialog cat-ed-dialog">
       <div style="flex-shrink:0;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
         <div>
-          <h3 style="margin:0 0 2px;"><span class="material-symbols-rounded">palette</span>調整預設通知單版型與插圖</h3>
+          <h3 style="margin:0 0 2px;"><span class="material-symbols-rounded">tune</span>調整通知方式預設設定</h3>
           <div class="edit-sub" style="margin-bottom:0;">切換「個人報到型」或「班級通知型」分別設定預設資訊、字體字級與右下角小插圖位置。</div>
         </div>
-        <div class="def-tpl-tabs" id="defTplTabsBar">
-          <div class="def-tpl-tab-slider" id="defTplTabSlider"></div>
-          <button type="button" class="def-tpl-tab active" id="defTplTabPerson" onclick="switchDefaultTplTab('person')">
-            <span class="material-symbols-rounded" style="font-size:16px;">person</span>個人報到型
-          </button>
-          <button type="button" class="def-tpl-tab" id="defTplTabClass" onclick="switchDefaultTplTab('class')">
-            <span class="material-symbols-rounded" style="font-size:16px;">school</span>班級通知型
-          </button>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span id="guideFontStatusPill" class="font-status-pill">字體準備中...</span>
+          <div class="def-tpl-tabs" id="defTplTabsBar">
+            <div class="def-tpl-tab-slider" id="defTplTabSlider"></div>
+            <button type="button" class="def-tpl-tab active" id="defTplTabPerson" onclick="switchDefaultTplTab('person')">
+              <span class="material-symbols-rounded" style="font-size:16px;">person</span>個人報到型
+            </button>
+            <button type="button" class="def-tpl-tab" id="defTplTabClass" onclick="switchDefaultTplTab('class')">
+              <span class="material-symbols-rounded" style="font-size:16px;">school</span>班級通知型
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1959,9 +1992,34 @@
         </div>
       </div>
 
-      <div class="edit-actions" style="justify-content:flex-end;flex-shrink:0;padding-top:10px;border-top:1px solid #ece3ca;margin-top:10px;">
-        <button type="button" class="btn-sm-tonal" onclick="closeDefaultTemplateEditor()">取消</button>
-        <button type="button" class="btn-sm-primary" style="border-radius:999px;padding:7px 16px;" onclick="saveDefaultTemplateEditor()">儲存預設版型</button>
+      <div class="edit-actions" style="justify-content:space-between;flex-shrink:0;padding-top:10px;border-top:1px solid #ece3ca;margin-top:10px;">
+        <button type="button" class="btn-sm-tonal" onclick="resetDefaultTemplatesAndStubs();closeDefaultTemplateEditor();" title="還原預設文字、字級與留存聯">
+          <span class="material-symbols-rounded" style="font-size:15px;">restart_alt</span>還原全部預設樣式
+        </button>
+        <div style="display:flex;gap:8px;margin-left:auto;">
+          <button type="button" class="btn-sm-tonal" onclick="closeDefaultTemplateEditor()">取消</button>
+          <button type="button" class="btn-sm-primary" style="border-radius:999px;padding:7px 16px;" onclick="saveDefaultTemplateEditor()">儲存預設版型</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ✨ 通知單 AI 規則與提示詞彈窗（z-index: 250） -->
+  <div id="noticeAiGuideBackdrop" class="edit-backdrop" style="z-index:250;" onclick="if(event.target===this)closeNoticeAiGuideModal()">
+    <div class="edit-dialog" style="width:min(580px, 94vw);">
+      <h3><span class="material-symbols-rounded">auto_awesome</span>日曆活動自動抓取規則與 AI 技能提示詞</h3>
+      <div class="edit-sub" style="margin-bottom:8px;">
+        格式規則：<span class="ai-code-pill">地點. #第幾節 年班級 姓名</span>（例：<span class="ai-code-pill">4. #七 302 陳小華</span> 或 <span class="ai-code-pill">輔導室. #三 105 林小美</span>）
+      </div>
+      <div style="font-size:12px;color:var(--on-surface-var);line-height:1.55;margin-bottom:6px;">
+        Google 日曆活動標題符合格式時會自動抓取資訊，且共用「📋列表日曆同步」規則自動辨識小團體與班輔：
+      </div>
+      <pre id="aiPromptPreview" class="ai-prompt-pre" style="max-height:220px;"></pre>
+      <div class="edit-actions">
+        <button type="button" class="btn-sm-tonal" onclick="closeNoticeAiGuideModal()">關閉</button>
+        <button type="button" class="btn-sm-primary" id="btnCopyAiPrompt" style="border-radius:999px;padding:7px 15px;" onclick="copyAiSkillPrompt()">
+          <span class="material-symbols-rounded" style="font-size:15px;">content_copy</span>複製 AI 技能提示詞
+        </button>
       </div>
     </div>
   </div>
@@ -2303,6 +2361,90 @@
       if (dm.indexOf('自動編號') !== -1 || dm.indexOf('二專') !== -1) return stObj.autoId || stObj.studentId;
       return stObj.studentId;
     }
+    function resolveDisplayNameForStudentRecord(stObj, fallbackName) {
+      if (!stObj) return fallbackName || '';
+      var dm = String(state.displayMode || '');
+      if (dm.indexOf('名稱轉換') !== -1) return stObj.pureName || stObj.convertedName || stObj.pureNameFromId || stObj.studentId || fallbackName || '';
+      if (dm.indexOf('自動編號') !== -1 || dm.indexOf('二專') !== -1) return stObj.autoId || stObj.studentId || stObj.pureNameFromId || fallbackName || '';
+      return stObj.pureNameFromId || stObj.studentId || fallbackName || '';
+    }
+    function isKnownStudentNameLocal(name, stObj) {
+      if (!stObj) return false;
+      var n = normalizeClientMatchKey(name);
+      if (!n) return true;
+      var forms = [stObj.pureName, stObj.pureNameFromId, stObj.studentId, stObj.convertedName, stObj.autoId];
+      for (var i = 0; i < forms.length; i++) {
+        var f = normalizeClientMatchKey(forms[i]);
+        if (f && (f === n || isClientMaskedEq(f, n))) return true;
+      }
+      return false;
+    }
+    function syncAllNamesToActiveDisplayMode() {
+      var all = state.allDataStudents || [];
+      if (!all.length) return;
+      var findByHint = function (hint, fallbackKey) {
+        if (hint) {
+          var h1 = findStudentRecordForKey(hint);
+          if (h1) return h1;
+        }
+        return fallbackKey ? findStudentRecordForKey(fallbackKey) : null;
+      };
+      // 1. 同步 studentMetaMap 中所有已知學生姓名
+      Object.keys(state.studentMetaMap || {}).forEach(function (k) {
+        var m = state.studentMetaMap[k];
+        if (!m || typeof m !== 'object') return;
+        var hit = findByHint(m.canonicalId, k) || findByHint(m.name, '');
+        if (!hit) return;
+        if (!m.name || isKnownStudentNameLocal(m.name, hit)) {
+          m.name = resolveDisplayNameForStudentRecord(hit, m.name);
+          m.canonicalId = hit.studentId || m.canonicalId || '';
+        }
+      });
+      // 2. 確保課表上所有格子的 studentMetaMap 都有建立並同步
+      for (var r = 0; r < (state.grid || []).length; r++) {
+        for (var c = 0; c < 5; c++) {
+          var cellVal = state.grid[r] && state.grid[r][c];
+          if (!cellVal) continue;
+          var meta = getStudentMeta(cellVal);
+          var hitCell = findByHint(meta.canonicalId, cellVal) || findByHint(meta.name, '');
+          if (hitCell && (!meta.name || isKnownStudentNameLocal(meta.name, hitCell))) {
+            meta.name = resolveDisplayNameForStudentRecord(hitCell, meta.name);
+            meta.canonicalId = hitCell.studentId || meta.canonicalId || '';
+          }
+        }
+      }
+      // 3. 同步課表方塊內團體成員姓名
+      Object.keys(state.slotMetaMap || {}).forEach(function (sk) {
+        var sm = state.slotMetaMap[sk];
+        if (!sm || !Array.isArray(sm.members)) return;
+        sm.members.forEach(function (mb) {
+          if (!mb) return;
+          var q = mb.canonicalId || ((mb.grade && mb.classNum && mb.name) ? (mb.grade + ('0' + mb.classNum).slice(-2) + mb.name) : mb.name);
+          var hitM = findByHint(q, mb.name);
+          if (hitM && (!mb.name || isKnownStudentNameLocal(mb.name, hitM))) {
+            mb.name = resolveDisplayNameForStudentRecord(hitM, mb.name);
+            mb.canonicalId = hitM.studentId || mb.canonicalId || '';
+          }
+        });
+      });
+      // 4. 同步額外場次內的團體成員姓名
+      Object.keys(state.extraEntriesMap || {}).forEach(function (cid) {
+        var arr = state.extraEntriesMap[cid];
+        if (!Array.isArray(arr)) return;
+        arr.forEach(function (entry) {
+          if (!entry || !Array.isArray(entry.members)) return;
+          entry.members.forEach(function (mb) {
+            if (!mb) return;
+            var q2 = mb.canonicalId || ((mb.grade && mb.classNum && mb.name) ? (mb.grade + ('0' + mb.classNum).slice(-2) + mb.name) : mb.name);
+            var hitE = findByHint(q2, mb.name);
+            if (hitE && (!mb.name || isKnownStudentNameLocal(mb.name, hitE))) {
+              mb.name = resolveDisplayNameForStudentRecord(hitE, mb.name);
+              mb.canonicalId = hitE.studentId || mb.canonicalId || '';
+            }
+          });
+        });
+      });
+    }
 
     function getStudentMeta(key) {
       if (!key) return { grade: '', classNum: '', seat: '', name: '', room: '' };
@@ -2391,7 +2533,21 @@
       state.displayMode = opt;
       document.getElementById('dmPickerWrap').classList.remove('open');
       renderDmPicker();
+      syncAllNamesToActiveDisplayMode();
+      renderGrid();
+      renderAllBatchSections();
+      renderPrintPages();
       saveStudioBasicSettings(true);
+    }
+
+    function toggleGuideSteps() {
+      var wrap = document.getElementById('guideStepsWrap');
+      var txt = document.getElementById('guideStepsToggleTxt');
+      var icon = document.getElementById('guideStepsToggleIcon');
+      if (!wrap) return;
+      var col = wrap.classList.toggle('collapsed');
+      if (txt) txt.textContent = col ? '展開' : '收合';
+      if (icon) icon.textContent = col ? 'expand_more' : 'expand_less';
     }
 
     /* ── 類別查詢輔助與管理 UI ── */
@@ -3563,8 +3719,15 @@
             if (res.studentMetaMap && typeof res.studentMetaMap === 'object') {
               state.studentMetaMap = Object.assign({}, res.studentMetaMap);
             }
+            if (res.slotMetaMap && typeof res.slotMetaMap === 'object') {
+              state.slotMetaMap = Object.assign({}, res.slotMetaMap);
+            }
+            if (res.extraEntriesMap && typeof res.extraEntriesMap === 'object') {
+              state.extraEntriesMap = cloneObj(res.extraEntriesMap);
+            }
             state.settings = Object.assign(state.settings, res.settings || {});
             ensureDefaultTemplates();
+            syncAllNamesToActiveDisplayMode();
             var semModeEl = document.getElementById('semDisplayModeSel');
             if (semModeEl) {
               if (state.displayMode.indexOf('名稱轉換') !== -1) semModeEl.value = 'convertedName';
@@ -4121,6 +4284,7 @@
 
             html += '<div class="placed-card" style="background:' + pal.bg + ';color:' + pal.text + ';border:1px solid ' + pal.border + ';" draggable="true" ' +
               'ondragstart="onPlacedDragStart(event, ' + r + ', ' + col + ')" ' +
+              'ondragend="onPlacedDragEnd()" ' +
               'onclick="event.stopPropagation();openEditDialog(state.grid[' + r + '][' + col + '], {r:' + r + ',c:' + col + '})">' +
               '<div class="placed-info"><div class="placed-title">' + esc(cardTitle) + '</div><div class="placed-sub">' + esc(cardSub) + '</div></div>' +
               '<button type="button" class="placed-del" title="移出此時段" onclick="event.stopPropagation();removePlaced(' + r + ',' + col + ')"><span class="material-symbols-rounded" style="font-size:14px;">close</span></button>' +
@@ -4363,7 +4527,44 @@
       }
     }
 
-    function onPlacedDragStart(ev, r, c) { state.dragPayload = { type: 'cell', r: r, c: c, name: state.grid[r][c] }; ev.dataTransfer.effectAllowed = 'move'; ev.dataTransfer.setData('text/plain', state.grid[r][c]); }
+    function showSchedTrashZone() {
+      var z = document.getElementById('schedTrashZone');
+      if (z) z.classList.add('show');
+    }
+    function hideSchedTrashZone() {
+      var z = document.getElementById('schedTrashZone');
+      if (z) { z.classList.remove('show'); z.classList.remove('drag-over'); }
+    }
+    function onTrashDragOver(ev) {
+      if (!state.dragPayload || state.dragPayload.type !== 'cell') return;
+      ev.preventDefault();
+      var z = document.getElementById('schedTrashZone');
+      if (z) z.classList.add('drag-over');
+    }
+    function onTrashDragLeave() {
+      var z = document.getElementById('schedTrashZone');
+      if (z) z.classList.remove('drag-over');
+    }
+    function onTrashDrop(ev) {
+      ev.preventDefault();
+      var payload = state.dragPayload;
+      state.dragPayload = null;
+      hideSchedTrashZone();
+      if (payload && payload.type === 'cell') {
+        removePlaced(payload.r, payload.c);
+      }
+    }
+    function onPlacedDragStart(ev, r, c) {
+      state.dragPayload = { type: 'cell', r: r, c: c, name: state.grid[r][c] };
+      ev.dataTransfer.effectAllowed = 'move';
+      ev.dataTransfer.setData('text/plain', state.grid[r][c]);
+      showSchedTrashZone();
+    }
+    function onPlacedDragEnd() {
+      hideSchedTrashZone();
+      state.dragPayload = null;
+    }
+    document.addEventListener('dragend', hideSchedTrashZone);
     function onCellDragOver(ev, td) { ev.preventDefault(); td.classList.add('drag-over'); }
     function onCellDragLeave(td) { td.classList.remove('drag-over'); }
     function onCellDrop(ev, r, c) {
@@ -4429,10 +4630,15 @@
     }
 
     /* ── AI 提示詞 ── */
-    function toggleAiGuide() {
-      var open = document.getElementById('aiGuideBody').classList.toggle('open');
-      document.getElementById('aiGuideArrow').textContent = open ? 'expand_less' : 'expand_more';
+    function openNoticeAiGuideModal() {
+      var el = document.getElementById('noticeAiGuideBackdrop');
+      if (el) el.classList.add('open');
     }
+    function closeNoticeAiGuideModal() {
+      var el = document.getElementById('noticeAiGuideBackdrop');
+      if (el) el.classList.remove('open');
+    }
+    function toggleAiGuide() { openNoticeAiGuideModal(); }
     function copyAiSkillPrompt() {
       var btn = document.getElementById('btnCopyAiPrompt');
       var done = function () {
@@ -5528,8 +5734,8 @@
     })();
     var _mbTourSteps = [
       { title: "📢 歡迎來到通知單工作台！", selector: "", fallback: "", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('guide'); }, desc: "這裡幫你把「通知單版型設定、本週拖拉排課、Google 日曆雙向同步、批次清單微調到 A4 列印」一次打包搞定，再也不用一張張手寫或排課排到眼花啦！" },
-      { title: "①-1 調整預設版型與插圖", selector: "#defSummaryPerson", fallback: "#panelGuide .st-card:nth-of-type(2)", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('guide'); }, desc: "點這裡的「調整預設版型與插圖」就能分別設定個人／班級的預設版型、字體與插圖位置！" },
-      { title: "①-2 各類通知單卡片與開關", selector: "#catManagerGrid", fallback: "#panelGuide", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('guide'); }, desc: "點開每張卡片上的開關決定要不要啟用該類別，或直接點選卡片，就能輕鬆微調各類通知單的文案與留存聯設定ㄌ！" },
+      { title: "①-1 通知方式設定", selector: "#defSummaryPerson", fallback: "#panelGuide .notice-way-card", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('guide'); }, desc: "點這裡的「個人報到型」或「班級通知型」設定條，就能分別調整預設標題、字體、插圖位置，或還原預設樣式！" },
+      { title: "①-2 各類通知單模板與開關", selector: "#catManagerGrid", fallback: "#panelGuide", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('guide'); }, desc: "點開每張模板卡片上的開關決定要不要啟用，或直接點選卡片，就能微調各模板的文案與留存聯設定囉！" },
       { title: "②-1 左側「待排」學生清單", selector: "#sideAccBodyPool", fallback: "#poolList", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('board'); }, desc: "把左側「待排」學生直接拖拉放到右側課表格子裡，就能靈活安排本週每個晤談時段！" },
       { title: "②-2 右側課表與日曆雙向同步", selector: "#btnModalCalSync", fallback: "#schedTable", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('board'); }, desc: "或是點這裡貼上 Google 日曆 ID 按「同步該週活動」，就能直接跟日曆雙向同步，排錯或誤刪都能按右上角「上一步」復原！" },
       { title: "③-1 清單表格批次編輯與同導師", selector: "#dynamicBatchSections", fallback: "#panelListEdit", action: function(){ if(typeof switchStudioTab==='function') switchStudioTab('listEdit'); }, desc: "直接點表格修改文字，或是勾選「同導師」自動帶入「✅資料」欄位，就能一口氣改好所有人的年班座號、地點與導師！" },

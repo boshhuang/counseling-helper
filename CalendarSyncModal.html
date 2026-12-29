@@ -153,15 +153,47 @@
     .mini-inp { width: 100%; padding: 5px 7px; border-radius: 7px; border: 1px solid var(--outline); font-size: 11.5px; font-family: inherit; background: #fff; box-sizing: border-box; }
     .mini-inp:focus { outline: none; border-color: var(--primary); }
     .mini-inp.is-missing-field,
+    .cnt-inp.is-missing-field,
     .kw-tags-box.is-missing-field {
       background-color: #fff2f1 !important;
       border: 1.5px solid #b3261e !important;
       color: #8c1d18 !important;
     }
-    .mini-inp.is-missing-field:focus {
+    .mini-inp.is-missing-field:focus,
+    .cnt-inp.is-missing-field:focus {
       box-shadow: 0 0 0 1px #b3261e !important;
     }
     .cnt-inp { width: 50px; text-align: center; padding: 5px 3px; border-radius: 7px; border: 1px solid var(--outline); font-size: 11.5px; }
+    .sec-add-btn {
+      border: 1px solid var(--primary); background: #fff; color: var(--primary);
+      border-radius: 999px; padding: 2px 9px; font-size: 11px; font-weight: 700;
+      font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 2px;
+      transition: background-color 150ms ease;
+    }
+    .sec-add-btn:hover { background: var(--primary-container); }
+    .row-act-wrap { display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
+    .row-act-btn {
+      border: none; background: transparent; color: var(--on-surface-var);
+      width: 26px; height: 26px; border-radius: 7px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center; padding: 0;
+    }
+    .row-act-btn:hover { background: var(--secondary-container); color: var(--primary); }
+    .row-act-btn.del:hover { background: var(--warn-bg); color: var(--danger); }
+    .sync-undo-bar {
+      position: fixed; left: 50%; bottom: 62px; transform: translateX(-50%) translateY(14px);
+      background: #211a2c; color: #fff; padding: 7px 14px; border-radius: 999px;
+      font-size: 12.5px; font-weight: 600; display: flex; align-items: center; gap: 10px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28); z-index: 285;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s, transform 0.2s;
+    }
+    .sync-undo-bar.show { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+    .sync-undo-btn {
+      border: none; background: var(--primary-container); color: var(--on-primary-container);
+      border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 800;
+      font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+    }
+    .sync-undo-btn:hover { filter: brightness(0.95); }
+    .m3-dialog-card.ai-modal-card { width: min(580px, 94vw); }
 
     /* ✨ M3 打字即時搜尋 Combobox（支援 學生代號／名稱轉換 切換 ＋ 補填寫回 ✅資料） */
     .stu-combo { position: relative; display: flex; align-items: center; width: 100%; }
@@ -570,6 +602,10 @@
           <button type="button" class="chip" onclick="setQuickRange('lastMonth')">上個月</button>
         </div>
         <div class="bar-group">
+          <button type="button" class="btn btn-tonal" onclick="openAiGuideModal()" title="檢視日曆活動自動抓取規則與複製 AI 技能提示詞">
+            <span class="material-symbols-outlined" style="font-size:17px;">auto_awesome</span>
+            AI 規則與提示詞
+          </button>
           <button type="button" class="btn btn-primary" id="btnFetchEvents" onclick="fetchPreviewEvents()">
             <span class="material-symbols-outlined" style="font-size:17px;">search</span>
             讀取日曆活動並自動分類
@@ -577,31 +613,21 @@
         </div>
       </div>
 
-      <div class="ai-guide-card">
-        <div class="ai-guide-head" onclick="toggleAiGuide()">
-          <span style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--primary);">
-            <span class="material-symbols-outlined" style="font-size:17px;">auto_awesome</span>
-            日曆活動自動抓取規則：<span class="ai-code-pill">地點. #第幾節 年班級 姓名</span>（例：<span class="ai-code-pill">4. #七 302 陳小華</span> 或 <span class="ai-code-pill">輔導室. #三 105 林小美</span>）
-          </span>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <button type="button" class="btn btn-primary" id="btnCopyAiPrompt" style="padding:4px 12px;font-size:11.5px;" onclick="event.stopPropagation();copyAiSkillPrompt()">
-              <span class="material-symbols-outlined" style="font-size:14px;">content_copy</span>
-              複製 AI 技能提示詞
-            </button>
-            <span class="material-symbols-outlined" id="aiGuideArrow" style="font-size:18px;color:var(--primary);">expand_more</span>
-          </div>
-        </div>
-        <div id="aiGuideBody" class="ai-guide-body">
-          <div>將此技能提示詞貼進任何 AI 軟體（ChatGPT、Gemini、Claude 等），AI 會自動變身排程整理助手並引導使用；整理後的 Google 日曆活動可同時被「📋列表」與「📢通知單」自動抓取辨識：</div>
-          <pre id="aiPromptPreview" class="ai-prompt-pre"></pre>
-        </div>
-      </div>
-
       <div id="syncWarnBar" style="display:none;padding:8px 12px;border-radius:10px;background:var(--warn-bg);border:1px solid var(--warn-border);color:var(--warn-text);font-size:12px;font-weight:600;"></div>
 
       <div id="previewContainer" class="preview-scroll">
-        <div class="sec-card" style="padding:36px;text-align:center;color:var(--on-surface-var);font-size:13px;">
-          請選擇日期區間後，點擊右上角「<strong>讀取日曆活動並自動分類</strong>」。
+        <div class="sec-card" style="padding:36px 20px;text-align:center;color:var(--on-surface-var);font-size:13px;">
+          <div style="margin-bottom:14px;">請選擇日期區間後，點擊右上角「<strong>讀取日曆活動並自動分類</strong>」，或直接手動新增一筆：</div>
+          <div style="display:inline-flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+            <button type="button" class="btn btn-tonal" onclick="addManualPreviewRow('indiv')">
+              <span class="material-symbols-outlined" style="font-size:16px;">person_add</span>
+              ＋ 手動新增個別輔導
+            </button>
+            <button type="button" class="btn btn-tonal" onclick="addManualPreviewRow('service')">
+              <span class="material-symbols-outlined" style="font-size:16px;">group_add</span>
+              ＋ 手動新增相關服務
+            </button>
+          </div>
         </div>
       </div>
 
@@ -775,6 +801,39 @@
     </div>
   </div>
 
+  <!-- AI 抓取規則與技能提示詞彈窗 -->
+  <div id="aiGuideBackdrop" class="m3-dialog-backdrop" style="z-index:270;" onclick="if(event.target===this)closeAiGuideModal()">
+    <div class="m3-dialog-card ai-modal-card">
+      <h3 class="m3-dialog-title" style="color:var(--primary);">
+        <span class="material-symbols-outlined">auto_awesome</span>
+        日曆活動自動抓取規則與 AI 技能提示詞
+      </h3>
+      <div class="m3-dialog-body" style="margin-bottom:14px;">
+        <div style="margin-bottom:8px;">
+          格式規則：<span class="ai-code-pill">地點. #第幾節 年班級 姓名</span>（例：<span class="ai-code-pill">4. #七 302 陳小華</span> 或 <span class="ai-code-pill">輔導室. #三 105 林小美</span>）
+        </div>
+        <div style="font-size:12px;color:var(--on-surface-var);margin-bottom:6px;">
+          將此技能提示詞貼進任何 AI 軟體（ChatGPT、Gemini、Claude 等），AI 會自動變身排程整理助手並引導使用；整理後的 Google 日曆活動可同時被「📋列表」與「📢通知單」自動抓取辨識：
+        </div>
+        <pre id="aiPromptPreview" class="ai-prompt-pre" style="max-height:220px;"></pre>
+      </div>
+      <div class="m3-dialog-actions">
+        <button type="button" class="btn btn-tonal" onclick="closeAiGuideModal()">關閉</button>
+        <button type="button" class="btn btn-primary" id="btnCopyAiPrompt" onclick="copyAiSkillPrompt()">
+          <span class="material-symbols-outlined" style="font-size:15px;">content_copy</span>
+          複製 AI 技能提示詞
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="syncUndoBar" class="sync-undo-bar">
+    <span id="syncUndoTxt">已刪除 1 筆列</span>
+    <button type="button" class="sync-undo-btn" onclick="undoPreviewDelete()">
+      <span class="material-symbols-outlined" style="font-size:14px;">undo</span>上一步
+    </button>
+  </div>
+
   <div id="toastBar" class="toast-bar"></div>
 
   <script>
@@ -788,6 +847,8 @@
     let TARGET_OPTS = [];
     let STUDENT_RECORDS = [];
     let previewItems = [];
+    let previewUndoStack = [];
+    let previewUndoTimer = null;
     let activeTab = 'sync';
     let stuComboCtx = null;
     let stuComboDisplayMode = 'studentId';
@@ -1307,11 +1368,158 @@
         </div>`;
     }
 
+    function getDefaultManualDate() {
+      const s = document.getElementById('syncStart');
+      if (s && s.value) return s.value;
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+    }
+
+    function isMissingServiceCount(it) {
+      if (!it || !it.selected || it.option !== '相關服務') return false;
+      const total = (Number(it.male) || 0) + (Number(it.female) || 0) + (Number(it.other) || 0);
+      return total < 1;
+    }
+
+    function showSyncUndoBar(label) {
+      const bar = document.getElementById('syncUndoBar');
+      const txt = document.getElementById('syncUndoTxt');
+      if (!bar || !txt) return;
+      txt.textContent = label || '已刪除 1 筆列';
+      bar.classList.add('show');
+      clearTimeout(previewUndoTimer);
+      previewUndoTimer = setTimeout(() => bar.classList.remove('show'), 6000);
+    }
+
+    function undoPreviewDelete() {
+      if (!previewUndoStack.length) return;
+      previewItems = previewUndoStack.pop();
+      const bar = document.getElementById('syncUndoBar');
+      if (bar) bar.classList.remove('show');
+      clearTimeout(previewUndoTimer);
+      renderPreviewSections();
+      showToast('✓ 已復原刪除的列', 'ok');
+    }
+
+    function addManualPreviewRow(group) {
+      closeStuCombo();
+      const isSvc = group === 'service';
+      const newItem = {
+        date: getDefaultManualDate(),
+        time: '',
+        calendarLabel: '手動新增',
+        rawTitle: '',
+        studentName: '',
+        option: isSvc ? '相關服務' : '個別輔導',
+        serviceItem: '',
+        target: '',
+        male: 0,
+        female: 0,
+        other: 0,
+        note: '',
+        selected: true,
+        ignored: false,
+        isDuplicate: false,
+        isManual: true,
+        cleanedFromData: false,
+        mappedByCustom: false
+      };
+      const newIdx = previewItems.push(newItem) - 1;
+      renderPreviewSections();
+      setTimeout(() => {
+        const row = document.getElementById('evrow-' + newIdx);
+        if (row) {
+          row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const inp = row.querySelector('.stu-combo input') || row.querySelector('input[type="date"]');
+          if (inp) inp.focus();
+        }
+      }, 30);
+    }
+
+    function duplicatePreviewRow(idx) {
+      closeStuCombo();
+      const src = previewItems[idx];
+      if (!src) return;
+      const copy = JSON.parse(JSON.stringify(src));
+      copy.isDuplicate = false;
+      copy.ignored = false;
+      copy.selected = true;
+      copy.isManual = true;
+      copy.calendarLabel = '複製';
+      const insertIdx = idx + 1;
+      previewItems.splice(insertIdx, 0, copy);
+      renderPreviewSections();
+      showToast('✓ 已複製一列', 'ok');
+      setTimeout(() => {
+        const row = document.getElementById('evrow-' + insertIdx);
+        if (row) row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 30);
+    }
+
+    function deletePreviewRow(idx) {
+      closeStuCombo();
+      if (idx < 0 || idx >= previewItems.length) return;
+      previewUndoStack.push(JSON.parse(JSON.stringify(previewItems)));
+      const removed = previewItems.splice(idx, 1)[0];
+      renderPreviewSections();
+      const label = (removed && (removed.studentName || removed.rawTitle)) ? `已刪除「${removed.studentName || removed.rawTitle}」` : '已刪除 1 筆列';
+      showSyncUndoBar(label);
+    }
+
+    function onManualDateChange(idx, val, inpEl) {
+      previewItems[idx].date = val;
+      if (inpEl) inpEl.classList.toggle('is-missing-field', previewItems[idx].selected && !String(val || '').trim());
+      updateImportButtonState();
+    }
+
+    function onServiceCountInput(idx, field, val) {
+      const it = previewItems[idx];
+      if (!it) return;
+      it[field] = Math.max(0, Number(val) || 0);
+      const miss = isMissingServiceCount(it);
+      const row = document.getElementById('evrow-' + idx);
+      if (row) {
+        row.querySelectorAll('.cnt-inp').forEach(el => el.classList.toggle('is-missing-field', miss));
+      }
+      updateImportButtonState();
+    }
+
+    function renderPreviewDateCell(it, idx) {
+      if (it.isManual) {
+        const missDate = it.selected && !String(it.date || '').trim();
+        return `<input type="date" class="mini-inp ${missDate ? 'is-missing-field' : ''}" style="padding:4px 5px;font-size:11px;min-width:118px;" value="${esc(it.date)}" onchange="onManualDateChange(${idx}, this.value, this)">`;
+      }
+      return `<div style="font-weight:700;">${esc(it.date)}</div><div style="font-size:10.5px;color:var(--on-surface-var);">${esc(it.time)}</div>`;
+    }
+
+    function renderRowActionButtons(idx) {
+      return `<div class="row-act-wrap">
+        <button type="button" class="row-act-btn" title="複製此列" onclick="duplicatePreviewRow(${idx})">
+          <span class="material-symbols-outlined" style="font-size:16px;">content_copy</span>
+        </button>
+        <button type="button" class="row-act-btn del" title="刪除此列（可按上一步復原）" onclick="deletePreviewRow(${idx})">
+          <span class="material-symbols-outlined" style="font-size:16px;">delete</span>
+        </button>
+      </div>`;
+    }
+
     function renderPreviewSections() {
       closeStuCombo();
       const wrap = document.getElementById('previewContainer');
       if (!previewItems.length) {
-        wrap.innerHTML = '<div class="sec-card" style="padding:32px;text-align:center;color:var(--on-surface-var);">此日期區間沒有任何日曆活動</div>';
+        wrap.innerHTML = `<div class="sec-card" style="padding:32px 20px;text-align:center;color:var(--on-surface-var);font-size:13px;">
+          <div style="margin-bottom:14px;">目前沒有待匯入的活動，可重新讀取日曆或直接手動新增一筆：</div>
+          <div style="display:inline-flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+            <button type="button" class="btn btn-tonal" onclick="addManualPreviewRow('indiv')">
+              <span class="material-symbols-outlined" style="font-size:16px;">person_add</span>
+              ＋ 手動新增個別輔導
+            </button>
+            <button type="button" class="btn btn-tonal" onclick="addManualPreviewRow('service')">
+              <span class="material-symbols-outlined" style="font-size:16px;">group_add</span>
+              ＋ 手動新增相關服務
+            </button>
+          </div>
+        </div>`;
         updateImportButtonState();
         return;
       }
@@ -1335,6 +1543,7 @@
               <span class="sec-count-pill">${indivList.length} 筆</span>
             </span>
             <span style="display:inline-flex;align-items:center;gap:10px;">
+              <button type="button" class="sec-add-btn" onclick="event.stopPropagation();addManualPreviewRow('indiv')">＋ 手動新增一列</button>
               <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-weight:600;" onclick="event.stopPropagation()">
                 <input type="checkbox" style="accent-color:var(--primary);" ${indivList.length && indivList.every(x => x.it.selected) ? 'checked' : ''} onchange="toggleGroupSelect('indiv', this.checked)">
                 全選此區
@@ -1348,23 +1557,24 @@
             <thead>
               <tr>
                 <th style="width:34px;text-align:center;">選取</th>
-                <th style="width:94px;">日期／時間</th>
+                <th style="width:124px;">日期／時間</th>
                 <th style="width:82px;">來源日曆</th>
-                <th style="width:225px;">學生代號（打字即搜尋／自填）</th>
-                <th style="width:100px;">類別</th>
+                <th style="width:215px;">學生代號（打字即搜尋／自填）</th>
+                <th style="width:98px;">類別</th>
                 <th>個別輔導備註</th>
+                <th style="width:62px;text-align:center;">操作</th>
               </tr>
             </thead>
             <tbody>
               ${indivList.map(({ it, idx }) => `
                 <tr class="${!it.selected ? 'is-dim' : ''}" id="evrow-${idx}">
                   <td style="text-align:center;"><input type="checkbox" ${it.selected ? 'checked' : ''} style="accent-color:var(--primary);" onchange="onToggleItem(${idx}, this.checked)"></td>
-                  <td style="white-space:nowrap;"><div style="font-weight:700;">${esc(it.date)}</div><div style="font-size:10.5px;color:var(--on-surface-var);">${esc(it.time)}</div></td>
-                  <td><span class="ev-badge cal">${esc(it.calendarLabel)}</span></td>
+                  <td style="white-space:nowrap;">${renderPreviewDateCell(it, idx)}</td>
+                  <td><span class="ev-badge ${it.isManual ? 'ok' : 'cal'}">${esc(it.calendarLabel)}</span></td>
                   <td>
                     ${renderStudentComboCell(idx, it.studentName)}
                     <div style="font-size:10px;color:var(--on-surface-var);margin-top:2px;display:flex;gap:3px;flex-wrap:wrap;align-items:center;">
-                      ${it.rawTitle !== it.studentName ? `<span>原：${esc(it.rawTitle)}</span>` : ''}${buildBadgeHtml(it)}
+                      ${it.rawTitle && it.rawTitle !== it.studentName ? `<span>原：${esc(it.rawTitle)}</span>` : ''}${buildBadgeHtml(it)}
                     </div>
                   </td>
                   <td>
@@ -1374,6 +1584,7 @@
                     </select>
                   </td>
                   <td><input type="text" class="mini-inp" value="${esc(it.note)}" placeholder="個別輔導備註..." oninput="previewItems[${idx}].note=this.value"></td>
+                  <td style="text-align:center;">${renderRowActionButtons(idx)}</td>
                 </tr>`).join('')}
             </tbody>
           </table>` : '<div style="padding:14px;text-align:center;font-size:12px;color:var(--on-surface-var);">此區目前無個別輔導活動</div>'}
@@ -1391,6 +1602,7 @@
               <span class="sec-count-pill">${svcList.length} 筆</span>
             </span>
             <span style="display:inline-flex;align-items:center;gap:10px;">
+              <button type="button" class="sec-add-btn" onclick="event.stopPropagation();addManualPreviewRow('service')">＋ 手動新增一列</button>
               <label style="font-size:11.5px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;font-weight:600;" onclick="event.stopPropagation()">
                 <input type="checkbox" style="accent-color:var(--primary);" ${svcList.length && svcList.every(x => x.it.selected) ? 'checked' : ''} onchange="toggleGroupSelect('service', this.checked)">
                 全選此區
@@ -1404,28 +1616,31 @@
             <thead>
               <tr>
                 <th style="width:34px;text-align:center;">選取</th>
-                <th style="width:92px;">日期／時間</th>
+                <th style="width:124px;">日期／時間</th>
                 <th style="width:74px;">來源</th>
-                <th style="width:160px;">學生代號</th>
+                <th style="width:155px;">學生代號</th>
                 <th style="width:92px;">類別</th>
-                <th style="width:120px;">服務項目</th>
+                <th style="width:118px;">服務項目</th>
                 <th style="width:84px;">對象</th>
                 <th style="width:52px;text-align:center;">生理男</th>
                 <th style="width:52px;text-align:center;">生理女</th>
                 <th style="width:58px;text-align:center;">其他性別</th>
                 <th>相關服務備註</th>
+                <th style="width:62px;text-align:center;">操作</th>
               </tr>
             </thead>
             <tbody>
-              ${svcList.map(({ it, idx }) => `
+              ${svcList.map(({ it, idx }) => {
+                const missCnt = isMissingServiceCount(it);
+                return `
                 <tr class="${!it.selected ? 'is-dim' : ''}" id="evrow-${idx}">
                   <td style="text-align:center;"><input type="checkbox" ${it.selected ? 'checked' : ''} style="accent-color:var(--primary);" onchange="onToggleItem(${idx}, this.checked)"></td>
-                  <td style="white-space:nowrap;"><div style="font-weight:700;">${esc(it.date)}</div><div style="font-size:10.5px;color:var(--on-surface-var);">${esc(it.time)}</div></td>
-                  <td><span class="ev-badge cal">${esc(it.calendarLabel)}</span></td>
+                  <td style="white-space:nowrap;">${renderPreviewDateCell(it, idx)}</td>
+                  <td><span class="ev-badge ${it.isManual ? 'ok' : 'cal'}">${esc(it.calendarLabel)}</span></td>
                   <td>
                     ${renderStudentComboCell(idx, it.studentName)}
                     <div style="font-size:10px;color:var(--on-surface-var);margin-top:2px;display:flex;gap:3px;flex-wrap:wrap;align-items:center;">
-                      ${it.rawTitle !== it.studentName ? `<span>原：${esc(it.rawTitle)}</span>` : ''}${buildBadgeHtml(it)}
+                      ${it.rawTitle && it.rawTitle !== it.studentName ? `<span>原：${esc(it.rawTitle)}</span>` : ''}${buildBadgeHtml(it)}
                     </div>
                   </td>
                   <td>
@@ -1436,11 +1651,13 @@
                   </td>
                   <td><select class="mini-inp ${it.selected && !isValidOptionInList(SERVICE_OPTS, it.serviceItem) ? 'is-missing-field' : ''}" onchange="previewItems[${idx}].serviceItem=this.value;this.classList.toggle('is-missing-field',previewItems[${idx}].selected&&!this.value);updateImportButtonState()">${makeOptionsHtml(SERVICE_OPTS, it.serviceItem, '請選服務項目')}</select></td>
                   <td><select class="mini-inp ${it.selected && !isValidOptionInList(TARGET_OPTS, it.target) ? 'is-missing-field' : ''}" onchange="previewItems[${idx}].target=this.value;this.classList.toggle('is-missing-field',previewItems[${idx}].selected&&!this.value);updateImportButtonState()">${makeOptionsHtml(TARGET_OPTS, it.target, '請選服務對象')}</select></td>
-                  <td style="text-align:center;"><input type="number" min="0" class="cnt-inp" value="${it.male||0}" oninput="previewItems[${idx}].male=Number(this.value)||0"></td>
-                  <td style="text-align:center;"><input type="number" min="0" class="cnt-inp" value="${it.female||0}" oninput="previewItems[${idx}].female=Number(this.value)||0"></td>
-                  <td style="text-align:center;"><input type="number" min="0" class="cnt-inp" value="${it.other||0}" oninput="previewItems[${idx}].other=Number(this.value)||0"></td>
+                  <td style="text-align:center;"><input type="number" min="0" class="cnt-inp ${missCnt ? 'is-missing-field' : ''}" value="${it.male||0}" oninput="onServiceCountInput(${idx}, 'male', this.value)"></td>
+                  <td style="text-align:center;"><input type="number" min="0" class="cnt-inp ${missCnt ? 'is-missing-field' : ''}" value="${it.female||0}" oninput="onServiceCountInput(${idx}, 'female', this.value)"></td>
+                  <td style="text-align:center;"><input type="number" min="0" class="cnt-inp ${missCnt ? 'is-missing-field' : ''}" value="${it.other||0}" oninput="onServiceCountInput(${idx}, 'other', this.value)"></td>
                   <td><input type="text" class="mini-inp" value="${esc(it.note)}" placeholder="備註..." oninput="previewItems[${idx}].note=this.value"></td>
-                </tr>`).join('')}
+                  <td style="text-align:center;">${renderRowActionButtons(idx)}</td>
+                </tr>`;
+              }).join('')}
             </tbody>
           </table>` : '<div style="padding:14px;text-align:center;font-size:12px;color:var(--on-surface-var);">此區目前無相關服務活動</div>'}
           </div>
@@ -1496,10 +1713,12 @@
       let miss = 0;
       previewItems.forEach(it => {
         if (!it.selected) return;
+        if (it.isManual && !String(it.date || '').trim()) miss++;
         if (!String(it.studentName || '').trim()) miss++;
         if (it.option === '相關服務') {
           if (!isValidOptionInList(SERVICE_OPTS, it.serviceItem)) miss++;
           if (!isValidOptionInList(TARGET_OPTS, it.target)) miss++;
+          if (isMissingServiceCount(it)) miss++;
         }
       });
       return miss;
@@ -1585,13 +1804,15 @@
       '## 輸出規範\n' +
       '- 逐筆整理成可直接複製的清單（若缺漏節次或班級，請標記 `[待補節次/班級]` 並提示使用者確認）。';
 
-    function toggleAiGuide() {
-      var body = document.getElementById('aiGuideBody');
-      var arrow = document.getElementById('aiGuideArrow');
-      if (!body) return;
-      var open = body.classList.toggle('open');
-      if (arrow) arrow.textContent = open ? 'expand_less' : 'expand_more';
+    function openAiGuideModal() {
+      var el = document.getElementById('aiGuideBackdrop');
+      if (el) el.classList.add('open');
     }
+    function closeAiGuideModal() {
+      var el = document.getElementById('aiGuideBackdrop');
+      if (el) el.classList.remove('open');
+    }
+    function toggleAiGuide() { openAiGuideModal(); }
     function copyAiSkillPrompt() {
       var btn = document.getElementById('btnCopyAiPrompt');
       var done = function () {

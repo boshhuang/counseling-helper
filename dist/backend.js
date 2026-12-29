@@ -7474,6 +7474,36 @@ function fetchCalendarEventsUtf8_(calId, startDt, endDt) {
   return { calendarName: cal.getName(), events: legacyEvs };
 }
 
+function resolveNoticeNameByDisplayMode_(matchedStu, displayMode, fallbackName) {
+  if (!matchedStu) return fallbackName || '';
+  var dm = String(displayMode || '');
+  if (dm.indexOf('名稱轉換') !== -1) {
+    return matchedStu.pureName || matchedStu.convertedName || matchedStu.pureNameFromId || matchedStu.studentId || fallbackName || '';
+  }
+  if (dm.indexOf('自動編號') !== -1 || dm.indexOf('二專') !== -1) {
+    return matchedStu.autoId || matchedStu.studentId || matchedStu.pureNameFromId || fallbackName || '';
+  }
+  return matchedStu.pureNameFromId || matchedStu.studentId || fallbackName || '';
+}
+
+function isKnownStudentDisplayName_(name, matchedStu) {
+  if (!matchedStu) return false;
+  var n = normalizeMatchKey_(name);
+  if (!n) return true;
+  var forms = [
+    matchedStu.pureName,
+    matchedStu.pureNameFromId,
+    matchedStu.studentId,
+    matchedStu.convertedName,
+    matchedStu.autoId
+  ];
+  for (var i = 0; i < forms.length; i++) {
+    var f = normalizeMatchKey_(forms[i]);
+    if (f && (f === n || isMaskedEquivalent_(f, n))) return true;
+  }
+  return false;
+}
+
 /**
  * 讀取「📢通知」工作表與工作台所需全部資料（含動態節次、完整「✅資料」學生對應名單）
  */
@@ -7612,14 +7642,17 @@ function getNoticePageData() {
     var fromStore = mergedMeta[key] || {};
     var useStore = !isCorruptedNoticeMeta_(fromStore);
     var matchedStu = matchStudentInDataList_(key, allDataStudents);
-    var useConv = e7Val.indexOf('名稱轉換') !== -1;
-    var resolvedName = (matchedStu && (useConv ? matchedStu.pureName : matchedStu.pureNameFromId)) || auto.name;
+    var modeResolvedName = resolveNoticeNameByDisplayMode_(matchedStu, e7Val, auto.name);
+    var storeName = (useStore && fromStore.name) ? String(fromStore.name).trim() : '';
+    var finalName = (!storeName || (matchedStu && isKnownStudentDisplayName_(storeName, matchedStu)))
+      ? (modeResolvedName || storeName || auto.name)
+      : storeName;
 
     mergedMeta[key] = {
       grade: (useStore && fromStore.grade) ? String(fromStore.grade) : ((matchedStu && matchedStu.grade) || auto.grade),
       classNum: (useStore && fromStore.classNum) ? String(fromStore.classNum) : ((matchedStu && matchedStu.classNum) || auto.classNum),
       seat: (useStore && fromStore.seat) ? String(fromStore.seat) : (fromSheet.seat || (matchedStu && matchedStu.seat) || auto.seat),
-      name: (useStore && fromStore.name) ? String(fromStore.name) : resolvedName,
+      name: finalName,
       room: (useStore && fromStore.room) ? String(fromStore.room) : (auto.room || fromSheet.room || ''),
       canonicalId: (matchedStu && matchedStu.studentId) || (fromStore && fromStore.canonicalId) || ''
     };
@@ -7634,7 +7667,7 @@ function getNoticePageData() {
   var tz = ss.getSpreadsheetTimeZone() || 'Asia/Taipei';
   var periodTimes = readNoticePeriodTimesMap_(dataSheet, tz);
   var slotMetaMap = (typeof readSysConfigJson_ === 'function') ? readSysConfigJson_(NOTICE_SYS_KEY_SLOT_META, {}) : {};
-  var extraEntriesMap = (typeof readSysConfigJson_ === 'function') ? readSysConfigJson_(NOTICE_SYS_KEY_EXTRA, null) : null;
+    var extraEntriesMap = (typeof readSysConfigJson_ === 'function') ? readSysConfigJson_(NOTICE_SYS_KEY_EXTRA, null) : null;
   if (!slotMetaMap || typeof slotMetaMap !== 'object' || Array.isArray(slotMetaMap)) slotMetaMap = {};
   if (!extraEntriesMap || typeof extraEntriesMap !== 'object' || Array.isArray(extraEntriesMap)) {
     var legacyGrp = (typeof readSysConfigJson_ === 'function') ? readSysConfigJson_(NOTICE_SYS_KEY_GROUP, []) : [];
@@ -7643,6 +7676,39 @@ function getNoticePageData() {
       group: Array.isArray(legacyGrp) ? legacyGrp : [],
       class: Array.isArray(legacyCls) ? legacyCls : []
     };
+  }
+  if (allDataStudents && allDataStudents.length) {
+    Object.keys(slotMetaMap).forEach(function (sk) {
+      var sm = slotMetaMap[sk];
+      if (sm && Array.isArray(sm.members)) {
+        sm.members.forEach(function (mb) {
+          if (!mb) return;
+          var qStr = mb.canonicalId || ((mb.grade && mb.classNum && mb.name) ? (mb.grade + ('0' + mb.classNum).slice(-2) + mb.name) : mb.name);
+          var hitM = matchStudentInDataList_(qStr, allDataStudents) || matchStudentInDataList_(mb.name, allDataStudents);
+          if (hitM && (!mb.name || isKnownStudentDisplayName_(mb.name, hitM))) {
+            mb.name = resolveNoticeNameByDisplayMode_(hitM, e7Val, mb.name);
+            mb.canonicalId = hitM.studentId || mb.canonicalId || '';
+          }
+        });
+      }
+    });
+    Object.keys(extraEntriesMap).forEach(function (cid) {
+      var arr = extraEntriesMap[cid];
+      if (!Array.isArray(arr)) return;
+      arr.forEach(function (entry) {
+        if (entry && Array.isArray(entry.members)) {
+          entry.members.forEach(function (mb) {
+            if (!mb) return;
+            var qStr2 = mb.canonicalId || ((mb.grade && mb.classNum && mb.name) ? (mb.grade + ('0' + mb.classNum).slice(-2) + mb.name) : mb.name);
+            var hitE = matchStudentInDataList_(qStr2, allDataStudents) || matchStudentInDataList_(mb.name, allDataStudents);
+            if (hitE && (!mb.name || isKnownStudentDisplayName_(mb.name, hitE))) {
+              mb.name = resolveNoticeNameByDisplayMode_(hitE, e7Val, mb.name);
+              mb.canonicalId = hitE.studentId || mb.canonicalId || '';
+            }
+          });
+        }
+      });
+    });
   }
 
   return {
@@ -7701,11 +7767,78 @@ function saveNoticeSettings(payload) {
     var dt = parseNoticeYmdToDate_(p.todayDate);
     if (dt) sheet.getRange('E5').setValue(dt);
   }
+  var stored = loadNoticeStoredState_();
+  var metaSyncedByMode = false;
   if (p.displayMode) {
-    sheet.getRange('E7').setValue(String(p.displayMode));
+    var newModeStr = String(p.displayMode);
+    sheet.getRange('E7').setValue(newModeStr);
+    try {
+      var syncStudents = readAllDataStudentsForNotice_(ss);
+      if (syncStudents && syncStudents.length) {
+        var metaMap = stored.studentMetaMap || {};
+        Object.keys(metaMap).forEach(function (k) {
+          var m = metaMap[k];
+          if (!m || typeof m !== 'object') return;
+          var hit = (m.canonicalId && matchStudentInDataList_(m.canonicalId, syncStudents)) || matchStudentInDataList_(k, syncStudents) || matchStudentInDataList_(m.name, syncStudents);
+          if (!hit) return;
+          if (!m.name || isKnownStudentDisplayName_(m.name, hit)) {
+            m.name = resolveNoticeNameByDisplayMode_(hit, newModeStr, m.name);
+            m.canonicalId = hit.studentId || m.canonicalId || '';
+            metaSyncedByMode = true;
+          }
+        });
+        stored.studentMetaMap = metaMap;
+
+        if (typeof readSysConfigJson_ === 'function' && typeof writeSysConfigJson_ === 'function') {
+          var curSlotMeta = readSysConfigJson_(NOTICE_SYS_KEY_SLOT_META, {});
+          var slotChanged = false;
+          if (curSlotMeta && typeof curSlotMeta === 'object' && !Array.isArray(curSlotMeta)) {
+            Object.keys(curSlotMeta).forEach(function (sk) {
+              var sm = curSlotMeta[sk];
+              if (sm && Array.isArray(sm.members)) {
+                sm.members.forEach(function (mb) {
+                  if (!mb) return;
+                  var qStr = mb.canonicalId || ((mb.grade && mb.classNum && mb.name) ? (mb.grade + ('0' + mb.classNum).slice(-2) + mb.name) : mb.name);
+                  var hitM = matchStudentInDataList_(qStr, syncStudents) || matchStudentInDataList_(mb.name, syncStudents);
+                  if (hitM && (!mb.name || isKnownStudentDisplayName_(mb.name, hitM))) {
+                    mb.name = resolveNoticeNameByDisplayMode_(hitM, newModeStr, mb.name);
+                    mb.canonicalId = hitM.studentId || mb.canonicalId || '';
+                    slotChanged = true;
+                  }
+                });
+              }
+            });
+            if (slotChanged) writeSysConfigJson_(NOTICE_SYS_KEY_SLOT_META, '📢通知單課表方塊類別與明細', curSlotMeta);
+          }
+
+          var curExtra = readSysConfigJson_(NOTICE_SYS_KEY_EXTRA, null);
+          var extraChanged = false;
+          if (curExtra && typeof curExtra === 'object' && !Array.isArray(curExtra)) {
+            Object.keys(curExtra).forEach(function (cid) {
+              var arr = curExtra[cid];
+              if (!Array.isArray(arr)) return;
+              arr.forEach(function (entry) {
+                if (entry && Array.isArray(entry.members)) {
+                  entry.members.forEach(function (mb) {
+                    if (!mb) return;
+                    var qStr2 = mb.canonicalId || ((mb.grade && mb.classNum && mb.name) ? (mb.grade + ('0' + mb.classNum).slice(-2) + mb.name) : mb.name);
+                    var hitE = matchStudentInDataList_(qStr2, syncStudents) || matchStudentInDataList_(mb.name, syncStudents);
+                    if (hitE && (!mb.name || isKnownStudentDisplayName_(mb.name, hitE))) {
+                      mb.name = resolveNoticeNameByDisplayMode_(hitE, newModeStr, mb.name);
+                      mb.canonicalId = hitE.studentId || mb.canonicalId || '';
+                      extraChanged = true;
+                    }
+                  });
+                }
+              });
+            });
+            if (extraChanged) writeSysConfigJson_(NOTICE_SYS_KEY_EXTRA, '📢通知單各類別獨立新增清單', curExtra);
+          }
+        }
+      }
+    } catch (_) {}
   }
 
-  var stored = loadNoticeStoredState_();
   if (p.schoolName !== undefined) stored.schoolName = String(p.schoolName).trim();
   if (p.counselorName !== undefined) stored.counselorName = String(p.counselorName).trim();
   if (p.defaultRoom !== undefined) stored.defaultRoom = String(p.defaultRoom).trim();
@@ -7722,7 +7855,7 @@ function saveNoticeSettings(payload) {
   if (Array.isArray(p.categories)) stored.categories = mergeNoticeCategories_(p.categories, null, null, '', null);
   if (p.layout && typeof p.layout === 'object') stored.layout = sanitizeNoticeLayout_(p.layout);
 
-  saveNoticeStoredState_(stored, false);
+  saveNoticeStoredState_(stored, metaSyncedByMode);
   SpreadsheetApp.flush();
 
   try {
@@ -10640,6 +10773,7 @@ return {
   "inspectPartnerSpreadsheet": (typeof inspectPartnerSpreadsheet === 'function' ? inspectPartnerSpreadsheet : undefined),
   "isCorruptedNoticeMeta_": (typeof isCorruptedNoticeMeta_ === 'function' ? isCorruptedNoticeMeta_ : undefined),
   "isFirstTimeNewVersionUser_": (typeof isFirstTimeNewVersionUser_ === 'function' ? isFirstTimeNewVersionUser_ : undefined),
+  "isKnownStudentDisplayName_": (typeof isKnownStudentDisplayName_ === 'function' ? isKnownStudentDisplayName_ : undefined),
   "isMaskedEquivalent_": (typeof isMaskedEquivalent_ === 'function' ? isMaskedEquivalent_ : undefined),
   "isMonthReportSheet_": (typeof isMonthReportSheet_ === 'function' ? isMonthReportSheet_ : undefined),
   "isMoveSheetVisible_": (typeof isMoveSheetVisible_ === 'function' ? isMoveSheetVisible_ : undefined),
@@ -10711,6 +10845,7 @@ return {
   "resolveCalOptionFromRef_": (typeof resolveCalOptionFromRef_ === 'function' ? resolveCalOptionFromRef_ : undefined),
   "resolveCanonicalKey_": (typeof resolveCanonicalKey_ === 'function' ? resolveCanonicalKey_ : undefined),
   "resolveDisplayName_": (typeof resolveDisplayName_ === 'function' ? resolveDisplayName_ : undefined),
+  "resolveNoticeNameByDisplayMode_": (typeof resolveNoticeNameByDisplayMode_ === 'function' ? resolveNoticeNameByDisplayMode_ : undefined),
   "resolveNoticePeriods_": (typeof resolveNoticePeriods_ === 'function' ? resolveNoticePeriods_ : undefined),
   "restoreDeletedRecord": (typeof restoreDeletedRecord === 'function' ? restoreDeletedRecord : undefined),
   "revealCoreSheetsFromWelcome_": (typeof revealCoreSheetsFromWelcome_ === 'function' ? revealCoreSheetsFromWelcome_ : undefined),
