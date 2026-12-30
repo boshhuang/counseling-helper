@@ -60,10 +60,14 @@
       font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--surface); color: var(--on-surface);
     }
+    body {
+      display: flex; flex-direction: column;
+    }
     .hdr {
       background: var(--primary); color: var(--on-primary);
       padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;
       gap: 10px; flex-wrap: wrap; box-shadow: 0 2px 6px rgba(0,0,0,0.14);
+      flex-shrink: 0;
     }
     .hdr-brand { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 700; }
     .hdr-sub { font-size: 11px; opacity: 0.86; font-weight: 500; }
@@ -76,8 +80,8 @@
     }
     .hdr-tab.active { background: #ffffff; color: var(--primary); }
 
-    .body-wrap { height: calc(100% - 58px); display: flex; flex-direction: column; overflow: hidden; }
-    .panel { display: none; flex: 1; overflow-y: auto; padding: 14px 16px 16px; flex-direction: column; gap: 11px; }
+    .body-wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+    .panel { display: none; flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px 16px; flex-direction: column; gap: 11px; }
     .panel.active { display: flex; }
 
     .card {
@@ -158,6 +162,7 @@
     .footer-bar {
       display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
       padding: 9px 16px; background: var(--surface-card); border-top: 1px solid var(--outline);
+      flex-shrink: 0;
     }
     .btn {
       border: none; border-radius: 999px; height: 36px; padding: 0 15px;
@@ -546,6 +551,12 @@
     function onEnabledToggle() {
       const on = document.getElementById('chkEnabled').checked;
       document.getElementById('enabledLabel').textContent = on ? '已開啟定期 Email 自動提醒' : '目前暫停中（開啟以啟用自動排程）';
+      const pill = document.getElementById('summaryPill');
+      if (pill && STATE && STATE.config && !!STATE.config.enabled !== on) {
+        pill.textContent = '請點右下角「儲存設定」';
+        pill.style.background = '#fff4e5';
+        pill.style.color = '#6e3700';
+      }
     }
 
     function renderCalendarPicker() {
@@ -688,7 +699,11 @@
         .withSuccessHandler(res => {
           btn.disabled = false;
           if (!res || !res.ok) return showToast((res && res.error) || '儲存失敗', 'err');
-          document.getElementById('summaryPill').textContent = res.summaryText || '';
+          const pill = document.getElementById('summaryPill');
+          pill.textContent = res.summaryText || '';
+          pill.style.background = 'var(--primary-container)';
+          pill.style.color = 'var(--on-primary-container)';
+          STATE.config = res.config || STATE.config;
           document.getElementById('stEnabled').textContent = res.config.enabled ? ('✅ 已啟用（' + res.summaryText + '）') : '⏸️ 尚未啟用';
           showToast('✅ 已儲存提醒設定！', 'ok');
           if (typeof afterCb === 'function') afterCb();
