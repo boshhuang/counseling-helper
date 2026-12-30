@@ -332,6 +332,18 @@ function parseCalendarCountsFromText_(rawText) {
     });
   }
 
+  // 支援純數字＋空格／斜線／逗號（依序：男 女 [其他]，例："0 1"、"12 14"、"12 14 1"、"0/1/0"）
+  if (!hasExplicitCounts) {
+    const pureNums = s.match(/^\s*(\d+)\s*[\s,，/]+\s*(\d+)(?:\s*[\s,，/]+\s*(\d+))?\s*$/);
+    if (pureNums) {
+      male = Number(pureNums[1]) || 0;
+      female = Number(pureNums[2]) || 0;
+      other = pureNums[3] ? (Number(pureNums[3]) || 0) : 0;
+      hasExplicitCounts = true;
+      s = '';
+    }
+  }
+
   return {
     male: male,
     female: female,

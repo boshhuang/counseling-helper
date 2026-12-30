@@ -204,12 +204,20 @@
       color: var(--primary); font-weight: 700; font-size: 13.5px;
     }
     .loader-mask.hidden { display: none; }
-    .m3-spin {
-      width: 36px; height: 36px; border-radius: 50%;
-      border: 4px solid var(--primary-container); border-top-color: var(--primary);
-      animation: spin 0.8s linear infinite;
+    .m3e-loader {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: #e6e0e9; display: inline-flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
     }
-    @keyframes spin { to { transform: rotate(360deg); } }
+    .m3e-loader svg { width: 38px; height: 38px; display: block; }
+    .m3e-morph-path { fill: var(--primary); }
+    .cal-id-guide {
+      display: none; padding: 8px 10px; border-radius: 10px;
+      background: var(--surface-low); border: 1px solid #d5c6f0;
+      font-size: 11.5px; line-height: 1.58; color: var(--on-surface-var);
+    }
+    .cal-id-guide.open { display: block; }
+    .cal-add-row { display: grid; grid-template-columns: 110px 1fr auto; gap: 6px; align-items: center; }
 
     .toast {
       position: fixed; left: 50%; bottom: 62px; transform: translateX(-50%) translateY(12px);
@@ -226,7 +234,7 @@
 </head>
 <body>
   <div id="loaderMask" class="loader-mask">
-    <div class="m3-spin"></div>
+    <div class="m3e-loader" aria-label="載入中"><svg viewBox="0 0 48 48"><path class="m3e-morph-path"/></svg></div>
     <div>正在載入定期 Email 提醒與快記設定...</div>
   </div>
 
@@ -346,25 +354,42 @@
       <div class="card">
         <div class="card-hdr">
           <h3 class="card-title"><span class="material-symbols-outlined" style="font-size:18px;">calendar_month</span>自動抓取哪些 Google 日曆？</h3>
-          <button type="button" class="btn btn-outline" style="height:28px;font-size:11.5px;padding:0 10px;" onclick="openCalSyncRules()">調整分類規則</button>
+          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-outline" style="height:28px;font-size:11.5px;padding:0 10px;" onclick="toggleCalIdGuide()">
+              <span class="material-symbols-outlined" style="font-size:14px;">help</span>如何找到日曆 ID？
+            </button>
+            <button type="button" class="btn btn-outline" style="height:28px;font-size:11.5px;padding:0 10px;" onclick="openCalSyncRules()">調整分類規則</button>
+          </div>
+        </div>
+        <div id="calIdGuideBox" class="cal-id-guide">
+          <strong>🔍 查詢 Google 日曆 ID 步驟：</strong><br>
+          1. 開啟網頁版 Google 日曆，點左側日曆旁的「<strong>⋮</strong>」→「<strong>設定和共用</strong>」<br>
+          2. 往下滑到「<strong>整合日曆</strong>」區塊，複製「<strong>日曆 ID</strong>」貼入下方即可<br>
+          3. 預設主日曆可填寫 <strong>primary</strong>；若是他人的共用日曆，請確認已開啟「檢視所有活動詳細資料」權限。
         </div>
         <div id="calPickerList" class="cal-list"></div>
+        <div style="border-top:1px dashed var(--outline);padding-top:8px;display:flex;flex-direction:column;gap:6px;">
+          <span class="lbl" style="margin:0;">＋ 手動新增共用／其他日曆 ID（選填）</span>
+          <div class="cal-add-row">
+            <input type="text" id="newCalLabel" class="inp" style="padding:6px 8px;font-size:12px;" placeholder="名稱（例：團輔）">
+            <input type="text" id="newCalId" class="inp" style="padding:6px 8px;font-size:12px;" placeholder="貼上 Google 日曆 ID">
+            <button type="button" class="btn btn-tonal" style="height:33px;padding:0 12px;font-size:12px;" onclick="addManualCalendarId()">加入</button>
+          </div>
+        </div>
       </div>
 
       <div class="card">
         <h3 class="card-title"><span class="material-symbols-outlined" style="font-size:18px;">shield</span>信件隱私與寄送細節</h3>
-        <div class="grid-2" style="align-items:end;">
-          <div>
-            <label class="lbl" for="selDisplayMode">信件與確認表單顯示方式</label>
-            <select id="selDisplayMode" class="sel">
-              <option value="👶🏻學生代號">👶🏻學生代號（預設）</option>
-              <option value="🔄️名稱轉換">🔄️名稱轉換</option>
-              <option value="🔢自動編號">🔢自動編號（最保密）</option>
-            </select>
-          </div>
-          <div style="font-size:11.5px;color:var(--on-surface-var);line-height:1.45;padding-bottom:4px;">
+        <div>
+          <label class="lbl" for="selDisplayMode">信件與確認表單顯示方式</label>
+          <div style="font-size:11.5px;color:var(--on-surface-var);line-height:1.45;margin-bottom:6px;">
             僅影響 Email 與表單顯示；寫回「📋列表」一律保留原始學生代號。
           </div>
+          <select id="selDisplayMode" class="sel">
+            <option value="👶🏻學生代號">👶🏻學生代號（預設）</option>
+            <option value="🔄️名稱轉換">🔄️名稱轉換</option>
+            <option value="🔢自動編號">🔢自動編號（最保密）</option>
+          </select>
         </div>
         <label class="chk-row"><input type="checkbox" id="chkMaskExtra"><span>額外遮罩姓名中間字（例：<span class="code-pill">302陳小華</span> → <span class="code-pill">302陳○華</span>）</span></label>
         <label class="chk-row"><input type="checkbox" id="chkHideNotes"><span>自動隱藏日曆備註原文（預設開啟，避免個案晤談細節出現在信箱）</span></label>
@@ -419,6 +444,7 @@
         <table class="mini-table">
           <thead><tr><th>口說範例（去識別化）</th><th>自動寫入日曆標題</th></tr></thead>
           <tbody>
+            <tr><td>「下週三第 7 節 302 陳O華在 4 號室」</td><td><span class="code-pill">4. #七 302 陳O華</span></td></tr>
             <tr><td>「剛跟 302 陳O華個輔」</td><td><span class="code-pill">⚡個輔 302 陳O華</span></td></tr>
             <tr><td>「剛跟 302 陳同學個輔」（同班唯一）</td><td><span class="code-pill">⚡個輔 302 陳同學</span></td></tr>
             <tr><td>「剛電話聯絡 302 媽媽家諮」</td><td><span class="code-pill">⚡#家諮 302家長 (0男1女)</span></td></tr>
@@ -774,9 +800,114 @@
     function copyAiPrompt() {
       copyTextFallback(STATE.aiSkillPrompt || '', '✓ 已複製 Gemini／通用 AI 提示詞！');
     }
+    function toggleCalIdGuide() {
+      const box = document.getElementById('calIdGuideBox');
+      if (box) box.classList.toggle('open');
+    }
+
+    function addManualCalendarId() {
+      const idEl = document.getElementById('newCalId');
+      const lblEl = document.getElementById('newCalLabel');
+      const rawId = (idEl.value || '').trim();
+      const rawLbl = (lblEl.value || '').trim() || rawId.split('@')[0] || '自訂日曆';
+      if (!rawId) return showToast('請先貼上 Google 日曆 ID！', 'err');
+      if (!Array.isArray(STATE.calendars)) STATE.calendars = [];
+      const existing = STATE.calendars.find(c => c.id === rawId);
+      if (existing) {
+        existing.selected = true;
+        existing.label = rawLbl;
+      } else {
+        STATE.calendars.push({
+          id: rawId,
+          label: rawLbl,
+          primary: false,
+          color: '#7d5260',
+          selected: true,
+          isCustom: true
+        });
+      }
+      idEl.value = '';
+      lblEl.value = '';
+      renderCalendarPicker();
+      showToast(`已加入「${rawLbl}」，記得點右下角「儲存設定」`, 'ok');
+    }
+
     function openCalSyncRules() {
       google.script.run.openListCalendarSyncModal();
     }
+
+    // ✨ 全站統一 72 頂點多形狀變化雙重旋轉彈簧載入動畫（M3 Expressive）
+    (function initM3ExpressiveMorphLoader() {
+      var N = 72, CX = 24, CY = 24, R = 14.5;
+      var THETAS = [];
+      for (var i = 0; i < N; i++) THETAS.push((i * 2 * Math.PI) / N);
+      function buildR(idx) {
+        var out = new Float64Array(N);
+        for (var i = 0; i < N; i++) {
+          var t = THETAS[i], c = Math.cos(t), s = Math.sin(t);
+          if (idx === 0) out[i] = R;
+          else if (idx === 1) out[i] = R * (1 + 0.18 * Math.cos(4 * t));
+          else if (idx === 2) out[i] = (R / Math.pow(Math.pow(Math.abs(c), 4) + Math.pow(Math.abs(s), 4), 0.25)) * 0.9;
+          else if (idx === 3) out[i] = R * (1 + 0.14 * Math.cos(7 * t));
+          else if (idx === 4) out[i] = (R * 1.15 * 0.72) / Math.sqrt(Math.pow(0.72 * c, 2) + Math.pow(1.15 * s, 2));
+          else if (idx === 5) out[i] = R * (1 + 0.16 * Math.cos(5 * t));
+          else out[i] = R * (1 + 0.15 * Math.cos(3 * t));
+        }
+        return out;
+      }
+      var SHAPES = [0,1,2,3,4,5,6].map(buildR);
+      var interpR = new Float64Array(N);
+      var STIFFNESS = 200, DAMPING = 2 * 0.6 * Math.sqrt(STIFFNESS), STEP_MS = 650;
+      var completedSteps = 0, prevShapeIdx = 0, nextShapeIdx = 1, springVal = 0, springVel = 0;
+      var startTs = 0, lastTs = 0, lastStepTs = 0;
+      function buildPath(radii) {
+        var pts = new Array(N);
+        for (var i = 0; i < N; i++) pts[i] = [CX + radii[i] * Math.cos(THETAS[i]), CY + radii[i] * Math.sin(THETAS[i])];
+        var d = 'M ' + pts[0][0].toFixed(2) + ' ' + pts[0][1].toFixed(2);
+        for (var j = 0; j < N; j++) {
+          var p0 = pts[(j - 1 + N) % N], p1 = pts[j], p2 = pts[(j + 1) % N], p3 = pts[(j + 2) % N];
+          d += ' C ' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(2) + ' ' + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(2) + ',' +
+               (p2[0] - (p3[0] - p1[0]) / 6).toFixed(2) + ' ' + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(2) + ',' +
+               p2[0].toFixed(2) + ' ' + p2[1].toFixed(2);
+        }
+        return d + ' Z';
+      }
+      function tick(ts) {
+        if (!startTs) { startTs = ts; lastTs = ts; lastStepTs = ts; }
+        var dt = Math.min(0.032, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        while (ts - lastStepTs >= STEP_MS) {
+          lastStepTs += STEP_MS;
+          completedSteps++;
+          prevShapeIdx = nextShapeIdx;
+          nextShapeIdx = (nextShapeIdx + 1) % SHAPES.length;
+          springVal = 0; springVel = 0;
+        }
+        var acc = STIFFNESS * (1 - springVal) - DAMPING * springVel;
+        springVel += acc * dt;
+        springVal += springVel * dt;
+        var paths = document.querySelectorAll('.m3e-morph-path');
+        var visible = [];
+        for (var k = 0; k < paths.length; k++) {
+          var svg = paths[k].ownerSVGElement;
+          if (svg && svg.getBoundingClientRect().width > 0) visible.push(paths[k]);
+        }
+        if (visible.length) {
+          var prevR = SHAPES[prevShapeIdx], nextR = SHAPES[nextShapeIdx];
+          for (var i = 0; i < N; i++) interpR[i] = Math.max(3, prevR[i] + (nextR[i] - prevR[i]) * springVal);
+          var globalRotation = ((ts - startTs) / STEP_MS) * 50;
+          var currentRotation = (globalRotation + (completedSteps + springVal) * 90) % 360;
+          var dStr = buildPath(interpR);
+          var tf = 'rotate(' + currentRotation.toFixed(2) + ' 24 24)';
+          for (var v = 0; v < visible.length; v++) {
+            visible[v].setAttribute('d', dStr);
+            visible[v].setAttribute('transform', tf);
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
 
     // 初始化下拉選項
     ['selDailyHour', 'selWeeklyHour', 'selMonthlyHour', 'sem1Hour', 'sem2Hour'].forEach(fillHourSelect);

@@ -454,6 +454,7 @@ function getSidebarHeartbeat() {
     dataRev: cache.get('rev_data') || '',
     monthRev: cache.get('rev_month') || '',
     noticeRev: cache.get('rev_notice') || '',
+    reminderRev: cache.get('rev_reminder') || '',
     listLastRow: listLastRow
   };
 }

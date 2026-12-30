@@ -51,7 +51,8 @@
 
 ## 4. 核心設計與資料規範
 
-1. **設計系統**：嚴格遵循 Material 3 / M3 Expressive 規範（CSS Custom Properties、表面階層、狀態層、膠囊／圓角規範、72 頂點雙重旋轉彈簧載入動畫）；不使用深色模式。
+1. **設計系統**：嚴格遵循 Material 3 / M3 Expressive 規範（CSS Custom Properties、表面階層、狀態層、膠囊／圓角規範）；不使用深色模式。
+   - **統一載入動畫（強制規範）**：任何新頁面、新功能或新彈窗**一律禁止使用一般圓形旋轉 spinner**，必須統一使用全站 **72 頂點多形狀變化雙重旋轉彈簧載入動畫**（`.m3e-loader` + `<svg viewBox="0 0 48 48"><path class="m3e-morph-path"/></svg>` 搭配 `CalendarSyncModal.html` 同款極座標彈簧形變 JS）。
 2. **所有刪除操作**：UI 涉及刪除時需盡量提供復原（Undo）機制。
 3. **`📋列表` 格式與排序規則**：
    - 字體固定 `'Noto Sans TC'`、水平垂直置中、日期格式一律 `yyyy/MM/dd`。

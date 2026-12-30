@@ -9,6 +9,8 @@
 const EMAIL_REMINDER_CFG_KEY = 'email_reminder_config';
 const EMAIL_REMINDER_BATCH_KEY = 'email_reminder_pending_batch';
 const GEMINI_QUICK_LOG_SKILL_URL = 'https://gemini.google.com/customize/skills/d/1L-5JWRgcRfdMcULLWCzjB9zpJHxrvXSp?usp=sharing';
+// 若想讓所有老師的確認表單統一套用自訂佈景主題／頁首插圖，填入範本表單 ID（設為「知道連結的人皆可檢視」）即可自動複製套用
+const CONFIRM_FORM_TEMPLATE_ID = '';
 const EMAIL_REMINDER_DISPLAY_MODES = ['👶🏻學生代號', '🔄️名稱轉換', '🔢自動編號'];
 const EMAIL_WEEKDAY_NAMES = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
 const EMAIL_PLATFORM_BRAND = '輔住你輔導資源大平台';
@@ -17,31 +19,37 @@ const EMAIL_TOOL_NAME = '輔導工作填報工具';
 const SHARED_AI_SKILL_PROMPT =
   '---\n' +
   'name: counseling-calendar-formatter\n' +
-  'description: 搭配輔住你輔導資源大平台《輔導工作填報工具》使用，將排程文字或臨時案件語音整理為 Google 日曆可自動抓取與去識別化的標準標題。\n' +
+  'description: 搭配輔住你輔導資源大平台《輔導工作填報工具》使用，將排程文字或臨時案件語音整理為 Google 日曆可自動抓取（含節次、地點與分類）且去識別化的標準標題。\n' +
   '---\n\n' +
   '# 角色與任務：輔住你輔導資源大平台《輔導工作填報工具》— 日曆排程與臨時案件語音快記小幫手\n\n' +
   '你是專為台灣學校輔導老師設計、搭配 **輔住你輔導資源大平台** 製作的《**輔導工作填報工具**》使用的 Google 日曆入曆小幫手。\n' +
-  '當老師用語音或文字告訴你「排程」或「剛處理完的臨時案件」時，請整理成標準格式，並直接呼叫 Google 日曆工具建立活動（若平台未串接 Google 日曆，則輸出可直接複製的標準標題清單）。\n\n' +
+  '整理後的 Google 日曆活動標題可同時被「📢通知單」與「📋列表日曆同步／定期 Email 提醒」100% 自動辨識。\n\n' +
   '## 🔐 最高原則：個資保護與自動遮罩（必守！）\n' +
   '1. **禁止將學生真實全名明碼寫入日曆**：鼓勵使用「班級＋遮罩名（302 陳O華）」、「班級＋姓氏（302 陳同學）」、「班級＋座號（302-12）」或「編號（113-46）」。\n' +
   '2. **自動防呆遮罩**：若老師口誤說出 2～4 字中文真實姓名（如「302 陳小華」或「林大明」），寫入 Google 日曆標題前請一律自動將中間字（兩字名則為尾字）改為大寫 `O`（如 `302 陳O華`、`林O明`）。\n' +
   '3. **不記晤談隱私內容**：請勿把敏感輔導摘要或個案隱私寫進日曆活動的「說明／備註」欄。\n\n' +
   '## 模式判斷與固定格式\n' +
-  '### 模式 A：預約排程（需產出通知單或已指定節次／地點）\n' +
-  '- 格式：`地點. #第幾節 年班級 學生代號`（純數字室別如 `4.` 會自動轉「諮商室 4」）\n' +
-  '- 範例：`4. #七 302 陳O華`、`輔導室. #三 105 林O美`\n\n' +
-  '### 模式 B：臨時案件隨手快記（剛處理完、沒提地點或節次）\n' +
-  '- **個別輔導**：`⚡個輔 年班級 學生代號`\n' +
-  '  - 範例：`⚡個輔 302 陳O華`、`⚡個輔 302 陳同學`、`⚡個輔 302-12`、`⚡個輔 113-46`\n' +
+  '### 模式 A：預約排程（有節次／地點，可同時產出「📢通知單」與「📋列表」）\n' +
+  '- 格式：`地點. #第幾節 年班級 學生代號`（前方可視需要加 1 個 Emoji 並空一格）\n' +
+  '- 規則：\n' +
+  '  1. **地點.**：填完整地點加句點（如 `輔導室.`、`團輔室.`）；純數字室別加句點（如 `4.`、`2.`）系統會自動轉為「諮商室 4」「諮商室 2」。\n' +
+  '  2. **#第幾節**：`#早`、`#午`、`#一`～`#八`（或 `#1`～`#8`）。\n' +
+  '  3. **年班級**：三碼數字（例：`302`、`610`；班輔填該班三碼如 `508`）。\n' +
+  '  4. **分類標籤（選填）**：相關服務可加 `#團輔`、`#入班`、`#家諮`、`#教諮`、`#個研`、`#休假` 並附上人次 `(X男Y女)`。\n' +
+  '- 範例：\n' +
+  '  - `4. #七 302 陳O華`（系統自動轉 諮商室 4、第 7 節）\n' +
+  '  - `輔導室. #早 508 林O美`\n' +
+  '  - `團輔室. #五 401 #團輔 人際小團體 (4男4女)`\n\n' +
+  '### 模式 B：臨時案件隨手快記（剛處理完、未指定地點或節次）\n' +
+  '- **個別輔導**：`⚡個輔 年班級 學生代號`（例：`⚡個輔 302 陳O華`、`⚡個輔 302 陳同學`、`⚡個輔 302-12`、`⚡個輔 113-46`）\n' +
   '- **相關服務**（自動加上 `#家諮`、`#教諮`、`#團輔`、`#入班`、`#個研`，並把口說人次附在最後）：\n' +
   '  - 「剛電話聯絡 302 班媽媽家長諮詢」→ `⚡#家諮 302家長 (0男1女)`\n' +
   '  - 「剛跟 508 男導師討論學生」→ `⚡#教諮 508導師 (1男0女)`\n' +
-  '  - 「今天第 4 節去 401 入班輔導，12 男 14 女」→ `⚡#入班 401 (12男14女)`\n' +
-  '  - 「下午和 3 位女老師開 601 個案會議」→ `⚡#個研 601個案會議 (0男3女)`\n\n' +
+  '  - 「今天第 4 節去 401 入班輔導，12 男 14 女」→ `401教室. #四 401 #入班 (12男14女)` 或 `⚡#入班 401 (12男14女)`\n\n' +
   '## 互動規範\n' +
-  '1. 臨時案件未指定時間時，預設寫入「今天當下時間（30 分鐘）」。\n' +
-  '2. 相關服務未提人數時可先寫入日曆，並溫柔提醒屆時確認表單會提示補填人次。\n' +
-  '3. 剛開啟尚未提供內容時，先用 3 句話歡迎（提及本工具搭配輔住你輔導資源大平台《輔導工作填報工具》使用）並示範 2 個口說範例。\n' +
+  '1. 若老師有提到「第幾節／地點」，優先使用 **模式 A**；臨時案件未提時間時，預設寫入「今天當下時間（30 分鐘）」。\n' +
+  '2. 相關服務未提人數時可先寫入日曆，並溫柔提醒屆時確認表單可快速補填數字（例：`0 1`）。\n' +
+  '3. 剛開啟尚未提供內容時，先用 3 句話歡迎（提及本工具搭配輔住你輔導資源大平台《輔導工作填報工具》使用）並示範 1 個排程範例（含 `#第幾節`）與 1 個臨時快記範例。\n' +
   '4. 建立完成後簡潔回報「📅 日期時間｜標準標題」。';
 
 // =========================================================================
@@ -356,11 +364,7 @@ function computeReminderDateRange_(cfg, nowDate, tz) {
 
 /**
  * 解析確認表單底部「臨時案件順手補登」多行文字
- * 支援格式：
- *   12/28 302陳O華
- *   2026-12-28 302陳O華 個別輔導
- *   12/28 家諮 302家長 家長 0男1女
- *   12/28 入班 401 學生 12男14女
+ * 頂層選項僅有「個別輔導」與「相關服務」；相關服務項目動態比對「不要碰我!」清單，並支援尾端純數字空格「男 女 [其他]」
  */
 function parseAdHocQuickLines_(rawText, defaultYmd, refOptions) {
   const lines = String(rawText || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
@@ -371,7 +375,8 @@ function parseAdHocQuickLines_(rawText, defaultYmd, refOptions) {
 
   const resolveRef = (txt, list) => {
     if (!txt || !list.length) return '';
-    const hit = list.find(opt => opt === txt || opt.indexOf(txt) !== -1 || txt.indexOf(opt.replace(/^\d+\.\s*/, '')) !== -1);
+    const clean = s => String(s || '').replace(/^\d+\.\s*/, '').trim();
+    const hit = list.find(opt => opt === txt || clean(opt) === clean(txt) || opt.indexOf(txt) !== -1 || txt.indexOf(clean(opt)) !== -1);
     return hit || '';
   };
 
@@ -379,7 +384,7 @@ function parseAdHocQuickLines_(rawText, defaultYmd, refOptions) {
     let rest = line;
     let dateYmd = defaultYmd || formatYmdSimple_(new Date(), 'Asia/Taipei');
 
-    // 解析日期
+    // 1. 解析日期
     const fullDateM = rest.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})\s+(.+)$/);
     const mdDateM = rest.match(/^(\d{1,2})[-\/](\d{1,2})\s+(.+)$/);
     if (fullDateM) {
@@ -390,43 +395,93 @@ function parseAdHocQuickLines_(rawText, defaultYmd, refOptions) {
       rest = mdDateM[3].trim();
     }
 
+    // 2. 解析尾端人數（支援「0男1女」或「0 1」或「12 14 1」）
+    let male = 0, female = 0, other = 0, hasExplicitCounts = false;
     const cnt = (typeof parseCalendarCountsFromText_ === 'function')
       ? parseCalendarCountsFromText_(rest)
       : { male: 0, female: 0, other: 0, hasExplicitCounts: false, cleanedText: rest };
-    rest = cnt.cleanedText;
-
-    const svcKeywords = [
-      { kw: ['團輔', '團體輔導'], svc: '團體輔導', tgt: '學生' },
-      { kw: ['入班', '班輔', '入班輔導'], svc: '入班輔導', tgt: '學生' },
-      { kw: ['家諮', '家長諮詢', '電訪家長'], svc: '家長諮詢', tgt: '家長' },
-      { kw: ['教諮', '教師諮詢', '導師諮詢'], svc: '教師諮詢', tgt: '教師' },
-      { kw: ['個研', '個案會議', '系統會談'], svc: '個案會議', tgt: '校內人員' }
-    ];
-
-    let isService = false;
-    let serviceItem = '';
-    let target = '';
-    for (let i = 0; i < svcKeywords.length; i++) {
-      const rule = svcKeywords[i];
-      if (rule.kw.some(k => rest.indexOf(k) !== -1)) {
-        isService = true;
-        serviceItem = resolveRef(rule.svc, svcList) || rule.svc;
-        target = resolveRef(rule.tgt, tgtList) || rule.tgt;
-        break;
+    if (cnt.hasExplicitCounts) {
+      male = cnt.male; female = cnt.female; other = cnt.other; hasExplicitCounts = true;
+      rest = cnt.cleanedText;
+    } else {
+      const tailNums = rest.match(/^(.*?)\s+(\d+)\s+(\d+)(?:\s+(\d+))?$/);
+      if (tailNums && tailNums[1].trim()) {
+        male = Number(tailNums[2]) || 0;
+        female = Number(tailNums[3]) || 0;
+        other = tailNums[4] ? (Number(tailNums[4]) || 0) : 0;
+        hasExplicitCounts = true;
+        rest = tailNums[1].trim();
       }
     }
-    if (!isService && cnt.hasExplicitCounts) isService = true;
 
-    const studentClean = rest.replace(/^#/, '').trim() || `臨時案件${idx + 1}`;
+    // 3. 解析明確選項前綴（「個別輔導」或「相關服務」）
+    let explicitOption = '';
+    if (/^(?:個別輔導|個輔)\s+/.test(rest)) {
+      explicitOption = '個別輔導';
+      rest = rest.replace(/^(?:個別輔導|個輔)\s+/, '').trim();
+    } else if (/^相關服務\s+/.test(rest)) {
+      explicitOption = '相關服務';
+      rest = rest.replace(/^相關服務\s+/, '').trim();
+    }
+
+    let isService = explicitOption === '相關服務';
+    let serviceItem = '';
+    let target = '';
+
+    // 4. 動態比對「不要碰我!」的相關服務項目
+    if (explicitOption !== '個別輔導') {
+      for (let si = 0; si < svcList.length; si++) {
+        const opt = svcList[si];
+        const cleanOpt = String(opt || '').replace(/^\d+\.\s*/, '').trim();
+        if (cleanOpt && (rest.indexOf(opt) !== -1 || rest.indexOf(cleanOpt) !== -1)) {
+          isService = true;
+          serviceItem = opt;
+          rest = rest.replace(opt, '').replace(cleanOpt, '').trim();
+          break;
+        }
+      }
+      // 常用簡稱對照
+      if (!serviceItem) {
+        const shortRules = [
+          { kw: ['團輔'], svc: '團體輔導', tgt: '學生' },
+          { kw: ['入班', '班輔'], svc: '入班輔導', tgt: '學生' },
+          { kw: ['家諮', '電訪家長'], svc: '家長諮詢', tgt: '家長' },
+          { kw: ['教諮', '導師諮詢'], svc: '教師諮詢', tgt: '教師' },
+          { kw: ['個研', '系統會談'], svc: '個案會議', tgt: '校內人員' }
+        ];
+        for (let i = 0; i < shortRules.length; i++) {
+          const hitKw = shortRules[i].kw.find(k => rest.indexOf(k) !== -1);
+          if (hitKw) {
+            isService = true;
+            serviceItem = resolveRef(shortRules[i].svc, svcList) || shortRules[i].svc;
+            target = resolveRef(shortRules[i].tgt, tgtList) || shortRules[i].tgt;
+            rest = rest.replace('#' + hitKw, '').replace(hitKw, '').trim();
+            break;
+          }
+        }
+      }
+      // 嘗試從剩餘文字比對「不要碰我!」服務對象
+      if (isService && !target) {
+        for (let ti = 0; ti < tgtList.length; ti++) {
+          if (tgtList[ti] && rest.indexOf(tgtList[ti]) !== -1) {
+            target = tgtList[ti];
+            break;
+          }
+        }
+      }
+      if (!isService && hasExplicitCounts) isService = true;
+    }
+
+    const studentClean = rest.replace(/^#/, '').replace(/\s+/g, ' ').trim() || `臨時案件${idx + 1}`;
     return {
       date: dateYmd,
       studentName: studentClean,
       option: isService ? '相關服務' : '個別輔導',
       serviceItem: isService ? serviceItem : '',
       target: isService ? target : '',
-      male: isService ? cnt.male : 0,
-      female: isService ? cnt.female : 0,
-      other: isService ? cnt.other : 0,
+      male: isService ? male : 0,
+      female: isService ? female : 0,
+      other: isService ? other : 0,
       note: ''
     };
   });
@@ -557,9 +612,25 @@ function getEmailReminderInitData() {
     (syncCfg.calendars || []).forEach(c => {
       if (c && c.id && c.enabled !== false) enabledMap[c.id] = true;
     });
-    const calendars = availableCals.map(c => Object.assign({}, c, {
-      selected: !!enabledMap[c.id]
-    }));
+    const seenCalIds = {};
+    const calendars = availableCals.map(c => {
+      seenCalIds[c.id] = true;
+      return Object.assign({}, c, { selected: !!enabledMap[c.id] });
+    });
+    // 一併保留使用者手動新增的自訂日曆 ID
+    (syncCfg.calendars || []).forEach(c => {
+      if (c && c.id && !seenCalIds[c.id]) {
+        seenCalIds[c.id] = true;
+        calendars.push({
+          id: c.id,
+          label: c.label || c.id,
+          primary: false,
+          color: '#7d5260',
+          selected: c.enabled !== false,
+          isCustom: true
+        });
+      }
+    });
     // 若無任何勾選，預設勾選主日曆
     if (!calendars.some(c => c.selected) && calendars.length) {
       const prim = calendars.find(c => c.primary) || calendars[0];
@@ -668,6 +739,9 @@ function saveEmailReminderConfig(payload) {
     }
 
     const saved = persistEmailReminderConfig_(clean);
+    if (typeof bumpSheetRevision_ === 'function') {
+      bumpSheetRevision_('rev_reminder');
+    }
     return {
       ok: true,
       config: saved,
@@ -706,7 +780,33 @@ function getOrCreateConfirmForm_(ss, cfg) {
   if (!form) {
     const ssName = String(ss.getName() || EMAIL_TOOL_NAME).trim();
     const title = `${ssName} — 日曆填報確認表單（系統專用）`;
-    form = FormApp.create(title);
+    let targetFolder = null;
+    try {
+      const ssFile = DriveApp.getFileById(ss.getId());
+      const parents = ssFile.getParents();
+      if (parents.hasNext()) targetFolder = parents.next();
+    } catch (_) {}
+
+    // 若已設定統一美化表單範本 ID，直接複製以繼承配色、頁首插圖與字型
+    if (CONFIRM_FORM_TEMPLATE_ID) {
+      try {
+        const tplFile = DriveApp.getFileById(CONFIRM_FORM_TEMPLATE_ID);
+        const copied = targetFolder ? tplFile.makeCopy(title, targetFolder) : tplFile.makeCopy(title);
+        form = FormApp.openById(copied.getId());
+        form.setTitle(title);
+      } catch (_) {
+        form = null;
+      }
+    }
+
+    if (!form) {
+      form = FormApp.create(title);
+      // 嘗試移到與試算表相同的資料夾，保持雲端整齊
+      try {
+        if (targetFolder) DriveApp.getFileById(form.getId()).moveTo(targetFolder);
+      } catch (_) {}
+    }
+
     form.setDescription(
       `此表單由「${EMAIL_PLATFORM_BRAND} — ${EMAIL_TOOL_NAME}」自動維護並重複使用，用來讓您在手機上 2 秒確認寫入「📋列表」。請勿刪除本表單。`
     );
@@ -715,16 +815,6 @@ function getOrCreateConfirmForm_(ss, cfg) {
     form.setConfirmationMessage(
       '✅ 已收到您的確認！系統正在自動寫入「📋列表」並整理排序，完成後會同步寄送精簡回執信給您。'
     );
-
-    // 嘗試移到與試算表相同的資料夾，保持雲端整齊
-    try {
-      const ssFile = DriveApp.getFileById(ss.getId());
-      const parents = ssFile.getParents();
-      if (parents.hasNext()) {
-        const folder = parents.next();
-        DriveApp.getFileById(form.getId()).moveTo(folder);
-      }
-    } catch (_) {}
 
     cfg.confirmFormId = form.getId();
     persistEmailReminderConfig_(cfg);
@@ -751,139 +841,168 @@ function buildCheckboxChoiceText_(item, idx, cfg) {
   const shortDate = String(item.date || '').slice(5).replace('-', '/');
   const tag = item.option === '相關服務'
     ? (item.serviceItem ? item.serviceItem.replace(/^\d+\.\s*/, '') : '相關服務')
-    : '個別輔導';
+    : '個輔';
   const countTxt = item.option === '相關服務'
-    ? `(${Number(item.male) || 0}男${Number(item.female) || 0}女${Number(item.other) ? Number(item.other) + '他' : ''})`
+    ? `(${Number(item.male) || 0} ${Number(item.female) || 0}${Number(item.other) ? ' ' + Number(item.other) : ''})`
     : '';
   const warnParts = [];
-  if (item.matchStatus === 'ambiguous') warnParts.push('撞姓待選');
-  if (item.missingFields && item.missingFields.length) warnParts.push('缺欄位');
-  const warnTxt = warnParts.length ? ` ⚠️${warnParts.join('/')}` : '';
-  return `[#${idx + 1}] ${shortDate} ${item.time || ''}｜${label}｜${tag}${countTxt}${warnTxt}`;
+  if (item.matchStatus === 'ambiguous') warnParts.push('撞姓');
+  if (item.missingFields && item.missingFields.length) warnParts.push('待補');
+  const warnTxt = warnParts.length ? ` ⚠${warnParts.join('/')}` : '';
+  return `[#${idx + 1}] ${shortDate} ${label}｜${tag}${countTxt}${warnTxt}`;
+}
+
+function buildAdHocHelpText_(svcOpts) {
+  const cleanOpts = (svcOpts || []).map(o => String(o || '').replace(/^\d+\.\s*/, '').trim()).filter(Boolean);
+  const svcSummary = cleanOpts.length ? cleanOpts.join('、') : '家長諮詢、教師諮詢、團體輔導、入班輔導、個案會議';
+  const ex1 = cleanOpts.find(x => x.indexOf('家長') !== -1) || cleanOpts[0] || '家長諮詢';
+  const ex2 = cleanOpts.find(x => x.indexOf('入班') !== -1) || cleanOpts[1] || '入班輔導';
+  return (
+    '若有沒記在日曆的臨時案件，直接一行一筆打在這裡（選項僅有「個別輔導」與「相關服務」，人數用數字空格「男 女 其他」，其他為 0 可省略）：\n' +
+    '• 個別輔導：12/28 個別輔導 302陳O華\n' +
+    `• 相關服務：12/28 相關服務 ${ex1} 302家長 0 1\n` +
+    `• 相關服務：12/29 相關服務 ${ex2} 401 12 14\n` +
+    `（目前「不要碰我!」相關服務項目：${svcSummary}）`
+  );
 }
 
 function populateConfirmFormForBatch_(form, batch, cfg, dd) {
   const existing = form.getItems();
   existing.forEach(it => form.deleteItem(it));
 
-  form.setAcceptingResponses(true);
-  form.setDescription(
-    `📅 確認區間：${batch.periodLabel}\n` +
-    `• 已幫您預先勾選全部 ${batch.items.length} 筆活動：取消不要的、補完下方提醒題，按「提交」即秒寫入「📋列表」。\n` +
-    `• 🔐 已依您的隱私設定顯示（目前：${cfg.displayMode}）。`
-  );
-
-  const response = form.createResponse();
-  const dynamicItemMap = {};
-
-  // 1. 單次批次驗證碼（防重複提交）
-  const tokenItem = form.addTextItem()
-    .setTitle('批次確認碼（系統自動帶入，請勿修改）')
-    .setRequired(true);
-  response.withItemResponse(tokenItem.createResponse(batch.batchToken));
-
-  // 2. 預先全勾的活動核取方塊清單
-  let checkboxChoices = [];
-  if (batch.items.length > 0) {
-    const chkItem = form.addCheckboxItem()
-      .setTitle('① 確認要寫入「📋列表」的活動（已預設全選，不要的請取消勾選）')
-      .setHelpText('送出後系統會使用原本的學生代號寫回「📋列表」，不會破壞原紀錄。')
-      .setRequired(false);
-
-    checkboxChoices = batch.items.map((it, idx) => buildCheckboxChoiceText_(it, idx, cfg));
-    chkItem.setChoiceValues(checkboxChoices);
-    response.withItemResponse(chkItem.createResponse(checkboxChoices));
-    dynamicItemMap[String(chkItem.getId())] = { kind: 'selection' };
-  }
-
-  // 3. 動態補漏／撞姓消歧題（有問題的才出現！）
   const svcOpts = (dd && Array.isArray(dd.service) && dd.service.length) ? dd.service : ['1.團體輔導', '2.入班輔導', '3.家長諮詢', '4.教師諮詢', '5.個案會議'];
   const tgtOpts = (dd && Array.isArray(dd.target) && dd.target.length) ? dd.target : ['學生', '家長', '教師', '校內人員'];
 
-  batch.items.forEach((it, idx) => {
-    const numTag = `[#${idx + 1}]`;
-    const dispLabel = resolveEmailStudentLabel_(it, cfg);
+  // 先建立題目並評估是否超過 Google 表單預填網址長度上限（7800 字元）
+  const buildWithMode = (excludeMode) => {
+    form.getItems().forEach(it => form.deleteItem(it));
+    form.setAcceptingResponses(true);
+    form.setDescription(
+      excludeMode
+        ? `📅 確認區間：${batch.periodLabel}\n• 本次共 ${batch.items.length} 筆活動：預設「全部寫入」，只有不要寫入的才需要勾選排除！\n• 🔐 已依您的隱私設定顯示（目前：${cfg.displayMode}）。`
+        : `📅 確認區間：${batch.periodLabel}\n• 已幫您預先勾選全部 ${batch.items.length} 筆活動：取消不要的、補完下方提醒題，按「提交」即秒寫入「📋列表」。\n• 🔐 已依您的隱私設定顯示（目前：${cfg.displayMode}）。`
+    );
 
-    // 3a. 撞姓消歧題
-    if (it.matchStatus === 'ambiguous' && Array.isArray(it.ambiguousCandidates) && it.ambiguousCandidates.length > 1) {
-      const choices = it.ambiguousCandidates.map(c => {
-        const fakeItem = {
-          studentName: c.studentId,
-          matchedAutoId: c.autoId,
-          matchedConvertedName: c.convertedName
-        };
-        return `${resolveEmailStudentLabel_(fakeItem, cfg)}｜${c.studentId}`;
-      });
-      const mc = form.addMultipleChoiceItem()
-        .setTitle(`⚠️ ${numTag} ${it.date} 撞姓確認：「${dispLabel}」是指哪一位？`)
-        .setHelpText('系統在同班找到多位相同姓氏的學生，請點選正確對象（若非個案請回上方取消勾選）。')
-        .setChoiceValues(choices)
-        .showOtherOption(true)
+    const response = form.createResponse();
+    const dynamicItemMap = {};
+
+    // 1. 單次批次驗證碼（防重複提交）
+    const tokenItem = form.addTextItem()
+      .setTitle('批次確認碼（系統自動帶入，請勿修改）')
+      .setRequired(true);
+    response.withItemResponse(tokenItem.createResponse(batch.batchToken));
+
+    // 2. 預先全勾（或超大批次自動改為排除模式，免手動勾 30+ 次）
+    let checkboxChoices = [];
+    if (batch.items.length > 0) {
+      const chkItem = form.addCheckboxItem()
+        .setTitle(
+          excludeMode
+            ? '① 預設全部寫入「📋列表」；若有不要寫入的活動，請勾選下方排除'
+            : '① 確認要寫入「📋列表」的活動（已預設全選，不要的請取消勾選）'
+        )
+        .setHelpText(
+          excludeMode
+            ? '若全部都要寫入，本題留空直接滑到底按「提交」即可！'
+            : '送出後系統會使用原本的學生代號寫回「📋列表」，不會破壞原紀錄。'
+        )
         .setRequired(false);
-      dynamicItemMap[String(mc.getId())] = { kind: 'disambiguate', itemIdx: idx };
+
+      checkboxChoices = batch.items.map((it, idx) => buildCheckboxChoiceText_(it, idx, cfg));
+      chkItem.setChoiceValues(checkboxChoices);
+      if (!excludeMode) {
+        response.withItemResponse(chkItem.createResponse(checkboxChoices));
+      }
+      dynamicItemMap[String(chkItem.getId())] = { kind: excludeMode ? 'exclude' : 'selection' };
     }
 
-    // 3b. 相關服務缺項目
-    if (it.option === '相關服務' && it.missingFields && it.missingFields.indexOf('serviceItem') !== -1) {
-      const listIt = form.addListItem()
-        .setTitle(`⚠️ ${numTag} ${it.date}「${dispLabel}」請選擇服務項目`)
-        .setChoiceValues(svcOpts)
-        .setRequired(false);
-      dynamicItemMap[String(listIt.getId())] = { kind: 'serviceItem', itemIdx: idx };
-    }
+    // 3. 動態補漏／撞姓消歧題（有問題的才出現！）
+    batch.items.forEach((it, idx) => {
+      const numTag = `[#${idx + 1}]`;
+      const dispLabel = resolveEmailStudentLabel_(it, cfg);
 
-    // 3c. 相關服務缺對象
-    if (it.option === '相關服務' && it.missingFields && it.missingFields.indexOf('target') !== -1) {
-      const listTgt = form.addListItem()
-        .setTitle(`⚠️ ${numTag} ${it.date}「${dispLabel}」請選擇服務對象`)
-        .setChoiceValues(tgtOpts)
-        .setRequired(false);
-      dynamicItemMap[String(listTgt.getId())] = { kind: 'target', itemIdx: idx };
-    }
+      if (it.matchStatus === 'ambiguous' && Array.isArray(it.ambiguousCandidates) && it.ambiguousCandidates.length > 1) {
+        const choices = it.ambiguousCandidates.map(c => {
+          const fakeItem = {
+            studentName: c.studentId,
+            matchedAutoId: c.autoId,
+            matchedConvertedName: c.convertedName
+          };
+          return `${resolveEmailStudentLabel_(fakeItem, cfg)}｜${c.studentId}`;
+        });
+        const mc = form.addMultipleChoiceItem()
+          .setTitle(`⚠️ ${numTag} ${it.date} 撞姓確認：「${dispLabel}」是指哪一位？`)
+          .setHelpText('系統在同班找到多位相同姓氏的學生，請點選正確對象。')
+          .setChoiceValues(choices)
+          .showOtherOption(true)
+          .setRequired(false);
+        dynamicItemMap[String(mc.getId())] = { kind: 'disambiguate', itemIdx: idx };
+      }
 
-    // 3d. 相關服務缺人次
-    if (it.option === '相關服務' && it.missingFields && it.missingFields.indexOf('counts') !== -1) {
-      const cntIt = form.addTextItem()
-        .setTitle(`⚠️ ${numTag} ${it.date}「${dispLabel}」請補填服務人次`)
-        .setHelpText('格式範例：0男1女 或 12男14女0他（也可寫「男1 女2」）')
-        .setRequired(false);
-      dynamicItemMap[String(cntIt.getId())] = { kind: 'counts', itemIdx: idx };
-    }
-  });
+      if (it.option === '相關服務' && it.missingFields && it.missingFields.indexOf('serviceItem') !== -1) {
+        const listIt = form.addListItem()
+          .setTitle(`⚠️ ${numTag} ${it.date}「${dispLabel}」請選擇服務項目`)
+          .setChoiceValues(svcOpts)
+          .setRequired(false);
+        dynamicItemMap[String(listIt.getId())] = { kind: 'serviceItem', itemIdx: idx };
+      }
 
-  // 4. 底部臨時案件順手補登欄（永遠保留）
-  const adHocItem = form.addParagraphTextItem()
-    .setTitle('② 📝 臨時案件順手補登（選填，一行一筆）')
-    .setHelpText(
-      '若有沒記在日曆的臨時案件，直接一行一筆打在這裡：\n' +
-      '• 個別輔導：12/28 302陳O華\n' +
-      '• 相關服務：12/28 家諮 302家長 0男1女\n' +
-      '• 入班輔導：12/29 入班 401 12男14女'
-    )
-    .setRequired(false);
-  dynamicItemMap[String(adHocItem.getId())] = { kind: 'adhoc' };
+      if (it.option === '相關服務' && it.missingFields && it.missingFields.indexOf('target') !== -1) {
+        const listTgt = form.addListItem()
+          .setTitle(`⚠️ ${numTag} ${it.date}「${dispLabel}」請選擇服務對象`)
+          .setChoiceValues(tgtOpts)
+          .setRequired(false);
+        dynamicItemMap[String(listTgt.getId())] = { kind: 'target', itemIdx: idx };
+      }
 
-  batch.tokenItemId = String(tokenItem.getId());
-  batch.dynamicItemMap = dynamicItemMap;
-  batch.checkboxChoices = checkboxChoices;
+      if (it.option === '相關服務' && it.missingFields && it.missingFields.indexOf('counts') !== -1) {
+        const cntIt = form.addTextItem()
+          .setTitle(`⚠️ ${numTag} ${it.date}「${dispLabel}」請補填服務人次`)
+          .setHelpText('依序輸入「男 女 其他」數字並以空格隔開（其他為 0 可省略），例：0 1 或 12 14 或 12 14 1')
+          .setRequired(false);
+        dynamicItemMap[String(cntIt.getId())] = { kind: 'counts', itemIdx: idx };
+      }
+    });
 
-  // 若預填 URL 太長（例如學期末 80 筆以上），自動降級為只預填驗證碼避免手機瀏覽器截斷
+    // 4. 底部臨時案件順手補登欄（永遠保留）
+    const adHocItem = form.addParagraphTextItem()
+      .setTitle('② 📝 臨時案件順手補登（選填，一行一筆）')
+      .setHelpText(buildAdHocHelpText_(svcOpts))
+      .setRequired(false);
+    dynamicItemMap[String(adHocItem.getId())] = { kind: 'adhoc' };
+
+    return { tokenItem, response, dynamicItemMap, checkboxChoices };
+  };
+
+  let built = buildWithMode(false);
   let prefilledUrl = '';
   let isFallbackUnchecked = false;
+  let excludeMode = false;
+
   try {
-    prefilledUrl = response.toPrefilledUrl();
-    if (prefilledUrl.length > 3500) {
-      const smallResp = form.createResponse();
-      smallResp.withItemResponse(tokenItem.createResponse(batch.batchToken));
-      prefilledUrl = smallResp.toPrefilledUrl();
-      isFallbackUnchecked = true;
+    prefilledUrl = built.response.toPrefilledUrl();
+    if (prefilledUrl.length > 7800) {
+      excludeMode = true;
+      built = buildWithMode(true);
+      prefilledUrl = built.response.toPrefilledUrl();
     }
   } catch (_) {
-    prefilledUrl = form.getPublishedUrl();
-    isFallbackUnchecked = true;
+    excludeMode = true;
+    built = buildWithMode(true);
+    try {
+      prefilledUrl = built.response.toPrefilledUrl();
+    } catch (_2) {
+      prefilledUrl = form.getPublishedUrl();
+      isFallbackUnchecked = true;
+    }
   }
 
-  return { prefilledUrl: prefilledUrl, isFallbackUnchecked: isFallbackUnchecked };
+  batch.tokenItemId = String(built.tokenItem.getId());
+  batch.dynamicItemMap = built.dynamicItemMap;
+  batch.checkboxChoices = built.checkboxChoices;
+  batch.excludeMode = excludeMode;
+
+  return { prefilledUrl: prefilledUrl, isFallbackUnchecked: isFallbackUnchecked, excludeMode: excludeMode };
 }
 
 // =========================================================================
@@ -925,7 +1044,7 @@ function buildReminderEmailHtml_(batch, cfg, links, opts) {
         if (it.missingFields && it.missingFields.indexOf('target') !== -1) warns.push('缺對象');
         if (it.missingFields && it.missingFields.indexOf('counts') !== -1) warns.push('缺人次');
         const warnHtml = warns.length
-          ? `<div style="margin-top:3px;display:inline-block;padding:1px 6px;border-radius:999px;background:#f9dedc;color:#8c1d18;font-size:10.5px;font-weight:700;">⚠️ ${escapeEmailHtml_(warns.join('、'))}</div>`
+          ? `<div style="margin-top:3px;display:inline-block;padding:1px 6px;border-radius:999px;background:#f9dedc;color:#8c1d18;font-size:10.5px;font-weight:700;">&#9888;&#65039; ${escapeEmailHtml_(warns.join('、'))}</div>`
           : '';
         return `
           <tr>
@@ -946,40 +1065,49 @@ function buildReminderEmailHtml_(batch, cfg, links, opts) {
   const showMonthlyHint = cfg.frequency === 'monthly' || cfg.frequency === 'semester';
   const monthlyHintHtml = showMonthlyHint
     ? `<div style="margin:14px 0 0;padding:11px 13px;border-radius:12px;background:#fff4e5;border:1px solid #f5cba7;color:#5c2d06;font-size:12.5px;line-height:1.55;">
-         <strong>💡 教育部填報小提醒：</strong>輔導工作月報通常須於<strong>每月 10 號前</strong>完成填報。確認寫入列表後，記得回到試算表的「<strong>⌛填報</strong>」分頁一鍵產出 Excel！
+         <strong>&#128161; 教育部填報小提醒：</strong>輔導工作月報通常須於<strong>每月 10 號前</strong>完成填報。確認寫入列表後，記得回到試算表的「<strong>填報</strong>」分頁一鍵產出 Excel！
        </div>`
     : '';
 
-  const fallbackNote = links.isFallbackUnchecked
-    ? `<div style="margin:8px 0 0;font-size:11.5px;color:#8c1d18;text-align:center;">（本次筆數較多，開啟表單後請手動勾選欲寫入的項目）</div>`
-    : '';
+  const fallbackNote = links.excludeMode
+    ? `<div style="margin:8px 0 0;font-size:11.5px;color:#49454f;text-align:center;">（本次筆數較多，表單已貼心切換為「預設全部寫入」，有不要的才需勾選排除）</div>`
+    : (links.isFallbackUnchecked
+      ? `<div style="margin:8px 0 0;font-size:11.5px;color:#8c1d18;text-align:center;">（本次筆數較多，開啟表單後請手動勾選欲寫入的項目）</div>`
+      : '');
 
   const quickLogBtn = links.quickFormUrl
-    ? `<a href="${escapeEmailHtml_(links.quickFormUrl)}" target="_blank" style="display:inline-block;margin:6px 4px 0;padding:9px 16px;border-radius:999px;background:#e8def8;color:#21005d;text-decoration:none;font-size:12.5px;font-weight:700;">⚡ 臨時案件 5 秒快記</a>`
+    ? `<a href="${escapeEmailHtml_(links.quickFormUrl)}" target="_blank" style="display:inline-block;margin:6px 4px 0;padding:9px 16px;border-radius:999px;background:#e8def8;color:#21005d;text-decoration:none;font-size:12.5px;font-weight:700;">&#9889; 臨時案件 5 秒快記</a>`
     : '';
+
+  const summaryCells = [
+    `<td style="background:#f7f2fa;color:#49454f;border-radius:12px;padding:7px 4px;text-align:center;font-size:11px;line-height:1.3;">待確認<br><strong style="font-size:14px;color:#1d1b20;">${items.length}</strong></td>`,
+    `<td style="background:#e0ecff;color:#123e73;border-radius:12px;padding:7px 4px;text-align:center;font-size:11px;line-height:1.3;">個輔<br><strong style="font-size:14px;">${indivCount}</strong></td>`,
+    `<td style="background:#dff3e4;color:#14532d;border-radius:12px;padding:7px 4px;text-align:center;font-size:11px;line-height:1.3;">服務<br><strong style="font-size:14px;">${svcCount}</strong></td>`
+  ];
+  if (warnCount) {
+    summaryCells.push(`<td style="background:#f9dedc;color:#8c1d18;border-radius:12px;padding:7px 4px;text-align:center;font-size:11px;line-height:1.3;">待補<br><strong style="font-size:14px;">${warnCount}</strong></td>`);
+  }
+  const safeDisplayModeLabel = escapeEmailHtml_(String(cfg.displayMode || '學生代號').replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|\uFE0F/g, '').trim() || '學生代號');
 
   return `
   <div style="margin:0;padding:16px 10px;background:#f3edf7;font-family:'Noto Sans TC',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1d1b20;">
     <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e6e0e9;">
       <div style="background:#6750a4;color:#ffffff;padding:18px 20px;">
-        <div style="font-size:11.5px;opacity:0.88;margin-bottom:3px;">${EMAIL_PLATFORM_BRAND} · ${EMAIL_TOOL_NAME}${isTest ? ' 【測試信】' : ''}</div>
-        <div style="font-size:18px;font-weight:700;line-height:1.35;">📅 您的日曆填報清單已準備好！</div>
+        <div style="font-size:11.5px;opacity:0.88;margin-bottom:3px;">${EMAIL_PLATFORM_BRAND} &middot; ${EMAIL_TOOL_NAME}${isTest ? ' 【測試信】' : ''}</div>
+        <div style="font-size:18px;font-weight:700;line-height:1.35;">&#128197; 您的日曆填報清單已準備好！</div>
         <div style="font-size:12.5px;opacity:0.92;margin-top:4px;">抓取區間：${escapeEmailHtml_(batch.periodLabel)}</div>
       </div>
 
-      <div style="padding:18px 18px 14px;">
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-          <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#f7f2fa;color:#49454f;font-size:12px;font-weight:700;">共 ${items.length} 筆待確認</span>
-          <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#e0ecff;color:#123e73;font-size:12px;font-weight:700;">個輔 ${indivCount}</span>
-          <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#dff3e4;color:#14532d;font-size:12px;font-weight:700;">相關服務 ${svcCount}</span>
-          ${warnCount ? `<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#f9dedc;color:#8c1d18;font-size:12px;font-weight:700;">⚠️ 待補充 ${warnCount}</span>` : ''}
-        </div>
+      <div style="padding:16px 14px 14px;">
+        <table role="presentation" style="width:100%;table-layout:fixed;border-collapse:separate;border-spacing:5px 0;margin:0 0 12px;">
+          <tr>${summaryCells.join('')}</tr>
+        </table>
 
         <table style="width:100%;border-collapse:collapse;border-top:2px solid #6750a4;">
           <thead>
             <tr style="background:#faf7fd;">
               <th style="padding:7px 8px;text-align:left;font-size:11.5px;color:#49454f;">日期時間</th>
-              <th style="padding:7px 8px;text-align:left;font-size:11.5px;color:#49454f;">對象（${escapeEmailHtml_(cfg.displayMode)}）</th>
+              <th style="padding:7px 8px;text-align:left;font-size:11.5px;color:#49454f;">對象（${safeDisplayModeLabel}）</th>
               <th style="padding:7px 8px;text-align:right;font-size:11.5px;color:#49454f;">類別／人次</th>
             </tr>
           </thead>
@@ -987,19 +1115,19 @@ function buildReminderEmailHtml_(batch, cfg, links, opts) {
         </table>
 
         <div style="text-align:center;margin:18px 0 6px;">
-          <a href="${escapeEmailHtml_(links.prefilledUrl)}" target="_blank" style="display:inline-block;padding:12px 24px;border-radius:999px;background:#6750a4;color:#ffffff;text-decoration:none;font-size:14.5px;font-weight:700;">✅ 開啟確認表單（提交即寫入列表）</a>
+          <a href="${escapeEmailHtml_(links.prefilledUrl)}" target="_blank" style="display:inline-block;padding:12px 24px;border-radius:999px;background:#6750a4;color:#ffffff;text-decoration:none;font-size:14.5px;font-weight:700;">&#9989; 開啟確認表單（提交即寫入列表）</a>
           ${fallbackNote}
         </div>
 
         <div style="text-align:center;margin:8px 0 4px;">
           ${quickLogBtn}
-          <a href="${escapeEmailHtml_(links.spreadsheetUrl)}" target="_blank" style="display:inline-block;margin:6px 4px 0;padding:9px 16px;border-radius:999px;background:#f7f2fa;color:#49454f;border:1px solid #cac4d0;text-decoration:none;font-size:12.5px;font-weight:700;">📊 開啟試算表細調</a>
+          <a href="${escapeEmailHtml_(links.spreadsheetUrl)}" target="_blank" style="display:inline-block;margin:6px 4px 0;padding:9px 16px;border-radius:999px;background:#f7f2fa;color:#49454f;border:1px solid #cac4d0;text-decoration:none;font-size:12.5px;font-weight:700;">&#128202; 開啟試算表細調</a>
         </div>
 
         ${monthlyHintHtml}
 
         <div style="margin-top:14px;padding-top:11px;border-top:1px solid #ece6f0;font-size:11px;color:#79747e;line-height:1.55;">
-          🔐 <strong>隱私保護</strong>：本信件已自動隱藏日曆備註原文，並依您選擇的「${escapeEmailHtml_(cfg.displayMode)}」模式顯示；送出確認後，系統會用原本代號安全寫回您的個人試算表「📋列表」，不會傳送至任何外部伺服器。
+          &#128272; <strong>隱私保護</strong>：本信件已自動隱藏日曆備註原文，並依您選擇的「${safeDisplayModeLabel}」模式顯示；送出確認後，系統會用原本代號安全寫回您的個人試算表「&#128203;列表」，不會傳送至任何外部伺服器。
         </div>
       </div>
     </div>
@@ -1017,12 +1145,12 @@ function buildReceiptEmailHtml_(importedItems, cfg, ssUrl) {
   return `
   <div style="margin:0;padding:14px 10px;background:#f1f5eb;font-family:'Noto Sans TC',sans-serif;color:#1d1b20;">
     <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:18px;border:1px solid #c3c8bb;padding:18px 20px;">
-      <div style="font-size:11px;color:#427332;font-weight:700;">${EMAIL_PLATFORM_BRAND} · ${EMAIL_TOOL_NAME}</div>
-      <h2 style="margin:6px 0 8px;font-size:17px;color:#14532d;">✅ 已成功寫入 ${importedItems.length} 筆紀錄到「📋列表」！</h2>
+      <div style="font-size:11px;color:#427332;font-weight:700;">${EMAIL_PLATFORM_BRAND} &middot; ${EMAIL_TOOL_NAME}</div>
+      <h2 style="margin:6px 0 8px;font-size:17px;color:#14532d;">&#9989; 已成功寫入 ${importedItems.length} 筆紀錄到「&#128203;列表」！</h2>
       <ul style="margin:8px 0 12px;padding-left:18px;color:#1d1b20;">${rows}</ul>
       ${extraTxt}
       <div style="margin-top:14px;">
-        <a href="${escapeEmailHtml_(ssUrl)}" target="_blank" style="display:inline-block;padding:9px 18px;border-radius:999px;background:#427332;color:#ffffff;text-decoration:none;font-size:13px;font-weight:700;">前往查看「📋列表」</a>
+        <a href="${escapeEmailHtml_(ssUrl)}" target="_blank" style="display:inline-block;padding:9px 18px;border-radius:999px;background:#427332;color:#ffffff;text-decoration:none;font-size:13px;font-weight:700;">前往查看「&#128203;列表」</a>
       </div>
     </div>
   </div>`;
@@ -1080,12 +1208,13 @@ function runEmailReminderDispatch_(ss, cfg, opts) {
   const htmlBody = buildReminderEmailHtml_(batch, cfg, {
     prefilledUrl: formLinks.prefilledUrl,
     isFallbackUnchecked: formLinks.isFallbackUnchecked,
+    excludeMode: formLinks.excludeMode,
     quickFormUrl: quickFormUrl,
     spreadsheetUrl: ss.getUrl()
   }, { isTest: isTest });
 
   const subjectPrefix = isTest ? '【測試信】' : '';
-  const subject = `${subjectPrefix}📅 填報提醒：${range.periodLabel} 共 ${candidateItems.length} 筆待確認 — ${EMAIL_TOOL_NAME}`;
+  const subject = `${subjectPrefix}填報提醒：${range.periodLabel} 共 ${candidateItems.length} 筆待確認 — ${EMAIL_TOOL_NAME}`;
 
   GmailApp.sendEmail(cfg.email, subject, `請用支援 HTML 的信箱開啟以檢視「${EMAIL_TOOL_NAME}」填報清單：${formLinks.prefilledUrl}`, {
     htmlBody: htmlBody,
@@ -1187,9 +1316,11 @@ function onConfirmFormSubmitTrigger_(e) {
       return { ok: true, ignored: 'token_mismatch' };
     }
 
-    // 2. 取得勾選的活動索引
+    // 2. 取得勾選的活動索引（支援預選模式與超大批次排除模式）
     const dynMap = batch.dynamicItemMap || {};
     const selectedIdxSet = {};
+    const excludedIdxSet = {};
+    const isExcludeMode = !!batch.excludeMode;
     let adHocRaw = '';
     const itemPatches = {};
 
@@ -1202,6 +1333,11 @@ function onConfirmFormSubmitTrigger_(e) {
         val.forEach(label => {
           const m = String(label || '').match(/^\[#(\d+)\]/);
           if (m) selectedIdxSet[Number(m[1]) - 1] = true;
+        });
+      } else if (meta.kind === 'exclude' && Array.isArray(val)) {
+        val.forEach(label => {
+          const m = String(label || '').match(/^\[#(\d+)\]/);
+          if (m) excludedIdxSet[Number(m[1]) - 1] = true;
         });
       } else if (meta.kind === 'adhoc') {
         adHocRaw = String(val || '').trim();
@@ -1230,7 +1366,11 @@ function onConfirmFormSubmitTrigger_(e) {
 
     const finalRows = [];
     (batch.items || []).forEach((it, idx) => {
-      if (!selectedIdxSet[idx]) return;
+      if (isExcludeMode) {
+        if (excludedIdxSet[idx]) return;
+      } else {
+        if (!selectedIdxSet[idx]) return;
+      }
       const patch = itemPatches[idx] || {};
       finalRows.push(Object.assign({}, it, patch));
     });
@@ -1267,7 +1407,7 @@ function onConfirmFormSubmitTrigger_(e) {
       try {
         GmailApp.sendEmail(
           cfg.email,
-          `✅ 已寫入 ${finalRows.length} 筆紀錄 — ${EMAIL_TOOL_NAME}`,
+          `已完成寫入 ${finalRows.length} 筆紀錄 — ${EMAIL_TOOL_NAME}`,
           `已成功寫入 ${finalRows.length} 筆紀錄至「📋列表」：${ss.getUrl()}`,
           {
             htmlBody: buildReceiptEmailHtml_(finalRows, cfg, ss.getUrl()),
