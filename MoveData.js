@@ -428,10 +428,12 @@ function runMoveDataFromSidebar(payload) {
       nextSheet: listSheet ? SHEET_NAME : nSS.getActiveSheet().getName()
     };
 
-    try {
-      showMoveResultModal_(result);
-    } catch (modalErr) {
-      Logger.log('顯示搬移完成彈窗失敗：' + modalErr.message);
+    if (!(payload && payload.skipResultModal)) {
+      try {
+        showMoveResultModal_(result);
+      } catch (modalErr) {
+        Logger.log('顯示搬移完成彈窗失敗：' + modalErr.message);
+      }
     }
 
     return result;

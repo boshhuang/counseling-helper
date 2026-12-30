@@ -25,6 +25,9 @@
       --error-text: #8c1d18;
       --warn-bg: #fff4e5;
       --warn-text: #6e3700;
+      --ok-bg: #e6f4ea;
+      --ok-border: #81c995;
+      --ok-text: #134e26;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -33,49 +36,64 @@
       background: var(--surface); color: var(--on-surface);
     }
     .wrap {
-      padding: 18px 20px 16px;
-      display: flex; flex-direction: column; gap: 12px;
+      padding: 16px 20px 15px;
+      display: flex; flex-direction: column; gap: 11px;
       min-height: 100%;
     }
-    .step-dots { display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 2px; }
-    .step-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--outline); transition: 0.2s; }
-    .step-dot.active { width: 24px; background: var(--primary); }
-    .step-pane { display: none; flex-direction: column; gap: 12px; flex: 1; }
+    .step-header {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+    }
+    .step-dots { display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .step-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--outline); transition: 0.22s ease; }
+    .step-dot.active { width: 26px; background: var(--primary); }
+    .step-dot.done { background: #81c995; }
+    .step-labels {
+      display: flex; align-items: center; justify-content: center; gap: 14px;
+      font-size: 11px; font-weight: 700; color: var(--on-surface-var);
+    }
+    .step-labels span.active { color: var(--primary); }
+    .step-pane { display: none; flex-direction: column; gap: 11px; flex: 1; min-height: 0; }
     .step-pane.active { display: flex; }
 
     .hero { display: flex; align-items: center; gap: 12px; }
     .hero-ico {
-      width: 46px; height: 46px; border-radius: 16px;
+      width: 44px; height: 44px; border-radius: 15px;
       background: var(--primary-container); color: var(--primary);
       display: flex; align-items: center; justify-content: center; flex-shrink: 0;
     }
-    .hero-title { margin: 0; font-size: 16.5px; font-weight: 700; color: var(--on-surface); }
-    .hero-sub { margin: 3px 0 0; font-size: 12px; color: var(--on-surface-var); line-height: 1.5; }
+    .hero-title { margin: 0; font-size: 16px; font-weight: 700; color: var(--on-surface); }
+    .hero-sub { margin: 3px 0 0; font-size: 12px; color: var(--on-surface-var); line-height: 1.48; }
 
     .notice-pill {
       display: flex; align-items: flex-start; gap: 8px;
-      padding: 9px 12px; border-radius: 12px;
-      background: var(--error-bg); border: 1px solid rgba(179, 38, 30, 0.3);
-      color: var(--error-text); font-size: 12px; font-weight: 700; line-height: 1.48;
+      padding: 8px 11px; border-radius: 12px;
+      background: var(--error-bg); border: 1px solid rgba(179, 38, 30, 0.28);
+      color: var(--error-text); font-size: 11.8px; font-weight: 700; line-height: 1.45;
     }
     .promo-pill {
       display: flex; align-items: flex-start; gap: 8px;
-      padding: 9px 12px; border-radius: 12px;
+      padding: 9px 11px; border-radius: 12px;
       background: var(--primary-container); color: var(--on-primary-container);
-      font-size: 12px; font-weight: 600; line-height: 1.48;
+      font-size: 11.8px; font-weight: 600; line-height: 1.48;
     }
     .hint-pill {
       padding: 7px 10px; border-radius: 10px;
       background: var(--warn-bg); color: var(--warn-text);
       font-size: 11.5px; font-weight: 600; line-height: 1.45;
     }
+    .ok-card {
+      padding: 10px 12px; border-radius: 12px;
+      background: var(--ok-bg); border: 1px solid var(--ok-border);
+      color: var(--ok-text); font-size: 12px; line-height: 1.55;
+    }
+    .ok-card strong { color: #0f3f1e; }
 
     .field-box { display: flex; flex-direction: column; gap: 5px; }
     .field-lbl { font-size: 12px; font-weight: 700; color: var(--primary); display: inline-flex; align-items: center; gap: 5px; }
     .field-inp, .field-sel {
-      width: 100%; padding: 9px 12px; border-radius: 11px;
+      width: 100%; padding: 8px 11px; border-radius: 11px;
       border: 1.5px solid var(--outline); background: #ffffff;
-      font-size: 13.5px; font-family: inherit; color: var(--on-surface); outline: none;
+      font-size: 13px; font-family: inherit; color: var(--on-surface); outline: none;
     }
     .field-inp:focus, .field-sel:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(103, 80, 164, 0.16); }
 
@@ -92,6 +110,50 @@
     }
     .preview-val { font-weight: 700; color: var(--on-surface); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+    /* Step 2: 搬資料選擇卡 */
+    .choice-card {
+      border: 1.5px solid var(--outline); background: #ffffff; border-radius: 14px;
+      padding: 11px 13px; cursor: pointer; display: flex; align-items: flex-start; gap: 10px;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+    .choice-card:hover { background: var(--surface-low); }
+    .choice-card.selected { border-color: var(--primary); background: #f6f0ff; box-shadow: 0 0 0 1px var(--primary); }
+    .choice-ico {
+      width: 36px; height: 36px; border-radius: 11px; flex-shrink: 0;
+      background: var(--secondary-container); color: var(--primary);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .choice-title { font-size: 13.5px; font-weight: 700; color: var(--on-surface); margin: 0 0 2px; }
+    .choice-desc { font-size: 11.5px; color: var(--on-surface-var); line-height: 1.42; margin: 0; }
+
+    .move-panel {
+      display: none; flex-direction: column; gap: 8px;
+      background: var(--surface-low); border: 1px solid #d7c7f0;
+      border-radius: 14px; padding: 11px 12px;
+    }
+    .move-panel.open { display: flex; }
+    .url-row { display: flex; gap: 6px; align-items: center; }
+    .url-row .field-inp { flex: 1; min-width: 0; font-size: 12.5px; }
+    .mini-btn {
+      height: 36px; padding: 0 12px; border-radius: 10px; border: none;
+      background: var(--secondary-container); color: var(--on-secondary-container);
+      font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .mini-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .inspect-box {
+      display: none; border-radius: 10px; padding: 8px 10px;
+      font-size: 11.8px; line-height: 1.5;
+    }
+    .inspect-box.ok { display: block; background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); }
+    .inspect-box.err { display: block; background: var(--error-bg); border: 1px solid rgba(179,38,30,0.3); color: var(--error-text); }
+    .move-action-btn {
+      height: 36px; border: none; border-radius: 999px;
+      background: var(--primary); color: #fff; font-size: 12.5px; font-weight: 700;
+      font-family: inherit; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .move-action-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
     .freq-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
     .freq-btn {
       border: 1px solid var(--outline); background: #fff; color: var(--on-surface-var);
@@ -100,55 +162,85 @@
     }
     .freq-btn.active { background: var(--primary-container); color: var(--on-primary-container); border-color: var(--primary); }
 
-    .inline-cfg { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .cal-box {
       background: var(--surface-low); border: 1px solid #e6def0; border-radius: 12px;
-      padding: 8px 10px; max-height: 112px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
+      padding: 8px 10px; max-height: 105px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px;
     }
     .cal-row { display: flex; align-items: center; gap: 7px; font-size: 12px; cursor: pointer; }
     .cal-row input { width: 15px; height: 15px; accent-color: var(--primary); }
     .cal-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
 
     .err-msg {
-      display: none; font-size: 12px; font-weight: 700; color: var(--error);
+      display: none; font-size: 11.8px; font-weight: 700; color: var(--error);
       padding: 6px 10px; border-radius: 8px; background: var(--error-bg);
     }
     .err-msg.show { display: block; }
 
-    .cta-row { display: flex; gap: 8px; margin-top: auto; }
+    .cta-row { display: flex; gap: 8px; margin-top: auto; padding-top: 2px; }
     .cta-btn {
-      flex: 1; height: 42px; border: none; border-radius: 999px;
+      flex: 1; height: 41px; border: none; border-radius: 999px;
       background: var(--primary); color: var(--on-primary);
       font-size: 13.5px; font-weight: 700; font-family: inherit;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
       cursor: pointer; box-shadow: 0 3px 10px rgba(103, 80, 164, 0.24);
     }
     .cta-btn:hover:not(:disabled) { filter: brightness(1.06); }
-    .cta-btn:disabled { opacity: 0.65; cursor: wait; }
+    .cta-btn:disabled { opacity: 0.6; cursor: wait; }
     .skip-btn {
-      height: 42px; padding: 0 14px; border: none; border-radius: 999px;
+      height: 41px; padding: 0 13px; border: none; border-radius: 999px;
       background: var(--secondary-container); color: var(--on-secondary-container);
-      font-size: 12.5px; font-weight: 700; font-family: inherit; cursor: pointer;
+      font-size: 12.2px; font-weight: 700; font-family: inherit; cursor: pointer; white-space: nowrap;
     }
     .back-link {
       border: none; background: transparent; color: var(--on-surface-var);
       font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer;
       display: inline-flex; align-items: center; gap: 2px; padding: 0;
     }
+
+    /* ✨ 全站統一 72 頂點多形狀變化彈簧載入遮罩 */
+    .m3e-overlay {
+      display: none; position: fixed; inset: 0; z-index: 200;
+      background: rgba(254, 247, 255, 0.94);
+      flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+      padding: 20px; text-align: center;
+    }
+    .m3e-overlay.open { display: flex; }
+    .m3e-loader {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: #e6e0e9; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .m3e-loader svg { width: 38px; height: 38px; display: block; }
+    .m3e-morph-path { fill: var(--primary); }
+    .m3e-overlay-title { font-size: 14px; font-weight: 700; color: var(--primary); }
+    .m3e-overlay-sub { font-size: 12px; color: var(--on-surface-var); }
   </style>
 </head>
 <body>
+  <div id="m3eOverlay" class="m3e-overlay" aria-live="polite">
+    <div class="m3e-loader" aria-hidden="true"><svg viewBox="0 0 48 48"><path class="m3e-morph-path"/></svg></div>
+    <div class="m3e-overlay-title" id="m3eOverlayTitle">處理中...</div>
+    <div class="m3e-overlay-sub" id="m3eOverlaySub">請稍候，正在為您整理資料</div>
+  </div>
+
   <div class="wrap">
-    <div class="step-dots">
-      <span class="step-dot active" id="dot1"></span>
-      <span class="step-dot" id="dot2"></span>
+    <div class="step-header">
+      <div class="step-dots">
+        <span class="step-dot active" id="dot1"></span>
+        <span class="step-dot" id="dot2"></span>
+        <span class="step-dot" id="dot3"></span>
+      </div>
+      <div class="step-labels">
+        <span id="lbl1" class="active">① 專屬命名</span>
+        <span id="lbl2">② 搬移舊資料</span>
+        <span id="lbl3">③ 自動提醒</span>
+      </div>
     </div>
 
     <!-- Step 1: 專屬命名 -->
     <div class="step-pane active" id="paneStep1">
       <div class="hero">
         <div class="hero-ico">
-          <span class="material-symbols-rounded" style="font-size:26px;">waving_hand</span>
+          <span class="material-symbols-rounded" style="font-size:25px;">waving_hand</span>
         </div>
         <div>
           <h2 class="hero-title">歡迎使用輔導工作填報工具！</h2>
@@ -157,13 +249,13 @@
       </div>
 
       <div class="notice-pill">
-        <span class="material-symbols-rounded" style="font-size:18px;flex-shrink:0;">info</span>
-        <span>請完成歡迎設定，系統才會隱藏歡迎頁並開啟所有工作表工具！</span>
+        <span class="material-symbols-rounded" style="font-size:17px;flex-shrink:0;">info</span>
+        <span>完成這 3 個快速步驟，系統就會隱藏歡迎頁並開啟所有工作表工具！</span>
       </div>
 
       <div class="field-box">
         <label class="field-lbl" for="nicknameInp">
-          <span class="material-symbols-rounded" style="font-size:17px;">badge</span>
+          <span class="material-symbols-rounded" style="font-size:16px;">badge</span>
           請輸入輔導老師的暱稱或名字
         </label>
         <input type="text" id="nicknameInp" class="field-inp" placeholder="例如：小美、小明老師" maxlength="20" oninput="updatePreview()" onkeydown="if(event.key==='Enter')goToStep2()">
@@ -185,23 +277,90 @@
 
       <div class="cta-row">
         <button type="button" class="cta-btn" onclick="goToStep2()">
-          <span>下一步：開啟省力自動提醒</span>
+          <span>下一步：搬移舊資料</span>
           <span class="material-symbols-rounded" style="font-size:19px;">arrow_forward</span>
         </button>
       </div>
     </div>
 
-    <!-- Step 2: 優先推薦定期 Email 自動抓取日曆 -->
+    <!-- Step 2: 搬移舊資料 -->
     <div class="step-pane" id="paneStep2">
       <div style="display:flex;align-items:center;justify-content:space-between;">
-        <button type="button" class="back-link" onclick="backToStep1()">
+        <button type="button" class="back-link" onclick="showStep(1)">
           <span class="material-symbols-rounded" style="font-size:16px;">arrow_back</span>返回修改名字
         </button>
-        <span style="font-size:11px;font-weight:700;color:var(--primary);">步驟 2 / 2（推薦啟用）</span>
+        <span style="font-size:11px;font-weight:700;color:var(--primary);">步驟 2 / 3</span>
+      </div>
+
+      <div>
+        <h3 class="hero-title" style="font-size:15.5px;">請問您是第一次使用，還是要搬移舊資料？</h3>
+        <p class="hero-sub">若您已有舊版試算表，可以在這裡直接一鍵把列表、名稱轉換、課堂時間、表單學生名單與設定搬過來！</p>
+      </div>
+
+      <div class="choice-card selected" id="cardNewUser" onclick="selectMoveMode('new')">
+        <div class="choice-ico"><span class="material-symbols-rounded">auto_awesome</span></div>
+        <div>
+          <p class="choice-title">我是第一次使用（無舊資料）</p>
+          <p class="choice-desc">完成設定後會自動隱藏「🚚搬資料」分頁，直接開啟乾淨的「📋列表」。</p>
+        </div>
+      </div>
+
+      <div class="choice-card" id="cardHasOld" onclick="selectMoveMode('migrate')">
+        <div class="choice-ico"><span class="material-symbols-rounded">local_shipping</span></div>
+        <div>
+          <p class="choice-title">我有舊版試算表，現在就搬過來！</p>
+          <p class="choice-desc">支援 1.1～5.0 以上所有版本，搬移完成會自動標記舊表避免填錯。</p>
+        </div>
+      </div>
+
+      <div class="move-panel" id="movePanel">
+        <div class="field-box">
+          <label class="field-lbl" for="oldUrlInp">舊試算表網址</label>
+          <div class="url-row">
+            <input type="url" id="oldUrlInp" class="field-inp" placeholder="貼上舊試算表的完整網址...">
+            <button type="button" class="mini-btn" id="btnInspectOld" onclick="inspectOldSheet()">
+              <span class="material-symbols-rounded" style="font-size:15px;">search</span>檢查舊表
+            </button>
+          </div>
+        </div>
+
+        <div id="inspectBox" class="inspect-box"></div>
+
+        <div class="field-box">
+          <label class="field-lbl" for="oldVerSel">舊試算表版本</label>
+          <select id="oldVerSel" class="field-sel"></select>
+        </div>
+
+        <button type="button" class="move-action-btn" id="btnRunMove" onclick="runMoveNow()">
+          <span class="material-symbols-rounded" style="font-size:17px;">local_shipping</span>
+          <span>立即搬移舊資料</span>
+        </button>
+
+        <div id="moveDoneBox" class="ok-card" style="display:none;"></div>
+      </div>
+
+      <div id="errStep2" class="err-msg"></div>
+
+      <div class="cta-row">
+        <button type="button" class="skip-btn" onclick="skipMoveForLater()">稍後再搬</button>
+        <button type="button" class="cta-btn" id="btnStep2Next" onclick="goToStep3FromStep2()">
+          <span id="btnStep2NextTxt">下一步：設定自動提醒</span>
+          <span class="material-symbols-rounded" style="font-size:19px;">arrow_forward</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 3: 優先推薦定期 Email 自動抓取日曆 -->
+    <div class="step-pane" id="paneStep3">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <button type="button" class="back-link" onclick="showStep(2)">
+          <span class="material-symbols-rounded" style="font-size:16px;">arrow_back</span>返回搬資料
+        </button>
+        <span style="font-size:11px;font-weight:700;color:var(--primary);">步驟 3 / 3（推薦啟用）</span>
       </div>
 
       <div class="promo-pill">
-        <span class="material-symbols-rounded" style="font-size:19px;flex-shrink:0;">notifications_active</span>
+        <span class="material-symbols-rounded" style="font-size:18px;flex-shrink:0;">notifications_active</span>
         <span><strong>推薦開啟！</strong>定期自動抓 Google 日曆寄信給您，手機點一下確認即寫入「📋列表」——免開電腦、預設以學生代號顯示且不讀您的 Gmail！</span>
       </div>
 
@@ -235,7 +394,7 @@
         </div>
       </div>
 
-      <div id="errStep2" class="err-msg"></div>
+      <div id="errStep3" class="err-msg"></div>
 
       <div class="cta-row">
         <button type="button" class="skip-btn" id="btnSkip" onclick="submitSetup(false)">先略過</button>
@@ -251,8 +410,16 @@
     const INIT = <?!= initJson ?>;
     const BASE_SHEET_NAME = INIT.baseSheetName || '輔導工作填報工具';
     const BASE_FORM_NAME = INIT.baseFormName || '';
+    const MOVE_VERSIONS = Array.isArray(INIT.moveVersions) && INIT.moveVersions.length
+      ? INIT.moveVersions
+      : [{ version: '5.0 以上（智慧標題對齊・免維護）', isSmart: true }];
+
+    let currentStep = 1;
+    let moveMode = 'new'; // 'new' | 'migrate' | 'later'
+    let moveCompleted = false;
+    let shouldHideMoveSheet = true;
     let selectedFreq = 'weekly';
-    let loadedCalendars = [{ id: 'primary', label: '我的主日曆', primary: true, color: '#6750a4' }];
+    let loadedCalendars = [{ id: 'primary', label: '我的主日曆', primary: true, color: '#6750a4', selected: true }];
     let calLoaded = false;
 
     const FREQ_HINTS = {
@@ -261,6 +428,26 @@
       monthly: '預設：每月 1 號 09:00 抓取上個月活動（之後可自選日期與時間）',
       semester: '預設：上學期 1 月 20 日、下學期 6 月 30 日 09:00 提醒（之後皆可修改）'
     };
+
+    function showOverlay(show, title, sub) {
+      const ov = document.getElementById('m3eOverlay');
+      if (!ov) return;
+      if (title) document.getElementById('m3eOverlayTitle').textContent = title;
+      if (sub) document.getElementById('m3eOverlaySub').textContent = sub;
+      ov.classList.toggle('open', !!show);
+    }
+
+    function showStep(n) {
+      currentStep = n;
+      [1, 2, 3].forEach(i => {
+        document.getElementById('paneStep' + i).classList.toggle('active', i === n);
+        const dot = document.getElementById('dot' + i);
+        dot.classList.toggle('active', i === n);
+        dot.classList.toggle('done', i < n);
+        document.getElementById('lbl' + i).classList.toggle('active', i === n);
+      });
+      if (n === 3 && !calLoaded) loadCalendarsAsync(false);
+    }
 
     function buildPrefixed(nick, base) {
       const cleanNick = String(nick || '').trim().replace(/ㄉ+$/, '');
@@ -289,18 +476,134 @@
         document.getElementById('nicknameInp').focus();
         return;
       }
-      document.getElementById('paneStep1').classList.remove('active');
-      document.getElementById('paneStep2').classList.add('active');
-      document.getElementById('dot1').classList.remove('active');
-      document.getElementById('dot2').classList.add('active');
-      if (!calLoaded) loadCalendarsAsync();
+      showStep(2);
     }
 
-    function backToStep1() {
-      document.getElementById('paneStep2').classList.remove('active');
-      document.getElementById('paneStep1').classList.add('active');
-      document.getElementById('dot2').classList.remove('active');
-      document.getElementById('dot1').classList.add('active');
+    function populateMoveVersions() {
+      const sel = document.getElementById('oldVerSel');
+      sel.innerHTML = '';
+      MOVE_VERSIONS.forEach(v => {
+        const opt = document.createElement('option');
+        opt.value = v.version;
+        opt.textContent = v.version;
+        sel.appendChild(opt);
+      });
+    }
+
+    function selectMoveMode(mode) {
+      moveMode = mode;
+      document.getElementById('cardNewUser').classList.toggle('selected', mode === 'new');
+      document.getElementById('cardHasOld').classList.toggle('selected', mode === 'migrate');
+      document.getElementById('movePanel').classList.toggle('open', mode === 'migrate');
+      document.getElementById('errStep2').classList.remove('show');
+      if (mode === 'new') {
+        shouldHideMoveSheet = true;
+      } else if (mode === 'migrate') {
+        shouldHideMoveSheet = moveCompleted;
+      }
+    }
+
+    function inspectOldSheet() {
+      const url = document.getElementById('oldUrlInp').value.trim();
+      const ver = document.getElementById('oldVerSel').value;
+      const box = document.getElementById('inspectBox');
+      const btn = document.getElementById('btnInspectOld');
+      document.getElementById('errStep2').classList.remove('show');
+      if (!url) {
+        box.className = 'inspect-box err';
+        box.textContent = '請先貼上舊試算表的完整網址！';
+        return;
+      }
+      btn.disabled = true;
+      box.className = 'inspect-box ok';
+      box.textContent = '正在檢查舊試算表權限與版本...';
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          if (!res || !res.ok) {
+            box.className = 'inspect-box err';
+            let html = (res && res.reason) || '無法開啟舊試算表。';
+            if (res && res.needPermission && res.url) {
+              html += ` <a href="${res.url}" target="_blank" style="color:#8c1d18;font-weight:700;text-decoration:underline;">點此開啟檢查權限</a>`;
+            }
+            box.innerHTML = html;
+            return;
+          }
+          if (res.detectedVersion) {
+            const sel = document.getElementById('oldVerSel');
+            for (let i = 0; i < sel.options.length; i++) {
+              if (sel.options[i].value === res.detectedVersion) { sel.selectedIndex = i; break; }
+            }
+          }
+          const cntTxt = (res.previewListCount >= 0) ? `預計搬移列表約 <strong>${res.previewListCount}</strong> 筆` : '已確認可讀取';
+          box.className = 'inspect-box ok';
+          box.innerHTML = `✅ 已找到「<strong>${res.title}</strong>」<br>偵測版本：<strong>${res.effectiveVersion}</strong>｜${cntTxt}`;
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          box.className = 'inspect-box err';
+          box.textContent = '檢查失敗：' + (err && err.message ? err.message : err);
+        })
+        .inspectOldSpreadsheetForMove(url, ver);
+    }
+
+    function runMoveNow() {
+      const url = document.getElementById('oldUrlInp').value.trim();
+      const ver = document.getElementById('oldVerSel').value;
+      const errEl = document.getElementById('errStep2');
+      errEl.classList.remove('show');
+      if (!url) {
+        errEl.textContent = '請先貼上舊試算表的完整網址！';
+        errEl.classList.add('show');
+        return;
+      }
+      showOverlay(true, '正在搬移舊資料...', '列表、名稱轉換、課堂時間、表單名單與設定同步搬移中');
+      google.script.run
+        .withSuccessHandler(function (res) {
+          showOverlay(false);
+          if (!res || !res.ok) {
+            errEl.textContent = (res && res.error) || '搬移失敗，請確認網址與版本。';
+            errEl.classList.add('show');
+            return;
+          }
+          moveCompleted = true;
+          shouldHideMoveSheet = true;
+          document.getElementById('btnRunMove').style.display = 'none';
+          const doneBox = document.getElementById('moveDoneBox');
+          doneBox.style.display = 'block';
+          doneBox.innerHTML =
+            `<strong>🎉 舊資料搬移完成！</strong><br>` +
+            `• 📋列表：已寫入 <strong>${res.listRowsWritten || 0}</strong> 筆<br>` +
+            `• 🔄名稱轉換：<strong>${res.nameRowsCopied || 0}</strong> 筆｜⏰ 課堂時間：${res.timeTableProcessed ? '已搬移' : '無需搬移'}<br>` +
+            `• ⚙️系統設定：<strong>${res.sysConfigMoved || 0}</strong> 項偏好已同步`;
+          document.getElementById('btnStep2NextTxt').textContent = '下一步：確認自動提醒';
+          // 搬移完重抓 Step 3 日曆與預設 Email 設定
+          calLoaded = false;
+        })
+        .withFailureHandler(function (err) {
+          showOverlay(false);
+          errEl.textContent = '搬移失敗：' + (err && err.message ? err.message : err);
+          errEl.classList.add('show');
+        })
+        .runMoveDataFromSidebar({ version: ver, url: url, skipResultModal: true });
+    }
+
+    function skipMoveForLater() {
+      moveMode = 'later';
+      shouldHideMoveSheet = false;
+      showStep(3);
+    }
+
+    function goToStep3FromStep2() {
+      const errEl = document.getElementById('errStep2');
+      errEl.classList.remove('show');
+      if (moveMode === 'migrate' && !moveCompleted) {
+        errEl.textContent = '請先點擊「立即搬移舊資料」，或點下方「稍後再搬」繼續！';
+        errEl.classList.add('show');
+        return;
+      }
+      shouldHideMoveSheet = (moveMode === 'new' || moveCompleted);
+      showStep(3);
     }
 
     function pickFreq(f) {
@@ -318,7 +621,7 @@
         lbl.className = 'cal-row';
         const chk = document.createElement('input');
         chk.type = 'checkbox';
-        chk.checked = !!c.primary || loadedCalendars.length === 1;
+        chk.checked = (c.selected !== undefined) ? !!c.selected : (!!c.primary || loadedCalendars.length === 1);
         chk.dataset.idx = String(idx);
         const dot = document.createElement('span');
         dot.className = 'cal-dot';
@@ -334,6 +637,28 @@
 
     function loadCalendarsAsync() {
       calLoaded = true;
+      if (moveCompleted) {
+        // 若剛從舊表搬移系統設定，靜默同步既有 Email 與日曆勾選
+        google.script.run
+          .withSuccessHandler(function (res) {
+            if (res && res.ok && res.data) {
+              if (Array.isArray(res.data.calendars) && res.data.calendars.length) {
+                loadedCalendars = res.data.calendars;
+              }
+              const emailInp = document.getElementById('emailInp');
+              if (res.data.config && res.data.config.email && (!emailInp.value || emailInp.value === INIT.defaultEmail)) {
+                emailInp.value = res.data.config.email;
+              }
+              if (res.data.config && res.data.config.frequency) {
+                pickFreq(res.data.config.frequency);
+              }
+            }
+            renderCalList();
+          })
+          .withFailureHandler(function () { renderCalList(); })
+          .getEmailReminderInitData();
+        return;
+      }
       google.script.run
         .withSuccessHandler(function (res) {
           if (res && Array.isArray(res.calendars) && res.calendars.length) {
@@ -341,15 +666,13 @@
           }
           renderCalList();
         })
-        .withFailureHandler(function () {
-          renderCalList();
-        })
+        .withFailureHandler(function () { renderCalList(); })
         .getWelcomeCalendarOptions();
     }
 
     function submitSetup(enableReminder) {
       const nick = document.getElementById('nicknameInp').value.trim();
-      const errEl = document.getElementById('errStep2');
+      const errEl = document.getElementById('errStep3');
       let reminderOpt = null;
 
       if (enableReminder) {
@@ -378,12 +701,7 @@
         };
       }
 
-      const btn = document.getElementById('btnStart');
-      const skip = document.getElementById('btnSkip');
-      const txt = document.getElementById('btnStartTxt');
-      btn.disabled = true;
-      skip.disabled = true;
-      txt.textContent = enableReminder ? '正在啟用並準備專屬工具...' : '正在為您準備專屬工具...';
+      showOverlay(true, enableReminder ? '正在啟用並準備專屬工具...' : '正在為您準備專屬工具...', '即將展開工作表並開啟右側小助手');
       errEl.classList.remove('show');
 
       google.script.run
@@ -391,24 +709,94 @@
           if (res && res.ok) {
             google.script.host.close();
           } else {
-            btn.disabled = false;
-            skip.disabled = false;
-            txt.textContent = '完成並啟用自動提醒';
+            showOverlay(false);
             errEl.textContent = (res && res.error) || '設定失敗，請重試一次。';
             errEl.classList.add('show');
           }
         })
         .withFailureHandler(function (err) {
-          btn.disabled = false;
-          skip.disabled = false;
-          txt.textContent = '完成並啟用自動提醒';
+          showOverlay(false);
           errEl.textContent = '執行失敗：' + (err && err.message ? err.message : err);
           errEl.classList.add('show');
         })
-        .completeWelcomeOnboarding(nick, reminderOpt);
+        .completeWelcomeOnboarding(nick, reminderOpt, { hideMoveSheet: shouldHideMoveSheet });
     }
 
+    // ✨ 全站統一 72 頂點多形狀變化雙重旋轉彈簧載入動畫（M3 Expressive）
+    (function initM3ExpressiveMorphLoader() {
+      var N = 72, CX = 24, CY = 24, R = 14.5;
+      var THETAS = [];
+      for (var i = 0; i < N; i++) THETAS.push((i * 2 * Math.PI) / N);
+      function buildR(idx) {
+        var out = new Float64Array(N);
+        for (var i = 0; i < N; i++) {
+          var t = THETAS[i], c = Math.cos(t), s = Math.sin(t);
+          if (idx === 0) out[i] = R;
+          else if (idx === 1) out[i] = R * (1 + 0.18 * Math.cos(4 * t));
+          else if (idx === 2) out[i] = (R / Math.pow(Math.pow(Math.abs(c), 4) + Math.pow(Math.abs(s), 4), 0.25)) * 0.9;
+          else if (idx === 3) out[i] = R * (1 + 0.14 * Math.cos(7 * t));
+          else if (idx === 4) out[i] = (R * 1.15 * 0.72) / Math.sqrt(Math.pow(0.72 * c, 2) + Math.pow(1.15 * s, 2));
+          else if (idx === 5) out[i] = R * (1 + 0.16 * Math.cos(5 * t));
+          else out[i] = R * (1 + 0.15 * Math.cos(3 * t));
+        }
+        return out;
+      }
+      var SHAPES = [0,1,2,3,4,5,6].map(buildR);
+      var interpR = new Float64Array(N);
+      var STIFFNESS = 200, DAMPING = 2 * 0.6 * Math.sqrt(STIFFNESS), STEP_MS = 650;
+      var completedSteps = 0, prevShapeIdx = 0, nextShapeIdx = 1, springVal = 0, springVel = 0;
+      var startTs = 0, lastTs = 0, lastStepTs = 0;
+      function buildPath(radii) {
+        var pts = new Array(N);
+        for (var i = 0; i < N; i++) pts[i] = [CX + radii[i] * Math.cos(THETAS[i]), CY + radii[i] * Math.sin(THETAS[i])];
+        var d = 'M ' + pts[0][0].toFixed(2) + ' ' + pts[0][1].toFixed(2);
+        for (var j = 0; j < N; j++) {
+          var p0 = pts[(j - 1 + N) % N], p1 = pts[j], p2 = pts[(j + 1) % N], p3 = pts[(j + 2) % N];
+          d += ' C ' + (p1[0] + (p2[0] - p0[0]) / 6).toFixed(2) + ' ' + (p1[1] + (p2[1] - p0[1]) / 6).toFixed(2) + ',' +
+               (p2[0] - (p3[0] - p1[0]) / 6).toFixed(2) + ' ' + (p2[1] - (p3[1] - p1[1]) / 6).toFixed(2) + ',' +
+               p2[0].toFixed(2) + ' ' + p2[1].toFixed(2);
+        }
+        return d + ' Z';
+      }
+      function tick(ts) {
+        if (!startTs) { startTs = ts; lastTs = ts; lastStepTs = ts; }
+        var dt = Math.min(0.032, Math.max(0.001, (ts - lastTs) / 1000));
+        lastTs = ts;
+        while (ts - lastStepTs >= STEP_MS) {
+          lastStepTs += STEP_MS;
+          completedSteps++;
+          prevShapeIdx = nextShapeIdx;
+          nextShapeIdx = (nextShapeIdx + 1) % SHAPES.length;
+          springVal = 0; springVel = 0;
+        }
+        var acc = STIFFNESS * (1 - springVal) - DAMPING * springVel;
+        springVel += acc * dt;
+        springVal += springVel * dt;
+        var paths = document.querySelectorAll('.m3e-morph-path');
+        var visible = [];
+        for (var k = 0; k < paths.length; k++) {
+          var svg = paths[k].ownerSVGElement;
+          if (svg && svg.getBoundingClientRect().width > 0) visible.push(paths[k]);
+        }
+        if (visible.length) {
+          var prevR = SHAPES[prevShapeIdx], nextR = SHAPES[nextShapeIdx];
+          for (var i = 0; i < N; i++) interpR[i] = Math.max(3, prevR[i] + (nextR[i] - prevR[i]) * springVal);
+          var globalRotation = ((ts - startTs) / STEP_MS) * 50;
+          var currentRotation = (globalRotation + (completedSteps + springVal) * 90) % 360;
+          var dStr = buildPath(interpR);
+          var tf = 'rotate(' + currentRotation.toFixed(2) + ' 24 24)';
+          for (var v = 0; v < visible.length; v++) {
+            visible[v].setAttribute('d', dStr);
+            visible[v].setAttribute('transform', tf);
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    })();
+
     document.getElementById('emailInp').value = INIT.defaultEmail || '';
+    populateMoveVersions();
     updatePreview();
     setTimeout(function () { document.getElementById('nicknameInp').focus(); }, 80);
   </script>

@@ -1,7 +1,7 @@
 {
-  "version": "6.0.18",
-  "builtAt": "2026-12-30T03:07:54.696Z",
-  "backendHash": "a010421ff9",
+  "version": "6.0.19",
+  "builtAt": "2026-12-30T05:42:18.827Z",
+  "backendHash": "37ff0550c2",
   "htmlHashes": {
     "ListSidebar.html": "5402b32f1b",
     "NoticeBoardModal.html": "8298a48f08",
@@ -18,6 +18,6 @@
     "MoveResultModal.html": "c638b63cc9",
     "M3Modal.html": "6a44fe9af4",
     "AuthDialog.html": "699ec57ba3",
-    "WelcomeSetupModal.html": "823decb9d5"
+    "WelcomeSetupModal.html": "93701cc74e"
   }
 }

@@ -51,20 +51,29 @@ function openWelcomeSetupModal_() {
   } catch (_) {}
 
   const defaultEmail = (typeof getDefaultEmailAddress_ === 'function') ? getDefaultEmailAddress_() : '';
+  let moveVersions = [{ version: '5.0 以上（智慧標題對齊・免維護）', isSmart: true, hasList: true, hasNameConv: true, hasTimeTable: true }];
+  try {
+    const moveSh = ss.getSheetByName('🚚搬資料');
+    if (moveSh && typeof readSupportedMoveVersions_ === 'function') {
+      const loadedVers = readSupportedMoveVersions_(moveSh);
+      if (Array.isArray(loadedVers) && loadedVers.length) moveVersions = loadedVers;
+    }
+  } catch (_) {}
   const tpl = HtmlService.createTemplateFromFile('WelcomeSetupModal');
   tpl.initJson = JSON.stringify({
     baseSheetName: baseSheetName,
     baseFormName: baseFormName,
-    defaultEmail: defaultEmail
+    defaultEmail: defaultEmail,
+    moveVersions: moveVersions
   });
   const html = tpl.evaluate()
-    .setWidth(500)
-    .setHeight(560)
+    .setWidth(520)
+    .setHeight(600)
     .setTitle('🎉 開始使用前設定');
   SpreadsheetApp.getUi().showModalDialog(html, '🎉 開始使用前設定');
 }
 
-// 🌟 提供 WelcomeSetupModal Step 2 非同步載入 Google 日曆清單
+// 🌟 提供 WelcomeSetupModal Step 3 非同步載入 Google 日曆清單
 function getWelcomeCalendarOptions() {
   try {
     const cals = (typeof listUserCalendarsForPicker_ === 'function')
@@ -76,12 +85,12 @@ function getWelcomeCalendarOptions() {
   }
 }
 
-// 🌟 由 WelcomeSetupModal.html 的「開始使用」按鈕呼叫：
+// 🌟 由 WelcomeSetupModal.html 的「完成」按鈕呼叫：
 //    1. 在試算表與連動表單名稱前方加上「〇〇ㄉ」
-//    2. 若使用者於 Step 2 啟用定期 Email 提醒，同步儲存設定、勾選日曆並安裝每小時輕量排程
+//    2. 若使用者於 Step 3 啟用定期 Email 提醒，同步儲存設定、勾選日曆並安裝每小時輕量排程
 //    3. 背景靜默啟用「每次開啟自動開啟側邊欄」與表單提交觸發器
-//    4. 隱藏「🎉歡迎頁」、展開 7 張核心工作表並開啟側邊欄
-function completeWelcomeOnboarding(nicknameInput, reminderSetupOpt) {
+//    4. 隱藏「🎉歡迎頁」、展開核心工作表（若已完成搬移或首次使用則自動隱藏「🚚搬資料」）並開啟側邊欄
+function completeWelcomeOnboarding(nicknameInput, reminderSetupOpt, onboardingOpts) {
   try {
     const cleanNick = String(nicknameInput || '').trim().replace(/ㄉ+$/, '');
     if (!cleanNick) return { ok: false, error: '請先輸入輔導老師的暱稱或名字！' };
@@ -149,6 +158,16 @@ function completeWelcomeOnboarding(nicknameInput, reminderSetupOpt) {
 
     // 4. 展開 7 張核心工作表並隱藏「🎉歡迎頁」
     revealCoreSheetsFromWelcome_();
+
+    // 4.5 若於 Step 2 已搬移完成或勾選「我是第一次使用」，自動隱藏「🚚搬資料」並切到「📋列表」
+    if (onboardingOpts && onboardingOpts.hideMoveSheet) {
+      try {
+        const listSh = ss.getSheetByName(SHEET_NAME);
+        const moveSh = ss.getSheetByName('🚚搬資料');
+        if (listSh) ss.setActiveSheet(listSh);
+        if (moveSh && !moveSh.isSheetHidden()) moveSh.hideSheet();
+      } catch (_) {}
+    }
 
     // 5. 開啟右側小助手側邊欄
     openSidebar(true);
