@@ -862,8 +862,108 @@ function buildAdHocHelpText_(svcOpts) {
     '• 個別輔導：12/28 個別輔導 302陳O華\n' +
     `• 相關服務：12/28 相關服務 ${ex1} 302家長 0 1\n` +
     `• 相關服務：12/29 相關服務 ${ex2} 401 12 14\n` +
-    `（目前「不要碰我!」相關服務項目：${svcSummary}）`
+    `（相關服務項目：${svcSummary}）`
   );
+}
+
+/**
+ * 解析確認表單「② 調整已勾選活動的名稱或類別」多行文字
+ * 格式範例：
+ *   #4 511導師
+ *   #4 個別輔導 511導師
+ *   #4 相關服務 教師諮詢 511導師 0 1
+ */
+function parseRenameOverrideLines_(rawText, refOptions) {
+  const lines = String(rawText || '').split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  if (!lines.length) return {};
+  const svcList = (refOptions && Array.isArray(refOptions.service)) ? refOptions.service : [];
+  const tgtList = (refOptions && Array.isArray(refOptions.target)) ? refOptions.target : [];
+  const overrides = {};
+
+  lines.forEach(line => {
+    const m = line.match(/^#?(\d+)\s+(.+)$/);
+    if (!m) return;
+    const itemIdx = Number(m[1]) - 1;
+    if (itemIdx < 0) return;
+    let rest = m[2].trim();
+
+    let male = 0, female = 0, other = 0, hasExplicitCounts = false;
+    const cnt = (typeof parseCalendarCountsFromText_ === 'function')
+      ? parseCalendarCountsFromText_(rest)
+      : { male: 0, female: 0, other: 0, hasExplicitCounts: false, cleanedText: rest };
+    if (cnt.hasExplicitCounts) {
+      male = cnt.male; female = cnt.female; other = cnt.other; hasExplicitCounts = true;
+      rest = cnt.cleanedText;
+    } else {
+      const tailNums = rest.match(/^(.*?)\s+(\d+)\s+(\d+)(?:\s+(\d+))?$/);
+      if (tailNums && tailNums[1].trim()) {
+        male = Number(tailNums[2]) || 0;
+        female = Number(tailNums[3]) || 0;
+        other = tailNums[4] ? (Number(tailNums[4]) || 0) : 0;
+        hasExplicitCounts = true;
+        rest = tailNums[1].trim();
+      }
+    }
+
+    let explicitOption = '';
+    if (/^(?:個別輔導|個輔)\s+/.test(rest)) {
+      explicitOption = '個別輔導';
+      rest = rest.replace(/^(?:個別輔導|個輔)\s+/, '').trim();
+    } else if (/^相關服務\s+/.test(rest)) {
+      explicitOption = '相關服務';
+      rest = rest.replace(/^相關服務\s+/, '').trim();
+    }
+
+    let serviceItem = '';
+    let target = '';
+    if (explicitOption !== '個別輔導') {
+      for (let si = 0; si < svcList.length; si++) {
+        const opt = svcList[si];
+        const cleanOpt = String(opt || '').replace(/^\d+\.\s*/, '').trim();
+        if (cleanOpt && (rest.indexOf(opt) !== -1 || rest.indexOf(cleanOpt) !== -1)) {
+          serviceItem = opt;
+          rest = rest.replace(opt, '').replace(cleanOpt, '').trim();
+          break;
+        }
+      }
+      if (serviceItem || explicitOption === '相關服務') {
+        const searchPool = m[2];
+        for (let ti = 0; ti < tgtList.length; ti++) {
+          if (tgtList[ti] && (rest.indexOf(tgtList[ti]) !== -1 || searchPool.indexOf(tgtList[ti]) !== -1)) {
+            target = tgtList[ti];
+            break;
+          }
+        }
+        if (!target && /導師/.test(searchPool)) {
+          target = tgtList.find(t => t.indexOf('教師') !== -1) || '';
+        }
+      }
+    }
+
+    const patch = {};
+    const cleanName = rest.replace(/\s+/g, ' ').trim();
+    if (cleanName) patch.studentName = cleanName;
+    if (explicitOption === '個別輔導') {
+      patch.option = '個別輔導';
+      patch.serviceItem = '';
+      patch.target = '';
+      patch.male = 0;
+      patch.female = 0;
+      patch.other = 0;
+    } else if (explicitOption === '相關服務' || serviceItem || hasExplicitCounts) {
+      patch.option = '相關服務';
+      if (serviceItem) patch.serviceItem = serviceItem;
+      if (target) patch.target = target;
+      if (hasExplicitCounts) {
+        patch.male = male;
+        patch.female = female;
+        patch.other = other;
+      }
+    }
+    overrides[itemIdx] = patch;
+  });
+
+  return overrides;
 }
 
 function populateConfirmFormForBatch_(form, batch, cfg, dd) {
@@ -964,9 +1064,20 @@ function populateConfirmFormForBatch_(form, batch, cfg, dd) {
       }
     });
 
-    // 4. 底部臨時案件順手補登欄（永遠保留）
+    // 4. 調整已勾選活動的名稱或類別（選填，一行一筆）
+    const renameItem = form.addParagraphTextItem()
+      .setTitle('② ✏️ 調整已勾選活動的名稱或類別（選填，一行一筆）')
+      .setHelpText(
+        '若想修改上方某筆編號的名稱或類別，輸入「#編號 新內容」即可：\n' +
+        '• 改名稱：#4 511導師\n' +
+        '• 改為相關服務：#4 相關服務 教師諮詢 511導師 0 1'
+      )
+      .setRequired(false);
+    dynamicItemMap[String(renameItem.getId())] = { kind: 'rename' };
+
+    // 5. 底部臨時案件順手補登欄（永遠保留）
     const adHocItem = form.addParagraphTextItem()
-      .setTitle('② 📝 臨時案件順手補登（選填，一行一筆）')
+      .setTitle('③ 📝 臨時案件順手補登（選填，一行一筆）')
       .setHelpText(buildAdHocHelpText_(svcOpts))
       .setRequired(false);
     dynamicItemMap[String(adHocItem.getId())] = { kind: 'adhoc' };
@@ -1014,7 +1125,8 @@ function escapeEmailHtml_(s) {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, pair => '&#' + pair.codePointAt(0) + ';');
 }
 
 function buildReminderEmailHtml_(batch, cfg, links, opts) {
@@ -1044,7 +1156,7 @@ function buildReminderEmailHtml_(batch, cfg, links, opts) {
         if (it.missingFields && it.missingFields.indexOf('target') !== -1) warns.push('缺對象');
         if (it.missingFields && it.missingFields.indexOf('counts') !== -1) warns.push('缺人次');
         const warnHtml = warns.length
-          ? `<div style="margin-top:3px;display:inline-block;padding:1px 6px;border-radius:999px;background:#f9dedc;color:#8c1d18;font-size:10.5px;font-weight:700;">&#9888;&#65039; ${escapeEmailHtml_(warns.join('、'))}</div>`
+          ? `<span style="margin-left:6px;display:inline-block;padding:2px 7px;line-height:1.35;vertical-align:middle;border-radius:999px;background:#f9dedc;color:#8c1d18;font-size:10.5px;font-weight:700;">! ${escapeEmailHtml_(warns.join('、'))}</span>`
           : '';
         return `
           <tr>
@@ -1322,6 +1434,7 @@ function onConfirmFormSubmitTrigger_(e) {
     const excludedIdxSet = {};
     const isExcludeMode = !!batch.excludeMode;
     let adHocRaw = '';
+    let renameRaw = '';
     const itemPatches = {};
 
     Object.keys(dynMap).forEach(itemId => {
@@ -1339,6 +1452,8 @@ function onConfirmFormSubmitTrigger_(e) {
           const m = String(label || '').match(/^\[#(\d+)\]/);
           if (m) excludedIdxSet[Number(m[1]) - 1] = true;
         });
+      } else if (meta.kind === 'rename') {
+        renameRaw = String(val || '').trim();
       } else if (meta.kind === 'adhoc') {
         adHocRaw = String(val || '').trim();
       } else if (meta.itemIdx !== undefined) {
@@ -1364,6 +1479,8 @@ function onConfirmFormSubmitTrigger_(e) {
       }
     });
 
+    const dd = (typeof getDropdownOptions === 'function') ? getDropdownOptions() : { service: [], target: [] };
+    const renameOverrides = parseRenameOverrideLines_(renameRaw, dd);
     const finalRows = [];
     (batch.items || []).forEach((it, idx) => {
       if (isExcludeMode) {
@@ -1372,11 +1489,11 @@ function onConfirmFormSubmitTrigger_(e) {
         if (!selectedIdxSet[idx]) return;
       }
       const patch = itemPatches[idx] || {};
-      finalRows.push(Object.assign({}, it, patch));
+      const renamePatch = renameOverrides[idx] || {};
+      finalRows.push(Object.assign({}, it, patch, renamePatch));
     });
 
     // 3. 解析底部臨時案件順手補登
-    const dd = (typeof getDropdownOptions === 'function') ? getDropdownOptions() : { service: [], target: [] };
     const adHocRows = parseAdHocQuickLines_(adHocRaw, batch.defaultEndDate || formatYmdSimple_(new Date(), tz), dd);
     adHocRows.forEach(r => finalRows.push(r));
 
