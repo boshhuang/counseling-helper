@@ -263,7 +263,7 @@ function adminResetAllDataForDistribution() {
     const allProps = props.getProperties();
     let clearedPropCount = 0;
     Object.keys(allProps).forEach(k => {
-      if (k.startsWith('rev_') || k.startsWith('fill_') || k === 'notice_studio_settings_v1') {
+      if (k.startsWith('rev_') || k.startsWith('fill_') || k.startsWith('diag_rec_') || k === 'notice_studio_settings_v1') {
         props.deleteProperty(k);
         clearedPropCount++;
       }
@@ -292,8 +292,10 @@ function adminResetAllDataForDistribution() {
     logItem('⚠️ 歡迎頁提醒', `找不到名為「${WELCOME_SHEET_NAME}」的工作表，因此未執行隱藏其他工作表。`);
   }
 
-  // 清除月報表快取
-  try { CacheService.getDocumentCache().remove('month_sheets_v1'); } catch (_) {}
+  // 清除月報表快取與診斷暫存快取
+  try {
+    CacheService.getDocumentCache().removeAll(['month_sheets_v1', 'diag_until_v1', 'diag_passive_errs_v1']);
+  } catch (_) {}
   SpreadsheetApp.flush();
 
   // 彈出 Material 3 清理檢核報告視窗（若在試算表 UI 執行）

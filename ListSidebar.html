@@ -1335,6 +1335,140 @@
       color: var(--md-sys-color-on-surface-variant);
     }
 
+    /* 🐞 問題診斷錄製狀態列與中心卡片（M3 / M3 Expressive 淺色規範） */
+    .diag-rec-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin: 4px 10px 2px;
+      padding: 5px 8px 5px 10px;
+      border-radius: 999px;
+      background: #ffdad6;
+      color: #410002;
+      border: 1px solid #f2b8b5;
+      font-size: 11.5px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .diag-rec-banner-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .diag-rec-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #b3261e;
+      flex-shrink: 0;
+      animation: diagPulse 1.4s ease-in-out infinite;
+    }
+    @keyframes diagPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.8); }
+    }
+    .diag-rec-banner-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+    .diag-banner-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: 'Noto Sans TC', sans-serif;
+      cursor: pointer;
+      background: #ffffff;
+      color: #b3261e;
+      transition: background 150ms ease, transform 120ms ease;
+    }
+    .diag-banner-btn:hover { background: #fff3f2; }
+    .diag-banner-btn.solid { background: #b3261e; color: #ffffff; }
+    .diag-banner-btn.solid:hover { background: #8c1d18; }
+    .diag-status-card {
+      padding: 10px 12px;
+      border-radius: var(--md-sys-shape-corner-medium);
+      background: var(--md-sys-color-surface-container);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--md-sys-color-on-surface);
+    }
+    .diag-status-card.is-active {
+      background: #ffedea;
+      border-color: #f2b8b5;
+      color: #410002;
+    }
+    .diag-status-head {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 12.5px;
+    }
+    .diag-btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .diag-note-textarea {
+      width: 100%;
+      box-sizing: border-box;
+      min-height: 58px;
+      max-height: 120px;
+      resize: vertical;
+      padding: 8px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--md-sys-color-outline);
+      background: var(--md-sys-color-surface-container-lowest);
+      color: var(--md-sys-color-on-surface);
+      font-family: 'Noto Sans TC', sans-serif;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .diag-note-textarea:focus {
+      outline: none;
+      border-color: var(--md-sys-color-primary);
+      box-shadow: 0 0 0 1px var(--md-sys-color-primary);
+    }
+    .diag-export-done {
+      padding: 10px 12px;
+      border-radius: var(--md-sys-shape-corner-medium);
+      background: var(--md-sys-color-primary-container);
+      color: var(--md-sys-color-on-primary-container);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 11.8px;
+      line-height: 1.5;
+    }
+    .diag-preview-pre {
+      margin: 0;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--md-sys-color-surface-container-lowest);
+      border: 1px solid var(--md-sys-color-outline-variant);
+      color: var(--md-sys-color-on-surface);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 10.5px;
+      line-height: 1.45;
+      max-height: 190px;
+      overflow: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
     /* 🌟 全站統一 Material 3 Snackbar 與 HTML 對話框（Elevation Level 3 + 28px 圓角 + 32% 黑色 Scrim） */
     .m3-global-toast {
       position: fixed;
@@ -1966,6 +2100,18 @@
     </div>
   </div>
 
+  <!-- 🐞 完整診斷記錄開啟時顯示的頂部狀態膠囊列 -->
+  <div id="diagRecBanner" class="diag-rec-banner" style="display:none;" role="status" aria-live="polite">
+    <span class="diag-rec-banner-left">
+      <span class="diag-rec-dot" aria-hidden="true"></span>
+      <span id="diagRecBannerText">診斷記錄中</span>
+    </span>
+    <span class="diag-rec-banner-actions">
+      <button type="button" class="diag-banner-btn" onclick="promptMarkDiagMoment()" title="在時間軸標記剛才異常的瞬間">📌 標記</button>
+      <button type="button" class="diag-banner-btn solid" onclick="openBobianDiagCenter()" title="檢視或匯出診斷記錄">匯出</button>
+    </span>
+  </div>
+
   <!-- 0. 🚚搬資料 -->
   <div id="page-move" class="sheet-page">
     <?!= include('PageMove'); ?>
@@ -2031,6 +2177,7 @@
   <div class="global-footer-wrap">
     <div class="global-footer">
       <a href="http://bit.ly/GMTrobot" target="_blank">🤖 聯絡我們</a>
+      <a href="javascript:void(0)" onclick="openBobianDiagCenter()">🐞 問題診斷</a>
       <a href="http://bit.ly/GMTs_buyuscoffee" target="_blank">☕ 請喝咖啡</a>
       <a href="http://pse.is/GMTs_ToolQA" target="_blank">🤔 常見QnA</a>
     </div>
@@ -2145,6 +2292,15 @@
       const icon = type === 'error' ? 'error' : (type === 'success' ? 'check_circle' : 'info');
       el.className = 'm3-global-toast show' + (type === 'error' ? ' is-error' : (type === 'success' ? ' is-success' : ''));
       el.innerHTML = `<span class="material-symbols-outlined" style="font-size:17px;flex-shrink:0;">${icon}</span><span>${String(msg || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</span>`;
+      try {
+        if (window.__diagClient && (window.__diagClient.isFull() || type === 'error')) {
+          window.__diagClient.pushEvent({
+            type: 'toast',
+            level: type === 'error' ? 'error' : (type === 'success' ? 'info' : 'info'),
+            label: String(msg || '').slice(0, 60)
+          });
+        }
+      } catch (_) {}
       clearTimeout(el._t);
       el._t = setTimeout(() => el.classList.remove('show'), duration);
     };
@@ -2758,6 +2914,7 @@
       }
 
       startSheetWatcher();
+      if (typeof refreshDiagRecorderStatus === 'function') refreshDiagRecorderStatus();
 
       // 🦊 偵測是否為首次使用新版工具：若為首次開啟，由「波編」主動歡迎並邀請進行 1 分鐘導覽
       if (INITIAL_FIRST_TIME_TOUR) {
@@ -3695,7 +3852,8 @@
       document.getElementById('bobianDots').innerHTML = '';
       document.getElementById('bobianActions').innerHTML =
         '<div style="display:flex;gap:5px;flex-wrap:wrap;width:100%;margin-bottom:4px;">' +
-          '<button type="button" class="bobian-btn tonal" style="width:100%;" onclick="openBobianDoctor()"><span class="material-symbols-outlined" style="font-size:16px;">build</span>問問看波編這個怎麼了（試算表檢修）</button>' +
+          '<button type="button" class="bobian-btn tonal" style="flex:1;" onclick="openBobianDoctor()"><span class="material-symbols-outlined" style="font-size:16px;">build</span>試算表檢修</button>' +
+          '<button type="button" class="bobian-btn tonal" style="flex:1;" onclick="openBobianDiagCenter()"><span class="material-symbols-outlined" style="font-size:16px;">bug_report</span>進階診斷記錄</button>' +
         '</div>' +
         '<div style="display:flex;gap:4px;align-items:center;">' +
           '<button type="button" class="bobian-btn text" onclick="startBobianFullTour()" title="實際切頁走一遍全部功能"><span class="material-symbols-outlined" style="font-size:15px;">explore</span>全導覽</button>' +
@@ -3823,6 +3981,7 @@
                 (act ? '<span class="material-symbols-outlined" style="font-size:17px;">check</span>' : '') + s + '</button>';
             }).join('') +
           '</div>' +
+          '<button type="button" class="bobian-btn tonal" style="width:100%;margin-top:8px;" onclick="openBobianDiagCenter()"><span class="material-symbols-outlined" style="font-size:16px;">bug_report</span>🐞 進階診斷錄製與匯出（傳給開發者）</button>' +
         '</div>';
       document.getElementById('bobianDots').innerHTML = '<span class="bobian-dot active"></span><span class="bobian-dot"></span><span class="bobian-dot"></span>';
       document.getElementById('bobianActions').innerHTML =
@@ -3941,11 +4100,12 @@
 
       var contactHtml =
         '<div class="doc-contact-box">' +
-          '<div><strong>還是無法解決嗎？</strong>先複製這份已去除學生個資的診斷報告，再點「聯絡我們」直接貼給開發者快速排查：</div>' +
+          '<div><strong>還是無法解決嗎？</strong>可複製這份已去除學生個資的診斷報告，或開啟進階錄製重現一次問題後匯出傳給我們：</div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;">' +
             '<button type="button" class="bobian-btn tonal" style="flex:1;" onclick="copyBobianDoctorReport()"><span class="material-symbols-outlined" style="font-size:15px;">content_copy</span>複製診斷報告</button>' +
             '<a href="http://bit.ly/GMTrobot" target="_blank" class="bobian-btn primary" style="flex:1;text-decoration:none;"><span class="material-symbols-outlined" style="font-size:15px;">support_agent</span>聯絡我們</a>' +
           '</div>' +
+          '<button type="button" class="bobian-btn tonal" style="width:100%;" onclick="openBobianDiagCenter()"><span class="material-symbols-outlined" style="font-size:15px;">bug_report</span>🐞 進階診斷錄製與匯出</button>' +
         '</div>';
 
       document.getElementById('bobianContentArea').innerHTML =
@@ -4002,6 +4162,332 @@
       try { document.execCommand('copy'); window.m3Toast('✓ 已複製診斷報告！可直接點「聯絡我們」貼上', 'success', 3200); }
       catch (_) { window.m3Toast('複製失敗，請手動選取複製', 'error'); }
       ta.remove();
+    }
+
+    /* =========================================================================
+       🐞 進階問題診斷錄製中心（24 小時自動失效 ＋ 去識別化 .txt 匯出與傳送）
+       ========================================================================= */
+    var diagCenterState = {
+      status: {
+        enabled: false,
+        remainMin: 0,
+        eventCount: 0,
+        passiveErrCount: 0,
+        version: '',
+        channel: 'main',
+        contactUrl: 'http://bit.ly/GMTrobot',
+        devEmail: ''
+      },
+      userNote: '',
+      lastExport: null,
+      showPreview: false
+    };
+
+    function _diagEsc(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function _formatDiagRemain(min) {
+      var m = Number(min) || 0;
+      if (m <= 0) return '即將到期';
+      if (m >= 60) {
+        var h = Math.floor(m / 60);
+        var rm = m % 60;
+        return rm > 0 ? ('剩 ' + h + ' 小時 ' + rm + ' 分') : ('剩 ' + h + ' 小時');
+      }
+      return '剩 ' + m + ' 分鐘';
+    }
+
+    function syncDiagBannerUI(st) {
+      if (!st || typeof st !== 'object') return;
+      diagCenterState.status = Object.assign({}, diagCenterState.status, st);
+      var enabled = !!diagCenterState.status.enabled;
+      try {
+        if (window.__diagClient && typeof window.__diagClient.setFull === 'function') {
+          window.__diagClient.setFull(enabled);
+        }
+      } catch (_) {}
+      var banner = document.getElementById('diagRecBanner');
+      var txt = document.getElementById('diagRecBannerText');
+      if (banner) {
+        banner.style.display = enabled ? 'flex' : 'none';
+      }
+      if (txt && enabled) {
+        txt.textContent = '診斷記錄中（' + _formatDiagRemain(diagCenterState.status.remainMin) + '）';
+      }
+    }
+    window.__onDiagStatusSynced = syncDiagBannerUI;
+
+    function refreshDiagRecorderStatus(reRenderIfOpen) {
+      if (!window.google || !google.script || !google.script.run) return;
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (res && res.ok) {
+            syncDiagBannerUI(res);
+            if (reRenderIfOpen && bobianState.active && bobianState.mode === 'diag') {
+              renderBobianDiagCenter();
+            }
+          }
+        })
+        .withFailureHandler(function() {})
+        .getDiagRecorderStatus();
+    }
+
+    function openBobianDiagCenter() {
+      clearBobianSpotlight();
+      resetBobianPosition();
+      bobianState.active = true;
+      bobianState.mode = 'diag';
+      document.getElementById('bobianCardWrap').classList.add('open');
+      renderBobianDiagCenter();
+      refreshDiagRecorderStatus(true);
+    }
+
+    function renderBobianDiagCenter() {
+      var st = diagCenterState.status || {};
+      var enabled = !!st.enabled;
+      var evCount = Number(st.eventCount) || 0;
+      var pCount = Number(st.passiveErrCount) || 0;
+      var contactUrl = st.contactUrl || 'http://bit.ly/GMTrobot';
+
+      document.getElementById('bobianModeBadge').textContent = '問題診斷記錄';
+      document.getElementById('bobianSubTxt').textContent = '已自動去識別化 · 絕不記錄學生個資';
+      document.getElementById('bobianStepTitle').innerHTML = '<span class="material-symbols-outlined" style="font-size:18px;">bug_report</span><span>遇到問題？錄製操作軌跡傳給我們</span>';
+
+      var statusCardHtml =
+        '<div class="diag-status-card ' + (enabled ? 'is-active' : '') + '">' +
+          '<div class="diag-status-head">' +
+            '<span class="material-symbols-outlined" style="font-size:17px;">' + (enabled ? 'radio_button_checked' : 'shield') + '</span>' +
+            '<span>' + (enabled ? ('完整診斷記錄：開啟中（' + _formatDiagRemain(st.remainMin) + '）') : '完整診斷記錄：關閉') + '</span>' +
+          '</div>' +
+          '<div>' +
+            (enabled
+              ? ('請把剛才出錯的步驟再操作一次，系統正自動記錄按鈕與程式錯誤。目前暫存 <strong>' + evCount + '</strong> 筆事件。')
+              : ('平常僅保留最近錯誤事件（目前 <strong>' + pCount + '</strong> 筆），不記錄操作細節。開發者需要細節時再開啟 24 小時錄製。')) +
+          '</div>' +
+        '</div>';
+
+      var modeBtnsHtml = enabled
+        ? ('<div style="display:flex;gap:6px;">' +
+            '<button type="button" class="bobian-btn tonal" style="flex:1;" onclick="promptMarkDiagMoment()"><span class="material-symbols-outlined" style="font-size:15px;">push_pin</span>標記異常瞬間</button>' +
+            '<button type="button" class="bobian-btn text" style="flex:0 0 auto;border:1px solid var(--md-sys-color-outline-variant);" onclick="toggleDiagRecording(false)">暫停收集</button>' +
+          '</div>')
+        : ('<button type="button" class="bobian-btn primary" style="width:100%;" onclick="toggleDiagRecording(true)"><span class="material-symbols-outlined" style="font-size:16px;">fiber_manual_record</span>開始收集完整記錄（24 小時）</button>');
+
+      var noteBoxHtml =
+        '<div style="display:flex;flex-direction:column;gap:4px;">' +
+          '<label for="diagUserNoteInp" style="font-size:11.5px;font-weight:700;color:var(--md-sys-color-on-surface-variant);">描述你做了什麼／遇到什麼問題（選填）</label>' +
+          '<textarea id="diagUserNoteInp" class="diag-note-textarea" placeholder="例：我在月報表按一鍵補齊，轉圈很久後沒有反應（請勿填入學生姓名或個資）" oninput="diagCenterState.userNote=this.value">' + _diagEsc(diagCenterState.userNote || '') + '</textarea>' +
+        '</div>';
+
+      var exportDoneHtml = '';
+      if (diagCenterState.lastExport && diagCenterState.lastExport.ok) {
+        var ex = diagCenterState.lastExport;
+        exportDoneHtml =
+          '<div class="diag-export-done">' +
+            '<div><strong>✓ 診斷檔已準備完成並觸發下載</strong><br>檔名：<code>' + _diagEsc(ex.fileName) + '</code><br>共 <strong>' + ex.eventCount + '</strong> 筆事件（含 <strong>' + ex.errorCount + '</strong> 筆異常），可選擇下方方式傳給開發者：</div>' +
+            '<div class="diag-btn-stack">' +
+              '<button type="button" class="bobian-btn primary" style="width:100%;" onclick="copyAndOpenDiagContact(\'' + _diagEsc(contactUrl) + '\')"><span class="material-symbols-outlined" style="font-size:15px;">chat</span>透過 Messenger／聯絡我們傳送</button>' +
+              '<button type="button" class="bobian-btn tonal" style="width:100%;" onclick="openDiagMailto()"><span class="material-symbols-outlined" style="font-size:15px;">mail</span>用 Email 寄給開發者（提醒夾帶檔案）</button>' +
+              '<div style="display:flex;gap:6px;">' +
+                '<button type="button" class="bobian-btn text" style="flex:1;background:rgba(255,255,255,0.6);" onclick="downloadLastDiagFile()"><span class="material-symbols-outlined" style="font-size:15px;">download</span>重新下載</button>' +
+                '<button type="button" class="bobian-btn text" style="flex:1;background:rgba(255,255,255,0.6);" onclick="toggleDiagPreview()"><span class="material-symbols-outlined" style="font-size:15px;">visibility</span>' + (diagCenterState.showPreview ? '隱藏預覽' : '預覽內容') + '</button>' +
+              '</div>' +
+            '</div>' +
+            (diagCenterState.showPreview ? ('<pre class="diag-preview-pre">' + _diagEsc(ex.textContent) + '</pre>') : '') +
+          '</div>';
+      }
+
+      document.getElementById('bobianContentArea').innerHTML =
+        '<div style="display:flex;flex-direction:column;gap:8px;">' +
+          statusCardHtml +
+          '<div class="diag-btn-stack">' +
+            modeBtnsHtml +
+            noteBoxHtml +
+            '<button type="button" class="bobian-btn tonal" style="width:100%;font-weight:800;" onclick="exportBobianDiagReport()"><span class="material-symbols-outlined" style="font-size:16px;">download</span>匯出診斷記錄檔（.txt）</button>' +
+            exportDoneHtml +
+            '<button type="button" class="bobian-btn text" style="width:100%;color:var(--md-sys-color-error);border:1px solid var(--md-sys-color-outline-variant);" onclick="clearBobianDiagLogs()"><span class="material-symbols-outlined" style="font-size:15px;">delete_sweep</span>清除診斷記錄並關閉</button>' +
+          '</div>' +
+        '</div>';
+
+      document.getElementById('bobianDots').innerHTML = '';
+      document.getElementById('bobianActions').innerHTML =
+        '<button type="button" class="bobian-btn text" onclick="openBobianDoctor()"><span class="material-symbols-outlined" style="font-size:15px;">build</span>試算表檢修</button>' +
+        '<button type="button" class="bobian-btn primary" onclick="closeBobianGuide()">關閉</button>';
+    }
+
+    function toggleDiagRecording(enable) {
+      var label = enable ? '正在開啟 24 小時完整診斷記錄...' : '正在暫停診斷記錄...';
+      window.m3Toast(label, 'info', 2200);
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!res || !res.ok) {
+            window.m3Toast((res && res.error) || '切換失敗', 'error');
+            return;
+          }
+          syncDiagBannerUI(res);
+          window.m3Toast(enable ? '🔴 已開啟完整診斷記錄（24 小時後自動關閉）' : '已暫停完整診斷記錄（既有記錄仍保留）', 'success', 3200);
+          if (bobianState.active && bobianState.mode === 'diag') renderBobianDiagCenter();
+        })
+        .withFailureHandler(function(err) {
+          window.m3Toast('無法切換診斷模式：' + ((err && err.message) || err), 'error');
+        })
+        .setDiagRecorderEnabled(!!enable, 24);
+    }
+
+    function promptMarkDiagMoment() {
+      var curSheet = (typeof resolveCurrentGuidePageKey === 'function') ? resolveCurrentGuidePageKey() : '';
+      window.m3Prompt(
+        '可簡短記下剛剛哪裡怪怪的（例如：按下儲存沒反應），也可留白直接確定：',
+        '',
+        '📌 標記剛才的異常瞬間',
+        '請勿輸入學生姓名或個資'
+      ).then(function(note) {
+        if (note === null) return;
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (!res || !res.ok) {
+              window.m3Toast((res && res.error) || '標記失敗', 'error');
+              return;
+            }
+            if (typeof res.eventCount === 'number') {
+              diagCenterState.status.eventCount = res.eventCount;
+            }
+            window.m3Toast('📌 已在診斷時間軸打上標記！', 'success', 2600);
+            if (bobianState.active && bobianState.mode === 'diag') renderBobianDiagCenter();
+          })
+          .withFailureHandler(function(err) {
+            window.m3Toast('標記失敗：' + ((err && err.message) || err), 'error');
+          })
+          .markDiagMoment(note || '使用者標記此處異常', 'ListSidebar.html', curSheet);
+      });
+    }
+
+    function _triggerDiagFileDownload(fileName, content) {
+      try {
+        var blob = new Blob([content || ''], { type: 'text/plain;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = fileName || 'counseling-helper-diag.txt';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(function() {
+          a.remove();
+          URL.revokeObjectURL(url);
+        }, 400);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function downloadLastDiagFile() {
+      var ex = diagCenterState.lastExport;
+      if (!ex || !ex.ok) return;
+      if (_triggerDiagFileDownload(ex.fileName, ex.textContent)) {
+        window.m3Toast('✓ 已重新下載 ' + ex.fileName, 'success', 2600);
+      } else {
+        window.m3Toast('無法自動下載，請點「預覽內容」手動複製', 'error');
+      }
+    }
+
+    function toggleDiagPreview() {
+      diagCenterState.showPreview = !diagCenterState.showPreview;
+      renderBobianDiagCenter();
+    }
+
+    function exportBobianDiagReport() {
+      var inp = document.getElementById('diagUserNoteInp');
+      if (inp) diagCenterState.userNote = inp.value;
+
+      document.getElementById('bobianContentArea').innerHTML =
+        '<div class="bobian-body" style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 12px;text-align:center;">' +
+          M3E_LOADER_HTML +
+          '<div style="font-size:12.5px;font-weight:700;color:var(--md-sys-color-primary);">正在彙整去識別化診斷記錄與試算表快照...</div>' +
+        '</div>';
+      document.getElementById('bobianActions').innerHTML = '';
+
+      var env = (window.__diagClient && window.__diagClient.getEnv) ? window.__diagClient.getEnv() : {};
+      var buffered = (window.__diagClient && window.__diagClient.getBufferedEvents) ? window.__diagClient.getBufferedEvents() : [];
+
+      google.script.run
+        .withSuccessHandler(function(res) {
+          if (!res || !res.ok) {
+            window.m3Toast((res && res.error) || '匯出失敗', 'error');
+            renderBobianDiagCenter();
+            return;
+          }
+          diagCenterState.lastExport = res;
+          diagCenterState.showPreview = false;
+          _triggerDiagFileDownload(res.fileName, res.textContent);
+          window.m3Toast('✓ 已匯出並下載診斷檔！可點下方傳給開發者', 'success', 3800);
+          renderBobianDiagCenter();
+        })
+        .withFailureHandler(function(err) {
+          window.m3Toast('匯出失敗：' + ((err && err.message) || err), 'error');
+          renderBobianDiagCenter();
+        })
+        .exportDiagReport(diagCenterState.userNote || '', env, buffered);
+    }
+
+    function copyAndOpenDiagContact(contactUrl) {
+      var ex = diagCenterState.lastExport;
+      var summary = (ex && ex.shortSummary) ? ex.shortSummary : '【輔導工作填報工具 — 問題回報】';
+      var openWin = function() {
+        try { window.open(contactUrl || 'http://bit.ly/GMTrobot', '_blank'); } catch (_) {}
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(summary).then(function() {
+          window.m3Toast('✓ 已複製摘要！請在對話視窗貼上並夾帶剛下載的 .txt 檔', 'success', 4200);
+          openWin();
+        }).catch(function() {
+          fallbackCopyDoctor(summary);
+          openWin();
+        });
+      } else {
+        fallbackCopyDoctor(summary);
+        openWin();
+      }
+    }
+
+    function openDiagMailto() {
+      var ex = diagCenterState.lastExport;
+      if (!ex || !ex.ok) return;
+      var to = String(ex.devEmail || '').trim();
+      var subj = '【輔導工作填報工具】問題診斷回報（' + ex.fileName + '）';
+      var body = (ex.shortSummary || '') + '\n\n※ 請手動夾帶剛下載的檔案：' + ex.fileName;
+      var mailUrl = 'mailto:' + encodeURIComponent(to) +
+        '?subject=' + encodeURIComponent(subj) +
+        '&body=' + encodeURIComponent(body);
+      window.m3Toast('已開啟寫信視窗，請記得夾帶剛下載的 .txt 診斷檔喔！', 'info', 4200);
+      try { window.open(mailUrl, '_blank'); } catch (_) {}
+    }
+
+    function clearBobianDiagLogs() {
+      window.m3Confirm(
+        '確定要清除所有已收集的診斷記錄，並關閉完整錄製模式嗎？',
+        '清除診斷記錄',
+        { danger: true, okText: '清除並關閉', icon: 'delete_sweep' }
+      ).then(function(ok) {
+        if (!ok) return;
+        google.script.run
+          .withSuccessHandler(function(res) {
+            if (!res || !res.ok) {
+              window.m3Toast((res && res.error) || '清除失敗', 'error');
+              return;
+            }
+            diagCenterState.lastExport = null;
+            diagCenterState.showPreview = false;
+            syncDiagBannerUI(res);
+            window.m3Toast('✓ 已清除所有診斷記錄並關閉錄製模式', 'success', 3000);
+            renderBobianDiagCenter();
+          })
+          .withFailureHandler(function(err) {
+            window.m3Toast('清除失敗：' + ((err && err.message) || err), 'error');
+          })
+          .clearDiagRecorderLogs(true);
+      });
     }
 
     function stepBobian(delta) {

@@ -454,7 +454,7 @@ function adminResetAllDataForDistribution() {
     const allProps = props.getProperties();
     let clearedPropCount = 0;
     Object.keys(allProps).forEach(k => {
-      if (k.startsWith('rev_') || k.startsWith('fill_') || k === 'notice_studio_settings_v1') {
+      if (k.startsWith('rev_') || k.startsWith('fill_') || k.startsWith('diag_rec_') || k === 'notice_studio_settings_v1') {
         props.deleteProperty(k);
         clearedPropCount++;
       }
@@ -483,8 +483,10 @@ function adminResetAllDataForDistribution() {
     logItem('⚠️ 歡迎頁提醒', `找不到名為「${WELCOME_SHEET_NAME}」的工作表，因此未執行隱藏其他工作表。`);
   }
 
-  // 清除月報表快取
-  try { CacheService.getDocumentCache().remove('month_sheets_v1'); } catch (_) {}
+  // 清除月報表快取與診斷暫存快取
+  try {
+    CacheService.getDocumentCache().removeAll(['month_sheets_v1', 'diag_until_v1', 'diag_passive_errs_v1']);
+  } catch (_) {}
   SpreadsheetApp.flush();
 
   // 彈出 Material 3 清理檢核報告視窗（若在試算表 UI 執行）
@@ -11053,6 +11055,801 @@ function applySheetDoctorRepair(repairId, sheetChoice, payloadStr) {
 }
 
 
+// ===== FILE: DiagRecorder.js =====
+/**
+ * =========================================================================
+ * 🐞 問題診斷錄製與去識別化匯出模組（DiagRecorder.js）
+ * =========================================================================
+ * 設計原則：
+ * 1. 預設關閉完整錄製（零負擔）；平常僅於 DocumentCache 暫存最近 25 筆去識別化錯誤。
+ * 2. 開啟「完整診斷記錄」後自動 24 小時失效，跨側邊欄與所有彈窗收集操作時間軸與 RPC 軌跡。
+ * 3. 嚴格個案隱私去識別化：絕不記錄學生姓名、代號、導師、備註、日曆標題、信箱等文字內容。
+ * 4. 所有寫入皆吞除例外，絕不影響老師正常填報或試算表功能。
+ * 5. DocumentProperties 不會隨「建立副本」複製，並整合 AdminReset.js 發佈前清理。
+ * =========================================================================
+ */
+
+var DIAG_PROP_STATE = 'diag_rec_state_v1';
+var DIAG_PROP_CHUNK_PREFIX = 'diag_rec_chunk_';
+var DIAG_CACHE_UNTIL_KEY = 'diag_until_v1';
+var DIAG_CACHE_PASSIVE_KEY = 'diag_passive_errs_v1';
+var DIAG_MAX_CHUNKS = 14;
+var DIAG_MAX_CHUNK_CHARS = 7800;
+var DIAG_MAX_EVENTS = 360;
+var DIAG_MAX_PASSIVE_ERRS = 25;
+var DIAG_DEFAULT_HOURS = 24;
+var DIAG_CONTACT_URL = 'http://bit.ly/GMTrobot';
+var DIAG_DEV_EMAIL = '';
+
+var DIAG_SKIP_FNS = {
+  getSidebarHeartbeat: true,
+  appendDiagEvents: true,
+  getDiagRecorderStatus: true,
+  setDiagRecorderEnabled: true,
+  clearDiagRecorderLogs: true,
+  exportDiagReport: true,
+  markDiagMoment: true
+};
+
+var DIAG_SAFE_KEY_RE = /^(ok|status|mode|sheet|sheetName|view|page|channel|version|count|total|len|length|durationMs|code|httpCode|step|action|type|level|symptom|repairId|enabled|active|hasError|errorCount|warnCount|rowCount|colCount|skipped|imported|updated|deleted|created|tab|isMonth|isWebApp|fn|src|tag|elId)$/i;
+var DIAG_SAFE_STD_SHEETS = {
+  '🎉歡迎頁': true,
+  '🚚搬資料': true,
+  '📋列表': true,
+  '⌛填報': true,
+  '🧮統計': true,
+  '📋個別': true,
+  '✅資料': true,
+  '📢通知': true,
+  '不要碰我!': true,
+  '⚙️系統設定': true,
+  '✅temp': true
+};
+var DIAG_EMAIL_RE = /[^\s@"'<>]+@[^\s@"'<>]+\.[^\s@"'<>]+/g;
+
+function maskDiagEmails_(str) {
+  return String(str || '').replace(DIAG_EMAIL_RE, '<email>');
+}
+
+function getSafeSheetLabel_(name, sheetObj) {
+  var s = String(name || '').trim();
+  if (!s) return '';
+  if (DIAG_SAFE_STD_SHEETS[s]) return s;
+  if (sheetObj && typeof isMonthReportSheet_ === 'function') {
+    try {
+      if (isMonthReportSheet_(sheetObj)) return '月報表(' + s.replace(/[^\d年月份._-]/g, '') + ')';
+    } catch (_) {}
+  }
+  if (/^\d{2,4}[-年./]?\d{1,2}月?$/.test(s) || /^月報/.test(s)) {
+    return s;
+  }
+  return '自訂工作表(len=' + s.length + ')';
+}
+
+function getDiagState_() {
+  var now = Date.now();
+  var def = { enabled: false, startedAt: 0, expiresAt: 0 };
+  try {
+    var cache = CacheService.getDocumentCache();
+    var raw = PropertiesService.getDocumentProperties().getProperty(DIAG_PROP_STATE);
+    if (!raw) {
+      if (cache) cache.put(DIAG_CACHE_UNTIL_KEY, '0', 300);
+      return def;
+    }
+    var st = JSON.parse(raw);
+    if (!st || typeof st !== 'object') return def;
+    var enabled = !!st.enabled;
+    var startedAt = Number(st.startedAt) || 0;
+    var expiresAt = Number(st.expiresAt) || 0;
+    if (enabled && (!expiresAt || now > expiresAt)) {
+      enabled = false;
+      expiresAt = 0;
+      try {
+        PropertiesService.getDocumentProperties().setProperty(
+          DIAG_PROP_STATE,
+          JSON.stringify({ enabled: false, startedAt: startedAt, expiresAt: 0 })
+        );
+      } catch (_) {}
+    }
+    if (cache) cache.put(DIAG_CACHE_UNTIL_KEY, enabled ? String(expiresAt) : '0', 300);
+    return { enabled: enabled, startedAt: startedAt, expiresAt: expiresAt };
+  } catch (_) {
+    return def;
+  }
+}
+
+function isDiagModeActive_() {
+  var now = Date.now();
+  try {
+    var cache = CacheService.getDocumentCache();
+    if (cache) {
+      var cached = cache.get(DIAG_CACHE_UNTIL_KEY);
+      if (cached !== null && cached !== undefined) {
+        var until = Number(cached) || 0;
+        return until > now;
+      }
+    }
+  } catch (_) {}
+  return getDiagState_().enabled;
+}
+
+function sanitizeDiagError_(msg) {
+  var s = maskDiagEmails_(String(msg || '').replace(/[\r\n]+/g, ' ').trim());
+  if (s.length > 240) s = s.slice(0, 240) + '...';
+  return s;
+}
+
+function sanitizeDiagLabel_(val, maxLen) {
+  var lim = maxLen || 36;
+  var s = maskDiagEmails_(String(val || '').replace(/\s+/g, ' ').trim());
+  if (s.length > lim) s = s.slice(0, lim) + '…';
+  return s;
+}
+
+function sanitizeDiagValue_(val, keyName, depth) {
+  var d = depth || 0;
+  if (val === null || val === undefined) return val;
+  var t = typeof val;
+  if (t === 'boolean') return val;
+  if (t === 'number') return isFinite(val) ? val : String(val);
+  if (val instanceof Date) {
+    return isNaN(val.getTime()) ? '<InvalidDate>' : val.toISOString().slice(0, 10);
+  }
+  if (Array.isArray(val)) {
+    return '[Array len=' + val.length + ']';
+  }
+  if (t === 'string') {
+    var kn = String(keyName || '');
+    if (kn && DIAG_SAFE_KEY_RE.test(kn) && val.length <= 60) {
+      return maskDiagEmails_(val);
+    }
+    return '<str:len=' + val.length + '>';
+  }
+  if (t === 'object') {
+    var keys;
+    try { keys = Object.keys(val); } catch (_) { return '[Object]'; }
+    if (d >= 2) {
+      return '[Object keys=' + keys.length + ']';
+    }
+    var out = {};
+    var limit = Math.min(keys.length, 12);
+    for (var i = 0; i < limit; i++) {
+      var k = keys[i];
+      try {
+        if (/^(error|err|errMsg|message)$/i.test(k) && typeof val[k] === 'string') {
+          out[k] = sanitizeDiagError_(val[k]);
+        } else {
+          out[k] = sanitizeDiagValue_(val[k], k, d + 1);
+        }
+      } catch (_) {
+        out[k] = '<unreadable>';
+      }
+    }
+    if (keys.length > limit) out._moreKeys = keys.length - limit;
+    return out;
+  }
+  if (t === 'function') return '[Function]';
+  return '<' + t + '>';
+}
+
+function sanitizeDiagArgs_(argsLike) {
+  if (!argsLike) return [];
+  var n = Math.min(argsLike.length || 0, 8);
+  var out = [];
+  for (var i = 0; i < n; i++) {
+    out.push(sanitizeDiagValue_(argsLike[i], '', 0));
+  }
+  if ((argsLike.length || 0) > n) out.push('...+' + (argsLike.length - n));
+  return out;
+}
+
+function resolveBackendStack_(stackStr) {
+  var raw = String(stackStr || '').trim();
+  if (!raw) return '';
+  var fileMap = (typeof __DIAG_BACKEND_FILE_MAP__ !== 'undefined' && Array.isArray(__DIAG_BACKEND_FILE_MAP__))
+    ? __DIAG_BACKEND_FILE_MAP__
+    : [];
+  var lines = raw.split(/\r?\n/).slice(0, 10);
+  var mapped = lines.map(function (ln) {
+    var cleaned = maskDiagEmails_(String(ln || '').trim());
+    var m = cleaned.match(/(?:<anonymous>|backend\.js|Function):(\d+):(\d+)\)?$/i)
+      || cleaned.match(/\beval\b[^)\n]*?:(\d+):(\d+)\)?$/i)
+      || cleaned.match(/\bline\s+(\d+)\b/i);
+    if (m && fileMap.length) {
+      var lineNo = parseInt(m[1], 10);
+      // new Function() wrapper adds 2 header lines in V8
+      var adj = lineNo > 2 ? (lineNo - 2) : lineNo;
+      for (var i = 0; i < fileMap.length; i++) {
+        var f = fileMap[i];
+        if (adj >= f.startLine && adj <= f.endLine) {
+          var rel = adj - f.startLine + 1;
+          cleaned += ' [' + f.file + ':~L' + rel + ']';
+          break;
+        }
+      }
+    }
+    return cleaned;
+  });
+  var res = mapped.join('\n');
+  if (res.length > 900) res = res.slice(0, 900) + '...';
+  return res;
+}
+
+function readPassiveErrors_() {
+  try {
+    var cache = CacheService.getDocumentCache();
+    if (!cache) return [];
+    var raw = cache.get(DIAG_CACHE_PASSIVE_KEY);
+    if (!raw) return [];
+    var arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function appendPassiveError_(ev) {
+  if (!ev) return;
+  try {
+    var cache = CacheService.getDocumentCache();
+    if (!cache) return;
+    var arr = readPassiveErrors_();
+    arr.push(ev);
+    if (arr.length > DIAG_MAX_PASSIVE_ERRS) {
+      arr = arr.slice(arr.length - DIAG_MAX_PASSIVE_ERRS);
+    }
+    var json = JSON.stringify(arr);
+    while (json.length > 48000 && arr.length > 1) {
+      arr.shift();
+      json = JSON.stringify(arr);
+    }
+    cache.put(DIAG_CACHE_PASSIVE_KEY, json, 21600);
+  } catch (_) {}
+}
+
+function readDiagEvents_() {
+  try {
+    var props = PropertiesService.getDocumentProperties();
+    var all = props.getProperties();
+    var parts = [];
+    for (var i = 0; i < DIAG_MAX_CHUNKS; i++) {
+      var val = all[DIAG_PROP_CHUNK_PREFIX + i];
+      if (!val) break;
+      parts.push(val);
+    }
+    if (!parts.length) return [];
+    var arr = JSON.parse(parts.join(''));
+    return Array.isArray(arr) ? arr : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function writeDiagEventsRaw_(events) {
+  try {
+    var arr = Array.isArray(events) ? events.slice() : [];
+    if (arr.length > DIAG_MAX_EVENTS) {
+      arr = arr.slice(arr.length - DIAG_MAX_EVENTS);
+    }
+    var maxTotal = DIAG_MAX_CHUNKS * DIAG_MAX_CHUNK_CHARS;
+    var json = JSON.stringify(arr);
+    while (json.length > maxTotal && arr.length > 1) {
+      var dropCount = Math.max(1, Math.floor(arr.length * 0.1));
+      arr.splice(0, dropCount);
+      json = JSON.stringify(arr);
+    }
+    var totalChunks = Math.ceil(json.length / DIAG_MAX_CHUNK_CHARS) || 0;
+    var props = PropertiesService.getDocumentProperties();
+    for (var i = 0; i < DIAG_MAX_CHUNKS; i++) {
+      var key = DIAG_PROP_CHUNK_PREFIX + i;
+      if (i < totalChunks) {
+        props.setProperty(key, json.slice(i * DIAG_MAX_CHUNK_CHARS, (i + 1) * DIAG_MAX_CHUNK_CHARS));
+      } else {
+        props.deleteProperty(key);
+      }
+    }
+    return arr.length;
+  } catch (_) {
+    return 0;
+  }
+}
+
+function appendDiagEventsInternal_(newEvents) {
+  if (!Array.isArray(newEvents) || !newEvents.length) return 0;
+  var lock = null;
+  var locked = false;
+  try {
+    lock = LockService.getDocumentLock();
+    locked = lock.tryLock(2500);
+    if (!locked) return 0;
+    var existing = readDiagEvents_();
+    for (var i = 0; i < newEvents.length; i++) {
+      if (newEvents[i]) existing.push(newEvents[i]);
+    }
+    return writeDiagEventsRaw_(existing);
+  } catch (_) {
+    return 0;
+  } finally {
+    if (locked && lock) {
+      try { lock.releaseLock(); } catch (_) {}
+    }
+  }
+}
+
+function sanitizeClientDiagEvent_(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  var ev = {
+    ts: Number(raw.ts) || Date.now(),
+    src: 'fe',
+    type: sanitizeDiagLabel_(raw.type || 'event', 28)
+  };
+  if (raw.view) ev.view = sanitizeDiagLabel_(raw.view, 40);
+  if (raw.level) ev.level = sanitizeDiagLabel_(raw.level, 16);
+  if (raw.fn) ev.fn = sanitizeDiagLabel_(raw.fn, 56);
+  if (raw.ms !== undefined && raw.ms !== null && isFinite(Number(raw.ms))) {
+    ev.ms = Math.round(Number(raw.ms));
+  }
+  if (raw.tag) ev.tag = sanitizeDiagLabel_(raw.tag, 20);
+  if (raw.elId) ev.elId = sanitizeDiagLabel_(raw.elId, 48);
+  if (raw.label) ev.label = sanitizeDiagLabel_(raw.label, 36);
+  if (raw.sheet) ev.sheet = getSafeSheetLabel_(raw.sheet);
+  if (raw.err) ev.err = sanitizeDiagError_(raw.err);
+  if (raw.stack) {
+    var st = maskDiagEmails_(String(raw.stack || '').trim());
+    ev.stack = st.length > 700 ? st.slice(0, 700) + '...' : st;
+  }
+  if (Array.isArray(raw.argsShape)) {
+    ev.argsShape = raw.argsShape.slice(0, 8).map(function (x) {
+      return sanitizeDiagLabel_(String(x || ''), 30);
+    });
+  }
+  if (raw.note) {
+    ev.note = sanitizeDiagLabel_(raw.note, 240);
+  }
+  return ev;
+}
+
+/**
+ * 自動包裝所有匯出後端函式（由 scripts/build-dist.js 注入呼叫）
+ */
+function __diagWrapFn_(fnName, fn) {
+  if (typeof fn !== 'function' || DIAG_SKIP_FNS[fnName]) return fn;
+  return function () {
+    var active = isDiagModeActive_();
+    var t0 = Date.now();
+    try {
+      var res = fn.apply(this, arguments);
+      if (active) {
+        var isLogicalFail = !!(res && typeof res === 'object' && res.ok === false);
+        appendDiagEventsInternal_([{
+          ts: Date.now(),
+          src: 'be',
+          type: isLogicalFail ? 'be_rpc_fail' : 'be_rpc_ok',
+          level: isLogicalFail ? 'warn' : 'info',
+          fn: fnName,
+          ms: Date.now() - t0,
+          args: sanitizeDiagArgs_(arguments),
+          res: sanitizeDiagValue_(res, 'res', 0),
+          err: isLogicalFail ? sanitizeDiagError_(res.error || 'ok=false') : undefined
+        }]);
+      }
+      return res;
+    } catch (e) {
+      var errEv = {
+        ts: Date.now(),
+        src: 'be',
+        type: 'be_throw',
+        level: 'error',
+        fn: fnName,
+        ms: Date.now() - t0,
+        args: sanitizeDiagArgs_(arguments),
+        err: sanitizeDiagError_(e && e.message ? e.message : String(e)),
+        stack: resolveBackendStack_(e && e.stack ? e.stack : '')
+      };
+      if (active) {
+        appendDiagEventsInternal_([errEv]);
+      } else {
+        appendPassiveError_(errEv);
+      }
+      throw e;
+    }
+  };
+}
+
+function buildDiagStatusPayload_() {
+  var st = getDiagState_();
+  var now = Date.now();
+  var remainMin = st.enabled ? Math.max(0, Math.ceil((st.expiresAt - now) / 60000)) : 0;
+  var verInfo = { version: 'local', channel: 'local' };
+  try {
+    if (typeof __getCoreVersionInfo_ === 'function') verInfo = __getCoreVersionInfo_() || verInfo;
+  } catch (_) {}
+  return {
+    ok: true,
+    enabled: st.enabled,
+    startedAt: st.startedAt,
+    expiresAt: st.expiresAt,
+    remainMin: remainMin,
+    eventCount: readDiagEvents_().length,
+    passiveErrCount: readPassiveErrors_().length,
+    version: verInfo.version || '未知',
+    channel: verInfo.channel || 'main',
+    contactUrl: DIAG_CONTACT_URL,
+    devEmail: DIAG_DEV_EMAIL
+  };
+}
+
+function getDiagRecorderStatus() {
+  try {
+    return buildDiagStatusPayload_();
+  } catch (e) {
+    return {
+      ok: false,
+      enabled: false,
+      remainMin: 0,
+      eventCount: 0,
+      passiveErrCount: 0,
+      contactUrl: DIAG_CONTACT_URL,
+      devEmail: DIAG_DEV_EMAIL,
+      error: sanitizeDiagError_(e && e.message)
+    };
+  }
+}
+
+function setDiagRecorderEnabled(enable, hours) {
+  try {
+    var turnOn = !!enable;
+    var durHours = Number(hours);
+    if (!isFinite(durHours) || durHours <= 0 || durHours > 168) durHours = DIAG_DEFAULT_HOURS;
+    var now = Date.now();
+    var stateObj = turnOn
+      ? { enabled: true, startedAt: now, expiresAt: now + Math.round(durHours * 3600000) }
+      : { enabled: false, startedAt: getDiagState_().startedAt || 0, expiresAt: 0 };
+
+    PropertiesService.getDocumentProperties().setProperty(DIAG_PROP_STATE, JSON.stringify(stateObj));
+    try {
+      var cache = CacheService.getDocumentCache();
+      if (cache) cache.put(DIAG_CACHE_UNTIL_KEY, turnOn ? String(stateObj.expiresAt) : '0', 300);
+    } catch (_) {}
+
+    appendDiagEventsInternal_([{
+      ts: now,
+      src: 'sys',
+      type: turnOn ? 'mode_on' : 'mode_off',
+      level: 'info',
+      note: turnOn ? ('開啟完整診斷記錄（' + durHours + ' 小時）') : '手動暫停完整診斷記錄'
+    }]);
+
+    return buildDiagStatusPayload_();
+  } catch (e) {
+    return { ok: false, error: '切換診斷記錄失敗：' + sanitizeDiagError_(e && e.message) };
+  }
+}
+
+function appendDiagEvents(clientEvents) {
+  try {
+    if (!Array.isArray(clientEvents) || !clientEvents.length) {
+      return { ok: true, accepted: 0 };
+    }
+    var active = isDiagModeActive_();
+    var slice = clientEvents.slice(0, 60);
+    var cleaned = [];
+    var passiveAdded = 0;
+
+    for (var i = 0; i < slice.length; i++) {
+      var ev = sanitizeClientDiagEvent_(slice[i]);
+      if (!ev) continue;
+      if (active) {
+        cleaned.push(ev);
+      } else if (ev.type === 'fe_error' || ev.type === 'fe_unhandled' || ev.type === 'fe_rpc_err' || ev.type === 'fe_rpc_fail') {
+        appendPassiveError_(ev);
+        passiveAdded++;
+      }
+    }
+
+    var total = 0;
+    if (active && cleaned.length) {
+      total = appendDiagEventsInternal_(cleaned);
+    }
+    return { ok: true, active: active, accepted: active ? cleaned.length : passiveAdded, eventCount: total };
+  } catch (_) {
+    return { ok: false, accepted: 0 };
+  }
+}
+
+function markDiagMoment(noteText, viewName, activeSheet) {
+  try {
+    var note = sanitizeDiagLabel_(noteText || '使用者標記此處異常', 240);
+    var ev = {
+      ts: Date.now(),
+      src: 'user',
+      type: 'user_mark',
+      level: 'warn',
+      view: sanitizeDiagLabel_(viewName || 'ListSidebar.html', 40),
+      sheet: getSafeSheetLabel_(activeSheet || ''),
+      note: note
+    };
+    var count = appendDiagEventsInternal_([ev]);
+    if (!count && !isDiagModeActive_()) {
+      appendPassiveError_(ev);
+    }
+    return { ok: true, eventCount: count || readDiagEvents_().length, mark: ev };
+  } catch (e) {
+    return { ok: false, error: '標記失敗：' + sanitizeDiagError_(e && e.message) };
+  }
+}
+
+function clearDiagRecorderLogs(disableToo) {
+  try {
+    var props = PropertiesService.getDocumentProperties();
+    for (var i = 0; i < DIAG_MAX_CHUNKS; i++) {
+      props.deleteProperty(DIAG_PROP_CHUNK_PREFIX + i);
+    }
+    if (disableToo !== false) {
+      props.setProperty(DIAG_PROP_STATE, JSON.stringify({ enabled: false, startedAt: 0, expiresAt: 0 }));
+    }
+    try {
+      var cache = CacheService.getDocumentCache();
+      if (cache) {
+        cache.remove(DIAG_CACHE_PASSIVE_KEY);
+        if (disableToo !== false) cache.put(DIAG_CACHE_UNTIL_KEY, '0', 300);
+      }
+    } catch (_) {}
+    return buildDiagStatusPayload_();
+  } catch (e) {
+    return { ok: false, error: '清除失敗：' + sanitizeDiagError_(e && e.message) };
+  }
+}
+
+function collectDiagSnapshot_(ss, tz) {
+  var snap = {
+    timeZone: tz,
+    activeSheet: '',
+    sheets: [],
+    triggers: [],
+    sysConfigKeys: [],
+    formulaErrors: []
+  };
+
+  try {
+    var activeSh = ss.getActiveSheet();
+    if (activeSh) snap.activeSheet = getSafeSheetLabel_(activeSh.getName(), activeSh);
+  } catch (_) {}
+
+  try {
+    var allSheets = ss.getSheets();
+    snap.sheets = allSheets.map(function (sh) {
+      return {
+        name: getSafeSheetLabel_(sh.getName(), sh),
+        hidden: !!sh.isSheetHidden(),
+        lastRow: sh.getLastRow(),
+        lastCol: sh.getLastColumn(),
+        maxRows: sh.getMaxRows(),
+        maxCols: sh.getMaxColumns()
+      };
+    });
+  } catch (_) {}
+
+  try {
+    var trigs = ScriptApp.getProjectTriggers();
+    snap.triggers = trigs.map(function (t) {
+      var et = '';
+      try { et = String(t.getEventType()); } catch (_) {}
+      return { handler: t.getHandlerFunction(), eventType: et };
+    });
+  } catch (_) {}
+
+  try {
+    var sysSh = ss.getSheetByName('⚙️系統設定');
+    if (sysSh && sysSh.getLastRow() >= 2) {
+      var kVals = sysSh.getRange(2, 1, Math.min(sysSh.getLastRow() - 1, 80), 1).getDisplayValues();
+      snap.sysConfigKeys = kVals
+        .map(function (r) { return String(r[0] || '').trim(); })
+        .filter(Boolean)
+        .map(function (k) { return k.slice(0, 48); });
+    }
+  } catch (_) {}
+
+  try {
+    if (typeof scanSheetFormulaErrors_ === 'function') {
+      var coreList = (typeof SHEET_DOCTOR_CORE_SHEETS !== 'undefined' && Array.isArray(SHEET_DOCTOR_CORE_SHEETS))
+        ? SHEET_DOCTOR_CORE_SHEETS
+        : ['📋列表', '✅資料', '⌛填報', '🧮統計', '📋個別', '不要碰我!'];
+      var hits = [];
+      for (var i = 0; i < coreList.length && hits.length < 20; i++) {
+        var shObj = ss.getSheetByName(coreList[i]);
+        if (!shObj) continue;
+        var shHits = scanSheetFormulaErrors_(shObj, 260, 26) || [];
+        for (var j = 0; j < shHits.length && hits.length < 20; j++) {
+          hits.push({
+            sheet: getSafeSheetLabel_(shHits[j].sheet, shObj),
+            a1: shHits[j].a1,
+            error: shHits[j].error,
+            hasFormula: !!shHits[j].hasFormula
+          });
+        }
+      }
+      snap.formulaErrors = hits;
+    }
+  } catch (_) {}
+
+  return snap;
+}
+
+function formatDiagTime_(ts, tz) {
+  try {
+    return Utilities.formatDate(new Date(ts), tz || 'Asia/Taipei', 'yyyy-MM-dd HH:mm:ss');
+  } catch (_) {
+    return new Date(ts).toISOString();
+  }
+}
+
+function exportDiagReport(userNote, clientEnv, clientBufferedEvents) {
+  try {
+    // 1. 先併入前端尚未 flush 的緩衝事件
+    if (Array.isArray(clientBufferedEvents) && clientBufferedEvents.length) {
+      var activeNow = isDiagModeActive_();
+      var extra = [];
+      clientBufferedEvents.slice(0, 60).forEach(function (raw) {
+        var ev = sanitizeClientDiagEvent_(raw);
+        if (!ev) return;
+        if (activeNow) extra.push(ev);
+        else if (ev.type === 'fe_error' || ev.type === 'fe_unhandled' || ev.type === 'fe_rpc_err' || ev.type === 'fe_rpc_fail') {
+          appendPassiveError_(ev);
+        }
+      });
+      if (activeNow && extra.length) appendDiagEventsInternal_(extra);
+    }
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var tz = 'Asia/Taipei';
+    try { tz = ss.getSpreadsheetTimeZone() || 'Asia/Taipei'; } catch (_) {}
+
+    var status = buildDiagStatusPayload_();
+    var snap = collectDiagSnapshot_(ss, tz);
+    var safeUserNote = maskDiagEmails_(String(userNote || '').trim()).slice(0, 800);
+    var safeEnv = sanitizeDiagValue_(clientEnv || {}, 'env', 0);
+    if (clientEnv && typeof clientEnv === 'object') {
+      safeEnv = {
+        ua: maskDiagEmails_(String(clientEnv.ua || '')).slice(0, 160),
+        viewport: sanitizeDiagLabel_(clientEnv.viewport || '', 30),
+        lang: sanitizeDiagLabel_(clientEnv.lang || '', 20),
+        view: sanitizeDiagLabel_(clientEnv.view || '', 40),
+        isWebApp: !!clientEnv.isWebApp
+      };
+    }
+
+    // 2. 合併完整事件＋被動錯誤並依時間排序去重
+    var rawTimeline = readDiagEvents_().concat(readPassiveErrors_());
+    var seen = {};
+    var timeline = [];
+    rawTimeline.forEach(function (ev) {
+      if (!ev || typeof ev !== 'object') return;
+      var k = String(ev.ts || 0) + '|' + String(ev.src || '') + '|' + String(ev.type || '') + '|' + String(ev.fn || '') + '|' + String(ev.err || ev.note || ev.label || '');
+      if (seen[k]) return;
+      seen[k] = true;
+      timeline.push(ev);
+    });
+    timeline.sort(function (a, b) { return (Number(a.ts) || 0) - (Number(b.ts) || 0); });
+
+    var marks = timeline.filter(function (e) { return e.type === 'user_mark'; });
+    var errors = timeline.filter(function (e) {
+      return e.level === 'error' || e.type === 'be_throw' || e.type === 'fe_error' || e.type === 'fe_unhandled' || e.type === 'fe_rpc_err' || e.type === 'be_rpc_fail' || e.type === 'fe_rpc_fail';
+    });
+
+    var now = new Date();
+    var stampFile = Utilities.formatDate(now, tz, 'yyyyMMdd_HHmm');
+    var stampHuman = Utilities.formatDate(now, tz, 'yyyy-MM-dd HH:mm:ss');
+    var fileName = '輔導工作填報工具_診斷記錄_' + stampFile + '.txt';
+
+    var lines = [];
+    lines.push('================================================================');
+    lines.push('輔住你輔導資源大平台 — 輔導工作填報工具 診斷記錄（已去識別化）');
+    lines.push('================================================================');
+    lines.push('匯出時間：' + stampHuman + '（時區：' + tz + '）');
+    lines.push('系統版本：v' + status.version + '（頻道：' + status.channel + '）');
+    lines.push('完整錄製：' + (status.enabled ? ('開啟中（剩約 ' + status.remainMin + ' 分鐘）') : '關閉（含歷史／被動錯誤記錄）'));
+    lines.push('事件總數：' + timeline.length + ' 筆（手動標記 ' + marks.length + ' 筆、異常事件 ' + errors.length + ' 筆）');
+    lines.push('目前工作表：' + (snap.activeSheet || '未知'));
+    if (safeEnv && safeEnv.viewport) {
+      lines.push('瀏覽器視窗：' + safeEnv.viewport + (safeEnv.lang ? (' / ' + safeEnv.lang) : ''));
+    }
+    lines.push('隱私保護聲明：本檔已自動遮罩學生姓名、代號、導師、備註與 Email，請安心檢視。');
+    lines.push('');
+    lines.push('【使用者補充說明】');
+    lines.push(safeUserNote || '（未填寫）');
+    lines.push('');
+    lines.push('【試算表結構與公式健檢摘要】');
+    lines.push('核心／工作表數量：' + snap.sheets.length + ' 張');
+    lines.push('公式錯誤掃描：' + (snap.formulaErrors.length
+      ? snap.formulaErrors.map(function (h) { return h.sheet + '!' + h.a1 + '(' + h.error + ')'; }).join('、')
+      : '未發現公式錯誤'));
+    lines.push('觸發器數量：' + snap.triggers.length + ' 個（' + (snap.triggers.map(function (t) { return t.handler; }).join('、') || '無') + '）');
+    lines.push('系統設定 Keys：' + (snap.sysConfigKeys.join('、') || '無'));
+
+    if (marks.length) {
+      lines.push('');
+      lines.push('【手動標記異常時間點】');
+      marks.forEach(function (m, idx) {
+        lines.push((idx + 1) + '. [' + formatDiagTime_(m.ts, tz) + '] ' + (m.sheet ? ('[' + m.sheet + '] ') : '') + (m.note || ''));
+      });
+    }
+
+    if (errors.length) {
+      lines.push('');
+      lines.push('【關鍵錯誤與失敗事件（最多列最後 20 筆）】');
+      errors.slice(-20).forEach(function (er, idx) {
+        var head = (idx + 1) + '. [' + formatDiagTime_(er.ts, tz) + '] ' + (er.src || '') + '/' + (er.type || '');
+        if (er.fn) head += ' ' + er.fn + (er.ms !== undefined ? (' (' + er.ms + 'ms)') : '');
+        if (er.err) head += ' → ' + er.err;
+        else if (er.label) head += ' → ' + er.label;
+        lines.push(head);
+        if (er.stack) {
+          lines.push('   Stack: ' + String(er.stack).replace(/\n/g, '\n          '));
+        }
+      });
+    }
+
+    lines.push('');
+    lines.push('【最近操作與 RPC 時間軸（最多列最後 40 筆）】');
+    timeline.slice(-40).forEach(function (ev) {
+      var seg = '[' + formatDiagTime_(ev.ts, tz) + '] ' + (ev.src || '') + '/' + (ev.type || '');
+      if (ev.view) seg += ' @' + ev.view;
+      if (ev.fn) seg += ' ' + ev.fn;
+      if (ev.ms !== undefined) seg += ' (' + ev.ms + 'ms)';
+      if (ev.elId) seg += ' #' + ev.elId;
+      if (ev.label) seg += ' "' + ev.label + '"';
+      if (ev.note) seg += ' — ' + ev.note;
+      if (ev.err) seg += ' ERR=' + ev.err;
+      lines.push(seg);
+    });
+
+    var payloadObj = {
+      schema: 'counseling-helper-diag-v1',
+      platform: '輔住你輔導資源大平台',
+      tool: '輔導工作填報工具',
+      exportedAt: stampHuman,
+      version: status.version,
+      channel: status.channel,
+      recordingEnabled: status.enabled,
+      userNote: safeUserNote,
+      clientEnv: safeEnv,
+      snapshot: snap,
+      events: timeline
+    };
+
+    lines.push('');
+    lines.push('=== STRUCTURED_DIAG_JSON_BEGIN ===');
+    lines.push(JSON.stringify(payloadObj));
+    lines.push('=== STRUCTURED_DIAG_JSON_END ===');
+
+    var shortSummary = [
+      '【輔導工作填報工具 — 問題回報摘要】',
+      '版本：v' + status.version + '（' + status.channel + '）',
+      '時間：' + stampHuman,
+      '目前工作表：' + (snap.activeSheet || '未知'),
+      '事件／異常：' + timeline.length + ' 筆／' + errors.length + ' 筆（公式錯誤 ' + snap.formulaErrors.length + ' 處）',
+      '問題描述：' + (safeUserNote || '（未填寫）'),
+      '（完整去識別化診斷檔已下載：' + fileName + '，請夾帶或貼上此檔案）'
+    ].join('\n');
+
+    return {
+      ok: true,
+      fileName: fileName,
+      textContent: lines.join('\n'),
+      shortSummary: shortSummary,
+      eventCount: timeline.length,
+      errorCount: errors.length,
+      formulaErrorCount: snap.formulaErrors.length,
+      devEmail: DIAG_DEV_EMAIL,
+      contactUrl: DIAG_CONTACT_URL
+    };
+  } catch (e) {
+    return { ok: false, error: '匯出診斷報告失敗：' + sanitizeDiagError_(e && e.message) };
+  }
+}
+
+
 // ===== FILE: 巨集.js =====
 /** @OnlyCurrentDoc */
 
@@ -12594,298 +13391,326 @@ function getCleanStudentName(originalTitle, cleanNamesList) {
   return originalTitle; // 找不到任何匹配項，回傳原文
 }
 
+// ===== DIAG FILE MAP =====
+var __DIAG_BACKEND_FILE_MAP__ = [{"file":"SysConfig.js","startLine":3,"endLine":189},{"file":"AdminReset.js","startLine":192,"endLine":508},{"file":"code.js","startLine":511,"endLine":1726},{"file":"DataMonth.js","startLine":1729,"endLine":3506},{"file":"FillReport.js","startLine":3509,"endLine":5039},{"file":"MoveData.js","startLine":5042,"endLine":5686},{"file":"StatsIndiv.js","startLine":5689,"endLine":6184},{"file":"CalendarSync.js","startLine":6187,"endLine":6885},{"file":"EmailReminder.js","startLine":6888,"endLine":8432},{"file":"Notice.js","startLine":8435,"endLine":10341},{"file":"SheetDoctor.js","startLine":10344,"endLine":11056},{"file":"DiagRecorder.js","startLine":11059,"endLine":11851},{"file":"巨集.js","startLine":11854,"endLine":13392}];
+
 // ===== EXPORTED FUNCTIONS =====
 return {
-  "AutoMove": (typeof AutoMove === 'function' ? AutoMove : undefined),
-  "AutoMove_DataName": (typeof AutoMove_DataName === 'function' ? AutoMove_DataName : undefined),
-  "AutoMove_DataTimeTable": (typeof AutoMove_DataTimeTable === 'function' ? AutoMove_DataTimeTable : undefined),
-  "AutoMove_Form": (typeof AutoMove_Form === 'function' ? AutoMove_Form : undefined),
-  "AutoMove_LegacyBackup_": (typeof AutoMove_LegacyBackup_ === 'function' ? AutoMove_LegacyBackup_ : undefined),
-  "AutoMove_List": (typeof AutoMove_List === 'function' ? AutoMove_List : undefined),
-  "AutoUpload": (typeof AutoUpload === 'function' ? AutoUpload : undefined),
-  "LOCK": (typeof LOCK === 'function' ? LOCK : undefined),
-  "activateSheetByName": (typeof activateSheetByName === 'function' ? activateSheetByName : undefined),
-  "addInteractiveImages": (typeof addInteractiveImages === 'function' ? addInteractiveImages : undefined),
-  "addRecord": (typeof addRecord === 'function' ? addRecord : undefined),
-  "adminResetAllDataForDistribution": (typeof adminResetAllDataForDistribution === 'function' ? adminResetAllDataForDistribution : undefined),
-  "adminResetTemplateForRelease": (typeof adminResetTemplateForRelease === 'function' ? adminResetTemplateForRelease : undefined),
-  "appendRelatedServiceFromMonthStudio": (typeof appendRelatedServiceFromMonthStudio === 'function' ? appendRelatedServiceFromMonthStudio : undefined),
-  "appendValues_AU": (typeof appendValues_AU === 'function' ? appendValues_AU : undefined),
-  "applyDataSheetSemesterFilter": (typeof applyDataSheetSemesterFilter === 'function' ? applyDataSheetSemesterFilter : undefined),
-  "applyFillFixesAndExport": (typeof applyFillFixesAndExport === 'function' ? applyFillFixesAndExport : undefined),
-  "applySheetDoctorRepair": (typeof applySheetDoctorRepair === 'function' ? applySheetDoctorRepair : undefined),
-  "buildAdHocHelpText_": (typeof buildAdHocHelpText_ === 'function' ? buildAdHocHelpText_ : undefined),
-  "buildCheckboxChoiceText_": (typeof buildCheckboxChoiceText_ === 'function' ? buildCheckboxChoiceText_ : undefined),
-  "buildCombinedFillReport_": (typeof buildCombinedFillReport_ === 'function' ? buildCombinedFillReport_ : undefined),
-  "buildIndivResponse_": (typeof buildIndivResponse_ === 'function' ? buildIndivResponse_ : undefined),
-  "buildManualSectionObj_": (typeof buildManualSectionObj_ === 'function' ? buildManualSectionObj_ : undefined),
-  "buildMonthPageResponse_": (typeof buildMonthPageResponse_ === 'function' ? buildMonthPageResponse_ : undefined),
-  "buildMonthPrintData_": (typeof buildMonthPrintData_ === 'function' ? buildMonthPrintData_ : undefined),
-  "buildMultiMonthFillReport_": (typeof buildMultiMonthFillReport_ === 'function' ? buildMultiMonthFillReport_ : undefined),
-  "buildNoticeThumbUrl_": (typeof buildNoticeThumbUrl_ === 'function' ? buildNoticeThumbUrl_ : undefined),
-  "buildReceiptEmailHtml_": (typeof buildReceiptEmailHtml_ === 'function' ? buildReceiptEmailHtml_ : undefined),
-  "buildReminderEmailHtml_": (typeof buildReminderEmailHtml_ === 'function' ? buildReminderEmailHtml_ : undefined),
-  "bulkUpdateStudentName": (typeof bulkUpdateStudentName === 'function' ? bulkUpdateStudentName : undefined),
-  "bumpSheetRevision_": (typeof bumpSheetRevision_ === 'function' ? bumpSheetRevision_ : undefined),
-  "cellStr_": (typeof cellStr_ === 'function' ? cellStr_ : undefined),
-  "checkPermissions_AU": (typeof checkPermissions_AU === 'function' ? checkPermissions_AU : undefined),
-  "classifyListServiceToSec_": (typeof classifyListServiceToSec_ === 'function' ? classifyListServiceToSec_ : undefined),
-  "clearMonthManualRow": (typeof clearMonthManualRow === 'function' ? clearMonthManualRow : undefined),
-  "colIndexToLetter_": (typeof colIndexToLetter_ === 'function' ? colIndexToLetter_ : undefined),
-  "colToIndex_AM": (typeof colToIndex_AM === 'function' ? colToIndex_AM : undefined),
-  "collectAllPastStudentBundle_": (typeof collectAllPastStudentBundle_ === 'function' ? collectAllPastStudentBundle_ : undefined),
-  "collectAllPastStudentOptions_": (typeof collectAllPastStudentOptions_ === 'function' ? collectAllPastStudentOptions_ : undefined),
-  "completeWelcomeOnboarding": (typeof completeWelcomeOnboarding === 'function' ? completeWelcomeOnboarding : undefined),
-  "computeLatestGradeNum_": (typeof computeLatestGradeNum_ === 'function' ? computeLatestGradeNum_ : undefined),
-  "computeLatestInfo_": (typeof computeLatestInfo_ === 'function' ? computeLatestInfo_ : undefined),
-  "computeNextWeekDatesFromBase_": (typeof computeNextWeekDatesFromBase_ === 'function' ? computeNextWeekDatesFromBase_ : undefined),
-  "computeReminderDateRange_": (typeof computeReminderDateRange_ === 'function' ? computeReminderDateRange_ : undefined),
-  "computeSingleSpreadsheetReport_": (typeof computeSingleSpreadsheetReport_ === 'function' ? computeSingleSpreadsheetReport_ : undefined),
-  "copyAndAppendData_AU": (typeof copyAndAppendData_AU === 'function' ? copyAndAppendData_AU : undefined),
-  "copyValues_AU": (typeof copyValues_AU === 'function' ? copyValues_AU : undefined),
-  "deleteAllOverGridImagesOnActiveSheet": (typeof deleteAllOverGridImagesOnActiveSheet === 'function' ? deleteAllOverGridImagesOnActiveSheet : undefined),
-  "deleteRecord": (typeof deleteRecord === 'function' ? deleteRecord : undefined),
-  "deleteRecordWithSnapshot": (typeof deleteRecordWithSnapshot === 'function' ? deleteRecordWithSnapshot : undefined),
-  "deleteSysConfigKey_": (typeof deleteSysConfigKey_ === 'function' ? deleteSysConfigKey_ : undefined),
-  "detectSpillBlockers_": (typeof detectSpillBlockers_ === 'function' ? detectSpillBlockers_ : undefined),
-  "diagnoseSheetIssue": (typeof diagnoseSheetIssue === 'function' ? diagnoseSheetIssue : undefined),
-  "disableAutoOpenSidebarTrigger": (typeof disableAutoOpenSidebarTrigger === 'function' ? disableAutoOpenSidebarTrigger : undefined),
-  "dismissEmailReminderPromo": (typeof dismissEmailReminderPromo === 'function' ? dismissEmailReminderPromo : undefined),
-  "doGet": (typeof doGet === 'function' ? doGet : undefined),
-  "duplicateRecord": (typeof duplicateRecord === 'function' ? duplicateRecord : undefined),
-  "enableAutoOpenSidebarTrigger": (typeof enableAutoOpenSidebarTrigger === 'function' ? enableAutoOpenSidebarTrigger : undefined),
-  "ensureConfirmFormSubmitTrigger_": (typeof ensureConfirmFormSubmitTrigger_ === 'function' ? ensureConfirmFormSubmitTrigger_ : undefined),
-  "ensureFormSubmitTrigger_": (typeof ensureFormSubmitTrigger_ === 'function' ? ensureFormSubmitTrigger_ : undefined),
-  "ensureMoveSynonymTableOnSheet": (typeof ensureMoveSynonymTableOnSheet === 'function' ? ensureMoveSynonymTableOnSheet : undefined),
-  "ensureOpenSidebarTrigger_": (typeof ensureOpenSidebarTrigger_ === 'function' ? ensureOpenSidebarTrigger_ : undefined),
-  "escapeEmailHtml_": (typeof escapeEmailHtml_ === 'function' ? escapeEmailHtml_ : undefined),
-  "estimateSpillWidth_": (typeof estimateSpillWidth_ === 'function' ? estimateSpillWidth_ : undefined),
-  "executeOneClickReport": (typeof executeOneClickReport === 'function' ? executeOneClickReport : undefined),
-  "expandFillMonths_": (typeof expandFillMonths_ === 'function' ? expandFillMonths_ : undefined),
-  "extractIdFromUrl_shared": (typeof extractIdFromUrl_shared === 'function' ? extractIdFromUrl_shared : undefined),
-  "extractNoticeDriveFileId_": (typeof extractNoticeDriveFileId_ === 'function' ? extractNoticeDriveFileId_ : undefined),
-  "extractNumbersCsv_": (typeof extractNumbersCsv_ === 'function' ? extractNumbersCsv_ : undefined),
-  "extractSpreadsheetId_": (typeof extractSpreadsheetId_ === 'function' ? extractSpreadsheetId_ : undefined),
-  "fetchCalendarEventsUtf8_": (typeof fetchCalendarEventsUtf8_ === 'function' ? fetchCalendarEventsUtf8_ : undefined),
-  "fetchStudentLogsFromList_": (typeof fetchStudentLogsFromList_ === 'function' ? fetchStudentLogsFromList_ : undefined),
-  "fillinmonth": (typeof fillinmonth === 'function' ? fillinmonth : undefined),
-  "fillinmonthafterprint": (typeof fillinmonthafterprint === 'function' ? fillinmonthafterprint : undefined),
-  "findColumnIndex_": (typeof findColumnIndex_ === 'function' ? findColumnIndex_ : undefined),
-  "findHeaderRow": (typeof findHeaderRow === 'function' ? findHeaderRow : undefined),
-  "findHeaderRowByKeywords_": (typeof findHeaderRowByKeywords_ === 'function' ? findHeaderRowByKeywords_ : undefined),
-  "findListCol_": (typeof findListCol_ === 'function' ? findListCol_ : undefined),
-  "findValueInColumnE": (typeof findValueInColumnE === 'function' ? findValueInColumnE : undefined),
-  "formatDateYmd_": (typeof formatDateYmd_ === 'function' ? formatDateYmd_ : undefined),
-  "formatHourLabel_": (typeof formatHourLabel_ === 'function' ? formatHourLabel_ : undefined),
-  "formatListRowRange_": (typeof formatListRowRange_ === 'function' ? formatListRowRange_ : undefined),
-  "formatNoticeYmd_": (typeof formatNoticeYmd_ === 'function' ? formatNoticeYmd_ : undefined),
-  "formatReminderScheduleSummary_": (typeof formatReminderScheduleSummary_ === 'function' ? formatReminderScheduleSummary_ : undefined),
-  "formatTimeHm_": (typeof formatTimeHm_ === 'function' ? formatTimeHm_ : undefined),
-  "formatYmdSimple_": (typeof formatYmdSimple_ === 'function' ? formatYmdSimple_ : undefined),
-  "getActiveSheetName": (typeof getActiveSheetName === 'function' ? getActiveSheetName : undefined),
-  "getCleanStudentName": (typeof getCleanStudentName === 'function' ? getCleanStudentName : undefined),
-  "getDataPageInfo": (typeof getDataPageInfo === 'function' ? getDataPageInfo : undefined),
-  "getDefaultEmailAddress_": (typeof getDefaultEmailAddress_ === 'function' ? getDefaultEmailAddress_ : undefined),
-  "getDefaultEmailReminderConfig_": (typeof getDefaultEmailReminderConfig_ === 'function' ? getDefaultEmailReminderConfig_ : undefined),
-  "getDefaultListCalendarSyncConfig_": (typeof getDefaultListCalendarSyncConfig_ === 'function' ? getDefaultListCalendarSyncConfig_ : undefined),
-  "getDropdownOptions": (typeof getDropdownOptions === 'function' ? getDropdownOptions : undefined),
-  "getEmailReminderInitData": (typeof getEmailReminderInitData === 'function' ? getEmailReminderInitData : undefined),
-  "getEmailReminderSidebarBadge": (typeof getEmailReminderSidebarBadge === 'function' ? getEmailReminderSidebarBadge : undefined),
-  "getFillFixModalData": (typeof getFillFixModalData === 'function' ? getFillFixModalData : undefined),
-  "getFillPageInitData": (typeof getFillPageInitData === 'function' ? getFillPageInitData : undefined),
-  "getFillPreviewCacheKey_": (typeof getFillPreviewCacheKey_ === 'function' ? getFillPreviewCacheKey_ : undefined),
-  "getHeaderIndexMap_": (typeof getHeaderIndexMap_ === 'function' ? getHeaderIndexMap_ : undefined),
-  "getIndivPageData": (typeof getIndivPageData === 'function' ? getIndivPageData : undefined),
-  "getIndivPrintModalData": (typeof getIndivPrintModalData === 'function' ? getIndivPrintModalData : undefined),
-  "getLastDataRow_": (typeof getLastDataRow_ === 'function' ? getLastDataRow_ : undefined),
-  "getLastDayOfMonth_": (typeof getLastDayOfMonth_ === 'function' ? getLastDayOfMonth_ : undefined),
-  "getLineSeedFontData": (typeof getLineSeedFontData === 'function' ? getLineSeedFontData : undefined),
-  "getListCalendarSyncInitData": (typeof getListCalendarSyncInitData === 'function' ? getListCalendarSyncInitData : undefined),
-  "getListData": (typeof getListData === 'function' ? getListData : undefined),
-  "getMonthPageData": (typeof getMonthPageData === 'function' ? getMonthPageData : undefined),
-  "getMonthQuickAddOptions": (typeof getMonthQuickAddOptions === 'function' ? getMonthQuickAddOptions : undefined),
-  "getMonthSectionServiceMap_": (typeof getMonthSectionServiceMap_ === 'function' ? getMonthSectionServiceMap_ : undefined),
-  "getMonthStudioInitData": (typeof getMonthStudioInitData === 'function' ? getMonthStudioInitData : undefined),
-  "getMonthStudioPrintData": (typeof getMonthStudioPrintData === 'function' ? getMonthStudioPrintData : undefined),
-  "getMonthTeacherVerifiedSet_": (typeof getMonthTeacherVerifiedSet_ === 'function' ? getMonthTeacherVerifiedSet_ : undefined),
-  "getMovePageData": (typeof getMovePageData === 'function' ? getMovePageData : undefined),
-  "getNoticePageData": (typeof getNoticePageData === 'function' ? getNoticePageData : undefined),
-  "getOrCreateConfirmForm_": (typeof getOrCreateConfirmForm_ === 'function' ? getOrCreateConfirmForm_ : undefined),
-  "getOrCreateSysConfigSheet_": (typeof getOrCreateSysConfigSheet_ === 'function' ? getOrCreateSysConfigSheet_ : undefined),
-  "getOtherMonthSectionRows": (typeof getOtherMonthSectionRows === 'function' ? getOtherMonthSectionRows : undefined),
-  "getShellHandlerNamesForEmailReminder_": (typeof getShellHandlerNamesForEmailReminder_ === 'function' ? getShellHandlerNamesForEmailReminder_ : undefined),
-  "getSidebarHeartbeat": (typeof getSidebarHeartbeat === 'function' ? getSidebarHeartbeat : undefined),
-  "getStatsPageData": (typeof getStatsPageData === 'function' ? getStatsPageData : undefined),
-  "getStatsPrintModalData": (typeof getStatsPrintModalData === 'function' ? getStatsPrintModalData : undefined),
-  "getStudentNameDirectory": (typeof getStudentNameDirectory === 'function' ? getStudentNameDirectory : undefined),
-  "getSystemInfo": (typeof getSystemInfo === 'function' ? getSystemInfo : undefined),
-  "getTypeFromVersion_AM": (typeof getTypeFromVersion_AM === 'function' ? getTypeFromVersion_AM : undefined),
-  "getTypeFromVersion_DataName_AM": (typeof getTypeFromVersion_DataName_AM === 'function' ? getTypeFromVersion_DataName_AM : undefined),
-  "getTypeFromVersion_TimeTable_AM": (typeof getTypeFromVersion_TimeTable_AM === 'function' ? getTypeFromVersion_TimeTable_AM : undefined),
-  "getVisibleMonthReportSheets_": (typeof getVisibleMonthReportSheets_ === 'function' ? getVisibleMonthReportSheets_ : undefined),
-  "getWelcomeCalendarOptions": (typeof getWelcomeCalendarOptions === 'function' ? getWelcomeCalendarOptions : undefined),
-  "hideMoveSheetForFirstTime": (typeof hideMoveSheetForFirstTime === 'function' ? hideMoveSheetForFirstTime : undefined),
-  "importListCalendarEvents": (typeof importListCalendarEvents === 'function' ? importListCalendarEvents : undefined),
-  "include": (typeof include === 'function' ? include : undefined),
-  "indexToCol_AM": (typeof indexToCol_AM === 'function' ? indexToCol_AM : undefined),
-  "inspectOldSpreadsheetForMove": (typeof inspectOldSpreadsheetForMove === 'function' ? inspectOldSpreadsheetForMove : undefined),
-  "inspectPartnerSpreadsheet": (typeof inspectPartnerSpreadsheet === 'function' ? inspectPartnerSpreadsheet : undefined),
-  "isClockTimerEvent_": (typeof isClockTimerEvent_ === 'function' ? isClockTimerEvent_ : undefined),
-  "isCorruptedNoticeMeta_": (typeof isCorruptedNoticeMeta_ === 'function' ? isCorruptedNoticeMeta_ : undefined),
-  "isFirstTimeNewVersionUser_": (typeof isFirstTimeNewVersionUser_ === 'function' ? isFirstTimeNewVersionUser_ : undefined),
-  "isKnownStudentDisplayName_": (typeof isKnownStudentDisplayName_ === 'function' ? isKnownStudentDisplayName_ : undefined),
-  "isMaskedEquivalent_": (typeof isMaskedEquivalent_ === 'function' ? isMaskedEquivalent_ : undefined),
-  "isMonthReportSheet_": (typeof isMonthReportSheet_ === 'function' ? isMonthReportSheet_ : undefined),
-  "isMoveSheetVisible_": (typeof isMoveSheetVisible_ === 'function' ? isMoveSheetVisible_ : undefined),
-  "isSmartVersion_": (typeof isSmartVersion_ === 'function' ? isSmartVersion_ : undefined),
-  "launchNewMonthReportFromSidebar": (typeof launchNewMonthReportFromSidebar === 'function' ? launchNewMonthReportFromSidebar : undefined),
-  "listCalendarPickerOptions": (typeof listCalendarPickerOptions === 'function' ? listCalendarPickerOptions : undefined),
-  "listUserCalendarsForPicker_": (typeof listUserCalendarsForPicker_ === 'function' ? listUserCalendarsForPicker_ : undefined),
-  "loadCalendarNameMappings_": (typeof loadCalendarNameMappings_ === 'function' ? loadCalendarNameMappings_ : undefined),
-  "loadEmailReminderConfig_": (typeof loadEmailReminderConfig_ === 'function' ? loadEmailReminderConfig_ : undefined),
-  "loadKeywordRules": (typeof loadKeywordRules === 'function' ? loadKeywordRules : undefined),
-  "loadListCalendarSyncConfig_": (typeof loadListCalendarSyncConfig_ === 'function' ? loadListCalendarSyncConfig_ : undefined),
-  "loadMonthHelperLookups_": (typeof loadMonthHelperLookups_ === 'function' ? loadMonthHelperLookups_ : undefined),
-  "loadMonthListRecordsForRange_": (typeof loadMonthListRecordsForRange_ === 'function' ? loadMonthListRecordsForRange_ : undefined),
-  "loadMoveSynonyms_": (typeof loadMoveSynonyms_ === 'function' ? loadMoveSynonyms_ : undefined),
-  "loadNoticeStoredState_": (typeof loadNoticeStoredState_ === 'function' ? loadNoticeStoredState_ : undefined),
-  "loadRefMaps_": (typeof loadRefMaps_ === 'function' ? loadRefMaps_ : undefined),
-  "loadStudentDataMaps_": (typeof loadStudentDataMaps_ === 'function' ? loadStudentDataMaps_ : undefined),
-  "lookupCode_": (typeof lookupCode_ === 'function' ? lookupCode_ : undefined),
-  "markBobianTourCompleted": (typeof markBobianTourCompleted === 'function' ? markBobianTourCompleted : undefined),
-  "markOldToolsAsDeprecated_": (typeof markOldToolsAsDeprecated_ === 'function' ? markOldToolsAsDeprecated_ : undefined),
-  "maskChineseNameMiddle_": (typeof maskChineseNameMiddle_ === 'function' ? maskChineseNameMiddle_ : undefined),
-  "matchListRecordForCard_": (typeof matchListRecordForCard_ === 'function' ? matchListRecordForCard_ : undefined),
-  "matchStudentInDataListDetailed_": (typeof matchStudentInDataListDetailed_ === 'function' ? matchStudentInDataListDetailed_ : undefined),
-  "matchStudentInDataList_": (typeof matchStudentInDataList_ === 'function' ? matchStudentInDataList_ : undefined),
-  "mergeNoticeCategories_": (typeof mergeNoticeCategories_ === 'function' ? mergeNoticeCategories_ : undefined),
-  "newLOCK": (typeof newLOCK === 'function' ? newLOCK : undefined),
-  "newmonth": (typeof newmonth === 'function' ? newmonth : undefined),
-  "newver": (typeof newver === 'function' ? newver : undefined),
-  "normMonthDateKey_": (typeof normMonthDateKey_ === 'function' ? normMonthDateKey_ : undefined),
-  "normalizeKeywordsArray_": (typeof normalizeKeywordsArray_ === 'function' ? normalizeKeywordsArray_ : undefined),
-  "normalizeMatchKey_": (typeof normalizeMatchKey_ === 'function' ? normalizeMatchKey_ : undefined),
-  "normalizeNoticeLocation_": (typeof normalizeNoticeLocation_ === 'function' ? normalizeNoticeLocation_ : undefined),
-  "normalizeNoticePeriodToken_": (typeof normalizeNoticePeriodToken_ === 'function' ? normalizeNoticePeriodToken_ : undefined),
-  "onConfirmFormSubmitTrigger_": (typeof onConfirmFormSubmitTrigger_ === 'function' ? onConfirmFormSubmitTrigger_ : undefined),
-  "onEdit": (typeof onEdit === 'function' ? onEdit : undefined),
-  "onEmailReminderTimerTrigger_": (typeof onEmailReminderTimerTrigger_ === 'function' ? onEmailReminderTimerTrigger_ : undefined),
-  "onFormSubmit": (typeof onFormSubmit === 'function' ? onFormSubmit : undefined),
-  "onFormSubmitTrigger_": (typeof onFormSubmitTrigger_ === 'function' ? onFormSubmitTrigger_ : undefined),
-  "onOpen": (typeof onOpen === 'function' ? onOpen : undefined),
-  "onSpreadsheetOpenTrigger_": (typeof onSpreadsheetOpenTrigger_ === 'function' ? onSpreadsheetOpenTrigger_ : undefined),
-  "openEmailReminderModal": (typeof openEmailReminderModal === 'function' ? openEmailReminderModal : undefined),
-  "openFillFixModal": (typeof openFillFixModal === 'function' ? openFillFixModal : undefined),
-  "openIndivPrintDialog": (typeof openIndivPrintDialog === 'function' ? openIndivPrintDialog : undefined),
-  "openListCalendarSyncModal": (typeof openListCalendarSyncModal === 'function' ? openListCalendarSyncModal : undefined),
-  "openMonthPrintDialog": (typeof openMonthPrintDialog === 'function' ? openMonthPrintDialog : undefined),
-  "openMonthStudioModal": (typeof openMonthStudioModal === 'function' ? openMonthStudioModal : undefined),
-  "openNoticeBoardModal": (typeof openNoticeBoardModal === 'function' ? openNoticeBoardModal : undefined),
-  "openSidebar": (typeof openSidebar === 'function' ? openSidebar : undefined),
-  "openStatsPrintDialog": (typeof openStatsPrintDialog === 'function' ? openStatsPrintDialog : undefined),
-  "openStudentDataModal": (typeof openStudentDataModal === 'function' ? openStudentDataModal : undefined),
-  "openWelcomeSetupModal_": (typeof openWelcomeSetupModal_ === 'function' ? openWelcomeSetupModal_ : undefined),
-  "parseAdHocQuickLines_": (typeof parseAdHocQuickLines_ === 'function' ? parseAdHocQuickLines_ : undefined),
-  "parseCalYmd_": (typeof parseCalYmd_ === 'function' ? parseCalYmd_ : undefined),
-  "parseCalendarCountsFromText_": (typeof parseCalendarCountsFromText_ === 'function' ? parseCalendarCountsFromText_ : undefined),
-  "parseClassSeatQuery_": (typeof parseClassSeatQuery_ === 'function' ? parseClassSeatQuery_ : undefined),
-  "parseClassSurnameQuery_": (typeof parseClassSurnameQuery_ === 'function' ? parseClassSurnameQuery_ : undefined),
-  "parseHmToTimeSerial_": (typeof parseHmToTimeSerial_ === 'function' ? parseHmToTimeSerial_ : undefined),
-  "parseNoticeStudentMeta_": (typeof parseNoticeStudentMeta_ === 'function' ? parseNoticeStudentMeta_ : undefined),
-  "parseNoticeYmdToDate_": (typeof parseNoticeYmdToDate_ === 'function' ? parseNoticeYmdToDate_ : undefined),
-  "parsePastedSheetError_": (typeof parsePastedSheetError_ === 'function' ? parsePastedSheetError_ : undefined),
-  "parseQuickLogTitleMeta_": (typeof parseQuickLogTitleMeta_ === 'function' ? parseQuickLogTitleMeta_ : undefined),
-  "parseRenameOverrideLines_": (typeof parseRenameOverrideLines_ === 'function' ? parseRenameOverrideLines_ : undefined),
-  "parseRules_DataName_V2_AM": (typeof parseRules_DataName_V2_AM === 'function' ? parseRules_DataName_V2_AM : undefined),
-  "parseRules_List_AM": (typeof parseRules_List_AM === 'function' ? parseRules_List_AM : undefined),
-  "parseRules_TimeTable_AM": (typeof parseRules_TimeTable_AM === 'function' ? parseRules_TimeTable_AM : undefined),
-  "parseSheetDate_": (typeof parseSheetDate_ === 'function' ? parseSheetDate_ : undefined),
-  "parseStructuredCounselingEvent_": (typeof parseStructuredCounselingEvent_ === 'function' ? parseStructuredCounselingEvent_ : undefined),
-  "parseYmdToDate_": (typeof parseYmdToDate_ === 'function' ? parseYmdToDate_ : undefined),
-  "persistEmailReminderConfig_": (typeof persistEmailReminderConfig_ === 'function' ? persistEmailReminderConfig_ : undefined),
-  "populateConfirmFormForBatch_": (typeof populateConfirmFormForBatch_ === 'function' ? populateConfirmFormForBatch_ : undefined),
-  "previewFillReport": (typeof previewFillReport === 'function' ? previewFillReport : undefined),
-  "previewListCalendarEvents": (typeof previewListCalendarEvents === 'function' ? previewListCalendarEvents : undefined),
-  "printmonth": (typeof printmonth === 'function' ? printmonth : undefined),
-  "processData_AM": (typeof processData_AM === 'function' ? processData_AM : undefined),
-  "readAllDataStudentsForNotice_": (typeof readAllDataStudentsForNotice_ === 'function' ? readAllDataStudentsForNotice_ : undefined),
-  "readFillConfigFromSheet_": (typeof readFillConfigFromSheet_ === 'function' ? readFillConfigFromSheet_ : undefined),
-  "readNoticePeriodTimesMap_": (typeof readNoticePeriodTimesMap_ === 'function' ? readNoticePeriodTimesMap_ : undefined),
-  "readNoticeSeatMap_": (typeof readNoticeSeatMap_ === 'function' ? readNoticeSeatMap_ : undefined),
-  "readSourceData_AM": (typeof readSourceData_AM === 'function' ? readSourceData_AM : undefined),
-  "readStatsConfig_": (typeof readStatsConfig_ === 'function' ? readStatsConfig_ : undefined),
-  "readStatsSummary_": (typeof readStatsSummary_ === 'function' ? readStatsSummary_ : undefined),
-  "readSupportedMoveVersions_": (typeof readSupportedMoveVersions_ === 'function' ? readSupportedMoveVersions_ : undefined),
-  "readSysConfigJson_": (typeof readSysConfigJson_ === 'function' ? readSysConfigJson_ : undefined),
-  "renameMonthReportSheet": (typeof renameMonthReportSheet === 'function' ? renameMonthReportSheet : undefined),
-  "resetBobianTourStatus": (typeof resetBobianTourStatus === 'function' ? resetBobianTourStatus : undefined),
-  "resetConfirmFormAndPendingBatch": (typeof resetConfirmFormAndPendingBatch === 'function' ? resetConfirmFormAndPendingBatch : undefined),
-  "resetConfirmFormToIdle_": (typeof resetConfirmFormToIdle_ === 'function' ? resetConfirmFormToIdle_ : undefined),
-  "resolveCalOptionFromRef_": (typeof resolveCalOptionFromRef_ === 'function' ? resolveCalOptionFromRef_ : undefined),
-  "resolveCanonicalKey_": (typeof resolveCanonicalKey_ === 'function' ? resolveCanonicalKey_ : undefined),
-  "resolveDisplayName_": (typeof resolveDisplayName_ === 'function' ? resolveDisplayName_ : undefined),
-  "resolveEmailStudentLabel_": (typeof resolveEmailStudentLabel_ === 'function' ? resolveEmailStudentLabel_ : undefined),
-  "resolveNoticeNameByDisplayMode_": (typeof resolveNoticeNameByDisplayMode_ === 'function' ? resolveNoticeNameByDisplayMode_ : undefined),
-  "resolveNoticePeriods_": (typeof resolveNoticePeriods_ === 'function' ? resolveNoticePeriods_ : undefined),
-  "restoreDeletedRecord": (typeof restoreDeletedRecord === 'function' ? restoreDeletedRecord : undefined),
-  "revealCoreSheetsFromWelcome_": (typeof revealCoreSheetsFromWelcome_ === 'function' ? revealCoreSheetsFromWelcome_ : undefined),
-  "runCalendarReport": (typeof runCalendarReport === 'function' ? runCalendarReport : undefined),
-  "runEmailReminderDispatch_": (typeof runEmailReminderDispatch_ === 'function' ? runEmailReminderDispatch_ : undefined),
-  "runMonthMacroAction": (typeof runMonthMacroAction === 'function' ? runMonthMacroAction : undefined),
-  "runMoveDataFromSidebar": (typeof runMoveDataFromSidebar === 'function' ? runMoveDataFromSidebar : undefined),
-  "sanitizeDefaultTemplates_": (typeof sanitizeDefaultTemplates_ === 'function' ? sanitizeDefaultTemplates_ : undefined),
-  "sanitizeEmailReminderConfig_": (typeof sanitizeEmailReminderConfig_ === 'function' ? sanitizeEmailReminderConfig_ : undefined),
-  "sanitizeNoticeLayout_": (typeof sanitizeNoticeLayout_ === 'function' ? sanitizeNoticeLayout_ : undefined),
-  "sanitizeStubList_": (typeof sanitizeStubList_ === 'function' ? sanitizeStubList_ : undefined),
-  "saveEmailReminderConfig": (typeof saveEmailReminderConfig === 'function' ? saveEmailReminderConfig : undefined),
-  "saveEmailReminderSelectedCalendars_": (typeof saveEmailReminderSelectedCalendars_ === 'function' ? saveEmailReminderSelectedCalendars_ : undefined),
-  "saveFillConfig": (typeof saveFillConfig === 'function' ? saveFillConfig : undefined),
-  "saveFillConfigAndPreview": (typeof saveFillConfigAndPreview === 'function' ? saveFillConfigAndPreview : undefined),
-  "saveIndivConfigAndRead": (typeof saveIndivConfigAndRead === 'function' ? saveIndivConfigAndRead : undefined),
-  "saveListCalendarSyncConfig": (typeof saveListCalendarSyncConfig === 'function' ? saveListCalendarSyncConfig : undefined),
-  "saveMonthConfigAndScan": (typeof saveMonthConfigAndScan === 'function' ? saveMonthConfigAndScan : undefined),
-  "saveMoveConfig": (typeof saveMoveConfig === 'function' ? saveMoveConfig : undefined),
-  "saveNoticeSchedule": (typeof saveNoticeSchedule === 'function' ? saveNoticeSchedule : undefined),
-  "saveNoticeSettings": (typeof saveNoticeSettings === 'function' ? saveNoticeSettings : undefined),
-  "saveNoticeStoredState_": (typeof saveNoticeStoredState_ === 'function' ? saveNoticeStoredState_ : undefined),
-  "saveStatsConfigAndRead": (typeof saveStatsConfigAndRead === 'function' ? saveStatsConfigAndRead : undefined),
-  "scanSheetFormulaErrors_": (typeof scanSheetFormulaErrors_ === 'function' ? scanSheetFormulaErrors_ : undefined),
-  "sendTestEmailReminderNow": (typeof sendTestEmailReminderNow === 'function' ? sendTestEmailReminderNow : undefined),
-  "setMonthTeacherVerified": (typeof setMonthTeacherVerified === 'function' ? setMonthTeacherVerified : undefined),
-  "shouldTriggerReminderNow_": (typeof shouldTriggerReminderNow_ === 'function' ? shouldTriggerReminderNow_ : undefined),
-  "showFillResultModal_": (typeof showFillResultModal_ === 'function' ? showFillResultModal_ : undefined),
-  "showFinalDialog_AU": (typeof showFinalDialog_AU === 'function' ? showFinalDialog_AU : undefined),
-  "showImportSuccessDialog_AM": (typeof showImportSuccessDialog_AM === 'function' ? showImportSuccessDialog_AM : undefined),
-  "showM3Modal_": (typeof showM3Modal_ === 'function' ? showM3Modal_ : undefined),
-  "showMoveResultModal_": (typeof showMoveResultModal_ === 'function' ? showMoveResultModal_ : undefined),
-  "showMultiplePermissionErrorsDialog_AU": (typeof showMultiplePermissionErrorsDialog_AU === 'function' ? showMultiplePermissionErrorsDialog_AU : undefined),
-  "smartMoveDataNameByAnchor_": (typeof smartMoveDataNameByAnchor_ === 'function' ? smartMoveDataNameByAnchor_ : undefined),
-  "smartMoveListByHeader_": (typeof smartMoveListByHeader_ === 'function' ? smartMoveListByHeader_ : undefined),
-  "smartMoveSysConfig_": (typeof smartMoveSysConfig_ === 'function' ? smartMoveSysConfig_ : undefined),
-  "smartMoveTimeTableByAnchor_": (typeof smartMoveTimeTableByAnchor_ === 'function' ? smartMoveTimeTableByAnchor_ : undefined),
-  "sortListSheetByDate_": (typeof sortListSheetByDate_ === 'function' ? sortListSheetByDate_ : undefined),
-  "sort_list": (typeof sort_list === 'function' ? sort_list : undefined),
-  "startAndAuthorizeSystem": (typeof startAndAuthorizeSystem === 'function' ? startAndAuthorizeSystem : undefined),
-  "switchCoreChannelFromSidebar": (typeof switchCoreChannelFromSidebar === 'function' ? switchCoreChannelFromSidebar : undefined),
-  "syncEmailReminderTimerTrigger_": (typeof syncEmailReminderTimerTrigger_ === 'function' ? syncEmailReminderTimerTrigger_ : undefined),
-  "syncNoticeFromCalendar": (typeof syncNoticeFromCalendar === 'function' ? syncNoticeFromCalendar : undefined),
-  "thissemester": (typeof thissemester === 'function' ? thissemester : undefined),
-  "toInputDateVal_": (typeof toInputDateVal_ === 'function' ? toInputDateVal_ : undefined),
-  "toLocalDateOnly_": (typeof toLocalDateOnly_ === 'function' ? toLocalDateOnly_ : undefined),
-  "toNum_": (typeof toNum_ === 'function' ? toNum_ : undefined),
-  "toSheetNumberIfInt_": (typeof toSheetNumberIfInt_ === 'function' ? toSheetNumberIfInt_ : undefined),
-  "toTimestampMs_": (typeof toTimestampMs_ === 'function' ? toTimestampMs_ : undefined),
-  "triggerAuthorizationFlow": (typeof triggerAuthorizationFlow === 'function' ? triggerAuthorizationFlow : undefined),
-  "updateDataPeriods": (typeof updateDataPeriods === 'function' ? updateDataPeriods : undefined),
-  "updateDataStudentRow": (typeof updateDataStudentRow === 'function' ? updateDataStudentRow : undefined),
-  "updateListRecordFromMonthStudio": (typeof updateListRecordFromMonthStudio === 'function' ? updateListRecordFromMonthStudio : undefined),
-  "updateMonthCellValues": (typeof updateMonthCellValues === 'function' ? updateMonthCellValues : undefined),
-  "updateRecord": (typeof updateRecord === 'function' ? updateRecord : undefined),
-  "updateSingleDataPeriod": (typeof updateSingleDataPeriod === 'function' ? updateSingleDataPeriod : undefined),
-  "upsertStudentConvertedName": (typeof upsertStudentConvertedName === 'function' ? upsertStudentConvertedName : undefined),
-  "upsertStudentConvertedNameFromMonth": (typeof upsertStudentConvertedNameFromMonth === 'function' ? upsertStudentConvertedNameFromMonth : undefined),
-  "verifyFillParityWithSheet_": (typeof verifyFillParityWithSheet_ === 'function' ? verifyFillParityWithSheet_ : undefined),
-  "welcomeStartAndUnlock": (typeof welcomeStartAndUnlock === 'function' ? welcomeStartAndUnlock : undefined),
-  "writeSysConfigJson_": (typeof writeSysConfigJson_ === 'function' ? writeSysConfigJson_ : undefined),
-  "writeTargetData_AM": (typeof writeTargetData_AM === 'function' ? writeTargetData_AM : undefined)
+  "AutoMove": (typeof AutoMove === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("AutoMove", AutoMove) : AutoMove) : undefined),
+  "AutoMove_DataName": (typeof AutoMove_DataName === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("AutoMove_DataName", AutoMove_DataName) : AutoMove_DataName) : undefined),
+  "AutoMove_DataTimeTable": (typeof AutoMove_DataTimeTable === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("AutoMove_DataTimeTable", AutoMove_DataTimeTable) : AutoMove_DataTimeTable) : undefined),
+  "AutoMove_Form": (typeof AutoMove_Form === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("AutoMove_Form", AutoMove_Form) : AutoMove_Form) : undefined),
+  "AutoMove_LegacyBackup_": (typeof AutoMove_LegacyBackup_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("AutoMove_LegacyBackup_", AutoMove_LegacyBackup_) : AutoMove_LegacyBackup_) : undefined),
+  "AutoMove_List": (typeof AutoMove_List === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("AutoMove_List", AutoMove_List) : AutoMove_List) : undefined),
+  "AutoUpload": (typeof AutoUpload === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("AutoUpload", AutoUpload) : AutoUpload) : undefined),
+  "LOCK": (typeof LOCK === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("LOCK", LOCK) : LOCK) : undefined),
+  "__diagWrapFn_": (typeof __diagWrapFn_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("__diagWrapFn_", __diagWrapFn_) : __diagWrapFn_) : undefined),
+  "activateSheetByName": (typeof activateSheetByName === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("activateSheetByName", activateSheetByName) : activateSheetByName) : undefined),
+  "addInteractiveImages": (typeof addInteractiveImages === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("addInteractiveImages", addInteractiveImages) : addInteractiveImages) : undefined),
+  "addRecord": (typeof addRecord === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("addRecord", addRecord) : addRecord) : undefined),
+  "adminResetAllDataForDistribution": (typeof adminResetAllDataForDistribution === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("adminResetAllDataForDistribution", adminResetAllDataForDistribution) : adminResetAllDataForDistribution) : undefined),
+  "adminResetTemplateForRelease": (typeof adminResetTemplateForRelease === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("adminResetTemplateForRelease", adminResetTemplateForRelease) : adminResetTemplateForRelease) : undefined),
+  "appendDiagEvents": (typeof appendDiagEvents === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("appendDiagEvents", appendDiagEvents) : appendDiagEvents) : undefined),
+  "appendDiagEventsInternal_": (typeof appendDiagEventsInternal_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("appendDiagEventsInternal_", appendDiagEventsInternal_) : appendDiagEventsInternal_) : undefined),
+  "appendPassiveError_": (typeof appendPassiveError_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("appendPassiveError_", appendPassiveError_) : appendPassiveError_) : undefined),
+  "appendRelatedServiceFromMonthStudio": (typeof appendRelatedServiceFromMonthStudio === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("appendRelatedServiceFromMonthStudio", appendRelatedServiceFromMonthStudio) : appendRelatedServiceFromMonthStudio) : undefined),
+  "appendValues_AU": (typeof appendValues_AU === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("appendValues_AU", appendValues_AU) : appendValues_AU) : undefined),
+  "applyDataSheetSemesterFilter": (typeof applyDataSheetSemesterFilter === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("applyDataSheetSemesterFilter", applyDataSheetSemesterFilter) : applyDataSheetSemesterFilter) : undefined),
+  "applyFillFixesAndExport": (typeof applyFillFixesAndExport === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("applyFillFixesAndExport", applyFillFixesAndExport) : applyFillFixesAndExport) : undefined),
+  "applySheetDoctorRepair": (typeof applySheetDoctorRepair === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("applySheetDoctorRepair", applySheetDoctorRepair) : applySheetDoctorRepair) : undefined),
+  "buildAdHocHelpText_": (typeof buildAdHocHelpText_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("buildAdHocHelpText_", buildAdHocHelpText_) : buildAdHocHelpText_) : undefined),
+  "buildCheckboxChoiceText_": (typeof buildCheckboxChoiceText_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("buildCheckboxChoiceText_", buildCheckboxChoiceText_) : buildCheckboxChoiceText_) : undefined),
+  "buildCombinedFillReport_": (typeof buildCombinedFillReport_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("buildCombinedFillReport_", buildCombinedFillReport_) : buildCombinedFillReport_) : undefined),
+  "buildDiagStatusPayload_": (typeof buildDiagStatusPayload_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("buildDiagStatusPayload_", buildDiagStatusPayload_) : buildDiagStatusPayload_) : undefined),
+  "buildIndivResponse_": (typeof buildIndivResponse_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("buildIndivResponse_", buildIndivResponse_) : buildIndivResponse_) : undefined),
+  "buildManualSectionObj_": (typeof buildManualSectionObj_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("buildManualSectionObj_", buildManualSectionObj_) : buildManualSectionObj_) : undefined),
+  "buildMonthPageResponse_": (typeof buildMonthPageResponse_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("buildMonthPageResponse_", buildMonthPageResponse_) : buildMonthPageResponse_) : undefined),
+  "buildMonthPrintData_": (typeof buildMonthPrintData_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("buildMonthPrintData_", buildMonthPrintData_) : buildMonthPrintData_) : undefined),
+  "buildMultiMonthFillReport_": (typeof buildMultiMonthFillReport_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("buildMultiMonthFillReport_", buildMultiMonthFillReport_) : buildMultiMonthFillReport_) : undefined),
+  "buildNoticeThumbUrl_": (typeof buildNoticeThumbUrl_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("buildNoticeThumbUrl_", buildNoticeThumbUrl_) : buildNoticeThumbUrl_) : undefined),
+  "buildReceiptEmailHtml_": (typeof buildReceiptEmailHtml_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("buildReceiptEmailHtml_", buildReceiptEmailHtml_) : buildReceiptEmailHtml_) : undefined),
+  "buildReminderEmailHtml_": (typeof buildReminderEmailHtml_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("buildReminderEmailHtml_", buildReminderEmailHtml_) : buildReminderEmailHtml_) : undefined),
+  "bulkUpdateStudentName": (typeof bulkUpdateStudentName === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("bulkUpdateStudentName", bulkUpdateStudentName) : bulkUpdateStudentName) : undefined),
+  "bumpSheetRevision_": (typeof bumpSheetRevision_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("bumpSheetRevision_", bumpSheetRevision_) : bumpSheetRevision_) : undefined),
+  "cellStr_": (typeof cellStr_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("cellStr_", cellStr_) : cellStr_) : undefined),
+  "checkPermissions_AU": (typeof checkPermissions_AU === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("checkPermissions_AU", checkPermissions_AU) : checkPermissions_AU) : undefined),
+  "classifyListServiceToSec_": (typeof classifyListServiceToSec_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("classifyListServiceToSec_", classifyListServiceToSec_) : classifyListServiceToSec_) : undefined),
+  "clearDiagRecorderLogs": (typeof clearDiagRecorderLogs === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("clearDiagRecorderLogs", clearDiagRecorderLogs) : clearDiagRecorderLogs) : undefined),
+  "clearMonthManualRow": (typeof clearMonthManualRow === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("clearMonthManualRow", clearMonthManualRow) : clearMonthManualRow) : undefined),
+  "colIndexToLetter_": (typeof colIndexToLetter_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("colIndexToLetter_", colIndexToLetter_) : colIndexToLetter_) : undefined),
+  "colToIndex_AM": (typeof colToIndex_AM === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("colToIndex_AM", colToIndex_AM) : colToIndex_AM) : undefined),
+  "collectAllPastStudentBundle_": (typeof collectAllPastStudentBundle_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("collectAllPastStudentBundle_", collectAllPastStudentBundle_) : collectAllPastStudentBundle_) : undefined),
+  "collectAllPastStudentOptions_": (typeof collectAllPastStudentOptions_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("collectAllPastStudentOptions_", collectAllPastStudentOptions_) : collectAllPastStudentOptions_) : undefined),
+  "collectDiagSnapshot_": (typeof collectDiagSnapshot_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("collectDiagSnapshot_", collectDiagSnapshot_) : collectDiagSnapshot_) : undefined),
+  "completeWelcomeOnboarding": (typeof completeWelcomeOnboarding === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("completeWelcomeOnboarding", completeWelcomeOnboarding) : completeWelcomeOnboarding) : undefined),
+  "computeLatestGradeNum_": (typeof computeLatestGradeNum_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("computeLatestGradeNum_", computeLatestGradeNum_) : computeLatestGradeNum_) : undefined),
+  "computeLatestInfo_": (typeof computeLatestInfo_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("computeLatestInfo_", computeLatestInfo_) : computeLatestInfo_) : undefined),
+  "computeNextWeekDatesFromBase_": (typeof computeNextWeekDatesFromBase_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("computeNextWeekDatesFromBase_", computeNextWeekDatesFromBase_) : computeNextWeekDatesFromBase_) : undefined),
+  "computeReminderDateRange_": (typeof computeReminderDateRange_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("computeReminderDateRange_", computeReminderDateRange_) : computeReminderDateRange_) : undefined),
+  "computeSingleSpreadsheetReport_": (typeof computeSingleSpreadsheetReport_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("computeSingleSpreadsheetReport_", computeSingleSpreadsheetReport_) : computeSingleSpreadsheetReport_) : undefined),
+  "copyAndAppendData_AU": (typeof copyAndAppendData_AU === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("copyAndAppendData_AU", copyAndAppendData_AU) : copyAndAppendData_AU) : undefined),
+  "copyValues_AU": (typeof copyValues_AU === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("copyValues_AU", copyValues_AU) : copyValues_AU) : undefined),
+  "deleteAllOverGridImagesOnActiveSheet": (typeof deleteAllOverGridImagesOnActiveSheet === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("deleteAllOverGridImagesOnActiveSheet", deleteAllOverGridImagesOnActiveSheet) : deleteAllOverGridImagesOnActiveSheet) : undefined),
+  "deleteRecord": (typeof deleteRecord === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("deleteRecord", deleteRecord) : deleteRecord) : undefined),
+  "deleteRecordWithSnapshot": (typeof deleteRecordWithSnapshot === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("deleteRecordWithSnapshot", deleteRecordWithSnapshot) : deleteRecordWithSnapshot) : undefined),
+  "deleteSysConfigKey_": (typeof deleteSysConfigKey_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("deleteSysConfigKey_", deleteSysConfigKey_) : deleteSysConfigKey_) : undefined),
+  "detectSpillBlockers_": (typeof detectSpillBlockers_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("detectSpillBlockers_", detectSpillBlockers_) : detectSpillBlockers_) : undefined),
+  "diagnoseSheetIssue": (typeof diagnoseSheetIssue === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("diagnoseSheetIssue", diagnoseSheetIssue) : diagnoseSheetIssue) : undefined),
+  "disableAutoOpenSidebarTrigger": (typeof disableAutoOpenSidebarTrigger === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("disableAutoOpenSidebarTrigger", disableAutoOpenSidebarTrigger) : disableAutoOpenSidebarTrigger) : undefined),
+  "dismissEmailReminderPromo": (typeof dismissEmailReminderPromo === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("dismissEmailReminderPromo", dismissEmailReminderPromo) : dismissEmailReminderPromo) : undefined),
+  "doGet": (typeof doGet === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("doGet", doGet) : doGet) : undefined),
+  "duplicateRecord": (typeof duplicateRecord === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("duplicateRecord", duplicateRecord) : duplicateRecord) : undefined),
+  "enableAutoOpenSidebarTrigger": (typeof enableAutoOpenSidebarTrigger === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("enableAutoOpenSidebarTrigger", enableAutoOpenSidebarTrigger) : enableAutoOpenSidebarTrigger) : undefined),
+  "ensureConfirmFormSubmitTrigger_": (typeof ensureConfirmFormSubmitTrigger_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("ensureConfirmFormSubmitTrigger_", ensureConfirmFormSubmitTrigger_) : ensureConfirmFormSubmitTrigger_) : undefined),
+  "ensureFormSubmitTrigger_": (typeof ensureFormSubmitTrigger_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("ensureFormSubmitTrigger_", ensureFormSubmitTrigger_) : ensureFormSubmitTrigger_) : undefined),
+  "ensureMoveSynonymTableOnSheet": (typeof ensureMoveSynonymTableOnSheet === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("ensureMoveSynonymTableOnSheet", ensureMoveSynonymTableOnSheet) : ensureMoveSynonymTableOnSheet) : undefined),
+  "ensureOpenSidebarTrigger_": (typeof ensureOpenSidebarTrigger_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("ensureOpenSidebarTrigger_", ensureOpenSidebarTrigger_) : ensureOpenSidebarTrigger_) : undefined),
+  "escapeEmailHtml_": (typeof escapeEmailHtml_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("escapeEmailHtml_", escapeEmailHtml_) : escapeEmailHtml_) : undefined),
+  "estimateSpillWidth_": (typeof estimateSpillWidth_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("estimateSpillWidth_", estimateSpillWidth_) : estimateSpillWidth_) : undefined),
+  "executeOneClickReport": (typeof executeOneClickReport === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("executeOneClickReport", executeOneClickReport) : executeOneClickReport) : undefined),
+  "expandFillMonths_": (typeof expandFillMonths_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("expandFillMonths_", expandFillMonths_) : expandFillMonths_) : undefined),
+  "exportDiagReport": (typeof exportDiagReport === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("exportDiagReport", exportDiagReport) : exportDiagReport) : undefined),
+  "extractIdFromUrl_shared": (typeof extractIdFromUrl_shared === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("extractIdFromUrl_shared", extractIdFromUrl_shared) : extractIdFromUrl_shared) : undefined),
+  "extractNoticeDriveFileId_": (typeof extractNoticeDriveFileId_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("extractNoticeDriveFileId_", extractNoticeDriveFileId_) : extractNoticeDriveFileId_) : undefined),
+  "extractNumbersCsv_": (typeof extractNumbersCsv_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("extractNumbersCsv_", extractNumbersCsv_) : extractNumbersCsv_) : undefined),
+  "extractSpreadsheetId_": (typeof extractSpreadsheetId_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("extractSpreadsheetId_", extractSpreadsheetId_) : extractSpreadsheetId_) : undefined),
+  "fetchCalendarEventsUtf8_": (typeof fetchCalendarEventsUtf8_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("fetchCalendarEventsUtf8_", fetchCalendarEventsUtf8_) : fetchCalendarEventsUtf8_) : undefined),
+  "fetchStudentLogsFromList_": (typeof fetchStudentLogsFromList_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("fetchStudentLogsFromList_", fetchStudentLogsFromList_) : fetchStudentLogsFromList_) : undefined),
+  "fillinmonth": (typeof fillinmonth === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("fillinmonth", fillinmonth) : fillinmonth) : undefined),
+  "fillinmonthafterprint": (typeof fillinmonthafterprint === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("fillinmonthafterprint", fillinmonthafterprint) : fillinmonthafterprint) : undefined),
+  "findColumnIndex_": (typeof findColumnIndex_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("findColumnIndex_", findColumnIndex_) : findColumnIndex_) : undefined),
+  "findHeaderRow": (typeof findHeaderRow === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("findHeaderRow", findHeaderRow) : findHeaderRow) : undefined),
+  "findHeaderRowByKeywords_": (typeof findHeaderRowByKeywords_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("findHeaderRowByKeywords_", findHeaderRowByKeywords_) : findHeaderRowByKeywords_) : undefined),
+  "findListCol_": (typeof findListCol_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("findListCol_", findListCol_) : findListCol_) : undefined),
+  "findValueInColumnE": (typeof findValueInColumnE === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("findValueInColumnE", findValueInColumnE) : findValueInColumnE) : undefined),
+  "formatDateYmd_": (typeof formatDateYmd_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("formatDateYmd_", formatDateYmd_) : formatDateYmd_) : undefined),
+  "formatDiagTime_": (typeof formatDiagTime_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("formatDiagTime_", formatDiagTime_) : formatDiagTime_) : undefined),
+  "formatHourLabel_": (typeof formatHourLabel_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("formatHourLabel_", formatHourLabel_) : formatHourLabel_) : undefined),
+  "formatListRowRange_": (typeof formatListRowRange_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("formatListRowRange_", formatListRowRange_) : formatListRowRange_) : undefined),
+  "formatNoticeYmd_": (typeof formatNoticeYmd_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("formatNoticeYmd_", formatNoticeYmd_) : formatNoticeYmd_) : undefined),
+  "formatReminderScheduleSummary_": (typeof formatReminderScheduleSummary_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("formatReminderScheduleSummary_", formatReminderScheduleSummary_) : formatReminderScheduleSummary_) : undefined),
+  "formatTimeHm_": (typeof formatTimeHm_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("formatTimeHm_", formatTimeHm_) : formatTimeHm_) : undefined),
+  "formatYmdSimple_": (typeof formatYmdSimple_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("formatYmdSimple_", formatYmdSimple_) : formatYmdSimple_) : undefined),
+  "getActiveSheetName": (typeof getActiveSheetName === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getActiveSheetName", getActiveSheetName) : getActiveSheetName) : undefined),
+  "getCleanStudentName": (typeof getCleanStudentName === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getCleanStudentName", getCleanStudentName) : getCleanStudentName) : undefined),
+  "getDataPageInfo": (typeof getDataPageInfo === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getDataPageInfo", getDataPageInfo) : getDataPageInfo) : undefined),
+  "getDefaultEmailAddress_": (typeof getDefaultEmailAddress_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getDefaultEmailAddress_", getDefaultEmailAddress_) : getDefaultEmailAddress_) : undefined),
+  "getDefaultEmailReminderConfig_": (typeof getDefaultEmailReminderConfig_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getDefaultEmailReminderConfig_", getDefaultEmailReminderConfig_) : getDefaultEmailReminderConfig_) : undefined),
+  "getDefaultListCalendarSyncConfig_": (typeof getDefaultListCalendarSyncConfig_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getDefaultListCalendarSyncConfig_", getDefaultListCalendarSyncConfig_) : getDefaultListCalendarSyncConfig_) : undefined),
+  "getDiagRecorderStatus": (typeof getDiagRecorderStatus === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getDiagRecorderStatus", getDiagRecorderStatus) : getDiagRecorderStatus) : undefined),
+  "getDiagState_": (typeof getDiagState_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getDiagState_", getDiagState_) : getDiagState_) : undefined),
+  "getDropdownOptions": (typeof getDropdownOptions === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getDropdownOptions", getDropdownOptions) : getDropdownOptions) : undefined),
+  "getEmailReminderInitData": (typeof getEmailReminderInitData === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getEmailReminderInitData", getEmailReminderInitData) : getEmailReminderInitData) : undefined),
+  "getEmailReminderSidebarBadge": (typeof getEmailReminderSidebarBadge === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getEmailReminderSidebarBadge", getEmailReminderSidebarBadge) : getEmailReminderSidebarBadge) : undefined),
+  "getFillFixModalData": (typeof getFillFixModalData === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getFillFixModalData", getFillFixModalData) : getFillFixModalData) : undefined),
+  "getFillPageInitData": (typeof getFillPageInitData === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getFillPageInitData", getFillPageInitData) : getFillPageInitData) : undefined),
+  "getFillPreviewCacheKey_": (typeof getFillPreviewCacheKey_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getFillPreviewCacheKey_", getFillPreviewCacheKey_) : getFillPreviewCacheKey_) : undefined),
+  "getHeaderIndexMap_": (typeof getHeaderIndexMap_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getHeaderIndexMap_", getHeaderIndexMap_) : getHeaderIndexMap_) : undefined),
+  "getIndivPageData": (typeof getIndivPageData === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getIndivPageData", getIndivPageData) : getIndivPageData) : undefined),
+  "getIndivPrintModalData": (typeof getIndivPrintModalData === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getIndivPrintModalData", getIndivPrintModalData) : getIndivPrintModalData) : undefined),
+  "getLastDataRow_": (typeof getLastDataRow_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getLastDataRow_", getLastDataRow_) : getLastDataRow_) : undefined),
+  "getLastDayOfMonth_": (typeof getLastDayOfMonth_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getLastDayOfMonth_", getLastDayOfMonth_) : getLastDayOfMonth_) : undefined),
+  "getLineSeedFontData": (typeof getLineSeedFontData === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getLineSeedFontData", getLineSeedFontData) : getLineSeedFontData) : undefined),
+  "getListCalendarSyncInitData": (typeof getListCalendarSyncInitData === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getListCalendarSyncInitData", getListCalendarSyncInitData) : getListCalendarSyncInitData) : undefined),
+  "getListData": (typeof getListData === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getListData", getListData) : getListData) : undefined),
+  "getMonthPageData": (typeof getMonthPageData === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getMonthPageData", getMonthPageData) : getMonthPageData) : undefined),
+  "getMonthQuickAddOptions": (typeof getMonthQuickAddOptions === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getMonthQuickAddOptions", getMonthQuickAddOptions) : getMonthQuickAddOptions) : undefined),
+  "getMonthSectionServiceMap_": (typeof getMonthSectionServiceMap_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getMonthSectionServiceMap_", getMonthSectionServiceMap_) : getMonthSectionServiceMap_) : undefined),
+  "getMonthStudioInitData": (typeof getMonthStudioInitData === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getMonthStudioInitData", getMonthStudioInitData) : getMonthStudioInitData) : undefined),
+  "getMonthStudioPrintData": (typeof getMonthStudioPrintData === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getMonthStudioPrintData", getMonthStudioPrintData) : getMonthStudioPrintData) : undefined),
+  "getMonthTeacherVerifiedSet_": (typeof getMonthTeacherVerifiedSet_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getMonthTeacherVerifiedSet_", getMonthTeacherVerifiedSet_) : getMonthTeacherVerifiedSet_) : undefined),
+  "getMovePageData": (typeof getMovePageData === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getMovePageData", getMovePageData) : getMovePageData) : undefined),
+  "getNoticePageData": (typeof getNoticePageData === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getNoticePageData", getNoticePageData) : getNoticePageData) : undefined),
+  "getOrCreateConfirmForm_": (typeof getOrCreateConfirmForm_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getOrCreateConfirmForm_", getOrCreateConfirmForm_) : getOrCreateConfirmForm_) : undefined),
+  "getOrCreateSysConfigSheet_": (typeof getOrCreateSysConfigSheet_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getOrCreateSysConfigSheet_", getOrCreateSysConfigSheet_) : getOrCreateSysConfigSheet_) : undefined),
+  "getOtherMonthSectionRows": (typeof getOtherMonthSectionRows === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getOtherMonthSectionRows", getOtherMonthSectionRows) : getOtherMonthSectionRows) : undefined),
+  "getSafeSheetLabel_": (typeof getSafeSheetLabel_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getSafeSheetLabel_", getSafeSheetLabel_) : getSafeSheetLabel_) : undefined),
+  "getShellHandlerNamesForEmailReminder_": (typeof getShellHandlerNamesForEmailReminder_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getShellHandlerNamesForEmailReminder_", getShellHandlerNamesForEmailReminder_) : getShellHandlerNamesForEmailReminder_) : undefined),
+  "getSidebarHeartbeat": (typeof getSidebarHeartbeat === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getSidebarHeartbeat", getSidebarHeartbeat) : getSidebarHeartbeat) : undefined),
+  "getStatsPageData": (typeof getStatsPageData === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getStatsPageData", getStatsPageData) : getStatsPageData) : undefined),
+  "getStatsPrintModalData": (typeof getStatsPrintModalData === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getStatsPrintModalData", getStatsPrintModalData) : getStatsPrintModalData) : undefined),
+  "getStudentNameDirectory": (typeof getStudentNameDirectory === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getStudentNameDirectory", getStudentNameDirectory) : getStudentNameDirectory) : undefined),
+  "getSystemInfo": (typeof getSystemInfo === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getSystemInfo", getSystemInfo) : getSystemInfo) : undefined),
+  "getTypeFromVersion_AM": (typeof getTypeFromVersion_AM === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getTypeFromVersion_AM", getTypeFromVersion_AM) : getTypeFromVersion_AM) : undefined),
+  "getTypeFromVersion_DataName_AM": (typeof getTypeFromVersion_DataName_AM === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getTypeFromVersion_DataName_AM", getTypeFromVersion_DataName_AM) : getTypeFromVersion_DataName_AM) : undefined),
+  "getTypeFromVersion_TimeTable_AM": (typeof getTypeFromVersion_TimeTable_AM === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getTypeFromVersion_TimeTable_AM", getTypeFromVersion_TimeTable_AM) : getTypeFromVersion_TimeTable_AM) : undefined),
+  "getVisibleMonthReportSheets_": (typeof getVisibleMonthReportSheets_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getVisibleMonthReportSheets_", getVisibleMonthReportSheets_) : getVisibleMonthReportSheets_) : undefined),
+  "getWelcomeCalendarOptions": (typeof getWelcomeCalendarOptions === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("getWelcomeCalendarOptions", getWelcomeCalendarOptions) : getWelcomeCalendarOptions) : undefined),
+  "hideMoveSheetForFirstTime": (typeof hideMoveSheetForFirstTime === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("hideMoveSheetForFirstTime", hideMoveSheetForFirstTime) : hideMoveSheetForFirstTime) : undefined),
+  "importListCalendarEvents": (typeof importListCalendarEvents === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("importListCalendarEvents", importListCalendarEvents) : importListCalendarEvents) : undefined),
+  "include": (typeof include === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("include", include) : include) : undefined),
+  "indexToCol_AM": (typeof indexToCol_AM === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("indexToCol_AM", indexToCol_AM) : indexToCol_AM) : undefined),
+  "inspectOldSpreadsheetForMove": (typeof inspectOldSpreadsheetForMove === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("inspectOldSpreadsheetForMove", inspectOldSpreadsheetForMove) : inspectOldSpreadsheetForMove) : undefined),
+  "inspectPartnerSpreadsheet": (typeof inspectPartnerSpreadsheet === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("inspectPartnerSpreadsheet", inspectPartnerSpreadsheet) : inspectPartnerSpreadsheet) : undefined),
+  "isClockTimerEvent_": (typeof isClockTimerEvent_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("isClockTimerEvent_", isClockTimerEvent_) : isClockTimerEvent_) : undefined),
+  "isCorruptedNoticeMeta_": (typeof isCorruptedNoticeMeta_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("isCorruptedNoticeMeta_", isCorruptedNoticeMeta_) : isCorruptedNoticeMeta_) : undefined),
+  "isDiagModeActive_": (typeof isDiagModeActive_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("isDiagModeActive_", isDiagModeActive_) : isDiagModeActive_) : undefined),
+  "isFirstTimeNewVersionUser_": (typeof isFirstTimeNewVersionUser_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("isFirstTimeNewVersionUser_", isFirstTimeNewVersionUser_) : isFirstTimeNewVersionUser_) : undefined),
+  "isKnownStudentDisplayName_": (typeof isKnownStudentDisplayName_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("isKnownStudentDisplayName_", isKnownStudentDisplayName_) : isKnownStudentDisplayName_) : undefined),
+  "isMaskedEquivalent_": (typeof isMaskedEquivalent_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("isMaskedEquivalent_", isMaskedEquivalent_) : isMaskedEquivalent_) : undefined),
+  "isMonthReportSheet_": (typeof isMonthReportSheet_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("isMonthReportSheet_", isMonthReportSheet_) : isMonthReportSheet_) : undefined),
+  "isMoveSheetVisible_": (typeof isMoveSheetVisible_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("isMoveSheetVisible_", isMoveSheetVisible_) : isMoveSheetVisible_) : undefined),
+  "isSmartVersion_": (typeof isSmartVersion_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("isSmartVersion_", isSmartVersion_) : isSmartVersion_) : undefined),
+  "launchNewMonthReportFromSidebar": (typeof launchNewMonthReportFromSidebar === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("launchNewMonthReportFromSidebar", launchNewMonthReportFromSidebar) : launchNewMonthReportFromSidebar) : undefined),
+  "listCalendarPickerOptions": (typeof listCalendarPickerOptions === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("listCalendarPickerOptions", listCalendarPickerOptions) : listCalendarPickerOptions) : undefined),
+  "listUserCalendarsForPicker_": (typeof listUserCalendarsForPicker_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("listUserCalendarsForPicker_", listUserCalendarsForPicker_) : listUserCalendarsForPicker_) : undefined),
+  "loadCalendarNameMappings_": (typeof loadCalendarNameMappings_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("loadCalendarNameMappings_", loadCalendarNameMappings_) : loadCalendarNameMappings_) : undefined),
+  "loadEmailReminderConfig_": (typeof loadEmailReminderConfig_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("loadEmailReminderConfig_", loadEmailReminderConfig_) : loadEmailReminderConfig_) : undefined),
+  "loadKeywordRules": (typeof loadKeywordRules === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("loadKeywordRules", loadKeywordRules) : loadKeywordRules) : undefined),
+  "loadListCalendarSyncConfig_": (typeof loadListCalendarSyncConfig_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("loadListCalendarSyncConfig_", loadListCalendarSyncConfig_) : loadListCalendarSyncConfig_) : undefined),
+  "loadMonthHelperLookups_": (typeof loadMonthHelperLookups_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("loadMonthHelperLookups_", loadMonthHelperLookups_) : loadMonthHelperLookups_) : undefined),
+  "loadMonthListRecordsForRange_": (typeof loadMonthListRecordsForRange_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("loadMonthListRecordsForRange_", loadMonthListRecordsForRange_) : loadMonthListRecordsForRange_) : undefined),
+  "loadMoveSynonyms_": (typeof loadMoveSynonyms_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("loadMoveSynonyms_", loadMoveSynonyms_) : loadMoveSynonyms_) : undefined),
+  "loadNoticeStoredState_": (typeof loadNoticeStoredState_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("loadNoticeStoredState_", loadNoticeStoredState_) : loadNoticeStoredState_) : undefined),
+  "loadRefMaps_": (typeof loadRefMaps_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("loadRefMaps_", loadRefMaps_) : loadRefMaps_) : undefined),
+  "loadStudentDataMaps_": (typeof loadStudentDataMaps_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("loadStudentDataMaps_", loadStudentDataMaps_) : loadStudentDataMaps_) : undefined),
+  "lookupCode_": (typeof lookupCode_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("lookupCode_", lookupCode_) : lookupCode_) : undefined),
+  "markBobianTourCompleted": (typeof markBobianTourCompleted === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("markBobianTourCompleted", markBobianTourCompleted) : markBobianTourCompleted) : undefined),
+  "markDiagMoment": (typeof markDiagMoment === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("markDiagMoment", markDiagMoment) : markDiagMoment) : undefined),
+  "markOldToolsAsDeprecated_": (typeof markOldToolsAsDeprecated_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("markOldToolsAsDeprecated_", markOldToolsAsDeprecated_) : markOldToolsAsDeprecated_) : undefined),
+  "maskChineseNameMiddle_": (typeof maskChineseNameMiddle_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("maskChineseNameMiddle_", maskChineseNameMiddle_) : maskChineseNameMiddle_) : undefined),
+  "maskDiagEmails_": (typeof maskDiagEmails_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("maskDiagEmails_", maskDiagEmails_) : maskDiagEmails_) : undefined),
+  "matchListRecordForCard_": (typeof matchListRecordForCard_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("matchListRecordForCard_", matchListRecordForCard_) : matchListRecordForCard_) : undefined),
+  "matchStudentInDataListDetailed_": (typeof matchStudentInDataListDetailed_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("matchStudentInDataListDetailed_", matchStudentInDataListDetailed_) : matchStudentInDataListDetailed_) : undefined),
+  "matchStudentInDataList_": (typeof matchStudentInDataList_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("matchStudentInDataList_", matchStudentInDataList_) : matchStudentInDataList_) : undefined),
+  "mergeNoticeCategories_": (typeof mergeNoticeCategories_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("mergeNoticeCategories_", mergeNoticeCategories_) : mergeNoticeCategories_) : undefined),
+  "newLOCK": (typeof newLOCK === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("newLOCK", newLOCK) : newLOCK) : undefined),
+  "newmonth": (typeof newmonth === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("newmonth", newmonth) : newmonth) : undefined),
+  "newver": (typeof newver === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("newver", newver) : newver) : undefined),
+  "normMonthDateKey_": (typeof normMonthDateKey_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("normMonthDateKey_", normMonthDateKey_) : normMonthDateKey_) : undefined),
+  "normalizeKeywordsArray_": (typeof normalizeKeywordsArray_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("normalizeKeywordsArray_", normalizeKeywordsArray_) : normalizeKeywordsArray_) : undefined),
+  "normalizeMatchKey_": (typeof normalizeMatchKey_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("normalizeMatchKey_", normalizeMatchKey_) : normalizeMatchKey_) : undefined),
+  "normalizeNoticeLocation_": (typeof normalizeNoticeLocation_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("normalizeNoticeLocation_", normalizeNoticeLocation_) : normalizeNoticeLocation_) : undefined),
+  "normalizeNoticePeriodToken_": (typeof normalizeNoticePeriodToken_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("normalizeNoticePeriodToken_", normalizeNoticePeriodToken_) : normalizeNoticePeriodToken_) : undefined),
+  "onConfirmFormSubmitTrigger_": (typeof onConfirmFormSubmitTrigger_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("onConfirmFormSubmitTrigger_", onConfirmFormSubmitTrigger_) : onConfirmFormSubmitTrigger_) : undefined),
+  "onEdit": (typeof onEdit === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("onEdit", onEdit) : onEdit) : undefined),
+  "onEmailReminderTimerTrigger_": (typeof onEmailReminderTimerTrigger_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("onEmailReminderTimerTrigger_", onEmailReminderTimerTrigger_) : onEmailReminderTimerTrigger_) : undefined),
+  "onFormSubmit": (typeof onFormSubmit === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("onFormSubmit", onFormSubmit) : onFormSubmit) : undefined),
+  "onFormSubmitTrigger_": (typeof onFormSubmitTrigger_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("onFormSubmitTrigger_", onFormSubmitTrigger_) : onFormSubmitTrigger_) : undefined),
+  "onOpen": (typeof onOpen === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("onOpen", onOpen) : onOpen) : undefined),
+  "onSpreadsheetOpenTrigger_": (typeof onSpreadsheetOpenTrigger_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("onSpreadsheetOpenTrigger_", onSpreadsheetOpenTrigger_) : onSpreadsheetOpenTrigger_) : undefined),
+  "openEmailReminderModal": (typeof openEmailReminderModal === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("openEmailReminderModal", openEmailReminderModal) : openEmailReminderModal) : undefined),
+  "openFillFixModal": (typeof openFillFixModal === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("openFillFixModal", openFillFixModal) : openFillFixModal) : undefined),
+  "openIndivPrintDialog": (typeof openIndivPrintDialog === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("openIndivPrintDialog", openIndivPrintDialog) : openIndivPrintDialog) : undefined),
+  "openListCalendarSyncModal": (typeof openListCalendarSyncModal === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("openListCalendarSyncModal", openListCalendarSyncModal) : openListCalendarSyncModal) : undefined),
+  "openMonthPrintDialog": (typeof openMonthPrintDialog === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("openMonthPrintDialog", openMonthPrintDialog) : openMonthPrintDialog) : undefined),
+  "openMonthStudioModal": (typeof openMonthStudioModal === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("openMonthStudioModal", openMonthStudioModal) : openMonthStudioModal) : undefined),
+  "openNoticeBoardModal": (typeof openNoticeBoardModal === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("openNoticeBoardModal", openNoticeBoardModal) : openNoticeBoardModal) : undefined),
+  "openSidebar": (typeof openSidebar === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("openSidebar", openSidebar) : openSidebar) : undefined),
+  "openStatsPrintDialog": (typeof openStatsPrintDialog === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("openStatsPrintDialog", openStatsPrintDialog) : openStatsPrintDialog) : undefined),
+  "openStudentDataModal": (typeof openStudentDataModal === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("openStudentDataModal", openStudentDataModal) : openStudentDataModal) : undefined),
+  "openWelcomeSetupModal_": (typeof openWelcomeSetupModal_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("openWelcomeSetupModal_", openWelcomeSetupModal_) : openWelcomeSetupModal_) : undefined),
+  "parseAdHocQuickLines_": (typeof parseAdHocQuickLines_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("parseAdHocQuickLines_", parseAdHocQuickLines_) : parseAdHocQuickLines_) : undefined),
+  "parseCalYmd_": (typeof parseCalYmd_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("parseCalYmd_", parseCalYmd_) : parseCalYmd_) : undefined),
+  "parseCalendarCountsFromText_": (typeof parseCalendarCountsFromText_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("parseCalendarCountsFromText_", parseCalendarCountsFromText_) : parseCalendarCountsFromText_) : undefined),
+  "parseClassSeatQuery_": (typeof parseClassSeatQuery_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("parseClassSeatQuery_", parseClassSeatQuery_) : parseClassSeatQuery_) : undefined),
+  "parseClassSurnameQuery_": (typeof parseClassSurnameQuery_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("parseClassSurnameQuery_", parseClassSurnameQuery_) : parseClassSurnameQuery_) : undefined),
+  "parseHmToTimeSerial_": (typeof parseHmToTimeSerial_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("parseHmToTimeSerial_", parseHmToTimeSerial_) : parseHmToTimeSerial_) : undefined),
+  "parseNoticeStudentMeta_": (typeof parseNoticeStudentMeta_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("parseNoticeStudentMeta_", parseNoticeStudentMeta_) : parseNoticeStudentMeta_) : undefined),
+  "parseNoticeYmdToDate_": (typeof parseNoticeYmdToDate_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("parseNoticeYmdToDate_", parseNoticeYmdToDate_) : parseNoticeYmdToDate_) : undefined),
+  "parsePastedSheetError_": (typeof parsePastedSheetError_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("parsePastedSheetError_", parsePastedSheetError_) : parsePastedSheetError_) : undefined),
+  "parseQuickLogTitleMeta_": (typeof parseQuickLogTitleMeta_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("parseQuickLogTitleMeta_", parseQuickLogTitleMeta_) : parseQuickLogTitleMeta_) : undefined),
+  "parseRenameOverrideLines_": (typeof parseRenameOverrideLines_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("parseRenameOverrideLines_", parseRenameOverrideLines_) : parseRenameOverrideLines_) : undefined),
+  "parseRules_DataName_V2_AM": (typeof parseRules_DataName_V2_AM === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("parseRules_DataName_V2_AM", parseRules_DataName_V2_AM) : parseRules_DataName_V2_AM) : undefined),
+  "parseRules_List_AM": (typeof parseRules_List_AM === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("parseRules_List_AM", parseRules_List_AM) : parseRules_List_AM) : undefined),
+  "parseRules_TimeTable_AM": (typeof parseRules_TimeTable_AM === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("parseRules_TimeTable_AM", parseRules_TimeTable_AM) : parseRules_TimeTable_AM) : undefined),
+  "parseSheetDate_": (typeof parseSheetDate_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("parseSheetDate_", parseSheetDate_) : parseSheetDate_) : undefined),
+  "parseStructuredCounselingEvent_": (typeof parseStructuredCounselingEvent_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("parseStructuredCounselingEvent_", parseStructuredCounselingEvent_) : parseStructuredCounselingEvent_) : undefined),
+  "parseYmdToDate_": (typeof parseYmdToDate_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("parseYmdToDate_", parseYmdToDate_) : parseYmdToDate_) : undefined),
+  "persistEmailReminderConfig_": (typeof persistEmailReminderConfig_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("persistEmailReminderConfig_", persistEmailReminderConfig_) : persistEmailReminderConfig_) : undefined),
+  "populateConfirmFormForBatch_": (typeof populateConfirmFormForBatch_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("populateConfirmFormForBatch_", populateConfirmFormForBatch_) : populateConfirmFormForBatch_) : undefined),
+  "previewFillReport": (typeof previewFillReport === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("previewFillReport", previewFillReport) : previewFillReport) : undefined),
+  "previewListCalendarEvents": (typeof previewListCalendarEvents === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("previewListCalendarEvents", previewListCalendarEvents) : previewListCalendarEvents) : undefined),
+  "printmonth": (typeof printmonth === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("printmonth", printmonth) : printmonth) : undefined),
+  "processData_AM": (typeof processData_AM === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("processData_AM", processData_AM) : processData_AM) : undefined),
+  "readAllDataStudentsForNotice_": (typeof readAllDataStudentsForNotice_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("readAllDataStudentsForNotice_", readAllDataStudentsForNotice_) : readAllDataStudentsForNotice_) : undefined),
+  "readDiagEvents_": (typeof readDiagEvents_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("readDiagEvents_", readDiagEvents_) : readDiagEvents_) : undefined),
+  "readFillConfigFromSheet_": (typeof readFillConfigFromSheet_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("readFillConfigFromSheet_", readFillConfigFromSheet_) : readFillConfigFromSheet_) : undefined),
+  "readNoticePeriodTimesMap_": (typeof readNoticePeriodTimesMap_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("readNoticePeriodTimesMap_", readNoticePeriodTimesMap_) : readNoticePeriodTimesMap_) : undefined),
+  "readNoticeSeatMap_": (typeof readNoticeSeatMap_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("readNoticeSeatMap_", readNoticeSeatMap_) : readNoticeSeatMap_) : undefined),
+  "readPassiveErrors_": (typeof readPassiveErrors_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("readPassiveErrors_", readPassiveErrors_) : readPassiveErrors_) : undefined),
+  "readSourceData_AM": (typeof readSourceData_AM === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("readSourceData_AM", readSourceData_AM) : readSourceData_AM) : undefined),
+  "readStatsConfig_": (typeof readStatsConfig_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("readStatsConfig_", readStatsConfig_) : readStatsConfig_) : undefined),
+  "readStatsSummary_": (typeof readStatsSummary_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("readStatsSummary_", readStatsSummary_) : readStatsSummary_) : undefined),
+  "readSupportedMoveVersions_": (typeof readSupportedMoveVersions_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("readSupportedMoveVersions_", readSupportedMoveVersions_) : readSupportedMoveVersions_) : undefined),
+  "readSysConfigJson_": (typeof readSysConfigJson_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("readSysConfigJson_", readSysConfigJson_) : readSysConfigJson_) : undefined),
+  "renameMonthReportSheet": (typeof renameMonthReportSheet === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("renameMonthReportSheet", renameMonthReportSheet) : renameMonthReportSheet) : undefined),
+  "resetBobianTourStatus": (typeof resetBobianTourStatus === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("resetBobianTourStatus", resetBobianTourStatus) : resetBobianTourStatus) : undefined),
+  "resetConfirmFormAndPendingBatch": (typeof resetConfirmFormAndPendingBatch === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("resetConfirmFormAndPendingBatch", resetConfirmFormAndPendingBatch) : resetConfirmFormAndPendingBatch) : undefined),
+  "resetConfirmFormToIdle_": (typeof resetConfirmFormToIdle_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("resetConfirmFormToIdle_", resetConfirmFormToIdle_) : resetConfirmFormToIdle_) : undefined),
+  "resolveBackendStack_": (typeof resolveBackendStack_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("resolveBackendStack_", resolveBackendStack_) : resolveBackendStack_) : undefined),
+  "resolveCalOptionFromRef_": (typeof resolveCalOptionFromRef_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("resolveCalOptionFromRef_", resolveCalOptionFromRef_) : resolveCalOptionFromRef_) : undefined),
+  "resolveCanonicalKey_": (typeof resolveCanonicalKey_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("resolveCanonicalKey_", resolveCanonicalKey_) : resolveCanonicalKey_) : undefined),
+  "resolveDisplayName_": (typeof resolveDisplayName_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("resolveDisplayName_", resolveDisplayName_) : resolveDisplayName_) : undefined),
+  "resolveEmailStudentLabel_": (typeof resolveEmailStudentLabel_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("resolveEmailStudentLabel_", resolveEmailStudentLabel_) : resolveEmailStudentLabel_) : undefined),
+  "resolveNoticeNameByDisplayMode_": (typeof resolveNoticeNameByDisplayMode_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("resolveNoticeNameByDisplayMode_", resolveNoticeNameByDisplayMode_) : resolveNoticeNameByDisplayMode_) : undefined),
+  "resolveNoticePeriods_": (typeof resolveNoticePeriods_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("resolveNoticePeriods_", resolveNoticePeriods_) : resolveNoticePeriods_) : undefined),
+  "restoreDeletedRecord": (typeof restoreDeletedRecord === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("restoreDeletedRecord", restoreDeletedRecord) : restoreDeletedRecord) : undefined),
+  "revealCoreSheetsFromWelcome_": (typeof revealCoreSheetsFromWelcome_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("revealCoreSheetsFromWelcome_", revealCoreSheetsFromWelcome_) : revealCoreSheetsFromWelcome_) : undefined),
+  "runCalendarReport": (typeof runCalendarReport === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("runCalendarReport", runCalendarReport) : runCalendarReport) : undefined),
+  "runEmailReminderDispatch_": (typeof runEmailReminderDispatch_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("runEmailReminderDispatch_", runEmailReminderDispatch_) : runEmailReminderDispatch_) : undefined),
+  "runMonthMacroAction": (typeof runMonthMacroAction === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("runMonthMacroAction", runMonthMacroAction) : runMonthMacroAction) : undefined),
+  "runMoveDataFromSidebar": (typeof runMoveDataFromSidebar === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("runMoveDataFromSidebar", runMoveDataFromSidebar) : runMoveDataFromSidebar) : undefined),
+  "sanitizeClientDiagEvent_": (typeof sanitizeClientDiagEvent_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("sanitizeClientDiagEvent_", sanitizeClientDiagEvent_) : sanitizeClientDiagEvent_) : undefined),
+  "sanitizeDefaultTemplates_": (typeof sanitizeDefaultTemplates_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("sanitizeDefaultTemplates_", sanitizeDefaultTemplates_) : sanitizeDefaultTemplates_) : undefined),
+  "sanitizeDiagArgs_": (typeof sanitizeDiagArgs_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("sanitizeDiagArgs_", sanitizeDiagArgs_) : sanitizeDiagArgs_) : undefined),
+  "sanitizeDiagError_": (typeof sanitizeDiagError_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("sanitizeDiagError_", sanitizeDiagError_) : sanitizeDiagError_) : undefined),
+  "sanitizeDiagLabel_": (typeof sanitizeDiagLabel_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("sanitizeDiagLabel_", sanitizeDiagLabel_) : sanitizeDiagLabel_) : undefined),
+  "sanitizeDiagValue_": (typeof sanitizeDiagValue_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("sanitizeDiagValue_", sanitizeDiagValue_) : sanitizeDiagValue_) : undefined),
+  "sanitizeEmailReminderConfig_": (typeof sanitizeEmailReminderConfig_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("sanitizeEmailReminderConfig_", sanitizeEmailReminderConfig_) : sanitizeEmailReminderConfig_) : undefined),
+  "sanitizeNoticeLayout_": (typeof sanitizeNoticeLayout_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("sanitizeNoticeLayout_", sanitizeNoticeLayout_) : sanitizeNoticeLayout_) : undefined),
+  "sanitizeStubList_": (typeof sanitizeStubList_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("sanitizeStubList_", sanitizeStubList_) : sanitizeStubList_) : undefined),
+  "saveEmailReminderConfig": (typeof saveEmailReminderConfig === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("saveEmailReminderConfig", saveEmailReminderConfig) : saveEmailReminderConfig) : undefined),
+  "saveEmailReminderSelectedCalendars_": (typeof saveEmailReminderSelectedCalendars_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("saveEmailReminderSelectedCalendars_", saveEmailReminderSelectedCalendars_) : saveEmailReminderSelectedCalendars_) : undefined),
+  "saveFillConfig": (typeof saveFillConfig === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("saveFillConfig", saveFillConfig) : saveFillConfig) : undefined),
+  "saveFillConfigAndPreview": (typeof saveFillConfigAndPreview === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("saveFillConfigAndPreview", saveFillConfigAndPreview) : saveFillConfigAndPreview) : undefined),
+  "saveIndivConfigAndRead": (typeof saveIndivConfigAndRead === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("saveIndivConfigAndRead", saveIndivConfigAndRead) : saveIndivConfigAndRead) : undefined),
+  "saveListCalendarSyncConfig": (typeof saveListCalendarSyncConfig === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("saveListCalendarSyncConfig", saveListCalendarSyncConfig) : saveListCalendarSyncConfig) : undefined),
+  "saveMonthConfigAndScan": (typeof saveMonthConfigAndScan === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("saveMonthConfigAndScan", saveMonthConfigAndScan) : saveMonthConfigAndScan) : undefined),
+  "saveMoveConfig": (typeof saveMoveConfig === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("saveMoveConfig", saveMoveConfig) : saveMoveConfig) : undefined),
+  "saveNoticeSchedule": (typeof saveNoticeSchedule === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("saveNoticeSchedule", saveNoticeSchedule) : saveNoticeSchedule) : undefined),
+  "saveNoticeSettings": (typeof saveNoticeSettings === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("saveNoticeSettings", saveNoticeSettings) : saveNoticeSettings) : undefined),
+  "saveNoticeStoredState_": (typeof saveNoticeStoredState_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("saveNoticeStoredState_", saveNoticeStoredState_) : saveNoticeStoredState_) : undefined),
+  "saveStatsConfigAndRead": (typeof saveStatsConfigAndRead === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("saveStatsConfigAndRead", saveStatsConfigAndRead) : saveStatsConfigAndRead) : undefined),
+  "scanSheetFormulaErrors_": (typeof scanSheetFormulaErrors_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("scanSheetFormulaErrors_", scanSheetFormulaErrors_) : scanSheetFormulaErrors_) : undefined),
+  "sendTestEmailReminderNow": (typeof sendTestEmailReminderNow === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("sendTestEmailReminderNow", sendTestEmailReminderNow) : sendTestEmailReminderNow) : undefined),
+  "setDiagRecorderEnabled": (typeof setDiagRecorderEnabled === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("setDiagRecorderEnabled", setDiagRecorderEnabled) : setDiagRecorderEnabled) : undefined),
+  "setMonthTeacherVerified": (typeof setMonthTeacherVerified === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("setMonthTeacherVerified", setMonthTeacherVerified) : setMonthTeacherVerified) : undefined),
+  "shouldTriggerReminderNow_": (typeof shouldTriggerReminderNow_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("shouldTriggerReminderNow_", shouldTriggerReminderNow_) : shouldTriggerReminderNow_) : undefined),
+  "showFillResultModal_": (typeof showFillResultModal_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("showFillResultModal_", showFillResultModal_) : showFillResultModal_) : undefined),
+  "showFinalDialog_AU": (typeof showFinalDialog_AU === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("showFinalDialog_AU", showFinalDialog_AU) : showFinalDialog_AU) : undefined),
+  "showImportSuccessDialog_AM": (typeof showImportSuccessDialog_AM === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("showImportSuccessDialog_AM", showImportSuccessDialog_AM) : showImportSuccessDialog_AM) : undefined),
+  "showM3Modal_": (typeof showM3Modal_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("showM3Modal_", showM3Modal_) : showM3Modal_) : undefined),
+  "showMoveResultModal_": (typeof showMoveResultModal_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("showMoveResultModal_", showMoveResultModal_) : showMoveResultModal_) : undefined),
+  "showMultiplePermissionErrorsDialog_AU": (typeof showMultiplePermissionErrorsDialog_AU === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("showMultiplePermissionErrorsDialog_AU", showMultiplePermissionErrorsDialog_AU) : showMultiplePermissionErrorsDialog_AU) : undefined),
+  "smartMoveDataNameByAnchor_": (typeof smartMoveDataNameByAnchor_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("smartMoveDataNameByAnchor_", smartMoveDataNameByAnchor_) : smartMoveDataNameByAnchor_) : undefined),
+  "smartMoveListByHeader_": (typeof smartMoveListByHeader_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("smartMoveListByHeader_", smartMoveListByHeader_) : smartMoveListByHeader_) : undefined),
+  "smartMoveSysConfig_": (typeof smartMoveSysConfig_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("smartMoveSysConfig_", smartMoveSysConfig_) : smartMoveSysConfig_) : undefined),
+  "smartMoveTimeTableByAnchor_": (typeof smartMoveTimeTableByAnchor_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("smartMoveTimeTableByAnchor_", smartMoveTimeTableByAnchor_) : smartMoveTimeTableByAnchor_) : undefined),
+  "sortListSheetByDate_": (typeof sortListSheetByDate_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("sortListSheetByDate_", sortListSheetByDate_) : sortListSheetByDate_) : undefined),
+  "sort_list": (typeof sort_list === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("sort_list", sort_list) : sort_list) : undefined),
+  "startAndAuthorizeSystem": (typeof startAndAuthorizeSystem === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("startAndAuthorizeSystem", startAndAuthorizeSystem) : startAndAuthorizeSystem) : undefined),
+  "switchCoreChannelFromSidebar": (typeof switchCoreChannelFromSidebar === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("switchCoreChannelFromSidebar", switchCoreChannelFromSidebar) : switchCoreChannelFromSidebar) : undefined),
+  "syncEmailReminderTimerTrigger_": (typeof syncEmailReminderTimerTrigger_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("syncEmailReminderTimerTrigger_", syncEmailReminderTimerTrigger_) : syncEmailReminderTimerTrigger_) : undefined),
+  "syncNoticeFromCalendar": (typeof syncNoticeFromCalendar === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("syncNoticeFromCalendar", syncNoticeFromCalendar) : syncNoticeFromCalendar) : undefined),
+  "thissemester": (typeof thissemester === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("thissemester", thissemester) : thissemester) : undefined),
+  "toInputDateVal_": (typeof toInputDateVal_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("toInputDateVal_", toInputDateVal_) : toInputDateVal_) : undefined),
+  "toLocalDateOnly_": (typeof toLocalDateOnly_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("toLocalDateOnly_", toLocalDateOnly_) : toLocalDateOnly_) : undefined),
+  "toNum_": (typeof toNum_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("toNum_", toNum_) : toNum_) : undefined),
+  "toSheetNumberIfInt_": (typeof toSheetNumberIfInt_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("toSheetNumberIfInt_", toSheetNumberIfInt_) : toSheetNumberIfInt_) : undefined),
+  "toTimestampMs_": (typeof toTimestampMs_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("toTimestampMs_", toTimestampMs_) : toTimestampMs_) : undefined),
+  "triggerAuthorizationFlow": (typeof triggerAuthorizationFlow === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("triggerAuthorizationFlow", triggerAuthorizationFlow) : triggerAuthorizationFlow) : undefined),
+  "updateDataPeriods": (typeof updateDataPeriods === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("updateDataPeriods", updateDataPeriods) : updateDataPeriods) : undefined),
+  "updateDataStudentRow": (typeof updateDataStudentRow === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("updateDataStudentRow", updateDataStudentRow) : updateDataStudentRow) : undefined),
+  "updateListRecordFromMonthStudio": (typeof updateListRecordFromMonthStudio === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("updateListRecordFromMonthStudio", updateListRecordFromMonthStudio) : updateListRecordFromMonthStudio) : undefined),
+  "updateMonthCellValues": (typeof updateMonthCellValues === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("updateMonthCellValues", updateMonthCellValues) : updateMonthCellValues) : undefined),
+  "updateRecord": (typeof updateRecord === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("updateRecord", updateRecord) : updateRecord) : undefined),
+  "updateSingleDataPeriod": (typeof updateSingleDataPeriod === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("updateSingleDataPeriod", updateSingleDataPeriod) : updateSingleDataPeriod) : undefined),
+  "upsertStudentConvertedName": (typeof upsertStudentConvertedName === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("upsertStudentConvertedName", upsertStudentConvertedName) : upsertStudentConvertedName) : undefined),
+  "upsertStudentConvertedNameFromMonth": (typeof upsertStudentConvertedNameFromMonth === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("upsertStudentConvertedNameFromMonth", upsertStudentConvertedNameFromMonth) : upsertStudentConvertedNameFromMonth) : undefined),
+  "verifyFillParityWithSheet_": (typeof verifyFillParityWithSheet_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("verifyFillParityWithSheet_", verifyFillParityWithSheet_) : verifyFillParityWithSheet_) : undefined),
+  "welcomeStartAndUnlock": (typeof welcomeStartAndUnlock === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("welcomeStartAndUnlock", welcomeStartAndUnlock) : welcomeStartAndUnlock) : undefined),
+  "writeDiagEventsRaw_": (typeof writeDiagEventsRaw_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("writeDiagEventsRaw_", writeDiagEventsRaw_) : writeDiagEventsRaw_) : undefined),
+  "writeSysConfigJson_": (typeof writeSysConfigJson_ === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("writeSysConfigJson_", writeSysConfigJson_) : writeSysConfigJson_) : undefined),
+  "writeTargetData_AM": (typeof writeTargetData_AM === 'function' ? (typeof __diagWrapFn_ === 'function' ? __diagWrapFn_("writeTargetData_AM", writeTargetData_AM) : writeTargetData_AM) : undefined)
 };

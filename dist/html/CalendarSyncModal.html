@@ -3,24 +3,222 @@
 <head>
 <script>
 (function(){
-  if (!window.google || !google.script || !google.script.run || google.script.run.__isRpcProxy) return;
-  var rawRun = google.script.run;
-  function wrapRunner(r) {
-    return new Proxy(r, {
-      get: function(target, prop) {
-        if (prop === '__isRpcProxy') return true;
-        if (prop === 'withSuccessHandler' || prop === 'withFailureHandler' || prop === 'withUserObject') {
-          return function() { return wrapRunner(target[prop].apply(target, arguments)); };
-        }
-        if (prop === '__rpc') return target.__rpc.bind(target);
-        if (typeof prop === 'symbol') return target[prop];
-        return function() {
-          return target.__rpc(String(prop), Array.prototype.slice.call(arguments));
-        };
-      }
-    });
+  if (window.__diagClient) return;
+  var VIEW_NAME = "CalendarSyncModal.html";
+  var SKIP_FNS = {
+    getSidebarHeartbeat: 1,
+    appendDiagEvents: 1,
+    getDiagRecorderStatus: 1,
+    setDiagRecorderEnabled: 1,
+    clearDiagRecorderLogs: 1,
+    exportDiagReport: 1,
+    markDiagMoment: 1
+  };
+  var EMAIL_RE = /[^\s@"'<>]+@[^\s@"'<>]+\.[^\s@"'<>]+/g;
+  var isFull = false;
+  var buf = [];
+  var flushTimer = null;
+  var flushing = false;
+  var rawRun = (window.google && google.script && google.script.run) ? google.script.run : null;
+
+  function maskEmail(s) {
+    return String(s || '').replace(EMAIL_RE, '<email>');
   }
-  google.script.run = wrapRunner(rawRun);
+  function describeArg(v) {
+    if (v === null) return 'null';
+    if (v === undefined) return 'undef';
+    var t = typeof v;
+    if (t === 'boolean' || t === 'number') return String(v).slice(0, 18);
+    if (t === 'string') return 'str(' + v.length + ')';
+    if (Array.isArray(v)) return 'arr(' + v.length + ')';
+    if (t === 'object') {
+      try { return 'obj(' + Object.keys(v).length + ')'; } catch (_) { return 'obj'; }
+    }
+    return t;
+  }
+  function describeArgs(args) {
+    var out = [];
+    var n = Math.min((args && args.length) || 0, 8);
+    for (var i = 0; i < n; i++) out.push(describeArg(args[i]));
+    return out;
+  }
+  function pushEvent(ev) {
+    if (!ev || typeof ev !== 'object') return;
+    ev.ts = ev.ts || Date.now();
+    ev.src = 'fe';
+    ev.view = VIEW_NAME;
+    buf.push(ev);
+    if (buf.length > 80) buf.splice(0, buf.length - 80);
+    if (isFull && !flushTimer) {
+      flushTimer = setTimeout(function() { flushTimer = null; flush(false); }, 6000);
+    }
+  }
+  function flush(force) {
+    if (!rawRun || !buf.length || flushing) return;
+    if (!isFull && !force) return;
+    var batch = buf.splice(0, 60);
+    flushing = true;
+    try {
+      rawRun
+        .withSuccessHandler(function(res) {
+          flushing = false;
+          if (res && typeof res.active === 'boolean') isFull = res.active;
+          if (buf.length && isFull && !flushTimer) {
+            flushTimer = setTimeout(function() { flushTimer = null; flush(false); }, 4000);
+          }
+        })
+        .withFailureHandler(function() { flushing = false; })
+        .__rpc('appendDiagEvents', [batch]);
+    } catch (_) {
+      flushing = false;
+    }
+  }
+  function getEnv() {
+    return {
+      ua: maskEmail(navigator.userAgent || '').slice(0, 160),
+      viewport: (window.innerWidth || 0) + 'x' + (window.innerHeight || 0),
+      lang: navigator.language || '',
+      view: VIEW_NAME,
+      isWebApp: !!window.IS_WEB_APP
+    };
+  }
+
+  window.__diagClient = {
+    view: VIEW_NAME,
+    isFull: function() { return isFull; },
+    setFull: function(v) {
+      isFull = !!v;
+      if (isFull && buf.length && !flushTimer) {
+        flushTimer = setTimeout(function() { flushTimer = null; flush(false); }, 3000);
+      }
+    },
+    pushEvent: pushEvent,
+    flush: flush,
+    getBufferedEvents: function() { return buf.slice(); },
+    getEnv: getEnv
+  };
+
+  window.addEventListener('error', function(e) {
+    try {
+      pushEvent({
+        type: 'fe_error',
+        level: 'error',
+        err: maskEmail(String((e && e.message) || 'Script error').slice(0, 220)),
+        stack: maskEmail(String((e && e.error && e.error.stack) || '').slice(0, 650))
+      });
+      flush(true);
+    } catch (_) {}
+  });
+  window.addEventListener('unhandledrejection', function(e) {
+    try {
+      var r = e && e.reason;
+      pushEvent({
+        type: 'fe_unhandled',
+        level: 'error',
+        err: maskEmail(String((r && r.message) || r || 'Unhandled rejection').slice(0, 220)),
+        stack: maskEmail(String((r && r.stack) || '').slice(0, 650))
+      });
+      flush(true);
+    } catch (_) {}
+  });
+  document.addEventListener('click', function(e) {
+    if (!isFull) return;
+    try {
+      var t = e && e.target;
+      var el = (t && t.closest) ? t.closest('button, a, [role="button"], .quick-tab, .doc-chip') : null;
+      if (!el) return;
+      var rawLbl = el.getAttribute('aria-label') || el.getAttribute('title') || el.innerText || '';
+      rawLbl = maskEmail(String(rawLbl).replace(/\s+/g, ' ').trim());
+      if (rawLbl.length > 32) rawLbl = rawLbl.slice(0, 32) + '…';
+      pushEvent({
+        type: 'click',
+        level: 'info',
+        tag: String(el.tagName || '').toLowerCase(),
+        elId: el.id ? String(el.id).slice(0, 48) : '',
+        label: rawLbl
+      });
+    } catch (_) {}
+  }, true);
+  window.addEventListener('pagehide', function() {
+    try { if (buf.length) flush(isFull); } catch (_) {}
+  });
+
+  if (rawRun && !rawRun.__isRpcProxy) {
+    function wrapRunner(r, state) {
+      var st = state || {};
+      return new Proxy(r, {
+        get: function(target, prop) {
+          if (prop === '__isRpcProxy') return true;
+          if (prop === 'withSuccessHandler') {
+            return function(fn) { return wrapRunner(target.withSuccessHandler(fn), { ok: fn, fail: st.fail, uo: st.uo }); };
+          }
+          if (prop === 'withFailureHandler') {
+            return function(fn) { return wrapRunner(target.withFailureHandler(fn), { ok: st.ok, fail: fn, uo: st.uo }); };
+          }
+          if (prop === 'withUserObject') {
+            return function(uo) { return wrapRunner(target.withUserObject(uo), { ok: st.ok, fail: st.fail, uo: uo }); };
+          }
+          if (prop === '__rpc') return target.__rpc.bind(target);
+          if (typeof prop === 'symbol') return target[prop];
+          return function() {
+            var fnStr = String(prop);
+            var args = Array.prototype.slice.call(arguments);
+            if (SKIP_FNS[fnStr]) {
+              return target.__rpc(fnStr, args);
+            }
+            var t0 = Date.now();
+            var argsShape = describeArgs(args);
+            var origOk = st.ok;
+            var origFail = st.fail;
+            var runner = target
+              .withSuccessHandler(function(res, uo) {
+                var isLogicalFail = !!(res && typeof res === 'object' && res.ok === false);
+                if (isFull || isLogicalFail) {
+                  pushEvent({
+                    type: isLogicalFail ? 'fe_rpc_fail' : 'fe_rpc_ok',
+                    level: isLogicalFail ? 'warn' : 'info',
+                    fn: fnStr,
+                    ms: Date.now() - t0,
+                    argsShape: argsShape,
+                    err: isLogicalFail ? maskEmail(String(res.error || 'ok=false').slice(0, 180)) : undefined
+                  });
+                  if (isLogicalFail) flush(true);
+                }
+                if (typeof origOk === 'function') origOk(res, uo);
+              })
+              .withFailureHandler(function(err, uo) {
+                pushEvent({
+                  type: 'fe_rpc_err',
+                  level: 'error',
+                  fn: fnStr,
+                  ms: Date.now() - t0,
+                  argsShape: argsShape,
+                  err: maskEmail(String((err && err.message) || err || 'RPC error').slice(0, 220))
+                });
+                flush(true);
+                if (typeof origFail === 'function') origFail(err, uo);
+              });
+            return runner.__rpc(fnStr, args);
+          };
+        }
+      });
+    }
+    google.script.run = wrapRunner(rawRun, {});
+    setTimeout(function() {
+      try {
+        rawRun
+          .withSuccessHandler(function(res) {
+            if (res && res.enabled) {
+              isFull = true;
+              pushEvent({ type: 'view_open', level: 'info', label: VIEW_NAME });
+              if (typeof window.__onDiagStatusSynced === 'function') window.__onDiagStatusSynced(res);
+            }
+          })
+          .withFailureHandler(function() {})
+          .__rpc('getDiagRecorderStatus', []);
+      } catch (_) {}
+    }, 300);
+  }
 })();
 </script>
   <meta charset="UTF-8">
